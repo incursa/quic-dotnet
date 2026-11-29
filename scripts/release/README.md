@@ -21,3 +21,8 @@ BenchmarkDotNet, a ProtocolLab performance campaign, or any adaptive-policy
 selection. It rejects `PROTOCOL_LAB_INCURSA_QUIC_SOURCE_ROOT`, verifies the
 server's resolved package identity and binary hash, and retains a TRX plus JSON
 summary as release evidence.
+Candidate restores use an artifact-local, package-SHA-addressed NuGet cache so
+a previous local build with the same package ID and version cannot substitute
+different bytes. The helper does not clear or modify the user's global NuGet
+package cache. Its short SHA-derived directory also keeps restored package paths
+below common Windows path-length limits.
