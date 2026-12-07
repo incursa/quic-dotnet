@@ -3,7 +3,7 @@
   "isRoot": true,
   "tools": {
     "dotnet-stryker": {
-      "version": "4.14.0",
+      "version": "4.14.2",
       "commands": [
         "dotnet-stryker"
       ],
@@ -17,7 +17,7 @@
       "rollForward": false
     },
     "incursa.workbench": {
-      "version": "2026.4.15.1172",
+      "version": "2026.6.19.202",
       "commands": [
         "workbench"
       ],

@@ -87,6 +87,10 @@ $candidateFeed = Join-Path $artifactsFullPath "nuget-feed"
 New-Item -ItemType Directory -Force -Path $candidateFeed | Out-Null
 $candidatePackagePath = Join-Path $candidateFeed $expectedPackageFileName
 Copy-Item -LiteralPath $packageFullPath -Destination $candidatePackagePath -Force
+$candidatePackageSha256 = Get-FileSha256 -Path $candidatePackagePath
+$candidateCacheKey = $candidatePackageSha256.Substring(0, 16)
+$candidatePackageCache = Join-Path $artifactsFullPath ("pkg\" + $candidateCacheKey)
+New-Item -ItemType Directory -Force -Path $candidatePackageCache | Out-Null
 
 $nugetConfigPath = Join-Path $artifactsFullPath "candidate.NuGet.config"
 $escapedCandidateFeed = [Security.SecurityElement]::Escape($candidateFeed)
@@ -110,13 +114,16 @@ $escapedCandidateFeed = [Security.SecurityElement]::Escape($candidateFeed)
 "@ | Set-Content -LiteralPath $nugetConfigPath -Encoding utf8NoBOM
 
 Invoke-DotNetOrThrow -Description "Raw QUIC server restore" -Arguments @(
-    "restore", $serverProject, "--configfile", $nugetConfigPath, "--force-evaluate", "-p:IncursaQuicVersion=$PackageVersion"
+    "restore", $serverProject, "--configfile", $nugetConfigPath, "--packages", $candidatePackageCache,
+    "--force-evaluate", "-p:IncursaQuicVersion=$PackageVersion"
 )
 Invoke-DotNetOrThrow -Description "Raw QUIC adapter restore" -Arguments @(
-    "restore", $adapterProject, "--configfile", $nugetConfigPath, "--force-evaluate", "-p:IncursaQuicVersion=$PackageVersion"
+    "restore", $adapterProject, "--configfile", $nugetConfigPath, "--packages", $candidatePackageCache,
+    "--force-evaluate", "-p:IncursaQuicVersion=$PackageVersion"
 )
 Invoke-DotNetOrThrow -Description "ProtocolLab internal conformance test restore" -Arguments @(
-    "restore", $testProject, "--configfile", $nugetConfigPath, "--force-evaluate", "-p:IncursaQuicVersion=$PackageVersion"
+    "restore", $testProject, "--configfile", $nugetConfigPath, "--packages", $candidatePackageCache,
+    "--force-evaluate", "-p:IncursaQuicVersion=$PackageVersion"
 )
 Invoke-DotNetOrThrow -Description "Raw QUIC server build" -Arguments @(
     "build", $serverProject, "-c", "Debug", "--no-restore", "-p:IncursaQuicVersion=$PackageVersion"
@@ -192,8 +199,9 @@ $summaryPath = Join-Path $artifactsFullPath "package-backed-raw-quic-conformance
         id = "Incursa.Quic"
         version = $PackageVersion
         path = $candidatePackagePath
-        sha256 = Get-FileSha256 -Path $candidatePackagePath
+        sha256 = $candidatePackageSha256
         assemblySha256 = $packageDllSha256
+        cachePath = $candidatePackageCache
     }
     server = [ordered]@{
         dependencyManifestPath = $serverDepsPath

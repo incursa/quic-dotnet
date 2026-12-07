@@ -78,6 +78,10 @@ public sealed class ProtocolLabPackageTemplateTests
         Assert.Contains("Raw QUIC server binary hash does not match", releaseScript, StringComparison.Ordinal);
         Assert.Contains("expected 5 passing tests", releaseScript, StringComparison.Ordinal);
         Assert.Contains("package-backed-raw-quic-conformance.v1", releaseScript, StringComparison.Ordinal);
+        Assert.Contains("candidateCacheKey", releaseScript, StringComparison.Ordinal);
+        Assert.Contains("candidatePackageSha256", releaseScript, StringComparison.Ordinal);
+        Assert.Equal(3, releaseScript.Split("\"--packages\", $candidatePackageCache", StringSplitOptions.None).Length - 1);
+        Assert.DoesNotContain("dotnet nuget locals", releaseScript, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
