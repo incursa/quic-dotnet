@@ -85,7 +85,7 @@ public sealed class REQ_QUIC_INT_0029
     {
         string spec = ReadRepositoryFile("specs/requirements/quic/SPEC-QUIC-INT.json");
         string gapLedger = ReadRepositoryFile("specs/requirements/quic/REQUIREMENT-GAPS.md");
-        string currentStatus = ReadRepositoryFile("docs/current-status.md");
+        string statusArchive = ReadRepositoryFile("docs/repository-status-archive.md");
         string architecture = ReadRepositoryFile("specs/architecture/quic/ARC-QUIC-INT-0023.json");
         string workItem = ReadRepositoryFile("specs/work-items/quic/WI-QUIC-INT-0023.json");
         string verification = ReadRepositoryFile("specs/verification/quic/VER-QUIC-INT-0023.json");
@@ -95,11 +95,11 @@ public sealed class REQ_QUIC_INT_0029
         Assert.Contains("WI-QUIC-INT-0023", spec, StringComparison.Ordinal);
         Assert.Contains("VER-QUIC-INT-0023", spec, StringComparison.Ordinal);
         Assert.Contains("REQ-QUIC-INT-0029", gapLedger, StringComparison.Ordinal);
-        Assert.Contains("REQ-QUIC-INT-0029", currentStatus, StringComparison.Ordinal);
-        Assert.Contains("debug-client-keyupdate-chacha20-xquic-live-refresh", currentStatus, StringComparison.Ordinal);
-        Assert.Contains("debug-client-xquic-refresh/20260618-085552662-client-chrome", currentStatus, StringComparison.Ordinal);
-        Assert.Contains("15,355 bytes", currentStatus, StringComparison.Ordinal);
-        Assert.Contains("all three cells failed", currentStatus, StringComparison.Ordinal);
+        Assert.Contains("REQ-QUIC-INT-0029", statusArchive, StringComparison.Ordinal);
+        Assert.Contains("debug-client-keyupdate-chacha20-xquic-live-refresh", statusArchive, StringComparison.Ordinal);
+        Assert.Contains("debug-client-xquic-refresh/20260618-085552662-client-chrome", statusArchive, StringComparison.Ordinal);
+        Assert.Contains("15,355 bytes", statusArchive, StringComparison.Ordinal);
+        Assert.Contains("all three cells failed", statusArchive, StringComparison.Ordinal);
         Assert.Contains("debug-client-transfer-xquic-current-after-docker-cleanup", spec, StringComparison.Ordinal);
         Assert.Contains("debug-client-xquic-refresh/20260618-085552662-client-chrome", spec, StringComparison.Ordinal);
         Assert.Contains("debug-client-transfer-xquic-current-after-docker-cleanup", gapLedger, StringComparison.Ordinal);

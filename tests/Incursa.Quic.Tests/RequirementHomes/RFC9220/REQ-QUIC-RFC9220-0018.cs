@@ -20,7 +20,7 @@ public sealed class REQ_QUIC_RFC9220_0018
         string workItem = ReadRepositoryFile("specs/work-items/quic/WI-QUIC-RFC9220-0018.json");
         string verification = ReadRepositoryFile("specs/verification/quic/VER-QUIC-RFC9220-0018.json");
         string gapLedger = ReadRepositoryFile("specs/requirements/quic/REQUIREMENT-GAPS.md");
-        string status = ReadRepositoryFile("docs/current-status.md");
+        string status = ReadRepositoryFile("docs/repository-status-archive.md");
         string proofScript = ReadRepositoryFile("scripts/proofs/Invoke-Rfc9220WebSocketExternalAioquicProof.ps1");
         string dockerfile = ReadRepositoryFile("scripts/interop/http3-external/docker/aioquic.Dockerfile");
         string aioquicClient = ReadRepositoryFile("scripts/interop/http3-external/docker/aioquic_http3_websocket_client.py");
