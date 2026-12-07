@@ -3,20 +3,24 @@
   "packageId": "quic-dotnet-dev",
   "packageVersion": "__PACKAGE_VERSION__",
   "kind": "implementation",
-  "displayName": "QUIC.NET development HTTP/3 sample",
+  "displayName": "Incursa.Quic HTTP/3",
   "entryManifests": [
     "implementations/quic-dotnet-dev.yaml"
   ],
   "providedImplementations": [
     {
       "implementationId": "quic-dotnet-dev",
-      "displayName": "QUIC.NET development HTTP/3 sample",
+      "displayName": "Incursa.Quic HTTP/3",
       "protocols": [
         "h3"
       ],
       "scenarios": [
+        "http3.core.plaintext",
+        "http3.core.json",
+        "http3.payload.bytes.1kb",
         "http3.payload.bytes.64kb",
-        "http3.payload.bytes.1mb"
+        "http3.payload.bytes.1mb",
+        "http3.payload.stream.100x16kb"
       ]
     }
   ]

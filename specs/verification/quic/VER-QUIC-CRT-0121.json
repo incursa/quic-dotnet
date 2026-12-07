@@ -1,0 +1,73 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "VER-QUIC-CRT-0121",
+  "artifact_type": "verification",
+  "status": "passed",
+  "title": "Exact admission-family performance readiness verification",
+  "owner": "quic-maintainers",
+  "domain": "quic",
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-ADMISSION-PERFORMANCE",
+    "ARC-QUIC-CRT-0119",
+    "WI-QUIC-CRT-0120"
+  ],
+  "verifies": [
+    "REQ-QUIC-CRT-0247",
+    "REQ-QUIC-CRT-0248",
+    "REQ-QUIC-CRT-0249",
+    "REQ-QUIC-CRT-0250",
+    "REQ-QUIC-CRT-0251",
+    "REQ-QUIC-CRT-0252"
+  ],
+  "scope": "Verify additive factor-space reconciliation, exact A0-A7 offline measurement authority, deterministic no-timing campaign compilation, the completed ProtocolLab rack A0/A3/A4/A7 pilot, the additive counterbalanced A0-A7 follow-on, fail-closed negative cases, package-backed production-seam execution, bounded immutable evidence, resumable attempt accounting, resource-telemetry availability, and non-accepting analysis. This artifact does not claim a stable rule, performance acceptance, active behavior, production readiness, or publishable provenance.",
+  "verification_method": "Canonical JSON schema and hash validation; exact catalog, proof, campaign, pilot, balanced design, manifest, block, position, cell, policy-tuple, package, controller, topology, job, run, artifact, runtime-evidence, resource-telemetry, correctness, resume-state, and checksum checks; focused positive and negative runtime/package authorization tests; deterministic compiler replay; ProtocolLab isolated-pair execution; Release builds; direct touched-artifact SpecTrace validation; and diff hygiene.",
+  "preconditions": [
+    "The passed A0 through A7 correctness result and its current reviewed proof catalog remain present.",
+    "bounded_multi_fragment remains blocked on shadow_recommendation_value_mismatch.",
+    "The selected execution host is the ProtocolLab rack with controller-owned isolated-pair placement.",
+    "The selected A0, A3, A4, and A7 pilot completed on plab-worker-x64-02 and plab-worker-x64-03 using the raw QUIC multiplex.100x64kb workload.",
+    "The authorized additive follow-on covers A0 through A7 in eight counterbalanced blocks with one repetition per job on the same x64-02 and x64-03 worker pair.",
+    "Performance acceptance, adaptive selection, active behavior, and production activation remain false."
+  ],
+  "procedure": [
+    "Validate factor-cell-space v3 against the current family v5 hash and prove retained v2 is unchanged.",
+    "Verify exactly A0 through A7 are the reviewed exhaustive measurement subset and all bounded cells remain blocked.",
+    "Create an exact admission performance authorization for each A0-A7 tuple and reject mismatched hashes, cells, values, adjacent axes, or concurrent authorization tokens.",
+    "Compile the campaign twice and prove byte-identical canonical output without collecting timing observations.",
+    "Compile the additive selected-pilot manifest twice and prove byte-identical output for ProtocolLab rack, exact A0/A3/A4/A7 cells, and the existing package-backed raw QUIC workload.",
+    "Compile the additive balanced manifest twice and prove byte-identical output for all eight cells, eight blocks, 64 one-repetition jobs, every cell in every position once, and all 56 ordered first-order predecessor pairs once.",
+    "Reject covering-array requests, blocked values, stale inputs, outside axes, correctness intent, performance-acceptance intent, and active intent.",
+    "Build the raw QUIC implementation package for each exact cell from clean committed source and prove the package manifest carries the exact policy tuple and authorization identity.",
+    "Submit the four cells serially through the ProtocolLab controller with isolated-pair placement, two repetitions per cell, and no explicit worker IDs.",
+    "Retain job, run, package, topology, aggregate result, runtime evidence, artifact index, and checksum identities; reject failed requests, timeouts, unsupported outcomes, wrong cells, wrong packages, shared topology, or unreadable required artifacts.",
+    "Analyze A4 minus A0, A3 minus A0, A7 minus A4, A7 minus A3, and A7 minus A0 while labeling batch and buffer as a combined effect in the four-cell pilot.",
+    "Build exactly eight follow-on packages once, reuse each exact package across its eight blocks, and prove an operator-paused run resumes only with matching source, control, manifest, and package identities.",
+    "Submit the 64 balanced jobs through isolated-pair placement without the incompatible intrusive target-counter extension; require exact bytes, zero request failures and timeouts, bounded server output, sampled load-process telemetry, and declared runtime activation and release accounting; and retain target-process metrics as unavailable rather than fabricating samples.",
+    "Analyze all eight cells by block and position and derive oversized-admission, batch, buffer, three two-factor, and one three-factor contrast while preserving host, workload, resource, and sample-size caveats.",
+    "Run focused source tests and Release builds with the repository's documented analyzer floor.",
+    "Validate SPEC-QUIC-CRT-ADMISSION-PERFORMANCE, ARC-QUIC-CRT-0119, WI-QUIC-CRT-0120, and VER-QUIC-CRT-0121 directly.",
+    "Run git diff --check and confirm no covering-array generation, performance acceptance, CI change, push, or production activation occurred."
+  ],
+  "expected_result": "The current factor space is reconciled additively; only the exact reviewed A0 through A7 family can receive internal offline measurement authorization; the retained dry run, completed four-cell pilot, and additive balanced follow-on compile deterministically and fail closed; exact package-backed rack jobs run on credible isolated topology with readable bounded evidence; the balanced result reports all declared factorial contrasts and resource caveats without accepting a rule; and focused tests and builds pass or retain a precise inherited blocker.",
+  "evidence": [
+    "eng/adaptive-runtime/experiment-control/adaptive-runtime-factor-cell-space-v3.json",
+    "eng/adaptive-runtime/experiment-control/adaptive-runtime-send-admission-performance-campaign-v1.json",
+    "eng/adaptive-runtime/Test-AdaptiveRuntimeAdmissionPerformanceReadiness.ps1",
+    "eng/adaptive-runtime/experiment-control/adaptive-runtime-send-admission-performance-pilot-v1.json",
+    "eng/adaptive-runtime/Test-AdaptiveRuntimeAdmissionPerformancePilot.ps1",
+    "eng/adaptive-runtime/Invoke-AdaptiveRuntimeAdmissionPerformancePilot.ps1",
+    "eng/adaptive-runtime/experiment-control/adaptive-runtime-send-admission-performance-balanced-campaign-v1.json",
+    "eng/adaptive-runtime/Compile-AdaptiveRuntimeAdmissionPerformanceBalancedCampaign.ps1",
+    "eng/adaptive-runtime/Test-AdaptiveRuntimeAdmissionPerformanceBalancedCampaign.ps1",
+    "eng/adaptive-runtime/Invoke-AdaptiveRuntimeAdmissionPerformanceBalancedCampaign.ps1",
+    "schemas/adaptive-runtime-send-admission-performance-balanced-result-v1.schema.json",
+    "eng/adaptive-runtime/New-AdaptiveRuntimeAdmissionPerformanceBalancedResult.ps1",
+    "eng/adaptive-runtime/Test-AdaptiveRuntimeAdmissionPerformanceBalancedResult.ps1",
+    "eng/adaptive-runtime/experiment-control/adaptive-runtime-send-admission-performance-balanced-result-v1.json",
+    "eng/protocol-lab/New-QuicDotNetProtocolLabPackage.ps1",
+    "eng/protocol-lab/Invoke-QuicDotNetProtocolLabRun.ps1",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0248.cs",
+    "scripts/Validate-SpecTraceJson.ps1"
+  ],
+  "status_summary": "The bounded four-cell pilot was rerun on 2026-07-30 from clean source c9ff68a9811a01902cdc09549f843239f5dd4016 using plab-worker-x64-02 as SUT and plab-worker-x64-03 as load on independent physical hosts. Canonical pilot result 2bdad29055956afea81f468700dd78602cf8381c35564ce7f5f61ccab5ee4412 remains directional. The regenerated balanced control b7b115e649b46b44f99c33deb4f6e3f7106c4421e7994bdefa5e4d44d02cfdad and manifest 005f39814881cbfff70b8d283b1ee5a8e0c430496db5b30141d2208e4aed024a completed from clean source f78f9d769e98dbbae4565151315265cc6b128944 on the same independent x64-02/x64-03 pair. All 64 planned measurements completed with exact bytes, zero request failures, zero timeouts, no detected saturation, bounded aggregate output, and two retained pre-measurement failures before successful retry. Canonical balanced result add8ee5162576630792d1281d34bfc70a1e416bb7cf461353a2a90b761417549 reports a grand mean of 107.996 requests per second, eight cell summaries, and all seven declared full-factorial contrasts. The largest absolute requests-per-second contrast is the three-factor interaction at -1.639 percent of the grand mean; block-level contrast signs are not stable enough to select a rule. One worker pair, one workload, unavailable target counters, A5 variability, absence of held-out validation, and absence of predeclared practical thresholds keep performance acceptance, rule derivation, covering-array generation, active behavior, and production activation false."
+}

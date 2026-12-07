@@ -3,9 +3,35 @@
 
 namespace Incursa.Quic;
 
-internal readonly record struct QuicConnectionSentPacketKey(
-    QuicPacketNumberSpace PacketNumberSpace,
-    ulong PacketNumber);
+internal readonly record struct QuicConnectionSentPacketKey
+{
+    private const int PacketNumberSpaceShift = 62;
+    private const ulong PacketNumberMask = QuicVariableLengthInteger.MaxValue;
+
+    private readonly ulong packedValue;
+
+    internal QuicConnectionSentPacketKey(
+        QuicPacketNumberSpace PacketNumberSpace,
+        ulong PacketNumber)
+    {
+        if ((uint)PacketNumberSpace > (uint)QuicPacketNumberSpace.ApplicationData)
+        {
+            throw new ArgumentOutOfRangeException(nameof(PacketNumberSpace));
+        }
+
+        if (PacketNumber > PacketNumberMask)
+        {
+            throw new ArgumentOutOfRangeException(nameof(PacketNumber));
+        }
+
+        packedValue = PacketNumber | ((ulong)PacketNumberSpace << PacketNumberSpaceShift);
+    }
+
+    internal QuicPacketNumberSpace PacketNumberSpace =>
+        (QuicPacketNumberSpace)(packedValue >> PacketNumberSpaceShift);
+
+    internal ulong PacketNumber => packedValue & PacketNumberMask;
+}
 
 /// <summary>
 /// Captures the TLS encryption level associated with a CRYPTO send effect.
@@ -13,24 +39,235 @@ internal readonly record struct QuicConnectionSentPacketKey(
 internal readonly record struct QuicConnectionCryptoSendMetadata(
     QuicTlsEncryptionLevel EncryptionLevel);
 
-internal readonly record struct QuicConnectionSentPacket(
-    QuicPacketNumberSpace PacketNumberSpace,
-    ulong PacketNumber,
-    ulong PayloadBytes,
-    ulong SentAtMicros,
-    bool AckEliciting = true,
-    bool AckOnlyPacket = false,
-    bool ProbePacket = false,
-    bool Retransmittable = true,
-    QuicConnectionCryptoSendMetadata? CryptoMetadata = null,
-    ReadOnlyMemory<byte> PacketBytes = default,
-    QuicTlsEncryptionLevel? PacketProtectionLevel = null,
-    ulong? StreamId = null,
-    ulong[]? StreamIds = null,
-    ReadOnlyMemory<byte> PlaintextPayload = default,
-    ulong? OneRttKeyPhase = null,
-    byte[]? PlaintextPayloadOwner = null,
-    byte[]? PacketBytesOwner = null);
+internal readonly record struct QuicSentPacketNumberSpaceStorageSnapshot(
+    int RetainedPacketCount,
+    ulong PacketNumberSpan);
+
+internal readonly record struct QuicSentPacketStorageSnapshot(
+    int RetainedPacketCount,
+    int Capacity,
+    QuicSentPacketNumberSpaceStorageSnapshot Initial,
+    QuicSentPacketNumberSpaceStorageSnapshot Handshake,
+    QuicSentPacketNumberSpaceStorageSnapshot ApplicationData)
+{
+    internal QuicSentPacketNumberSpaceStorageSnapshot GetPacketNumberSpace(
+        QuicPacketNumberSpace packetNumberSpace)
+        => packetNumberSpace switch
+        {
+            QuicPacketNumberSpace.Initial => Initial,
+            QuicPacketNumberSpace.Handshake => Handshake,
+            QuicPacketNumberSpace.ApplicationData => ApplicationData,
+            _ => throw new ArgumentOutOfRangeException(nameof(packetNumberSpace)),
+        };
+}
+
+internal record struct QuicConnectionSentPacket
+{
+    private const byte AckElicitingFlag = 1 << 0;
+    private const byte AckOnlyPacketFlag = 1 << 1;
+    private const byte ProbePacketFlag = 1 << 2;
+    private const byte RetransmittableFlag = 1 << 3;
+    private const byte HasCryptoMetadataFlag = 1 << 4;
+    private const byte HasPacketProtectionLevelFlag = 1 << 5;
+    private const byte HasStreamIdFlag = 1 << 6;
+    private const byte HasOneRttKeyPhaseFlag = 1 << 7;
+
+    private byte flags;
+    private QuicTlsEncryptionLevel cryptoEncryptionLevel;
+    private QuicTlsEncryptionLevel packetProtectionLevel;
+    private ulong streamId;
+    private ulong oneRttKeyPhase;
+
+    internal QuicConnectionSentPacket(
+        QuicPacketNumberSpace PacketNumberSpace,
+        ulong PacketNumber,
+        ulong PayloadBytes,
+        ulong SentAtMicros,
+        bool AckEliciting = true,
+        bool AckOnlyPacket = false,
+        bool ProbePacket = false,
+        bool Retransmittable = true,
+        QuicConnectionCryptoSendMetadata? CryptoMetadata = null,
+        ReadOnlyMemory<byte> PacketBytes = default,
+        QuicTlsEncryptionLevel? PacketProtectionLevel = null,
+        ulong? StreamId = null,
+        ulong[]? StreamIds = null,
+        ReadOnlyMemory<byte> PlaintextPayload = default,
+        ulong? OneRttKeyPhase = null,
+        byte[]? PlaintextPayloadOwner = null,
+        byte[]? PacketBytesOwner = null,
+        QuicBufferCopyLifetimeToken PlaintextPayloadLifetimeToken = default,
+        QuicBufferCopyLifetimeToken PacketBytesLifetimeToken = default)
+    {
+        this.PacketNumberSpace = PacketNumberSpace;
+        this.PacketNumber = PacketNumber;
+        this.PayloadBytes = PayloadBytes;
+        this.SentAtMicros = SentAtMicros;
+        flags = (byte)(
+            (AckEliciting ? AckElicitingFlag : 0)
+            | (AckOnlyPacket ? AckOnlyPacketFlag : 0)
+            | (ProbePacket ? ProbePacketFlag : 0)
+            | (Retransmittable ? RetransmittableFlag : 0)
+            | (CryptoMetadata.HasValue ? HasCryptoMetadataFlag : 0)
+            | (PacketProtectionLevel.HasValue ? HasPacketProtectionLevelFlag : 0)
+            | (StreamId.HasValue ? HasStreamIdFlag : 0)
+            | (OneRttKeyPhase.HasValue ? HasOneRttKeyPhaseFlag : 0));
+        cryptoEncryptionLevel = CryptoMetadata.GetValueOrDefault().EncryptionLevel;
+        packetProtectionLevel = PacketProtectionLevel.GetValueOrDefault();
+        streamId = StreamId.GetValueOrDefault();
+        oneRttKeyPhase = OneRttKeyPhase.GetValueOrDefault();
+        this.PacketBytes = PacketBytes;
+        this.StreamIds = StreamIds;
+        this.PlaintextPayload = PlaintextPayload;
+        this.PlaintextPayloadOwner = PlaintextPayloadOwner;
+        this.PacketBytesOwner = PacketBytesOwner;
+        this.PlaintextPayloadLifetimeToken =
+            PlaintextPayloadLifetimeToken;
+        this.PacketBytesLifetimeToken =
+            PacketBytesLifetimeToken;
+    }
+
+    public QuicPacketNumberSpace PacketNumberSpace { readonly get; init; }
+
+    public ulong PacketNumber { readonly get; init; }
+
+    public ulong PayloadBytes { readonly get; init; }
+
+    public ulong SentAtMicros { readonly get; init; }
+
+    public bool AckEliciting
+    {
+        readonly get => HasFlag(AckElicitingFlag);
+        init => SetFlag(AckElicitingFlag, value);
+    }
+
+    public bool AckOnlyPacket
+    {
+        readonly get => HasFlag(AckOnlyPacketFlag);
+        init => SetFlag(AckOnlyPacketFlag, value);
+    }
+
+    public bool ProbePacket
+    {
+        readonly get => HasFlag(ProbePacketFlag);
+        init => SetFlag(ProbePacketFlag, value);
+    }
+
+    public bool Retransmittable
+    {
+        readonly get => HasFlag(RetransmittableFlag);
+        init => SetFlag(RetransmittableFlag, value);
+    }
+
+    public QuicConnectionCryptoSendMetadata? CryptoMetadata
+    {
+        readonly get => HasFlag(HasCryptoMetadataFlag)
+            ? new QuicConnectionCryptoSendMetadata(cryptoEncryptionLevel)
+            : null;
+        init
+        {
+            cryptoEncryptionLevel = value.GetValueOrDefault().EncryptionLevel;
+            SetFlag(HasCryptoMetadataFlag, value.HasValue);
+        }
+    }
+
+    public ReadOnlyMemory<byte> PacketBytes { readonly get; init; }
+
+    public QuicTlsEncryptionLevel? PacketProtectionLevel
+    {
+        readonly get => HasFlag(HasPacketProtectionLevelFlag) ? packetProtectionLevel : null;
+        init
+        {
+            packetProtectionLevel = value.GetValueOrDefault();
+            SetFlag(HasPacketProtectionLevelFlag, value.HasValue);
+        }
+    }
+
+    public ulong? StreamId
+    {
+        readonly get => HasFlag(HasStreamIdFlag) ? streamId : null;
+        init
+        {
+            streamId = value.GetValueOrDefault();
+            SetFlag(HasStreamIdFlag, value.HasValue);
+        }
+    }
+
+    public ulong[]? StreamIds { readonly get; init; }
+
+    public ReadOnlyMemory<byte> PlaintextPayload { readonly get; init; }
+
+    public ulong? OneRttKeyPhase
+    {
+        readonly get => HasFlag(HasOneRttKeyPhaseFlag) ? oneRttKeyPhase : null;
+        init
+        {
+            oneRttKeyPhase = value.GetValueOrDefault();
+            SetFlag(HasOneRttKeyPhaseFlag, value.HasValue);
+        }
+    }
+
+    public byte[]? PlaintextPayloadOwner { readonly get; init; }
+
+    public byte[]? PacketBytesOwner { readonly get; init; }
+
+    public QuicBufferCopyLifetimeToken PlaintextPayloadLifetimeToken
+    {
+        readonly get;
+        init;
+    }
+
+    public QuicBufferCopyLifetimeToken PacketBytesLifetimeToken
+    {
+        readonly get;
+        init;
+    }
+
+    public readonly void Deconstruct(
+        out QuicPacketNumberSpace PacketNumberSpace,
+        out ulong PacketNumber,
+        out ulong PayloadBytes,
+        out ulong SentAtMicros,
+        out bool AckEliciting,
+        out bool AckOnlyPacket,
+        out bool ProbePacket,
+        out bool Retransmittable,
+        out QuicConnectionCryptoSendMetadata? CryptoMetadata,
+        out ReadOnlyMemory<byte> PacketBytes,
+        out QuicTlsEncryptionLevel? PacketProtectionLevel,
+        out ulong? StreamId,
+        out ulong[]? StreamIds,
+        out ReadOnlyMemory<byte> PlaintextPayload,
+        out ulong? OneRttKeyPhase,
+        out byte[]? PlaintextPayloadOwner,
+        out byte[]? PacketBytesOwner)
+    {
+        PacketNumberSpace = this.PacketNumberSpace;
+        PacketNumber = this.PacketNumber;
+        PayloadBytes = this.PayloadBytes;
+        SentAtMicros = this.SentAtMicros;
+        AckEliciting = this.AckEliciting;
+        AckOnlyPacket = this.AckOnlyPacket;
+        ProbePacket = this.ProbePacket;
+        Retransmittable = this.Retransmittable;
+        CryptoMetadata = this.CryptoMetadata;
+        PacketBytes = this.PacketBytes;
+        PacketProtectionLevel = this.PacketProtectionLevel;
+        StreamId = this.StreamId;
+        StreamIds = this.StreamIds;
+        PlaintextPayload = this.PlaintextPayload;
+        OneRttKeyPhase = this.OneRttKeyPhase;
+        PlaintextPayloadOwner = this.PlaintextPayloadOwner;
+        PacketBytesOwner = this.PacketBytesOwner;
+    }
+
+    private readonly bool HasFlag(byte flag) => (flags & flag) != 0;
+
+    private void SetFlag(byte flag, bool value)
+    {
+        flags = value ? (byte)(flags | flag) : (byte)(flags & ~flag);
+    }
+}
 
 internal readonly record struct QuicConnectionRetransmissionPlan(
     QuicPacketNumberSpace PacketNumberSpace,
@@ -46,22 +283,41 @@ internal readonly record struct QuicConnectionRetransmissionPlan(
     ReadOnlyMemory<byte> PlaintextPayload = default,
     ulong? OneRttKeyPhase = null,
     byte[]? PlaintextPayloadOwner = null,
-    byte[]? PacketBytesOwner = null);
+    byte[]? PacketBytesOwner = null,
+    QuicBufferCopyLifetimeToken PlaintextPayloadLifetimeToken = default,
+    QuicBufferCopyLifetimeToken PacketBytesLifetimeToken = default);
+
+internal readonly record struct QuicConnectionPendingSendReservation(ulong Sequence);
 
 /// <summary>
 /// Owns connection-scoped send state, PTO bookkeeping, and retransmission planning.
 /// </summary>
 internal sealed class QuicConnectionSendRuntime
 {
-    private readonly Dictionary<QuicConnectionSentPacketKey, QuicConnectionSentPacket> sentPackets = [];
+    private const int InitialSentPacketCapacity = 64;
+
+    private static readonly bool ReceiveEcnMetadataSupported = QuicSocketEcnControl.GetReceiveEcnMetadataCapability().IsSupported;
+    private readonly Dictionary<QuicConnectionSentPacketKey, QuicConnectionSentPacket> sentPackets = new(InitialSentPacketCapacity);
     private readonly QuicRetransmissionQueue retransmissionQueue = new();
     private readonly QuicSenderFlowController flowController;
     private readonly QuicRttEstimator rttEstimator;
+    private QuicOutstandingSentStreamPacketIndex outstandingSentStreamPacketIndex = new();
     private QuicEcnValidationState ecnValidationState;
+    private long retainedSentPacketBufferCount;
+    private long retainedSentPacketByteCount;
+    private ulong? oldestSentPacketAtMicros;
+    private QuicConnectionSentPacketKey? latestTrackedPacketKey;
+    private QuicConnectionSentPacket pendingSendPacket;
+    private IQuicBufferCopyOperationObserver? bufferCopyOperationObserver;
+    private ulong pendingSendReservationSequence;
+    private ulong nextPendingSendReservationSequence;
+    private bool hasPendingSendReservation;
 
-    public QuicConnectionSendRuntime(QuicSenderFlowController? flowController = null)
+    public QuicConnectionSendRuntime(
+        QuicSenderFlowController? flowController = null,
+        QuicCongestionControlAlgorithm congestionControlAlgorithm = QuicCongestionControlAlgorithm.NewReno)
     {
-        this.flowController = flowController ?? new QuicSenderFlowController();
+        this.flowController = flowController ?? new QuicSenderFlowController(congestionControlAlgorithm: congestionControlAlgorithm);
         rttEstimator = new QuicRttEstimator();
         ecnValidationState = new QuicEcnValidationState();
     }
@@ -72,7 +328,7 @@ internal sealed class QuicConnectionSendRuntime
 
     internal QuicEcnValidationState EcnValidationState => ecnValidationState;
 
-    internal QuicEcnMarking CurrentEcnMarking => ecnValidationState.IsEcnEnabled
+    internal QuicEcnMarking CurrentEcnMarking => ReceiveEcnMetadataSupported && ecnValidationState.IsEcnEnabled
         ? QuicEcnMarking.Ect0
         : QuicEcnMarking.NotEct;
 
@@ -83,6 +339,162 @@ internal sealed class QuicConnectionSendRuntime
     public int ProbeTimeoutCount { get; private set; }
 
     public int PendingRetransmissionCount => retransmissionQueue.Count;
+
+    internal int SentPacketStorageCapacity => sentPackets.EnsureCapacity(0);
+
+    internal int GetOutstandingSentStreamPacketCount(ulong streamId)
+        => outstandingSentStreamPacketIndex.GetCount(streamId);
+
+    internal QuicRetentionSnapshot CaptureSentPacketRetentionSnapshot(ulong nowMicros)
+    {
+        return new QuicRetentionSnapshot(
+            retainedSentPacketBufferCount,
+            retainedSentPacketByteCount,
+            QuicRetentionSnapshot.GetOldestAgeMilliseconds(
+                nowMicros,
+                oldestSentPacketAtMicros));
+    }
+
+    internal QuicRetentionSnapshot CaptureSentPacketRetentionSnapshot(
+        ulong nowMicros,
+        out QuicSentPacketStorageSnapshot storageSnapshot)
+    {
+        Span<int> retainedPacketCounts = stackalloc int[3];
+        Span<ulong> minimumPacketNumbers = stackalloc ulong[3];
+        Span<ulong> maximumPacketNumbers = stackalloc ulong[3];
+
+        foreach (KeyValuePair<QuicConnectionSentPacketKey, QuicConnectionSentPacket> entry in sentPackets)
+        {
+            AddPacketNumberToStorageSnapshot(
+                entry.Key,
+                retainedPacketCounts,
+                minimumPacketNumbers,
+                maximumPacketNumbers);
+        }
+
+        storageSnapshot = CreateSentPacketStorageSnapshot(
+            retainedPacketCounts,
+            minimumPacketNumbers,
+            maximumPacketNumbers);
+
+        return new QuicRetentionSnapshot(
+            retainedSentPacketBufferCount,
+            retainedSentPacketByteCount,
+            QuicRetentionSnapshot.GetOldestAgeMilliseconds(
+                nowMicros,
+                oldestSentPacketAtMicros));
+    }
+
+    internal QuicSentPacketStorageSnapshot CaptureSentPacketStorageSnapshot()
+    {
+        Span<int> retainedPacketCounts = stackalloc int[3];
+        Span<ulong> minimumPacketNumbers = stackalloc ulong[3];
+        Span<ulong> maximumPacketNumbers = stackalloc ulong[3];
+
+        foreach (QuicConnectionSentPacketKey key in sentPackets.Keys)
+        {
+            AddPacketNumberToStorageSnapshot(
+                key,
+                retainedPacketCounts,
+                minimumPacketNumbers,
+                maximumPacketNumbers);
+        }
+
+        return CreateSentPacketStorageSnapshot(
+            retainedPacketCounts,
+            minimumPacketNumbers,
+            maximumPacketNumbers);
+    }
+
+    private QuicSentPacketStorageSnapshot CreateSentPacketStorageSnapshot(
+        ReadOnlySpan<int> retainedPacketCounts,
+        ReadOnlySpan<ulong> minimumPacketNumbers,
+        ReadOnlySpan<ulong> maximumPacketNumbers)
+    {
+        int initialIndex = (int)QuicPacketNumberSpace.Initial;
+        int handshakeIndex = (int)QuicPacketNumberSpace.Handshake;
+        int applicationDataIndex = (int)QuicPacketNumberSpace.ApplicationData;
+        return new QuicSentPacketStorageSnapshot(
+            sentPackets.Count,
+            SentPacketStorageCapacity,
+            CreatePacketNumberSpaceStorageSnapshot(
+                retainedPacketCounts[initialIndex],
+                minimumPacketNumbers[initialIndex],
+                maximumPacketNumbers[initialIndex]),
+            CreatePacketNumberSpaceStorageSnapshot(
+                retainedPacketCounts[handshakeIndex],
+                minimumPacketNumbers[handshakeIndex],
+                maximumPacketNumbers[handshakeIndex]),
+            CreatePacketNumberSpaceStorageSnapshot(
+                retainedPacketCounts[applicationDataIndex],
+                minimumPacketNumbers[applicationDataIndex],
+                maximumPacketNumbers[applicationDataIndex]));
+    }
+
+    private static void AddPacketNumberToStorageSnapshot(
+        QuicConnectionSentPacketKey key,
+        Span<int> retainedPacketCounts,
+        Span<ulong> minimumPacketNumbers,
+        Span<ulong> maximumPacketNumbers)
+    {
+        int packetNumberSpaceIndex = GetPacketNumberSpaceIndex(key.PacketNumberSpace);
+        ulong packetNumber = key.PacketNumber;
+        if (retainedPacketCounts[packetNumberSpaceIndex] == 0)
+        {
+            minimumPacketNumbers[packetNumberSpaceIndex] = packetNumber;
+            maximumPacketNumbers[packetNumberSpaceIndex] = packetNumber;
+        }
+        else
+        {
+            minimumPacketNumbers[packetNumberSpaceIndex] = Math.Min(
+                minimumPacketNumbers[packetNumberSpaceIndex],
+                packetNumber);
+            maximumPacketNumbers[packetNumberSpaceIndex] = Math.Max(
+                maximumPacketNumbers[packetNumberSpaceIndex],
+                packetNumber);
+        }
+
+        retainedPacketCounts[packetNumberSpaceIndex]++;
+    }
+
+    private static int GetPacketNumberSpaceIndex(QuicPacketNumberSpace packetNumberSpace)
+        => packetNumberSpace switch
+        {
+            QuicPacketNumberSpace.Initial => (int)QuicPacketNumberSpace.Initial,
+            QuicPacketNumberSpace.Handshake => (int)QuicPacketNumberSpace.Handshake,
+            QuicPacketNumberSpace.ApplicationData => (int)QuicPacketNumberSpace.ApplicationData,
+            _ => throw new ArgumentOutOfRangeException(nameof(packetNumberSpace)),
+        };
+
+    private static QuicSentPacketNumberSpaceStorageSnapshot CreatePacketNumberSpaceStorageSnapshot(
+        int retainedPacketCount,
+        ulong minimumPacketNumber,
+        ulong maximumPacketNumber)
+    {
+        ulong packetNumberSpan = retainedPacketCount == 0
+            ? 0
+            : maximumPacketNumber - minimumPacketNumber + 1;
+        return new QuicSentPacketNumberSpaceStorageSnapshot(retainedPacketCount, packetNumberSpan);
+    }
+
+    internal QuicRetentionSnapshot CaptureRetransmissionRetentionSnapshot(ulong nowMicros)
+        => retransmissionQueue.CaptureRetentionSnapshot(nowMicros);
+
+    internal void ConfigureBufferCopyOperationObserver(
+        IQuicBufferCopyOperationObserver observer)
+    {
+        ArgumentNullException.ThrowIfNull(observer);
+        if (Interlocked.CompareExchange(
+                ref bufferCopyOperationObserver,
+                observer,
+                comparand: null) is not null)
+        {
+            throw new InvalidOperationException(
+                "The send runtime buffer-copy observer has already been configured.");
+        }
+
+        retransmissionQueue.ConfigureBufferCopyOperationObserver(observer);
+    }
 
     internal bool HasPendingRetransmission(QuicPacketNumberSpace packetNumberSpace)
     {
@@ -131,6 +543,7 @@ internal sealed class QuicConnectionSendRuntime
 
     internal void ResetPathRecoveryState()
     {
+        ReleasePendingSendReservation();
         rttEstimator.Reset();
         ecnValidationState = new QuicEcnValidationState();
         flowController.CongestionControlState.Reset();
@@ -152,33 +565,183 @@ internal sealed class QuicConnectionSendRuntime
         }
     }
 
-    public void TrackSentPacket(QuicConnectionSentPacket packet)
+    internal bool TryReserveSentPacket(
+        QuicConnectionSentPacket packet,
+        out QuicConnectionPendingSendReservation reservation)
     {
-        if (packet.ProbePacket && (packet.AckOnlyPacket || !packet.AckEliciting))
+        reservation = default;
+        if (hasPendingSendReservation)
         {
-            throw new ArgumentException("Probe packets must be ack-eliciting packets.", nameof(packet));
+            return false;
         }
 
+        ValidateSentPacket(packet);
         packet = NormalizePacketProtectionLevel(packet);
         ValidateCryptoMetadata(packet);
-        ecnValidationState.RecordPacketSent(packet.PacketNumberSpace, CurrentEcnMarking);
-        QuicConnectionSentPacketKey key = new(packet.PacketNumberSpace, packet.PacketNumber);
-        if (sentPackets.Remove(key, out QuicConnectionSentPacket replacedPacket))
+        if (!flowController.TryReservePacketSend(
+            packet.PacketNumberSpace,
+            packet.PayloadBytes,
+            packet.AckOnlyPacket,
+            packet.ProbePacket))
         {
-            ReleasePacketOwners(replacedPacket);
+            return false;
         }
 
-        sentPackets[key] = packet;
-        flowController.RecordPacketSent(
-            packet.PacketNumberSpace,
-            packet.PacketNumber,
+        nextPendingSendReservationSequence++;
+        if (nextPendingSendReservationSequence == 0)
+        {
+            nextPendingSendReservationSequence++;
+        }
+
+        pendingSendPacket = packet;
+        pendingSendReservationSequence = nextPendingSendReservationSequence;
+        hasPendingSendReservation = true;
+        reservation = new QuicConnectionPendingSendReservation(pendingSendReservationSequence);
+        return true;
+    }
+
+    internal bool TryCommitReservedSentPacket(
+        QuicConnectionPendingSendReservation reservation,
+        ulong sentAtMicros)
+    {
+        if (!TryTakePendingSendReservation(reservation, out QuicConnectionSentPacket packet))
+        {
+            return false;
+        }
+
+        packet = packet with { SentAtMicros = sentAtMicros };
+        if (!TrackSentPacketCore(packet, reservedSend: true))
+        {
+            ReleasePacketOwners(
+                packet,
+                QuicBufferReleaseReason.Failed);
+            return false;
+        }
+
+        return true;
+    }
+
+    internal bool TryReleaseReservedSentPacket(QuicConnectionPendingSendReservation reservation)
+    {
+        if (!TryTakePendingSendReservation(reservation, out QuicConnectionSentPacket packet))
+        {
+            return false;
+        }
+
+        bool released = flowController.TryReleasePacketSendReservation(
             packet.PayloadBytes,
-            packet.SentAtMicros,
-            packet.AckEliciting,
-            packet.AckOnlyPacket,
-            packet.ProbePacket,
-            packet.PacketProtectionLevel,
-            packet.OneRttKeyPhase);
+            packet.AckOnlyPacket);
+        ReleasePacketOwners(
+            packet,
+            QuicBufferReleaseReason.Canceled);
+        return released;
+    }
+
+    private bool TryTakePendingSendReservation(
+        QuicConnectionPendingSendReservation reservation,
+        out QuicConnectionSentPacket packet)
+    {
+        if (!hasPendingSendReservation
+            || reservation.Sequence == 0
+            || reservation.Sequence != pendingSendReservationSequence)
+        {
+            packet = default;
+            return false;
+        }
+
+        packet = pendingSendPacket;
+        pendingSendPacket = default;
+        pendingSendReservationSequence = 0;
+        hasPendingSendReservation = false;
+        return true;
+    }
+
+    private void ReleasePendingSendReservation(
+        QuicBufferReleaseReason releaseReason =
+            QuicBufferReleaseReason.Canceled)
+    {
+        if (!hasPendingSendReservation)
+        {
+            return;
+        }
+
+        QuicConnectionSentPacket packet = pendingSendPacket;
+        pendingSendPacket = default;
+        pendingSendReservationSequence = 0;
+        hasPendingSendReservation = false;
+        _ = flowController.TryReleasePacketSendReservation(
+            packet.PayloadBytes,
+            packet.AckOnlyPacket);
+        ReleasePacketOwners(
+            packet,
+            releaseReason);
+    }
+
+    public void TrackSentPacket(QuicConnectionSentPacket packet)
+    {
+        _ = TrackSentPacketCore(packet, reservedSend: false);
+    }
+
+    private bool TrackSentPacketCore(QuicConnectionSentPacket packet, bool reservedSend)
+    {
+        ValidateSentPacket(packet);
+        packet = NormalizePacketProtectionLevel(packet);
+        ValidateCryptoMetadata(packet);
+        if (reservedSend
+            && !flowController.TryRecordReservedPacketSent(
+                packet.PacketNumberSpace,
+                packet.PacketNumber,
+                packet.PayloadBytes,
+                packet.SentAtMicros,
+                packet.AckEliciting,
+                packet.AckOnlyPacket,
+                packet.ProbePacket,
+                packet.PacketProtectionLevel,
+                packet.OneRttKeyPhase,
+                retainPacketState: false))
+        {
+            return false;
+        }
+
+        ecnValidationState.RecordPacketSent(packet.PacketNumberSpace, CurrentEcnMarking);
+        QuicConnectionSentPacketKey key = new(packet.PacketNumberSpace, packet.PacketNumber);
+        if (TryRemoveSentPacket(key, out QuicConnectionSentPacket replacedPacket))
+        {
+            ReleasePacketOwners(
+                replacedPacket,
+                QuicBufferReleaseReason.Replaced);
+        }
+
+        if (!packet.AckOnlyPacket)
+        {
+            sentPackets[key] = packet;
+            RecordSentPacketAddition(packet);
+            outstandingSentStreamPacketIndex.Add(packet);
+            latestTrackedPacketKey = key;
+        }
+        if (!reservedSend)
+        {
+            flowController.RecordPacketSent(
+                packet.PacketNumberSpace,
+                packet.PacketNumber,
+                packet.PayloadBytes,
+                packet.SentAtMicros,
+                packet.AckEliciting,
+                packet.AckOnlyPacket,
+                packet.ProbePacket,
+                packet.PacketProtectionLevel,
+                packet.OneRttKeyPhase,
+                retainPacketState: false);
+        }
+
+        if (packet.AckOnlyPacket)
+        {
+            ReleasePacketOwners(
+                packet,
+                QuicBufferReleaseReason.Completed);
+            return true;
+        }
+
         if (packet.AckEliciting && !packet.ProbePacket)
         {
             ProbeTimeoutCount = QuicRecoveryTiming.ResetProbeTimeoutBackoffCount(
@@ -186,6 +749,68 @@ internal sealed class QuicConnectionSendRuntime
                 ackElicitingPacketSent: true);
             LossDetectionDeadlineMicros = null;
         }
+
+        return true;
+    }
+
+    internal bool TryDetachLatestRebuildablePacketBytes(
+        ReadOnlyMemory<byte> packetBytes,
+        out byte[]? packetBytesOwner)
+        => TryDetachLatestRebuildablePacketBytes(
+            packetBytes,
+            out packetBytesOwner,
+            out _);
+
+    internal bool TryDetachLatestRebuildablePacketBytes(
+        ReadOnlyMemory<byte> packetBytes,
+        out byte[]? packetBytesOwner,
+        out QuicBufferCopyLifetimeToken packetBytesLifetimeToken)
+    {
+        packetBytesOwner = null;
+        packetBytesLifetimeToken = default;
+        QuicConnectionSentPacketKey? trackedPacketKey = latestTrackedPacketKey;
+        if (!trackedPacketKey.HasValue
+            || !sentPackets.TryGetValue(trackedPacketKey.Value, out QuicConnectionSentPacket packet)
+            || packet.PacketNumberSpace != QuicPacketNumberSpace.ApplicationData
+            || !packet.Retransmittable
+            || packet.PlaintextPayload.IsEmpty
+            || packet.PacketBytesOwner is null
+            || ReferenceEquals(packet.PlaintextPayloadOwner, packet.PacketBytesOwner)
+            || !packet.PacketBytes.Equals(packetBytes))
+        {
+            return false;
+        }
+
+        packetBytesOwner = packet.PacketBytesOwner;
+        packetBytesLifetimeToken = packet.PacketBytesLifetimeToken;
+        sentPackets[trackedPacketKey.Value] = packet with
+        {
+            PacketBytes = default,
+            PacketBytesOwner = null,
+            PacketBytesLifetimeToken = default,
+        };
+        RecordSentPacketOwnerRemoval(
+            plaintextPayloadOwner: null,
+            packet.PacketBytesOwner);
+        return true;
+    }
+
+    internal bool TryClearLatestRebuildablePacketBytes(ReadOnlyMemory<byte> packetBytes)
+    {
+        QuicConnectionSentPacketKey? trackedPacketKey = latestTrackedPacketKey;
+        if (!trackedPacketKey.HasValue
+            || !sentPackets.TryGetValue(trackedPacketKey.Value, out QuicConnectionSentPacket packet)
+            || packet.PacketNumberSpace != QuicPacketNumberSpace.ApplicationData
+            || !packet.Retransmittable
+            || packet.PlaintextPayload.IsEmpty
+            || packet.PacketBytesOwner is not null
+            || !packet.PacketBytes.Equals(packetBytes))
+        {
+            return false;
+        }
+
+        sentPackets[trackedPacketKey.Value] = packet with { PacketBytes = default };
+        return true;
     }
 
     public bool TryAcknowledgePacket(
@@ -194,7 +819,7 @@ internal sealed class QuicConnectionSendRuntime
         bool handshakeConfirmed = false)
     {
         QuicConnectionSentPacketKey key = new(packetNumberSpace, packetNumber);
-        bool removedSentPacket = sentPackets.Remove(key, out QuicConnectionSentPacket acknowledgedPacket);
+        bool removedSentPacket = TryRemoveSentPacket(key, out QuicConnectionSentPacket acknowledgedPacket);
         bool removedPendingRetransmission = retransmissionQueue.TryRemovePendingRetransmission(key);
         if (!removedSentPacket && !removedPendingRetransmission)
         {
@@ -204,7 +829,9 @@ internal sealed class QuicConnectionSendRuntime
         if (removedSentPacket)
         {
             _ = TrySuppressResetStreamRetransmissionForAcknowledgedStreamData(acknowledgedPacket.PlaintextPayload.Span);
-            ReleasePacketOwners(acknowledgedPacket);
+            ReleasePacketOwners(
+                acknowledgedPacket,
+                QuicBufferReleaseReason.Completed);
         }
 
         bool acknowledgmentRestartsProbeTimeout =
@@ -234,13 +861,14 @@ internal sealed class QuicConnectionSendRuntime
         // by packet number space rather than partitioned into separate tables.
         // SEE: code:src/Incursa.Quic/QuicConnectionSendRuntime.cs#TrackSentPacket
         // SEE: code:src/Incursa.Quic/QuicConnectionSendRuntime.cs#TryDiscardPacketProtectionLevel
-        bool updated = flowController.TryDiscardPacketNumberSpace(packetNumberSpace, discardAckGenerationState);
+        bool updated = flowController.TryDiscardAckGenerationState(packetNumberSpace, discardAckGenerationState);
 
         List<QuicConnectionSentPacketKey>? removedKeys = null;
         foreach (KeyValuePair<QuicConnectionSentPacketKey, QuicConnectionSentPacket> entry in sentPackets)
         {
             if (entry.Key.PacketNumberSpace == packetNumberSpace)
             {
+                updated = flowController.TryDiscardExternallyRetainedPacket(entry.Value) || updated;
                 (removedKeys ??= []).Add(entry.Key);
             }
         }
@@ -249,9 +877,11 @@ internal sealed class QuicConnectionSendRuntime
         {
             foreach (QuicConnectionSentPacketKey key in removedKeys)
             {
-                if (sentPackets.Remove(key, out QuicConnectionSentPacket removedPacket))
+                if (TryRemoveSentPacket(key, out QuicConnectionSentPacket removedPacket))
                 {
-                    ReleasePacketOwners(removedPacket);
+                    ReleasePacketOwners(
+                        removedPacket,
+                        QuicBufferReleaseReason.Terminal);
                     updated = true;
                 }
             }
@@ -280,25 +910,49 @@ internal sealed class QuicConnectionSendRuntime
         bool discardAckGenerationState = false)
     {
         List<QuicConnectionRetransmissionPlan>? retainedRetransmissions = null;
-        if (packetNumberSpace == QuicPacketNumberSpace.ApplicationData)
+        try
         {
-            retransmissionQueue.CaptureBuildableApplicationRetransmissions(sentPackets.Values, ref retainedRetransmissions);
+            if (packetNumberSpace == QuicPacketNumberSpace.ApplicationData)
+            {
+                retransmissionQueue.CaptureBuildableApplicationRetransmissions(sentPackets.Values, ref retainedRetransmissions);
+            }
+
+            bool updated = TryDiscardPacketNumberSpace(packetNumberSpace, discardAckGenerationState);
+
+            if (retainedRetransmissions is null || retainedRetransmissions.Count == 0)
+            {
+                return updated;
+            }
+
+            retainedRetransmissions.Sort(static (left, right) => left.PacketNumber.CompareTo(right.PacketNumber));
+            for (int index = 0; index < retainedRetransmissions.Count; index++)
+            {
+                QuicConnectionRetransmissionPlan retransmission = retainedRetransmissions[index];
+                retransmissionQueue.QueueRetransmission(retransmission);
+                retainedRetransmissions[index] = retransmission with
+                {
+                    PlaintextPayloadOwner = null,
+                    PacketBytesOwner = null,
+                    PlaintextPayloadLifetimeToken = default,
+                    PacketBytesLifetimeToken = default,
+                };
+            }
+
+            return true;
         }
-
-        bool updated = TryDiscardPacketNumberSpace(packetNumberSpace, discardAckGenerationState);
-
-        if (retainedRetransmissions is null || retainedRetransmissions.Count == 0)
+        finally
         {
-            return updated;
+            if (retainedRetransmissions is not null)
+            {
+                foreach (QuicConnectionRetransmissionPlan retransmission in retainedRetransmissions)
+                {
+                    ReleaseRetransmissionPlanResources(
+                        retransmission,
+                        bufferCopyOperationObserver,
+                        QuicBufferReleaseReason.Failed);
+                }
+            }
         }
-
-        retainedRetransmissions.Sort(static (left, right) => left.PacketNumber.CompareTo(right.PacketNumber));
-        foreach (QuicConnectionRetransmissionPlan retransmission in retainedRetransmissions)
-        {
-            retransmissionQueue.QueueRetransmission(retransmission);
-        }
-
-        return true;
     }
 
     /// <summary>
@@ -312,7 +966,7 @@ internal sealed class QuicConnectionSendRuntime
         // recovery state from surviving a handshake or key-discard transition.
         // SEE: code:src/Incursa.Quic/QuicConnectionSendRuntime.cs#TryDiscardPacketNumberSpace
         // SEE: code:src/Incursa.Quic/QuicConnectionSendRuntime.cs#TryDiscardOneRttKeyPhase
-        bool updated = flowController.TryDiscardPacketProtectionLevel(packetProtectionLevel);
+        bool updated = false;
 
         List<QuicConnectionSentPacketKey>? removedKeys = null;
         foreach (KeyValuePair<QuicConnectionSentPacketKey, QuicConnectionSentPacket> entry in sentPackets)
@@ -322,6 +976,7 @@ internal sealed class QuicConnectionSendRuntime
                 continue;
             }
 
+            updated = flowController.TryDiscardExternallyRetainedPacket(entry.Value) || updated;
             (removedKeys ??= []).Add(entry.Key);
         }
 
@@ -329,9 +984,11 @@ internal sealed class QuicConnectionSendRuntime
         {
             foreach (QuicConnectionSentPacketKey key in removedKeys)
             {
-                if (sentPackets.Remove(key, out QuicConnectionSentPacket removedPacket))
+                if (TryRemoveSentPacket(key, out QuicConnectionSentPacket removedPacket))
                 {
-                    ReleasePacketOwners(removedPacket);
+                    ReleasePacketOwners(
+                        removedPacket,
+                        QuicBufferReleaseReason.Terminal);
                     updated = true;
                 }
             }
@@ -352,7 +1009,7 @@ internal sealed class QuicConnectionSendRuntime
     /// </summary>
     internal bool TryDiscardOneRttKeyPhase(ulong keyPhase)
     {
-        bool updated = flowController.TryDiscardOneRttKeyPhase(keyPhase);
+        bool updated = false;
 
         List<QuicConnectionSentPacketKey>? removedKeys = null;
         foreach (KeyValuePair<QuicConnectionSentPacketKey, QuicConnectionSentPacket> entry in sentPackets)
@@ -363,6 +1020,7 @@ internal sealed class QuicConnectionSendRuntime
                 continue;
             }
 
+            updated = flowController.TryDiscardExternallyRetainedPacket(entry.Value) || updated;
             (removedKeys ??= []).Add(entry.Key);
         }
 
@@ -370,9 +1028,11 @@ internal sealed class QuicConnectionSendRuntime
         {
             foreach (QuicConnectionSentPacketKey key in removedKeys)
             {
-                if (sentPackets.Remove(key, out QuicConnectionSentPacket removedPacket))
+                if (TryRemoveSentPacket(key, out QuicConnectionSentPacket removedPacket))
                 {
-                    ReleasePacketOwners(removedPacket);
+                    ReleasePacketOwners(
+                        removedPacket,
+                        QuicBufferReleaseReason.Terminal);
                     updated = true;
                 }
             }
@@ -414,16 +1074,12 @@ internal sealed class QuicConnectionSendRuntime
         bool scheduleRetransmission = true)
     {
         QuicConnectionSentPacketKey key = new(packetNumberSpace, packetNumber);
-        if (!sentPackets.Remove(key, out QuicConnectionSentPacket packet))
+        if (!TryRemoveSentPacket(key, out QuicConnectionSentPacket packet))
         {
             return false;
         }
 
-        _ = flowController.TryRegisterLoss(
-            packet.PacketNumberSpace,
-            packet.PacketNumber,
-            packet.SentAtMicros,
-            allowAckOnlyLossSignal: packet.AckOnlyPacket);
+        _ = flowController.TryRegisterExternallyRetainedLoss(packet);
 
         if (scheduleRetransmission && packet.Retransmittable)
         {
@@ -441,11 +1097,15 @@ internal sealed class QuicConnectionSendRuntime
                 packet.PlaintextPayload,
                 packet.OneRttKeyPhase,
                 packet.PlaintextPayloadOwner,
-                packet.PacketBytesOwner));
+                packet.PacketBytesOwner,
+                packet.PlaintextPayloadLifetimeToken,
+                packet.PacketBytesLifetimeToken));
         }
         else
         {
-            ReleasePacketOwners(packet);
+            ReleasePacketOwners(
+                packet,
+                QuicBufferReleaseReason.Failed);
         }
 
         ProbeTimeoutCount = QuicRecoveryTiming.ResetProbeTimeoutBackoffCount(
@@ -536,18 +1196,35 @@ internal sealed class QuicConnectionSendRuntime
 
     private bool TrySuppressResetStreamRetransmissionForAcknowledgedStreamData(ReadOnlySpan<byte> payload)
     {
-        ulong[] acknowledgedStreamDataStreamIds = QuicFramePayloadInspector.GetStreamDataStreamIds(payload);
-        if (acknowledgedStreamDataStreamIds.Length == 0)
+        Span<ulong> inlineStreamIds = stackalloc ulong[4];
+        int streamIdCount = QuicFramePayloadInspector.CopyStreamDataStreamIds(
+            payload,
+            inlineStreamIds,
+            out ulong[]? overflowStreamIds);
+        if (streamIdCount == 0)
         {
             return false;
         }
 
         bool updated = false;
-        foreach (ulong streamId in acknowledgedStreamDataStreamIds)
+        if (overflowStreamIds is not null)
         {
-            if (!ContainsOutstandingStreamDataForStream(streamId))
+            foreach (ulong streamId in overflowStreamIds)
             {
-                updated |= TrySuppressResetStreamRetransmissionForStream(streamId);
+                if (!ContainsOutstandingStreamDataForStream(streamId))
+                {
+                    updated |= TrySuppressResetStreamRetransmissionForStream(streamId);
+                }
+            }
+
+            return updated;
+        }
+
+        for (int index = 0; index < streamIdCount; index++)
+        {
+            if (!ContainsOutstandingStreamDataForStream(inlineStreamIds[index]))
+            {
+                updated |= TrySuppressResetStreamRetransmissionForStream(inlineStreamIds[index]);
             }
         }
 
@@ -556,15 +1233,81 @@ internal sealed class QuicConnectionSendRuntime
 
     private bool ContainsOutstandingStreamDataForStream(ulong streamId)
     {
-        foreach (QuicConnectionSentPacket packet in sentPackets.Values)
+        return GetOutstandingSentStreamPacketCount(streamId) > 0
+            || retransmissionQueue.ContainsStreamDataForStream(streamId);
+    }
+
+    private bool TryRemoveSentPacket(
+        QuicConnectionSentPacketKey key,
+        out QuicConnectionSentPacket packet)
+    {
+        if (!sentPackets.Remove(key, out packet))
         {
-            if (QuicFramePayloadInspector.ContainsStreamDataForStream(packet.PlaintextPayload.Span, streamId))
-            {
-                return true;
-            }
+            return false;
         }
 
-        return retransmissionQueue.ContainsStreamDataForStream(streamId);
+        bool removedOldest = RecordSentPacketRemoval(packet);
+        outstandingSentStreamPacketIndex.Remove(packet);
+        RefreshOldestSentPacketAtMicros(removedOldest);
+        return true;
+    }
+
+    private void RecordSentPacketAddition(QuicConnectionSentPacket packet)
+    {
+        QuicRetentionSnapshot.AddOwners(
+            packet.PlaintextPayloadOwner,
+            packet.PacketBytesOwner,
+            ref retainedSentPacketBufferCount,
+            ref retainedSentPacketByteCount);
+        if (!oldestSentPacketAtMicros.HasValue
+            || packet.SentAtMicros < oldestSentPacketAtMicros.Value)
+        {
+            oldestSentPacketAtMicros = packet.SentAtMicros;
+        }
+    }
+
+    private bool RecordSentPacketRemoval(QuicConnectionSentPacket packet)
+    {
+        RecordSentPacketOwnerRemoval(
+            packet.PlaintextPayloadOwner,
+            packet.PacketBytesOwner);
+        return oldestSentPacketAtMicros == packet.SentAtMicros;
+    }
+
+    private void RecordSentPacketOwnerRemoval(
+        byte[]? plaintextPayloadOwner,
+        byte[]? packetBytesOwner)
+    {
+        if (plaintextPayloadOwner is not null)
+        {
+            retainedSentPacketBufferCount--;
+            retainedSentPacketByteCount -= plaintextPayloadOwner.Length;
+        }
+
+        if (packetBytesOwner is not null
+            && !ReferenceEquals(plaintextPayloadOwner, packetBytesOwner))
+        {
+            retainedSentPacketBufferCount--;
+            retainedSentPacketByteCount -= packetBytesOwner.Length;
+        }
+    }
+
+    private void RefreshOldestSentPacketAtMicros(bool removedOldest)
+    {
+        if (!removedOldest)
+        {
+            return;
+        }
+
+        oldestSentPacketAtMicros = null;
+        foreach (QuicConnectionSentPacket retained in sentPackets.Values)
+        {
+            if (!oldestSentPacketAtMicros.HasValue
+                || retained.SentAtMicros < oldestSentPacketAtMicros.Value)
+            {
+                oldestSentPacketAtMicros = retained.SentAtMicros;
+            }
+        }
     }
 
     private bool TrySuppressResetStreamRetransmissionForStream(ulong streamId)
@@ -677,9 +1420,51 @@ internal sealed class QuicConnectionSendRuntime
         retransmissionQueue.QueueRetransmission(retransmission);
     }
 
-    internal static void ReleaseRetransmissionPlanResources(QuicConnectionRetransmissionPlan retransmission)
+    internal bool ReleaseAllOwnedPacketResources(
+        QuicBufferReleaseReason releaseReason)
     {
-        ReleasePacketOwners(retransmission.PlaintextPayloadOwner, retransmission.PacketBytesOwner);
+        bool updated = hasPendingSendReservation;
+        ReleasePendingSendReservation(releaseReason);
+
+        if (sentPackets.Count != 0)
+        {
+            QuicConnectionSentPacketKey[] retainedKeys =
+                [.. sentPackets.Keys];
+            foreach (QuicConnectionSentPacketKey key in retainedKeys)
+            {
+                if (!TryRemoveSentPacket(
+                    key,
+                    out QuicConnectionSentPacket retainedPacket))
+                {
+                    continue;
+                }
+
+                _ = flowController.TryDiscardExternallyRetainedPacket(
+                    retainedPacket);
+                ReleasePacketOwners(retainedPacket, releaseReason);
+                updated = true;
+            }
+        }
+
+        updated |= retransmissionQueue.Clear(releaseReason);
+        LossDetectionDeadlineMicros = null;
+        latestTrackedPacketKey = null;
+        return updated;
+    }
+
+    internal static void ReleaseRetransmissionPlanResources(
+        QuicConnectionRetransmissionPlan retransmission,
+        IQuicBufferCopyOperationObserver? observer = null,
+        QuicBufferReleaseReason reason =
+            QuicBufferReleaseReason.Terminal)
+    {
+        ReleasePacketOwners(
+            retransmission.PlaintextPayloadOwner,
+            retransmission.PacketBytesOwner,
+            retransmission.PlaintextPayloadLifetimeToken,
+            retransmission.PacketBytesLifetimeToken,
+            observer,
+            reason);
     }
 
     public void ClearLossDetectionDeadline()
@@ -718,6 +1503,14 @@ internal sealed class QuicConnectionSendRuntime
         };
     }
 
+    private static void ValidateSentPacket(QuicConnectionSentPacket packet)
+    {
+        if (packet.ProbePacket && (packet.AckOnlyPacket || !packet.AckEliciting))
+        {
+            throw new ArgumentException("Probe packets must be ack-eliciting packets.", nameof(packet));
+        }
+    }
+
     private static void ValidateCryptoMetadata(QuicConnectionSentPacket packet)
     {
         if (!packet.CryptoMetadata.HasValue)
@@ -736,21 +1529,68 @@ internal sealed class QuicConnectionSendRuntime
         }
     }
 
-    private static void ReleasePacketOwners(QuicConnectionSentPacket packet)
+    private void ReleasePacketOwners(
+        QuicConnectionSentPacket packet,
+        QuicBufferReleaseReason reason)
     {
-        ReleasePacketOwners(packet.PlaintextPayloadOwner, packet.PacketBytesOwner);
+        ReleasePacketOwners(
+            packet.PlaintextPayloadOwner,
+            packet.PacketBytesOwner,
+            packet.PlaintextPayloadLifetimeToken,
+            packet.PacketBytesLifetimeToken,
+            bufferCopyOperationObserver,
+            reason);
     }
 
-    private static void ReleasePacketOwners(byte[]? plaintextPayloadOwner, byte[]? packetBytesOwner)
+    private static void ReleasePacketOwners(
+        byte[]? plaintextPayloadOwner,
+        byte[]? packetBytesOwner,
+        QuicBufferCopyLifetimeToken plaintextPayloadLifetimeToken,
+        QuicBufferCopyLifetimeToken packetBytesLifetimeToken,
+        IQuicBufferCopyOperationObserver? observer,
+        QuicBufferReleaseReason reason)
     {
         if (plaintextPayloadOwner is not null)
         {
             QuicBufferPool.ReturnBytes(plaintextPayloadOwner);
+            if (observer is not null
+                && !plaintextPayloadLifetimeToken.IsEmpty)
+            {
+                try
+                {
+                    observer.ObserveBufferRelease(
+                        in plaintextPayloadLifetimeToken,
+                        reason,
+                        plaintextPayloadOwner.Length);
+                }
+                catch (Exception)
+                {
+                    // Release evidence follows the authoritative pool return
+                    // and cannot change recovery ownership or progress.
+                }
+            }
         }
 
-        if (packetBytesOwner is not null)
+        if (packetBytesOwner is not null
+            && !ReferenceEquals(plaintextPayloadOwner, packetBytesOwner))
         {
             QuicBufferPool.ReturnBytes(packetBytesOwner);
+            if (observer is not null
+                && !packetBytesLifetimeToken.IsEmpty)
+            {
+                try
+                {
+                    observer.ObserveBufferRelease(
+                        in packetBytesLifetimeToken,
+                        reason,
+                        packetBytesOwner.Length);
+                }
+                catch (Exception)
+                {
+                    // Release evidence follows the authoritative pool return
+                    // and cannot change recovery ownership or progress.
+                }
+            }
         }
     }
 

@@ -3,6 +3,7 @@
 
 using System.Diagnostics;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -418,6 +419,9 @@ internal sealed partial class QuicConnectionRuntime
             ? pendingApplicationSendDelayDueTicks
             : null;
         long? applicationAckDelayDueTicks = GetApplicationAckDelayDueTicks();
+        long? pathMtuProbeDueTicks = phase == QuicConnectionPhase.Active
+            ? pendingPathMtuProbeDueTicks
+            : null;
 
         long? closeDueTicks = phase == QuicConnectionPhase.Closing ? lifecycleTimerState.TerminalEndTicks : null;
         long? drainDueTicks = phase == QuicConnectionPhase.Draining ? lifecycleTimerState.TerminalEndTicks : null;
@@ -430,6 +434,7 @@ internal sealed partial class QuicConnectionRuntime
         AppendTimerDeadlineEffect(ref effects, QuicConnectionTimerKind.KeyUpdateRetention, keyUpdateRetentionDueTicks);
         AppendTimerDeadlineEffect(ref effects, QuicConnectionTimerKind.ApplicationSendDelay, applicationSendDelayDueTicks);
         AppendTimerDeadlineEffect(ref effects, QuicConnectionTimerKind.AckDelay, applicationAckDelayDueTicks);
+        AppendTimerDeadlineEffect(ref effects, QuicConnectionTimerKind.PathMtuProbe, pathMtuProbeDueTicks);
     }
 
     private long? GetApplicationAckDelayDueTicks()
@@ -439,12 +444,11 @@ internal sealed partial class QuicConnectionRuntime
 
     private void RefreshCurrentProbeTimeoutMicros(long nowTicks)
     {
-        ulong nowMicros = GetElapsedMicros(nowTicks);
+        _ = nowTicks;
         ulong maxAckDelayMicros = tlsState.PeerTransportParameters?.MaxAckDelay ?? 0;
         bool isHandshakeConfirmed = HandshakeConfirmed;
 
-        if (!recoveryController.TrySelectPtoTimeAndSpace(
-                nowMicros,
+        if (!recoveryController.TrySelectPtoDurationAndSpace(
                 maxAckDelayMicros,
                 isHandshakeConfirmed,
                 tlsState.HandshakeKeysAvailable,
@@ -454,9 +458,7 @@ internal sealed partial class QuicConnectionRuntime
             return;
         }
 
-        ulong updatedProbeTimeoutMicros = selectedProbeTimeoutMicros <= nowMicros
-            ? 1UL
-            : selectedProbeTimeoutMicros - nowMicros;
+        ulong updatedProbeTimeoutMicros = Math.Max(selectedProbeTimeoutMicros, 1UL);
         if (currentProbeTimeoutMicros == updatedProbeTimeoutMicros)
         {
             return;
@@ -543,7 +545,7 @@ internal sealed partial class QuicConnectionRuntime
         return true;
     }
 
-    private bool TryDiscardExpiredRetainedOldOneRttKeyMaterial(ref QuicConnectionEffectAccumulator effects)
+    private bool TryDiscardRetainedOldOneRttKeyMaterial(ref QuicConnectionEffectAccumulator effects)
     {
         if (!tlsState.RetainedOldOneRttPacketProtectionKeyPhase.HasValue)
         {
@@ -698,10 +700,63 @@ internal sealed partial class QuicConnectionRuntime
     {
         if (effect is QuicConnectionSendDatagramEffect sendDatagramEffect)
         {
-            effect = sendDatagramEffect with { EcnMarking = sendRuntime.CurrentEcnMarking };
+            QuicEcnMarking currentEcnMarking = sendRuntime.CurrentEcnMarking;
+            if (sendDatagramEffect.EcnMarking != currentEcnMarking)
+            {
+                effect = sendDatagramEffect with { EcnMarking = currentEcnMarking };
+            }
         }
 
         effects.Add(effect);
+    }
+
+    private void AppendSendDatagramEffect(
+        ref QuicConnectionEffectAccumulator effects,
+        QuicConnectionPathIdentity pathIdentity,
+        ReadOnlyMemory<byte> datagram)
+    {
+        QuicConnectionSendDatagramUpdate update = new(
+            pathIdentity,
+            datagram,
+            sendRuntime.CurrentEcnMarking);
+        if (suppressHostedSendDatagramEffectObjects)
+        {
+            // Grow both collections before transferring ownership out of sent-packet state. Once
+            // the transfer succeeds, replacing the just-added value cannot allocate or throw.
+            effects.Add(QuicConnectionHostedSendDatagramMarkerEffect.Instance);
+            List<QuicConnectionSendDatagramUpdate> updates = pendingHostedSendDatagramUpdates
+                ??= new List<QuicConnectionSendDatagramUpdate>(InitialHostedSendDatagramUpdateCapacity);
+            updates.Add(update);
+            if (IsHostedApplicationDatagramBatchMemory(datagram))
+            {
+                if (!sendRuntime.TryClearLatestRebuildablePacketBytes(datagram))
+                {
+                    throw new InvalidOperationException(
+                        "A hosted application datagram batch retained protected packet memory in recovery state.");
+                }
+
+                hostedApplicationDatagramBatchLastUpdateIndex = updates.Count - 1;
+            }
+            else if (sendRuntime.TryDetachLatestRebuildablePacketBytes(
+                datagram,
+                out byte[]? datagramOwner,
+                out QuicBufferCopyLifetimeToken
+                    datagramOwnerLifetimeToken))
+            {
+                updates[^1] = update with
+                {
+                    DatagramOwner = datagramOwner,
+                    DatagramOwnerLifetimeToken =
+                        datagramOwnerLifetimeToken,
+                    BufferCopyOperationObserver =
+                        (IQuicBufferCopyOperationObserver)this,
+                };
+            }
+
+            return;
+        }
+
+        effects.Add(update.ToEffect());
     }
 
     private static QuicConnectionEffectAccumulator CreateEffectAccumulator(List<QuicConnectionEffect>? effects)
@@ -721,15 +776,238 @@ internal sealed partial class QuicConnectionRuntime
         QuicConnectionTimerKind timerKind,
         long? dueTicks)
     {
-        if (lifecycleTimerState.TrySetTimerDeadline(timerKind, dueTicks, out QuicConnectionEffect? effect))
+        if (!lifecycleTimerState.TrySetTimerDeadline(timerKind, dueTicks, out QuicConnectionTimerUpdate update))
         {
-            AppendEffect(ref effects, effect!);
+            return;
         }
+
+        if (suppressHostedTimerEffectObjects)
+        {
+            (pendingHostedTimerUpdates ??= new List<QuicConnectionTimerUpdate>(InitialHostedTimerUpdateCapacity)).Add(update);
+            return;
+        }
+
+        AppendEffect(ref effects, update.ToEffect());
+    }
+
+    internal void ConfigureHostedTimerEffectSuppression(
+        bool suppress,
+        bool? suppressSendDatagramEffects = null,
+        bool enableApplicationDatagramBatches = false)
+    {
+        CompleteHostedApplicationDatagramBatch();
+        suppressHostedTimerEffectObjects = suppress;
+        suppressHostedSendDatagramEffectObjects = suppressSendDatagramEffects ?? suppress;
+        enableHostedApplicationDatagramBatches = enableApplicationDatagramBatches;
+        ReleasePendingHostedSendDatagramOwners();
+        pendingHostedSendDatagramUpdateIndex = 0;
+        pendingHostedSendDatagramUpdates?.Clear();
+        if (!suppress)
+        {
+            pendingHostedTimerUpdates?.Clear();
+        }
+    }
+
+    private void ReleasePendingHostedSendDatagramOwners()
+    {
+        if (pendingHostedSendDatagramUpdates is not { } updates)
+        {
+            return;
+        }
+
+        for (int index = pendingHostedSendDatagramUpdateIndex; index < updates.Count; index++)
+        {
+            updates[index].ReleaseDatagramOwner(
+                QuicBufferReleaseReason.Canceled);
+        }
+    }
+
+    internal bool TryTakePendingHostedSendDatagramUpdate(out QuicConnectionSendDatagramUpdate update)
+    {
+        if (pendingHostedSendDatagramUpdates is not { } updates
+            || (uint)pendingHostedSendDatagramUpdateIndex >= (uint)updates.Count)
+        {
+            update = default;
+            return false;
+        }
+
+        update = updates[pendingHostedSendDatagramUpdateIndex++];
+        return true;
+    }
+
+    internal bool TryTakePendingHostedSendDatagramUpdates(
+        int count,
+        out ReadOnlySpan<QuicConnectionSendDatagramUpdate> updates)
+    {
+        if (count <= 0
+            || pendingHostedSendDatagramUpdates is not { } pendingUpdates
+            || pendingHostedSendDatagramUpdateIndex > pendingUpdates.Count - count)
+        {
+            updates = default;
+            return false;
+        }
+
+        updates = CollectionsMarshal.AsSpan(pendingUpdates)
+            .Slice(pendingHostedSendDatagramUpdateIndex, count);
+        pendingHostedSendDatagramUpdateIndex += count;
+        return true;
+    }
+
+    private void BeginHostedApplicationDatagramBatch()
+    {
+        if (!enableHostedApplicationDatagramBatches
+            || hostedApplicationDatagramBatchOwner is not null
+            || activePath is not QuicConnectionActivePathRecord currentPath
+            || currentPath.MaximumDatagramSizeState.MaximumDatagramSizeBytes
+                < HostedApplicationDatagramBatchSegmentSize)
+        {
+            return;
+        }
+
+        if (applicationDatagramBatchPolicy is not null)
+        {
+            Span<ulong> distinctStreamIds = stackalloc ulong[HostedApplicationDatagramBatchCapacity];
+            int distinctStreamCount = applicationSendQueue.CountDistinctStreamIdsUpTo(distinctStreamIds);
+            if (!applicationDatagramBatchPolicy.ShouldBuildBatch(distinctStreamCount))
+            {
+                return;
+            }
+        }
+
+        hostedApplicationDatagramBatchOwner = QuicBufferPool.RentBytes(
+            HostedApplicationDatagramBatchSegmentSize * HostedApplicationDatagramBatchCapacity,
+            QuicBufferPoolOwner.OutboundPacketProtection);
+        hostedApplicationDatagramBatchPacketCount = 0;
+        hostedApplicationDatagramBatchLogicalBytes = 0;
+        hostedApplicationDatagramBatchLastUpdateIndex = -1;
+    }
+
+    private bool TryBuildProtectedApplicationPacketInHostedBatch(
+        ReadOnlySpan<byte> payload,
+        QuicTlsPacketProtectionMaterial material,
+        bool keyPhase,
+        bool spinBit,
+        bool greaseQuicBit,
+        out ulong packetNumber,
+        out ReadOnlyMemory<byte> protectedPacket)
+    {
+        packetNumber = default;
+        protectedPacket = default;
+        byte[]? owner = hostedApplicationDatagramBatchOwner;
+        if (owner is null || hostedApplicationDatagramBatchPacketCount >= HostedApplicationDatagramBatchCapacity)
+        {
+            return false;
+        }
+
+        int offset = hostedApplicationDatagramBatchPacketCount * HostedApplicationDatagramBatchSegmentSize;
+        Span<byte> destination = owner.AsSpan(offset, HostedApplicationDatagramBatchSegmentSize);
+        if (!handshakeFlowCoordinator.TryBuildProtectedApplicationDataPacket(
+                payload,
+                material,
+                keyPhase,
+                spinBit,
+                greaseQuicBit,
+                destination,
+                out packetNumber,
+                out int protectedPacketLength)
+            || protectedPacketLength != HostedApplicationDatagramBatchSegmentSize)
+        {
+            return false;
+        }
+
+        protectedPacket = owner.AsMemory(offset, protectedPacketLength);
+        hostedApplicationDatagramBatchPacketCount++;
+        hostedApplicationDatagramBatchLogicalBytes = checked(
+            hostedApplicationDatagramBatchLogicalBytes
+                + payload.Length);
+        return true;
+    }
+
+    private bool IsHostedApplicationDatagramBatchMemory(ReadOnlyMemory<byte> datagram)
+    {
+        return hostedApplicationDatagramBatchOwner is { } owner
+            && MemoryMarshal.TryGetArray(datagram, out ArraySegment<byte> segment)
+            && ReferenceEquals(segment.Array, owner);
+    }
+
+    private void CompleteHostedApplicationDatagramBatch()
+    {
+        byte[]? owner = hostedApplicationDatagramBatchOwner;
+        hostedApplicationDatagramBatchOwner = null;
+        int packetCount =
+            hostedApplicationDatagramBatchPacketCount;
+        int logicalBytes =
+            hostedApplicationDatagramBatchLogicalBytes;
+        hostedApplicationDatagramBatchPacketCount = 0;
+        hostedApplicationDatagramBatchLogicalBytes = 0;
+
+        if (owner is null)
+        {
+            hostedApplicationDatagramBatchLastUpdateIndex = -1;
+            return;
+        }
+
+        QuicBufferCopyLifetimeToken lifetimeToken =
+            packetCount == 0
+                ? default
+                : TryPublishBufferCopyObservation(
+                    QuicBufferCopyPath.OutboundPacketProtection,
+                    QuicBufferCopyOperation.Protect,
+                    QuicBufferCopyDecisionBoundary.PacketProtection,
+                    joinOperationSequence: null,
+                    logicalBytes,
+                    copiedBytes: checked(
+                        packetCount
+                            * HostedApplicationDatagramBatchSegmentSize),
+                    sourceSegmentCount: packetCount,
+                    requestedCapacityBytes: checked(
+                        packetCount
+                            * HostedApplicationDatagramBatchSegmentSize),
+                    retainedCapacityBytes: owner.Length,
+                    trackTerminalRelease: true);
+        int updateIndex = hostedApplicationDatagramBatchLastUpdateIndex;
+        hostedApplicationDatagramBatchLastUpdateIndex = -1;
+        if (updateIndex >= 0
+            && pendingHostedSendDatagramUpdates is { } updates
+            && updateIndex < updates.Count
+            && updates[updateIndex].DatagramOwner is null)
+        {
+            updates[updateIndex] = updates[updateIndex] with
+            {
+                DatagramOwner = owner,
+                DatagramOwnerLifetimeToken = lifetimeToken,
+                BufferCopyOperationObserver =
+                    (IQuicBufferCopyOperationObserver)this,
+            };
+            return;
+        }
+
+        ReleaseTrackedBufferOwner(
+            owner,
+            in lifetimeToken,
+            QuicBufferReleaseReason.Canceled);
+    }
+
+    internal void ApplyPendingHostedTimerUpdates(
+        QuicConnectionHandle handle,
+        QuicConnectionRuntimeDeadlineScheduler scheduler)
+    {
+        if (pendingHostedTimerUpdates is not { Count: > 0 } updates)
+        {
+            return;
+        }
+
+        for (int index = 0; index < updates.Count; index++)
+        {
+            scheduler.Apply(handle, this, updates[index]);
+        }
+
+        updates.Clear();
     }
 
     internal bool TryMarkPeerAddressValidatedByAddressValidationToken(long nowTicks)
     {
-        bool wasValidated = transportFlags.HasFlag(QuicConnectionTransportState.PeerAddressValidated);
+        bool wasValidated = (transportFlags & QuicConnectionTransportState.PeerAddressValidated) != 0;
         transportFlags |= QuicConnectionTransportState.PeerAddressValidated;
 
         bool stateChanged = !wasValidated;

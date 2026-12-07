@@ -11,52 +11,52 @@
 
 | State | Count |
 | --- | ---: |
-| trace_clean | 1989 |
+| trace_clean | 2677 |
 | missing_coverage_contract | 0 |
 | covered_but_missing_xrefs | 0 |
 | covered_but_proof_too_broad | 0 |
 | partially_covered | 0 |
-| uncovered_blocked | 652 |
+| uncovered_blocked | 0 |
 | uncovered_unblocked | 0 |
 
 | Work queue tag | Count |
 | --- | ---: |
-| clean | 1989 |
+| clean | 2677 |
 | coverage_contract_needed | 0 |
 | metadata_only | 0 |
 | restructure_needed | 0 |
-| new_tests_needed | 652 |
-| blocked | 652 |
+| new_tests_needed | 0 |
+| blocked | 0 |
 
 ## Queue
 
 - Missing coverage contracts: 0 requirements. Examples: .
-- Metadata-only fixes:  requirements. Examples: .
-- Restructure-needed proof:  requirements. Examples: .
-- New proof or implementation work: 652 requirements. Examples: .
-- Blocked by recorded gap families: 652 requirements. Examples: REQ-QUIC-RFC9220-0001, REQ-QUIC-RFC9220-0002, REQ-QUIC-RFC9220-0003, REQ-QUIC-RFC9220-0004, REQ-QUIC-RFC9220-0005, REQ-QUIC-RFC9220-0006, REQ-QUIC-RFC9220-0007, REQ-QUIC-RFC9220-0008, REQ-QUIC-RFC9297-0001, REQ-QUIC-RFC9297-0002, REQ-QUIC-RFC9297-0003, REQ-QUIC-RFC9297-0004.
+- Metadata-only fixes: 0 requirements. Examples: .
+- Restructure-needed proof: 0 requirements. Examples: .
+- New proof or implementation work: 0 requirements. Examples: .
+- Blocked by recorded gap families: 0 requirements. Examples: .
 
 ## RFC Breakdown
 
 | RFC | Total | trace_clean | missing_coverage_contract | missing_xrefs | proof_too_broad | partially_covered | uncovered_blocked | uncovered_unblocked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | RFC8999 | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
-| RFC9000 | 1451 | 1451 | 0 | 0 | 0 | 0 | 0 | 0 |
+| RFC9000 | 1450 | 1450 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9001 | 96 | 96 | 0 | 0 | 0 | 0 | 0 | 0 |
-| RFC9002 | 224 | 224 | 0 | 0 | 0 | 0 | 0 | 0 |
-| RFC9114 | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
+| RFC9002 | 226 | 226 | 0 | 0 | 0 | 0 | 0 | 0 |
+| RFC9114 | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9204 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-| RFC9220 | 8 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
+| RFC9220 | 31 | 31 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9221 | 33 | 33 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9250 | 141 | 141 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9287 | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| RFC9297 | 84 | 0 | 0 | 0 | 0 | 0 | 84 | 0 |
-| RFC9298 | 117 | 0 | 0 | 0 | 0 | 0 | 117 | 0 |
+| RFC9297 | 84 | 84 | 0 | 0 | 0 | 0 | 0 | 0 |
+| RFC9298 | 116 | 116 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9308 | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9312 | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| RFC9368 | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| RFC9368 | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9369 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-| RFC9461 | 38 | 0 | 0 | 0 | 0 | 0 | 38 | 0 |
-| RFC9463 | 116 | 0 | 0 | 0 | 0 | 0 | 116 | 0 |
-| RFC9464 | 76 | 0 | 0 | 0 | 0 | 0 | 76 | 0 |
-| RFC9484 | 213 | 0 | 0 | 0 | 0 | 0 | 213 | 0 |
+| RFC9461 | 42 | 42 | 0 | 0 | 0 | 0 | 0 | 0 |
+| RFC9463 | 120 | 120 | 0 | 0 | 0 | 0 | 0 | 0 |
+| RFC9464 | 77 | 77 | 0 | 0 | 0 | 0 | 0 | 0 |
+| RFC9484 | 213 | 213 | 0 | 0 | 0 | 0 | 0 | 0 |

@@ -4,6 +4,7 @@
 namespace Incursa.Quic.Tests;
 
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.ExceptionServices;
 
 public sealed class QuicStreamReadLifecycleTests
 {
@@ -196,6 +197,46 @@ public sealed class QuicStreamReadLifecycleTests
     }
 
     [Fact]
+    public async Task ReadAsync_RepeatedDataAvailableNotificationsCoalesceAndPreserveTheNextWakeup()
+    {
+        using QuicStream stream = CreateReadableStream();
+
+        byte[] destination = new byte[1];
+        Task<int> readTask = stream.ReadAsync(destination.AsMemory()).AsTask();
+        await AssertPendingAsync(readTask);
+
+        int notificationThreadId = Environment.CurrentManagedThreadId;
+        int semaphoreFullExceptions = 0;
+        EventHandler<FirstChanceExceptionEventArgs> handler = (_, eventArgs) =>
+        {
+            if (Environment.CurrentManagedThreadId == notificationThreadId
+                && eventArgs.Exception is SemaphoreFullException)
+            {
+                Interlocked.Increment(ref semaphoreFullExceptions);
+            }
+        };
+        AppDomain.CurrentDomain.FirstChanceException += handler;
+        try
+        {
+            for (int index = 0; index < 16; index++)
+            {
+                stream.HandleRuntimeNotification(new QuicStreamNotification(QuicStreamNotificationKind.DataAvailable, null));
+            }
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.FirstChanceException -= handler;
+        }
+
+        Assert.Equal(0, Volatile.Read(ref semaphoreFullExceptions));
+        await AssertPendingAsync(readTask);
+        InjectStreamData(stream, [0x5A], offset: 0, fin: false);
+
+        Assert.Equal(1, await readTask);
+        Assert.Equal(0x5A, destination[0]);
+    }
+
+    [Fact]
     public async Task ReadAsync_CancellationAfterDataArrivesBeforeWakePreservesCancellationAndBytes()
     {
         using QuicStream stream = CreateReadableStream();
@@ -233,6 +274,163 @@ public sealed class QuicStreamReadLifecycleTests
     }
 
     [Fact]
+    public async Task ReadAsync_AbortReleasesAllWaitingReadsWithTheSameException()
+    {
+        using QuicStream stream = CreateReadableStream();
+
+        Task<int> firstRead = stream.ReadAsync(new byte[1].AsMemory()).AsTask();
+        Task<int> secondRead = stream.ReadAsync(new byte[1].AsMemory()).AsTask();
+        await AssertPendingAsync(firstRead);
+        await AssertPendingAsync(secondRead);
+
+        QuicException abortException = new(QuicError.StreamAborted, 0x52, "test read abort");
+        stream.HandleRuntimeNotification(new QuicStreamNotification(QuicStreamNotificationKind.ReadAborted, abortException));
+
+        QuicException firstActual = await Assert.ThrowsAsync<QuicException>(async () => await firstRead);
+        QuicException secondActual = await Assert.ThrowsAsync<QuicException>(async () => await secondRead);
+        Assert.Same(abortException, firstActual);
+        Assert.Same(abortException, secondActual);
+    }
+
+    [Fact]
+    public async Task TryReadTerminalAsync_StreamAbortReturnsEndOfStreamForObserverDrain()
+    {
+        using QuicStream stream = CreateReadableStream();
+
+        QuicException abortException = new(QuicError.StreamAborted, 0x52, "test read abort");
+        stream.HandleRuntimeNotification(new QuicStreamNotification(QuicStreamNotificationKind.ReadAborted, abortException));
+
+        byte[] destination = new byte[1];
+        int bytesRead = await stream.TryReadTerminalAsync(destination.AsMemory(), CancellationToken.None);
+
+        Assert.Equal(0, bytesRead);
+    }
+
+    [Fact]
+    public async Task TryReadTerminalAsync_ReusesPendingCompletionAcrossDataAndCancellation()
+    {
+        using QuicStream stream = CreateReadableStream();
+
+        byte[] firstDestination = new byte[1];
+        ValueTask<int> firstRead = stream.TryReadTerminalAsync(firstDestination.AsMemory(), CancellationToken.None);
+        Assert.False(firstRead.IsCompleted);
+
+        InjectStreamData(stream, [0x61], offset: 0, fin: false);
+
+        Assert.Equal(1, await firstRead);
+        Assert.Equal(0x61, firstDestination[0]);
+
+        using CancellationTokenSource cancellation = new();
+        ValueTask<int> canceledRead = stream.TryReadTerminalAsync(new byte[1].AsMemory(), cancellation.Token);
+        Assert.False(canceledRead.IsCompleted);
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await canceledRead);
+
+        byte[] finalDestination = new byte[1];
+        ValueTask<int> finalRead = stream.TryReadTerminalAsync(finalDestination.AsMemory(), CancellationToken.None);
+        InjectStreamData(stream, [0x62], offset: 1, fin: false);
+
+        Assert.Equal(1, await finalRead);
+        Assert.Equal(0x62, finalDestination[0]);
+    }
+
+    [Fact]
+    public async Task TryReadTerminalAsync_DelayedConsumptionPreservesPriorValueTaskToken()
+    {
+        using QuicStream stream = CreateReadableStream();
+
+        byte[] firstDestination = new byte[1];
+        ValueTask<int> firstRead = stream.TryReadTerminalAsync(firstDestination.AsMemory(), CancellationToken.None);
+        InjectStreamData(stream, [0x71], offset: 0, fin: false);
+        Assert.True(firstRead.IsCompleted);
+
+        byte[] secondDestination = new byte[1];
+        ValueTask<int> secondRead = stream.TryReadTerminalAsync(secondDestination.AsMemory(), CancellationToken.None);
+        Assert.False(secondRead.IsCompleted);
+        InjectStreamData(stream, [0x72], offset: 1, fin: false);
+
+        Assert.Equal(1, await secondRead);
+        Assert.Equal(0x72, secondDestination[0]);
+        Assert.Equal(1, await firstRead);
+        Assert.Equal(0x71, firstDestination[0]);
+    }
+
+    [Fact]
+    public async Task TryReadTerminalAsync_DisposalCompletesPendingReadAsEndOfStream()
+    {
+        QuicStream stream = CreateReadableStream();
+        ValueTask<int> pendingRead = stream.TryReadTerminalAsync(new byte[1].AsMemory(), CancellationToken.None);
+        Assert.False(pendingRead.IsCompleted);
+
+        stream.Dispose();
+
+        Assert.Equal(0, await pendingRead);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_ReleasesPendingReadWithObjectDisposedException()
+    {
+        QuicStream stream = CreateReadableStream();
+
+        byte[] destination = new byte[1];
+        Task<int> readTask = stream.ReadAsync(destination.AsMemory()).AsTask();
+        await AssertPendingAsync(readTask);
+
+        await stream.DisposeAsync();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(async () => await readTask);
+        Assert.True(stream.ReadsClosed.IsCompletedSuccessfully);
+        Assert.True(stream.WritesClosed.IsCompletedSuccessfully);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_ReleasesAllPendingReadsWithObjectDisposedException()
+    {
+        QuicStream stream = CreateReadableStream();
+
+        Task<int> firstRead = stream.ReadAsync(new byte[1].AsMemory()).AsTask();
+        Task<int> secondRead = stream.ReadAsync(new byte[1].AsMemory()).AsTask();
+        await AssertPendingAsync(firstRead);
+        await AssertPendingAsync(secondRead);
+
+        await stream.DisposeAsync();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(async () => await firstRead);
+        await Assert.ThrowsAsync<ObjectDisposedException>(async () => await secondRead);
+    }
+
+    [Fact]
+    public async Task ReadAsync_ConcurrentCancellationNotificationAndDisposalDoNotStrandWaiters()
+    {
+        for (int iteration = 0; iteration < 100; iteration++)
+        {
+            QuicStream stream = CreateReadableStream();
+            using CancellationTokenSource cancellation = new();
+            Task<int> cancellableRead = stream.ReadAsync(new byte[1].AsMemory(), cancellation.Token).AsTask();
+            Task<int> terminalRead = stream.ReadAsync(new byte[1].AsMemory()).AsTask();
+            await AssertPendingAsync(cancellableRead);
+            await AssertPendingAsync(terminalRead);
+
+            await Task.WhenAll(
+                Task.Run(cancellation.Cancel),
+                Task.Run(() => stream.HandleRuntimeNotification(
+                    new QuicStreamNotification(QuicStreamNotificationKind.DataAvailable, null))),
+                Task.Run(stream.Dispose));
+
+            Exception? cancellationOutcome = await Record.ExceptionAsync(
+                    async () => await cancellableRead)
+                .WaitAsync(TimeSpan.FromSeconds(2));
+            Exception? terminalOutcome = await Record.ExceptionAsync(
+                    async () => await terminalRead)
+                .WaitAsync(TimeSpan.FromSeconds(2));
+
+            Assert.True(cancellationOutcome is OperationCanceledException or ObjectDisposedException);
+            Assert.IsType<ObjectDisposedException>(terminalOutcome);
+        }
+    }
+
+    [Fact]
     public async Task ReadAsync_FinWhileWaitingCompletesWithZeroAndClosesReads()
     {
         using QuicStream stream = CreateReadableStream();
@@ -244,6 +442,23 @@ public sealed class QuicStreamReadLifecycleTests
         InjectStreamData(stream, [], offset: 0, fin: true);
 
         Assert.Equal(0, await readTask);
+        Assert.True(stream.ReadsClosed.IsCompletedSuccessfully);
+    }
+
+    [Fact]
+    public async Task ReadAsync_FinReleasesAllWaitingReadsWithEndOfStream()
+    {
+        using QuicStream stream = CreateReadableStream();
+
+        Task<int> firstRead = stream.ReadAsync(new byte[1].AsMemory()).AsTask();
+        Task<int> secondRead = stream.ReadAsync(new byte[1].AsMemory()).AsTask();
+        await AssertPendingAsync(firstRead);
+        await AssertPendingAsync(secondRead);
+
+        InjectStreamData(stream, [], offset: 0, fin: true);
+
+        Assert.Equal(0, await firstRead);
+        Assert.Equal(0, await secondRead);
         Assert.True(stream.ReadsClosed.IsCompletedSuccessfully);
     }
 

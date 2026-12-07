@@ -15,6 +15,8 @@ FAILURE_LINE = re.compile(r"^\s*(?P<failure_id>\d+)\)\s+(?P<suite>.+?)\s+(?P<nam
 SUMMARY_LINE = re.compile(r"(?P<total>\d+)\s+examples?,\s+(?P<failures>\d+)\s+failures?")
 SECTION_TOKEN = re.compile(r"\[(?P<family>HTTP/3|QPACK|Transport|TLS)\s+(?P<section>[^\]]+)]")
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
+CASE_MARKER_SUFFIX = re.compile(r"\s+\[[xv]]\s*$")
+RERUN_LINE = re.compile(r"^\s*To rerun use:\s+(?P<rerun>.+)$")
 
 RFC_BY_FAMILY = {
     "HTTP/3": "RFC 9114",
@@ -58,9 +60,15 @@ def parse_case_reference(name: str) -> dict[str, str]:
     }
 
 
+def normalize_case_name(name: str) -> str:
+    return CASE_MARKER_SUFFIX.sub("", name).strip()
+
+
 def parse_stdout(stdout: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     cases: list[dict[str, Any]] = []
     failures_by_id: dict[str, dict[str, str]] = {}
+    failures_by_name: dict[tuple[str, str], dict[str, str]] = {}
+    current_failure: dict[str, str] | None = None
     current_suite = ""
     summary: dict[str, Any] = {
         "total": 0,
@@ -70,6 +78,16 @@ def parse_stdout(stdout: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     for line in stdout.splitlines():
         line = ANSI_ESCAPE.sub("", line)
         stripped = line.strip()
+
+        if current_failure is not None:
+            rerun_match = RERUN_LINE.match(line)
+            if rerun_match:
+                current_failure["rerun"] = rerun_match.group("rerun").strip()
+                current_failure = None
+            elif stripped and not FAILURE_LINE.match(line):
+                detail = current_failure.get("detail", "")
+                current_failure["detail"] = f"{detail}\n{stripped}".strip()
+
         if stripped and not line.startswith(" ") and not stripped.startswith("Finished") and "examples," not in stripped:
             current_suite = stripped
 
@@ -90,10 +108,16 @@ def parse_stdout(stdout: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
 
         failure_match = FAILURE_LINE.match(line)
         if failure_match:
-            failures_by_id[failure_match.group("failure_id")] = {
+            failure = {
                 "suite": failure_match.group("suite").strip(),
                 "name": failure_match.group("name").strip(),
+                "detail": "",
             }
+            failures_by_id[failure_match.group("failure_id")] = failure
+            failures_by_name[
+                (failure["suite"], normalize_case_name(failure["name"]))
+            ] = failure
+            current_failure = failure
             continue
 
         summary_match = SUMMARY_LINE.search(line)
@@ -105,6 +129,15 @@ def parse_stdout(stdout: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         failure_id = case.get("failureId", "")
         if failure_id in failures_by_id:
             case["status"] = "fail"
+            case["failureDetail"] = failures_by_id[failure_id].get("detail", "")
+            case["rerun"] = failures_by_id[failure_id].get("rerun", "")
+            continue
+
+        failure = failures_by_name.get((case["suite"], normalize_case_name(case["name"])))
+        if failure is not None:
+            case["status"] = "fail"
+            case["failureDetail"] = failure.get("detail", "")
+            case["rerun"] = failure.get("rerun", "")
 
     if summary["total"] == 0 and cases:
         summary["total"] = len(cases)
@@ -122,8 +155,17 @@ def load_metadata(path: Path | None) -> dict[str, Any]:
 def build_result(stdout: str, stderr: str, metadata: dict[str, Any]) -> dict[str, Any]:
     cases, summary = parse_stdout(stdout)
     exit_code = metadata.get("exitCode")
+    requested_matches = metadata.get("match", [])
+    requested_skips = metadata.get("skip", [])
+    selected_cases = len(cases)
+    selection_status = "unfiltered"
+    if requested_matches:
+        selection_status = "filtered" if selected_cases else "no-selected-cases"
+
     if exit_code is None:
         status = "not-run"
+    elif selection_status == "no-selected-cases":
+        status = "no-selected-cases"
     elif int(exit_code) == 0 and summary["failures"] == 0:
         status = "pass"
     else:
@@ -133,6 +175,11 @@ def build_result(stdout: str, stderr: str, metadata: dict[str, Any]) -> dict[str
         {
             "status": status,
             "exitCode": exit_code,
+            "selectedCases": selected_cases,
+            "selectionStatus": selection_status,
+            "requestedMatchCount": len(requested_matches),
+            "requestedSkipCount": len(requested_skips),
+            "rerunSuggestions": sum(1 for case in cases if case.get("rerun")),
             "http3OrQpackFailures": sum(
                 1
                 for case in cases
@@ -164,14 +211,33 @@ def render_markdown(result: dict[str, Any]) -> str:
         f"- Status: {summary['status']}",
         f"- Exit code: {summary['exitCode']}",
         f"- Cases: {summary['total']}",
+        f"- Selected cases: {summary['selectedCases']}",
+        f"- Selection status: {summary['selectionStatus']}",
         f"- Failures: {summary['failures']}",
         f"- RFC 9114/RFC 9204 failures: {summary['http3OrQpackFailures']}",
         f"- Host: {metadata.get('host', '')}",
         f"- Port: {metadata.get('port', '')}",
         "",
-        "## Failing Cases",
-        "",
     ]
+
+    requested_matches = metadata.get("match", [])
+    if requested_matches:
+        lines.extend(["## Requested Matches", ""])
+        for item in requested_matches:
+            lines.append(f"- `{item}`")
+        lines.append("")
+
+    if summary["selectionStatus"] == "no-selected-cases":
+        lines.extend(
+            [
+                "## Selection Warning",
+                "",
+                "The requested match filters selected no h3spec cases. Treat this run as tooling evidence only, not conformance evidence.",
+                "",
+            ]
+        )
+
+    lines.extend(["## Failing Cases", ""])
 
     failures = result["failures"]
     if failures:
@@ -181,7 +247,8 @@ def render_markdown(result: dict[str, Any]) -> str:
             mapping = case["requirement"]
             gap = case["gap"] or "outside RFC 9114/RFC 9204 mapping"
             todo = f"Create or update a protocol-owned requirement/test for `{case['name']}`."
-            lines.append(f"| {case['name']} | {mapping} | {gap} | TODO: {todo} |")
+            detail = case.get("failureDetail", "").replace("|", "\\|")
+            lines.append(f"| {case['name']} | {mapping} | {gap}: {detail} | TODO: {todo} |")
     else:
         lines.append("No failing cases were parsed.")
 

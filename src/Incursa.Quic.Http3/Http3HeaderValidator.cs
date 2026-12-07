@@ -13,7 +13,7 @@ public static class Http3HeaderValidator
 {
     private const int MinimumStatusCode = 100;
     private const int MaximumStatusCode = 999;
-    private static readonly string[] RequestPseudoHeaders = [":method", ":scheme", ":authority", ":path"];
+    private static readonly string[] RequestPseudoHeaders = [":method", ":scheme", ":authority", ":path", ":protocol"];
     private static readonly string[] ResponsePseudoHeaders = [":status"];
     private static readonly string[] ProhibitedFields =
     [
@@ -39,8 +39,10 @@ public static class Http3HeaderValidator
         string? scheme = null;
         string? authority = null;
         string? path = null;
+        string? protocol = null;
         string? host = null;
-        List<ulong> contentLengths = [];
+        bool hasContentLength = false;
+        ulong expectedContentLength = 0;
 
         for (int index = 0; index < headers.Count; index++)
         {
@@ -59,11 +61,19 @@ public static class Http3HeaderValidator
                 case ":path":
                     path = SetOnce(path, header.Name, header.Value);
                     break;
+                case ":protocol":
+                    protocol = SetOnce(protocol, header.Name, header.Value);
+                    break;
                 case "host":
                     host = SetOnce(host, header.Name, header.Value);
                     break;
                 case "content-length":
-                    contentLengths.Add(ParseContentLength(header.Value));
+                    ulong contentLength = ParseContentLength(header.Value);
+                    if (validateContentLength)
+                    {
+                        AccumulateContentLength(ref hasContentLength, ref expectedContentLength, contentLength);
+                    }
+
                     break;
                 case "te" when header.Value != "trailers":
                     throw MessageError("HTTP/3 request TE field values are limited to 'trailers'.");
@@ -76,6 +86,12 @@ public static class Http3HeaderValidator
         }
 
         bool isConnect = method == "CONNECT";
+        bool isExtendedConnect = isConnect && protocol is not null;
+        if (protocol is not null && !isConnect)
+        {
+            throw MessageError("HTTP/3 :protocol is only valid on Extended CONNECT requests.");
+        }
+
         if (!isConnect && string.IsNullOrEmpty(scheme))
         {
             throw MessageError("HTTP/3 requests require exactly one :scheme pseudo-header.");
@@ -88,7 +104,14 @@ public static class Http3HeaderValidator
 
         if (isConnect)
         {
-            if (scheme is not null || path is not null || string.IsNullOrEmpty(authority))
+            if (isExtendedConnect)
+            {
+                if (string.IsNullOrEmpty(protocol) || string.IsNullOrEmpty(scheme) || string.IsNullOrEmpty(path) || string.IsNullOrEmpty(authority))
+                {
+                    throw MessageError("HTTP/3 Extended CONNECT requests require :protocol, :scheme, :authority, and :path.");
+                }
+            }
+            else if (scheme is not null || path is not null || string.IsNullOrEmpty(authority))
             {
                 throw MessageError("HTTP/3 CONNECT requests require :authority and must omit :scheme and :path.");
             }
@@ -123,10 +146,10 @@ public static class Http3HeaderValidator
 
         if (validateContentLength)
         {
-            ValidateContentLength(contentLengths, receivedDataLength);
+            ValidateContentLength(hasContentLength, expectedContentLength, receivedDataLength);
         }
 
-        return new Http3HeaderValidationResult(method, scheme, authority ?? host, path, statusCode: null);
+        return new Http3HeaderValidationResult(method, scheme, authority ?? host, path, statusCode: null, protocol);
     }
 
     /// <summary>
@@ -141,7 +164,8 @@ public static class Http3HeaderValidator
         ValidateCommonFields(headers, Http3MessageType.Response, trailers: false);
 
         int? statusCode = null;
-        List<ulong> contentLengths = [];
+        bool hasContentLength = false;
+        ulong expectedContentLength = 0;
         for (int index = 0; index < headers.Count; index++)
         {
             QPackFieldLine header = headers[index];
@@ -156,7 +180,12 @@ public static class Http3HeaderValidator
                     statusCode = ParseStatus(header.Value);
                     break;
                 case "content-length":
-                    contentLengths.Add(ParseContentLength(header.Value));
+                    ulong contentLength = ParseContentLength(header.Value);
+                    if (validateContentLength)
+                    {
+                        AccumulateContentLength(ref hasContentLength, ref expectedContentLength, contentLength);
+                    }
+
                     break;
                 case "te":
                     throw MessageError("HTTP/3 responses must not contain TE.");
@@ -170,7 +199,7 @@ public static class Http3HeaderValidator
 
         if (validateContentLength)
         {
-            ValidateContentLength(contentLengths, receivedDataLength);
+            ValidateContentLength(hasContentLength, expectedContentLength, receivedDataLength);
         }
 
         return new Http3HeaderValidationResult(null, null, null, null, statusCode);
@@ -309,30 +338,32 @@ public static class Http3HeaderValidator
         return length;
     }
 
-    private static void ValidateContentLength(IReadOnlyList<ulong> contentLengths, ulong receivedDataLength)
+    private static void AccumulateContentLength(ref bool hasContentLength, ref ulong expectedContentLength, ulong contentLength)
     {
-        if (contentLengths.Count == 0)
+        if (!hasContentLength)
+        {
+            hasContentLength = true;
+            expectedContentLength = contentLength;
+            return;
+        }
+
+        if (contentLength != expectedContentLength)
+        {
+            throw MessageError("HTTP/3 duplicate Content-Length values must match.");
+        }
+    }
+
+    private static void ValidateContentLength(bool hasContentLength, ulong expectedContentLength, ulong receivedDataLength)
+    {
+        if (!hasContentLength || expectedContentLength == receivedDataLength)
         {
             return;
         }
 
-        ulong expected = contentLengths[0];
-        for (int index = 0; index < contentLengths.Count; index++)
-        {
-            ulong contentLength = contentLengths[index];
-            if (contentLength != expected)
-            {
-                throw MessageError("HTTP/3 duplicate Content-Length values must match.");
-            }
-        }
-
-        if (expected != receivedDataLength)
-        {
-            throw MessageError(
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"HTTP/3 Content-Length does not match received DATA length. Expected {expected}, received {receivedDataLength}."));
-        }
+        throw MessageError(
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"HTTP/3 Content-Length does not match received DATA length. Expected {expectedContentLength}, received {receivedDataLength}."));
     }
 
     private static Http3Exception MessageError(string message)

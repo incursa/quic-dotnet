@@ -22,6 +22,10 @@
         "upstream_refs": [
           "RFC 9484 Section 1 RFC9484-S1-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpFoundationPolicyTests.cs::Foundation_DoesNotConveyIpHeaderFields",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpFoundationPolicyTests.cs::Foundation_RejectsIpHeaderFieldConveyance"
         ]
       }
     },
@@ -39,6 +43,10 @@
         "upstream_refs": [
           "RFC 9484 Section 1 RFC9484-S1-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpFoundationPolicyTests.cs::Foundation_DoesNotTunnelOtherIpProtocols",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpFoundationPolicyTests.cs::Foundation_RejectsOtherProtocolTunneling"
         ]
       }
     },
@@ -56,6 +64,10 @@
         "upstream_refs": [
           "RFC 9484 Section 2 RFC9484-S2-B3-P3-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpFoundationPolicyTests.cs::Foundation_EncodesAndDecodesQuicVariableLengthIntegers",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpFoundationPolicyTests.cs::Foundation_RejectsTruncatedVariableLengthIntegers"
         ]
       }
     },
@@ -73,6 +85,10 @@
         "upstream_refs": [
           "RFC 9484 Section 2 RFC9484-S2-B3-P3-S4",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpFoundationPolicyTests.cs::Foundation_AcceptsNonMinimalVariableLengthIntegerEncodings",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpFoundationPolicyTests.cs::Foundation_DoesNotRequireNonMinimalVariableLengthIntegerEncodings"
         ]
       }
     },
@@ -90,11 +106,15 @@
         "upstream_refs": [
           "RFC 9484 Section 2 RFC9484-S2-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpFoundationPolicyTests.cs::Foundation_UsesEntireConnectionScopeWhenHttpVersionDoesNotMultiplexStreams",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpFoundationPolicyTests.cs::Foundation_UsesRequestStreamScopeWhenHttpVersionMultiplexesStreams"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0006",
+      "id": "RFC9484-S3-P6-S1-R01",
       "title": "Limit URI Template level to 3 or lower",
       "statement": "The URI Template MUST be a level 3 template or lower.",
       "coverage": {
@@ -107,11 +127,15 @@
         "upstream_refs": [
           "RFC 9484 Section 3 RFC9484-S3-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_AcceptsLevelThreeTemplate",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_RejectsForbiddenLevelFourOperators"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0007",
+      "id": "RFC9484-S3-P5-2-S1-R01",
       "title": "Require absolute-form URI Template",
       "statement": "The URI Template MUST be in absolute form.",
       "coverage": {
@@ -124,11 +148,15 @@
         "upstream_refs": [
           "RFC 9484 Section 3 RFC9484-S3-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_AcceptsAbsoluteTemplate",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_RejectsRelativeTemplate"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0008",
+      "id": "RFC9484-S3-P7-S1-R01",
       "title": "Require non-empty URI Template components",
       "statement": "The URI Template MUST include non-empty scheme, authority, and path components.",
       "coverage": {
@@ -141,6 +169,10 @@
         "upstream_refs": [
           "RFC 9484 Section 3 RFC9484-S3-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_AcceptsTemplateWithNonEmptyComponents",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_RejectsTemplateWithMissingPathComponent"
         ]
       }
     },
@@ -158,6 +190,10 @@
         "upstream_refs": [
           "RFC 9484 section 3 RFC9484-S3-B8-P8-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_AcceptsSlashPrefixedPath",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_RejectsTemplateWithoutSlashPrefixedPath"
         ]
       }
     },
@@ -175,6 +211,10 @@
         "upstream_refs": [
           "RFC 9484 section 3 RFC9484-S3-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_AcceptsVariablesInPathAndQueryComponents",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_RejectsVariablesBeforePathAndQueryComponents"
         ]
       }
     },
@@ -192,6 +232,10 @@
         "upstream_refs": [
           "RFC 9484 section 3 RFC9484-S3-B10-P10-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_AllowsOtherVariables",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_RejectsUnresolvedOtherVariablesAtExpansion"
         ]
       }
     },
@@ -209,6 +253,10 @@
         "upstream_refs": [
           "RFC 9484 section 3 RFC9484-S3-B10-P10-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_AllowsTargetAndIpprotoVariables",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_DoesNotRequireTargetAndIpprotoVariables"
         ]
       }
     },
@@ -226,6 +274,10 @@
         "upstream_refs": [
           "RFC 9484 section 3 RFC9484-S3-B10-P10-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_ExpandsNonEmptyTargetAndIpprotoValues",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_RejectsEmptyTargetAndIpprotoValuesWhenIncluded"
         ]
       }
     },
@@ -243,6 +295,10 @@
         "upstream_refs": [
           "RFC 9484 section 3 RFC9484-S3-B11-P11-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_AcceptsPrintableAsciiTemplates",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_RejectsNonPrintableAsciiTemplates"
         ]
       }
     },
@@ -260,6 +316,10 @@
         "upstream_refs": [
           "RFC 9484 section 3 RFC9484-S3-B12-P12-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_AcceptsSimpleExpansionInsteadOfForbiddenOperators",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_RejectsForbiddenExpansionOperators"
         ]
       }
     },
@@ -277,6 +337,10 @@
         "upstream_refs": [
           "RFC 9484 section 3 RFC9484-S3-B12-P12-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_AcceptsSimpleExpansionInsteadOfForbiddenOperators",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_RejectsForbiddenExpansionOperators"
         ]
       }
     },
@@ -294,6 +358,10 @@
         "upstream_refs": [
           "RFC 9484 section 3 RFC9484-S3-B12-P12-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_AcceptsSimpleExpansionInsteadOfForbiddenOperators",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_RejectsForbiddenExpansionOperators"
         ]
       }
     },
@@ -311,6 +379,10 @@
         "upstream_refs": [
           "RFC 9484 section 3 RFC9484-S3-B12-P12-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_AcceptsSimpleExpansionInsteadOfForbiddenOperators",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_RejectsForbiddenExpansionOperators"
         ]
       }
     },
@@ -328,6 +400,10 @@
         "upstream_refs": [
           "RFC 9484 section 3 RFC9484-S3-B12-P12-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_AcceptsSimpleExpansionInsteadOfForbiddenOperators",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_RejectsForbiddenExpansionOperators"
         ]
       }
     },
@@ -345,6 +421,10 @@
         "upstream_refs": [
           "RFC 9484 section 3 RFC9484-S3-B13-P13-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_AllowsGeneralPurposeImplementations",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_StillProvidesSpecificValidation"
         ]
       }
     },
@@ -362,6 +442,10 @@
         "upstream_refs": [
           "RFC 9484 section 3 RFC9484-S3-B13-P13-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_RecommendsValidationBeforeUse",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_DetectsInvalidTemplatesDuringValidation"
         ]
       }
     },
@@ -379,6 +463,10 @@
         "upstream_refs": [
           "RFC 9484 section 3 RFC9484-S3-B13-P13-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_AbortsRequestWhenTemplateInvalid",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_DoesNotAbortRequestForValidTemplate"
         ]
       }
     },
@@ -396,6 +484,10 @@
         "upstream_refs": [
           "RFC 9484 section 3 RFC9484-S3-B14-P14-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_CreatesDefaultTemplateForLimitedClients",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_DefaultTemplateDoesNotPreventCustomTemplates"
         ]
       }
     },
@@ -413,6 +505,10 @@
         "upstream_refs": [
           "RFC 9484 section 3 RFC9484-S3-B14-P14-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_RecommendsOfferingDefaultTemplateForInteroperability",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpUriTemplateTests.cs::UriTemplate_DefaultLocationIsConcreteAndNotEmpty"
         ]
       }
     },
@@ -430,11 +526,15 @@
         "upstream_refs": [
           "RFC 9484 Section 4 RFC9484-S4-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::RequestPolicy_InitiatesSingleStreamTunnelWithConnectIpToken",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::RequestPolicy_RejectsWrongTokenOrMultipleStreamAssociation"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0026",
+      "id": "RFC9484-S4-P3-S1-R01",
       "title": "Expand URI templates for IP proxying requests",
       "statement": "When sending its IP proxying request, the client SHALL perform URI Template expansion to determine the path and query of its request.",
       "coverage": {
@@ -447,11 +547,15 @@
         "upstream_refs": [
           "RFC 9484 Section 4 RFC9484-S4-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::RequestPolicy_ExpandsUriTemplateForRequestPathAndQuery",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::RequestPolicy_RejectsExpansionWithUnresolvedVariables"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0027",
+      "id": "RFC9484-S4-P5-S1-R01",
       "title": "Protect IP proxying over HTTP with encryption",
       "statement": "IP proxying over HTTP MUST be operated over TLS or QUIC encryption, or another equivalent encryption protocol, to provide confidentiality, integrity, and authentication.",
       "coverage": {
@@ -464,6 +568,10 @@
         "upstream_refs": [
           "RFC 9484 Section 4 RFC9484-S4-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::RequestPolicy_AcceptsRequiredEncryptionModes",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::RequestPolicy_RejectsUnprotectedHttpProxying"
         ]
       }
     },
@@ -481,6 +589,10 @@
         "upstream_refs": [
           "RFC 9484 Section 4.1 RFC9484-S4P1-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::RequestPolicy_ForwardsToConfiguredHttpServer",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::RequestPolicy_DoesNotForwardWithoutConfiguredHttpServer"
         ]
       }
     },
@@ -498,6 +610,10 @@
         "upstream_refs": [
           "RFC 9484 Section 4.1 RFC9484-S4P1-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::RequestPolicy_ActsAsIpProxyWithoutConfiguredHttpServer",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::RequestPolicy_DoesNotActAsProxyWhenForwardingConfigured"
         ]
       }
     },
@@ -515,11 +631,15 @@
         "upstream_refs": [
           "RFC 9484 Section 4.1 RFC9484-S4P1-B3-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::RequestPolicy_AllowsIpProxyRejection",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::RequestPolicy_RejectionPermissionDoesNotRequireRejection"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0031",
+      "id": "RFC9484-S4-1-P3-S3-R01",
       "title": "Extract tunnel variables from the reconstructed URI",
       "statement": "An IP proxy MUST extract the optional `target` and `ipproto` variables from the reconstructed URI, decode their percent-encoding, and establish an IP tunnel.",
       "coverage": {
@@ -532,6 +652,10 @@
         "upstream_refs": [
           "RFC 9484 Section 4.1 RFC9484-S4P1-B3-P3-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_ExtractsDecodedTargetAndIpprotoVariables",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_AllowsOmittedOptionalTunnelVariables"
         ]
       }
     },
@@ -549,11 +673,15 @@
         "upstream_refs": [
           "RFC 9484 Section 4.1 RFC9484-S4P1-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_TreatsInvalidTunnelVariablesAsMalformed",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_DoesNotTreatValidTunnelVariablesAsMalformed"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0033",
+      "id": "RFC9484-S4-1-P4-S1-R01",
       "title": "Validate decoded tunnel variables",
       "statement": "IP proxies MUST validate the decoded `target` and `ipproto` variables against Section 4.6.",
       "coverage": {
@@ -566,13 +694,17 @@
         "upstream_refs": [
           "RFC 9484 Section 4.1 RFC9484-S4P1-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_ValidatesDecodedTunnelVariablesAgainstSection46",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_RejectsVariablesThatFailSection46Validation"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0034",
+      "id": "RFC9484-S4-1-P3-S2-R01",
       "title": "Resolve DNS names before replying",
-      "statement": "If the `target` variable is a DNS name, the IP proxy MUST resolve it to IPv4 and/or IPv6 addresses via A and/or AAAA records before replying to the HTTP request.",
+      "statement": "If the \"target\" variable is a DNS name, the IP proxy MUST perform DNS resolution before replying to the HTTP request.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -583,11 +715,15 @@
         "upstream_refs": [
           "RFC 9484 Section 4.1 RFC9484-S4P1-B4-P4-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_RequiresDnsResolutionBeforeResponseForDnsTargets",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_DoesNotRequireDnsResolutionForIpTargets"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0035",
+      "id": "RFC9484-S4-1-P4-S3-R01",
       "title": "Reject requests when processing errors occur",
       "statement": "If errors occur during this process, the IP proxy MUST reject the request.",
       "coverage": {
@@ -600,11 +736,15 @@
         "upstream_refs": [
           "RFC 9484 Section 4.1 RFC9484-S4P1-B4-P4-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_RejectsRequestsWhenProcessingErrorsOccur",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_DoesNotRejectRequestWithoutProcessingErrors"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0036",
+      "id": "RFC9484-S4-1-P3-S3-R02",
       "title": "Report proxy errors with Proxy-Status details",
       "statement": "If errors occur during this process, the IP proxy SHOULD send details using an appropriate Proxy-Status header field.",
       "coverage": {
@@ -617,6 +757,10 @@
         "upstream_refs": [
           "RFC 9484 Section 4.1 RFC9484-S4P1-B4-P4-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_AddsProxyStatusDetailsOnErrors",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_RejectsEmptyProxyStatusErrorType"
         ]
       }
     },
@@ -634,6 +778,10 @@
         "upstream_refs": [
           "RFC 9484 4.1 RFC9484-S4P1-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_TiesTunnelLifetimeToOpenRequestStream",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_DoesNotMaintainTunnelAfterRequestStreamCloses"
         ]
       }
     },
@@ -651,6 +799,10 @@
         "upstream_refs": [
           "RFC 9484 4.1 RFC9484-S4P1-B5-P5-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_MaintainsAssignmentsWhileRequestStreamIsOpen",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_RemovesAssignmentsWhenTunnelIsNotEstablished"
         ]
       }
     },
@@ -668,6 +820,10 @@
         "upstream_refs": [
           "RFC 9484 4.1 RFC9484-S4P1-B5-P5-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_CanTearDownTunnelAfterInactivity",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_DoesNotTearDownTunnelBeforeInactivity"
         ]
       }
     },
@@ -685,6 +841,10 @@
         "upstream_refs": [
           "RFC 9484 4.1 RFC9484-S4P1-B5-P5-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_ClosesRequestStreamWhenTearingDownTunnel",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpTunnelSetupPolicyTests.cs::TunnelSetup_DoesNotCloseRequestStreamWithoutTunnelTeardown"
         ]
       }
     },
@@ -702,6 +862,10 @@
         "upstream_refs": [
           "RFC 9484 4.1 RFC9484-S4P1-B6-P6-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::RequestPolicy_ClientAbortsOnNonSuccessfulProxyingResponse",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::RequestPolicy_ClientDoesNotAbortOnSuccessfulProxyingResponse"
         ]
       }
     },
@@ -719,6 +883,10 @@
         "upstream_refs": [
           "RFC 9484 4.2 RFC9484-S4P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_UsesGetMethod",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_RejectsNonGetMethod"
         ]
       }
     },
@@ -736,6 +904,10 @@
         "upstream_refs": [
           "RFC 9484 4.2 RFC9484-S4P2-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_IncludesSingleHostHeader",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_RejectsMissingHostHeader"
         ]
       }
     },
@@ -753,6 +925,10 @@
         "upstream_refs": [
           "RFC 9484 4.2 RFC9484-S4P2-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_IncludesConnectionUpgradeHeader",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_RejectsMissingConnectionUpgradeHeader"
         ]
       }
     },
@@ -770,6 +946,10 @@
         "upstream_refs": [
           "RFC 9484 4.2 RFC9484-S4P2-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_IncludesConnectIpUpgradeHeader",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_RejectsWrongUpgradeHeader"
         ]
       }
     },
@@ -787,6 +967,10 @@
         "upstream_refs": [
           "RFC 9484 4.2 RFC9484-S4P2-B6-P6-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_MalformedRequestProducesValidationError",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_ValidRequestDoesNotProduceValidationError"
         ]
       }
     },
@@ -804,6 +988,10 @@
         "upstream_refs": [
           "RFC 9484 4.2 RFC9484-S4P2-B6-P6-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_RecommendsBadRequestForMalformedRequests",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_DoesNotRecommendSuccessForMalformedRequests"
         ]
       }
     },
@@ -821,6 +1009,10 @@
         "upstream_refs": [
           "RFC 9484 4.3 RFC9484-S4P3-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_ResponseStatusIsSwitchingProtocols",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_RejectsNonSwitchingProtocolsStatus"
         ]
       }
     },
@@ -838,6 +1030,10 @@
         "upstream_refs": [
           "RFC 9484 4.3 RFC9484-S4P3-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_ResponseConnectionHeaderIsUpgrade",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_RejectsResponseWithoutConnectionUpgrade"
         ]
       }
     },
@@ -855,6 +1051,10 @@
         "upstream_refs": [
           "RFC 9484 4.3 RFC9484-S4P3-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_ResponseUpgradeHeaderIsConnectIp",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_RejectsDuplicateResponseUpgradeHeaders"
         ]
       }
     },
@@ -872,6 +1072,10 @@
         "upstream_refs": [
           "RFC 9484 4.3 RFC9484-S4P3-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_ResponseMeetsCapsuleProtocolStartRequirements",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_RejectsResponseContent"
         ]
       }
     },
@@ -889,11 +1093,15 @@
         "upstream_refs": [
           "RFC 9484 4.3 RFC9484-S4P3-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_FailedProxyingAttemptClosesConnection",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpHttp11UpgradePolicyTests.cs::Http11Upgrade_SuccessfulProxyingAttemptDoesNotCloseConnection"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0053",
+      "id": "RFC9484-S4-4-P1-R01",
       "title": "HTTP/2 and HTTP/3 IP proxying uses Extended CONNECT",
       "statement": "When using HTTP/2 or HTTP/3, IP proxying requests MUST use HTTP Extended CONNECT.",
       "coverage": {
@@ -906,6 +1114,10 @@
         "upstream_refs": [
           "RFC 9484 4.4 RFC9484-S4P4-B1-P1-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestBuilder_UsesExtendedConnect",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestValidator_RejectsRequestsWithoutConnectIpToken"
         ]
       },
       "notes": [
@@ -913,7 +1125,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0054",
+      "id": "RFC9484-S4-4-P1-S1-R01",
       "title": "Servers send an HTTP Setting",
       "statement": "Servers MUST send an HTTP Setting, as specified in [EXT-CONNECT2] and [EXT-CONNECT3].",
       "coverage": {
@@ -926,6 +1138,10 @@
         "upstream_refs": [
           "RFC 9484 4.4 RFC9484-S4P4-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::ServerPolicy_RequiresExtendedConnectSetting",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::ServerPolicy_DoesNotAllowOmittingExtendedConnectSetting"
         ]
       }
     },
@@ -943,6 +1159,10 @@
         "upstream_refs": [
           "RFC 9484 4.4 RFC9484-S4P4-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestBuilder_UsesConnectMethod",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestValidator_RejectsNonConnectMethod"
         ]
       }
     },
@@ -960,6 +1180,10 @@
         "upstream_refs": [
           "RFC 9484 4.4 RFC9484-S4P4-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestBuilder_UsesConnectIpProtocolToken",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestValidator_RejectsRequestsWithoutConnectIpToken"
         ]
       }
     },
@@ -977,6 +1201,10 @@
         "upstream_refs": [
           "RFC 9484 4.4 RFC9484-S4P4-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestBuilder_UsesIpProxyAuthority",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestValidator_RejectsAuthorityOutsideTemplateProxyAuthority"
         ]
       }
     },
@@ -994,6 +1222,10 @@
         "upstream_refs": [
           "RFC 9484 4.4 RFC9484-S4P4-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestBuilder_UsesNonEmptySchemeAndPath",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestValidator_RejectsEmptySchemeOrPath"
         ]
       }
     },
@@ -1011,6 +1243,10 @@
         "upstream_refs": [
           "RFC 9484 4.4 RFC9484-S4P4-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestBuilder_UsesNonEmptySchemeAndPath",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestValidator_RejectsEmptySchemeOrPath"
         ]
       }
     },
@@ -1028,6 +1264,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.4 RFC9484-S4P4-B5-P5-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestBuilder_PopulatesSchemeAndPathFromTemplateExpansion",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestValidator_RejectsSchemeOrPathOutsideTemplateExpansion"
         ]
       }
     },
@@ -1045,6 +1285,15 @@
         "upstream_refs": [
           "RFC 9484 section 4.4 RFC9484-S4P4-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestValidator_AcceptsConformingRequest",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestValidator_RejectsRequestsWithoutConnectIpToken",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestValidator_RejectsAuthorityOutsideTemplateProxyAuthority",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestValidator_RejectsEmptySchemeOrPath",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestValidator_RejectsSchemeOrPathOutsideTemplateExpansion",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestValidator_RejectsRequestsWithoutCapsuleProtocol",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3RequestValidator_RejectsMessageContent"
         ]
       }
     },
@@ -1062,11 +1311,15 @@
         "upstream_refs": [
           "RFC 9484 section 4.5 RFC9484-S4P5-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3ResponseValidator_Accepts2xxCapsuleResponseWithoutContent",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3ResponseValidator_RejectsNonSuccessfulOrContentBearingStatuses"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0063",
+      "id": "RFC9484-S4-5-P2-2-R01",
       "title": "Response meets Capsule Protocol HTTP requirements",
       "statement": "The response MUST meet the requirements of HTTP responses that start the Capsule Protocol.",
       "coverage": {
@@ -1079,6 +1332,11 @@
         "upstream_refs": [
           "RFC 9484 section 4.5 RFC9484-S4P5-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3ResponseValidator_Accepts2xxCapsuleResponseWithoutContent",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3ResponseValidator_RejectsNonSuccessfulOrContentBearingStatuses",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3ResponseValidator_RejectsSuccessfulResponsesWithMessageContent"
         ]
       }
     },
@@ -1096,6 +1354,11 @@
         "upstream_refs": [
           "RFC 9484 section 4.5 RFC9484-S4P5-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3ResponseValidator_Accepts2xxCapsuleResponseWithoutContent",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3ResponseValidator_RejectsNonSuccessfulOrContentBearingStatuses",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRequestPolicyTests.cs::Http3ResponseValidator_RejectsSuccessfulResponsesWithMessageContent"
         ]
       }
     },
@@ -1113,6 +1376,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.6 RFC9484-S4P6-B3-P3-S4",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::TargetScope_AcceptsIpPrefixWithSingleIpVersion",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::TargetScope_RejectsMixedOrMalformedPrefixScope"
         ]
       }
     },
@@ -1130,6 +1397,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.6 RFC9484-S4P6-B3-P3-S6",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::RouteAdvertisement_IncludesAccessibleResolvedAddressWithAssignedFamily",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::RouteAdvertisement_ExcludesInaccessibleOrUnassignedFamilyAddress"
         ]
       }
     },
@@ -1147,6 +1418,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.6 RFC9484-S4P6-B4-P4-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::ProtocolScope_SpecificIpprotoAllowsOnlySelectedProtocolAndIcmp",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::ProtocolScope_SpecificIpprotoRejectsDifferentNonIcmpProtocol"
         ]
       }
     },
@@ -1164,6 +1439,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.6 RFC9484-S4P6-B4-P4-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::ProtocolScope_WildcardOrOmittedIpprotoAllowsAnyProtocol",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::ProtocolScope_SpecificIpprotoDoesNotMeanAnyProtocol"
         ]
       }
     },
@@ -1181,6 +1460,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.6 RFC9484-S4P6-B4-P4-S4",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::ProtocolScope_AllowsValidOutermostNextHeaderValue",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::ProtocolScope_RejectsOutOfRangeNextHeaderValue"
         ]
       }
     },
@@ -1198,6 +1481,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.6 RFC9484-S4P6-B4-P4-S5",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::ProtocolScope_AlwaysAllowsIcmpTraffic",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::ProtocolScope_IcmpExceptionDoesNotAllowEveryOtherProtocol"
         ]
       }
     },
@@ -1215,6 +1502,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.6 RFC9484-S4P6-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::ScopeGrammar_AcceptsFigure6TargetAndIpprotoValues",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::ScopeGrammar_RejectsValuesOutsideFigure6Format"
         ]
       }
     },
@@ -1232,6 +1523,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.6 RFC9484-S4P6-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::UriTemplateExpansion_PercentEncodesColonsInIpv6Targets",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::UriTemplateExpansion_DoesNotEmitRawColonsInIpv6TargetSegment"
         ]
       }
     },
@@ -1249,6 +1544,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.6 RFC9484-S4P6-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::UriTemplateExpansion_PercentEncodesPrefixSlash",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::UriTemplateExpansion_DoesNotEmitRawPrefixSlashInsideTargetSegment"
         ]
       }
     },
@@ -1266,6 +1565,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.6 RFC9484-S4P6-B7-P7-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::TargetScope_AcceptsPrefixLengthWithinAddressBitLength",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::TargetScope_RejectsPrefixLengthOutsideAddressBitLength"
         ]
       }
     },
@@ -1283,6 +1586,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.6 RFC9484-S4P6-B8-P8-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::TargetScope_AcceptsPrefixWithZeroUncoveredLowerBits",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::TargetScope_RejectsPrefixWithNonZeroUncoveredLowerBits"
         ]
       }
     },
@@ -1300,6 +1607,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.6 RFC9484-S4P6-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::ProtocolScope_AcceptsDecimalZeroTo255OrWildcard",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::ProtocolScope_RejectsValuesOutsideDecimalZeroTo255"
         ]
       }
     },
@@ -1317,6 +1628,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.6 RFC9484-S4P6-B10-P10-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::ProtocolScope_AcceptsIpprotoGrammarAlternatives",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::ProtocolScope_RejectsInvalidIpprotoGrammarAlternatives"
         ]
       }
     },
@@ -1334,6 +1649,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.6 RFC9484-S4P6-B10-P10-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::TargetScope_AcceptsTargetGrammarAlternatives",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::TargetScope_RejectsInvalidTargetGrammarAlternatives"
         ]
       }
     },
@@ -1351,11 +1670,15 @@
         "upstream_refs": [
           "RFC 9484 section 4.6 RFC9484-S4P6-B12-P12-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::AccessControl_CanRejectUnauthorizedClientScope",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpScopePolicyTests.cs::AccessControl_DoesNotRejectWhenDisabledOrAuthorized"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0080",
+      "id": "RFC9484-S4-7-P1-S1-R01",
       "title": "Allow any number of new capsules",
       "statement": "Both endpoints MAY send any number of these new capsules.",
       "coverage": {
@@ -1368,6 +1691,10 @@
         "upstream_refs": [
           "RFC 9484 Section 4.7 RFC9484-S4P7-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AddressAssign_AllowsAnyNonNegativeNumberOfNewCapsules",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AddressAssign_RejectsImpossibleNegativeCapsuleCount"
         ]
       }
     },
@@ -1385,6 +1712,10 @@
         "upstream_refs": [
           "RFC 9484 Section 4.7.1 RFC9484-S4P7P1-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AddressAssign_ContainsFullAssignedPrefixList",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AddressAssign_DetectsMissingAssignedPrefixFromList"
         ]
       }
     },
@@ -1402,6 +1733,10 @@
         "upstream_refs": [
           "RFC 9484 Section 4.7.1 RFC9484-S4P7P1-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AddressAssign_UsesTypeOneWithLengthAndPayload",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AddressAssign_RejectsWrongCapsuleType"
         ]
       }
     },
@@ -1419,6 +1754,10 @@
         "upstream_refs": [
           "RFC 9484 Section 4.7.1 RFC9484-S4P7P1-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AddressAssign_AllowsZeroOrMoreAssignedAddresses",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AddressAssign_RejectsTruncatedAssignedAddressSequence"
         ]
       }
     },
@@ -1436,6 +1775,10 @@
         "upstream_refs": [
           "RFC 9484 Section 4.7.1 RFC9484-S4P7P1-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_EncodesRequestIdIpVersionIpAddressAndPrefixLengthInOrder",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_RejectsTruncatedFieldLayout"
         ]
       }
     },
@@ -1453,6 +1796,10 @@
         "upstream_refs": [
           "RFC 9484 Section 4.7.1 RFC9484-S4P7P1-B8-P8-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_EncodesRequestIdAsVariableLengthInteger",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_RejectsTruncatedRequestIdVariableLengthInteger"
         ]
       }
     },
@@ -1471,6 +1818,10 @@
           "RFC 9484 Section 4.7.1 RFC9484-S4P7P1-B8-P8-S2",
           "RFC 9484 Section 4.7.1 RFC9484-S4P7P1-B8-P8-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_UsesRequestIdForAddressRequestResponses",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_UsesZeroRequestIdForUnpromptedAssignments"
         ]
       }
     },
@@ -1488,6 +1839,10 @@
         "upstream_refs": [
           "RFC 9484 Section 4.7.1 RFC9484-S4P7P1-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_EncodesIpVersionAsUnsignedByteIdentifyingAddressVersion",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_RejectsUnsupportedIpVersionByte"
         ]
       }
     },
@@ -1505,6 +1860,10 @@
         "upstream_refs": [
           "RFC 9484 Section 4.7.1 RFC9484-S4P7P1-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_EncodesIpVersionAsUnsignedByteIdentifyingAddressVersion",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_RejectsUnsupportedIpVersionByte"
         ]
       }
     },
@@ -1522,6 +1881,10 @@
         "upstream_refs": [
           "RFC 9484 Section 4.7.1 RFC9484-S4P7P1-B9-P9-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_RestrictsIpVersionToFourOrSix",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_RejectsUnsupportedIpVersionByte"
         ]
       }
     },
@@ -1540,6 +1903,10 @@
           "RFC 9484 Section 4.7.1 RFC9484-S4P7P1-B10-P10-S2",
           "RFC 9484 Section 4.7.1 RFC9484-S4P7P1-B10-P10-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_AddressLengthFollowsIpVersion",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_RejectsAddressLengthThatDoesNotMatchIpVersion"
         ]
       }
     },
@@ -1557,6 +1924,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.1 RFC9484-S4P7P1-B11-P11-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_EncodesPrefixLengthAsUnsignedByteWithPrefixMeaning",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_RejectsPrefixLengthBeyondAddressLength"
         ]
       }
     },
@@ -1574,6 +1945,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.1 RFC9484-S4P7P1-B11-P11-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_EncodesPrefixLengthAsUnsignedByteWithPrefixMeaning",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_RejectsPrefixLengthBeyondAddressLength"
         ]
       }
     },
@@ -1591,6 +1966,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.1 RFC9484-S4P7P1-B11-P11-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_AllowsPrefixLengthEqualToAddressLength",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_RejectsPrefixLengthBeyondAddressLength"
         ]
       }
     },
@@ -1608,6 +1987,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.1 RFC9484-S4P7P1-B11-P11-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_FullLengthPrefixAllowsSingleSourceAddress",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_FullLengthPrefixDoesNotAllowDifferentSourceAddress"
         ]
       }
     },
@@ -1625,6 +2008,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.1 RFC9484-S4P7P1-B11-P11-S4",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_PrefixLengthAllowsAnySourceInsidePrefix",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_PrefixLengthRejectsSourceOutsidePrefix"
         ]
       }
     },
@@ -1642,6 +2029,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.1 RFC9484-S4P7P1-B11-P11-S5",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_AcceptsZeroUnusedAddressBits",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AssignedAddress_RejectsNonZeroUnusedAddressBits"
         ]
       }
     },
@@ -1660,6 +2051,10 @@
           "RFC 9484 4.7.1 RFC9484-S4P7P1-B12-P12-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1",
           "HTTP-DGRAM Section 3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AddressAssign_ParsesWellFormedCapsuleFields",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AddressAssign_MalformedCapsuleFieldsThrowMessageError"
         ]
       }
     },
@@ -1677,6 +2072,10 @@
         "upstream_refs": [
           "RFC 9484 Section 4.7.1 RFC9484-S4P7P1-B13-P13-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AddressAssign_OmittedPreviousAddressIsRemoved",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AddressAssign_PresentPreviousAddressIsNotRemoved"
         ]
       }
     },
@@ -1694,6 +2093,10 @@
         "upstream_refs": [
           "RFC 9484 Section 4.7.1 RFC9484-S4P7P1-B13-P13-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AddressAssign_EmptyCapsuleRemovesAllAddresses",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressAssignCapsuleTests.cs::AddressAssign_NonEmptyCapsuleDoesNotRemoveAllAddresses"
         ]
       }
     },
@@ -1711,6 +2114,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.1 RFC9484-S4P7P1-B14-P14-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_IsSentWhenAssignmentIsExpectedAndNeeded",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_IsNotSentWhenAssignmentIsNotExpectedOrNeeded"
         ]
       },
       "notes": [
@@ -1731,6 +2138,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.1 RFC9484-S4P7P1-B15-P15-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressAssign_CanBeSentUnprompted",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressAssign_UnpromptedPermissionIsNotDisabled"
         ]
       }
     },
@@ -1748,6 +2159,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_UsesTypeTwoWithLengthField",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_RejectsWrongCapsuleType"
         ]
       }
     },
@@ -1765,6 +2180,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_UsesTypeTwoWithLengthField",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_RejectsWrongCapsuleType"
         ]
       }
     },
@@ -1782,6 +2201,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_ContainsOneOrMoreRequestedAddressEntriesAfterLength",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_RejectsEmptyRequestedAddressList"
         ]
       }
     },
@@ -1799,6 +2222,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_ContainsOneOrMoreRequestedAddressEntriesAfterLength",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_RejectsEmptyRequestedAddressList"
         ]
       }
     },
@@ -1816,6 +2243,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_UsesThirtyTwoBitIpv4Address",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_RejectsTruncatedIpAddressField"
         ]
       }
     },
@@ -1833,6 +2264,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_EncodesPrefixLengthAsUnsignedByte",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_RejectsPrefixLengthBeyondAddressLength"
         ]
       }
     },
@@ -1850,6 +2285,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_EncodesIpVersionAsUnsignedByteFourOrSix",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_RejectsUnsupportedIpVersion"
         ]
       }
     },
@@ -1867,6 +2306,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_EncodesRequestIdFirstAsVariableLengthInteger",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_RejectsTruncatedRequestIdVarint"
         ]
       }
     },
@@ -1884,6 +2327,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B8-P8-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_EncodesRequestIdFirstAsVariableLengthInteger",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_RejectsTruncatedRequestIdVarint"
         ]
       }
     },
@@ -1901,6 +2348,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B8-P8-S4",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_AllowsUniqueRequestIds",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_RejectsReusedRequestIds"
         ]
       }
     },
@@ -1918,13 +2369,17 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B8-P8-S4",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_AcceptsNonZeroRequestId",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_RejectsZeroRequestId"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0113",
-      "title": "Encode IP Version as an 8-bit integer",
-      "statement": "The IP Version field MUST be encoded as an unsigned 8-bit integer.",
+      "id": "RFC9484-S4-7-2-P6-4-S1-R02",
+      "title": "Encode ADDRESS_REQUEST IP Version as an unsigned 8-bit integer",
+      "statement": "The ADDRESS_REQUEST IP Version field MUST be encoded as an unsigned 8-bit integer.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -1933,13 +2388,17 @@
       },
       "trace": {
         "upstream_refs": [
-          "RFC 9484 4.7.2 RFC9484-S4P7P2-B9-P9-S1",
+          "RFC 9484 section 4.7.2 RFC9484:section-4.7.2-6.4 sentence 1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_EncodesIpVersionAsUnsignedByteFourOrSix",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_RejectsUnsupportedIpVersion"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0114",
+      "id": "RFC9484-S4-7-2-P6-4-S1-R01",
       "title": "Limit IP Version values to 4 or 6",
       "statement": "The IP Version field MUST be either 4 or 6.",
       "coverage": {
@@ -1952,6 +2411,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B9-P9-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_EncodesIpVersionAsUnsignedByteFourOrSix",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_RejectsUnsupportedIpVersion"
         ]
       }
     },
@@ -1969,6 +2432,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B10-P10-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_UsesThirtyTwoBitIpv4Address",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_RejectsTruncatedIpAddressField"
         ]
       }
     },
@@ -1986,6 +2453,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B10-P10-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_UsesOneHundredTwentyEightBitIpv6Address",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_RejectsTruncatedIpAddressField"
         ]
       }
     },
@@ -2003,6 +2474,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B11-P11-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_EncodesPrefixLengthAsUnsignedByte",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_RejectsPrefixLengthBeyondAddressLength"
         ]
       }
     },
@@ -2020,6 +2495,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B11-P11-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_AllowsPrefixLengthEqualToAddressLength",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_RejectsPrefixLengthBeyondAddressLength"
         ]
       }
     },
@@ -2037,6 +2516,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.2 RFC9484-S4P7P2-B11-P11-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_AcceptsZeroUnusedAddressBits",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::RequestedAddress_RejectsNonZeroUnusedAddressBits"
         ]
       }
     },
@@ -2054,6 +2537,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.7.2 RFC9484-S4P7P2-B13-P13-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_ParsesWellFormedCapsuleFields",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_MalformedCapsuleFieldsThrowMessageError"
         ]
       }
     },
@@ -2071,6 +2558,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.7.2 RFC9484-S4P7P2-B14-P14-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_RespondsWithAddressAssignWhenAddressCanBeAssigned",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_DoesNotRespondWithoutAddressRequest"
         ]
       }
     },
@@ -2088,6 +2579,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.7.2 RFC9484-S4P7P2-B14-P14-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_AssignedResponseMatchesRequestId",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_DetectsMismatchedResponseRequestId"
         ]
       }
     },
@@ -2105,6 +2600,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.7.2 RFC9484-S4P7P2-B14-P14-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_AssignedResponseUsesAssignedValues",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_AssignedResponseDoesNotUseRequestedPlaceholderWhenAssigned"
         ]
       }
     },
@@ -2122,6 +2621,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.7.2 RFC9484-S4P7P2-B14-P14-S4",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_UnassignedResponseUsesZeroAddressAndMaxPrefix",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_UnassignedResponseDoesNotUseRequestedNonZeroPrefix"
         ]
       }
     },
@@ -2139,6 +2642,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.7.2 RFC9484-S4P7P2-B14-P14-S5",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_RejectionsAreKeptOutOfSubsequentAssignments",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_NonRejectedAddressesCanRemainInSubsequentAssignments"
         ]
       }
     },
@@ -2156,6 +2663,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.7.2 RFC9484-S4P7P2-B15-P15-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_RejectsEmptyRequestedAddressList",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpAddressRequestCapsuleTests.cs::AddressRequest_NonEmptyRequestDoesNotAbortRequestStream"
         ]
       }
     },
@@ -2173,6 +2684,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.7.3 RFC9484-S4P7P3-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_UsesTypeThreeWithLengthAndRanges",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_RejectsWrongCapsuleType"
         ]
       }
     },
@@ -2190,6 +2705,10 @@
         "upstream_refs": [
           "RFC 9484 section 4.7.3 RFC9484-S4P7P3-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_EncodesVersionStartEndAndProtocolInOrder",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_RejectsTruncatedRangeLayout"
         ]
       }
     },
@@ -2207,6 +2726,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B8-P8-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_EncodesIpVersionAsUnsignedByteFourOrSix",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_RejectsUnsupportedIpVersion"
         ]
       }
     },
@@ -2224,6 +2747,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B8-P8-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_EncodesIpVersionAsUnsignedByteFourOrSix",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_RejectsUnsupportedIpVersion"
         ]
       }
     },
@@ -2241,6 +2768,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B9-P9-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_UsesThirtyTwoBitIpv4StartAndEndAddresses",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_RejectsTruncatedIpv4EndAddress"
         ]
       }
     },
@@ -2258,6 +2789,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B9-P9-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_UsesOneHundredTwentyEightBitIpv6StartAndEndAddresses",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_RejectsTruncatedIpv6EndAddress"
         ]
       }
     },
@@ -2275,13 +2810,17 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B9-P9-S4",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_AllowsStartLessThanOrEqualToEnd",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_RejectsStartGreaterThanEnd"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0134",
-      "title": "IP Protocol field encoding",
-      "statement": "The IP Protocol field MUST be encoded as an unsigned 8-bit integer.",
+      "id": "RFC9484-S4-7-3-P6-6-S1-R01",
+      "title": "Encode ROUTE_ADVERTISEMENT IP Protocol as an unsigned 8-bit integer",
+      "statement": "The ROUTE_ADVERTISEMENT IP Protocol field MUST be encoded as an unsigned 8-bit integer.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -2290,13 +2829,17 @@
       },
       "trace": {
         "upstream_refs": [
-          "RFC 9484 4.7.3 RFC9484-S4P7P3-B10-P10-S1",
+          "RFC 9484 section 4.7.3 RFC9484:section-4.7.3-6.6 sentence 1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_EncodesIpProtocolAsUnsignedByte",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_RejectsProtocolOutsideUnsignedByte"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0135",
+      "id": "RFC9484-S4-7-3-P10-S2-R01",
       "title": "Zero IP Protocol value semantics",
       "statement": "If the IP Protocol field value is 0, all protocols MUST be allowed.",
       "coverage": {
@@ -2309,11 +2852,15 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B10-P10-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_ProtocolZeroAllowsAllProtocols",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_NonZeroProtocolDoesNotAllowAllProtocols"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0136",
+      "id": "RFC9484-S4-7-3-P10-S3-R01",
       "title": "Nonzero IP Protocol values",
       "statement": "If the IP Protocol field value is not 0, it MUST represent an allowable next header value carried in IP headers that are sent directly in HTTP Datagrams (the outermost IP headers).",
       "coverage": {
@@ -2326,11 +2873,15 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B10-P10-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_NonZeroProtocolRepresentsNextHeaderValue",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_NonZeroProtocolRejectsDifferentNonIcmpProtocol"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0137",
+      "id": "RFC9484-S4-7-3-P10-S4-R01",
       "title": "Always allow ICMP traffic",
       "statement": "ICMP traffic MUST always be allowed, regardless of the IP Protocol field value.",
       "coverage": {
@@ -2343,6 +2894,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B10-P10-S4",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_AlwaysAllowsIcmpTraffic",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteRange_IcmpExceptionDoesNotAllowEveryProtocol"
         ]
       }
     },
@@ -2360,13 +2915,17 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B11-P11-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_ParsesWellFormedCapsule",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_MalformedCapsuleFieldsAbortRequestStream"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0139",
+      "id": "RFC9484-S4-7-3-P9-S2-R01",
       "title": "ROUTE_ADVERTISEMENT supersession",
-      "statement": "If multiple ROUTE_ADVERTISEMENT capsules are sent in one direction, each ROUTE_ADVERTISEMENT capsule MUST supersede prior ones.",
+      "statement": "If multiple ROUTE_ADVERTISEMENT capsules are sent in one direction, each ROUTE_ADVERTISEMENT capsule MUST supersede prior ROUTE_ADVERTISEMENT capsules.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -2375,13 +2934,17 @@
       },
       "trace": {
         "upstream_refs": [
-          "RFC 9484 4.7.3 RFC9484-S4P7P3-B13-P13-S2",
+          "RFC 9484 section 4.7.3 RFC9484:section-4.7.3-9 sentence 2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_LatestCapsuleSupersedesPriorRoutes",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_DoesNotMergePriorRoutesWhenSuperseded"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0140",
+      "id": "RFC9484-S4-7-3-P13-S3-R01",
       "title": "Withdrawn range semantics",
       "statement": "If a given address range was present in a prior capsule but the most recently received ROUTE_ADVERTISEMENT capsule does not contain it, the receiver MUST consider that range withdrawn.",
       "coverage": {
@@ -2394,6 +2957,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B13-P13-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_MissingPriorRangeIsWithdrawn",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_PresentPriorRangeIsNotWithdrawn"
         ]
       }
     },
@@ -2411,6 +2978,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B15-P15-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_AcceptsOrderedNonOverlappingRoutes",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_RejectsRoutesOutOfIpVersionOrder"
         ]
       }
     },
@@ -2428,6 +2999,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B16-P16-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_AcceptsOrderedNonOverlappingRoutes",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_RejectsRoutesOutOfProtocolOrder"
         ]
       }
     },
@@ -2445,6 +3020,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B17-P17-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_AcceptsOrderedNonOverlappingRoutes",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_RejectsOverlappingRoutesWithSameVersionAndProtocol"
         ]
       }
     },
@@ -2462,6 +3041,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B18-P18-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_DoesNotAbortForValidAdvertisement",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_MalformedCapsuleFieldsAbortRequestStream"
         ]
       }
     },
@@ -2479,6 +3062,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B19-P19-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_CanSendNonOverlappingRoutes",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_RejectsOverlappingRoutesWithSameVersionAndProtocol"
         ]
       }
     },
@@ -2496,6 +3083,10 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B19-P19-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_DoesNotAbortForValidAdvertisement",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_MalformedCapsuleFieldsAbortRequestStream"
         ]
       }
     },
@@ -2513,11 +3104,14 @@
         "upstream_refs": [
           "RFC 9484 4.7.3 RFC9484-S4P7P3-B19-P19-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::RouteAdvertisement_MayValidateRoutes"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0148",
+      "id": "RFC9484-S4-8-P1-S1-R01",
       "title": "Reject scoping requests for extension-header protocol numbers",
       "statement": "IP proxies MAY reject requests to scope to protocol numbers that are used for extension headers.",
       "coverage": {
@@ -2530,11 +3124,15 @@
         "upstream_refs": [
           "RFC 9484 4.8 RFC9484-S4P8-B1-P1-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.8"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::ProtocolPolicy_MayRejectExtensionHeaderProtocolNumbers",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::ProtocolPolicy_DoesNotRejectOrdinaryTransportProtocolNumbersAsExtensions"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0149",
+      "id": "RFC9484-S4-8-P1-S2-R01",
       "title": "Walk extension headers to the outermost non-extension protocol number",
       "statement": "Upon receiving packets, implementations that support scoping or routing by Internet Protocol Number MUST walk the chain of extensions to find the outermost non-extension Internet Protocol Number to match against the scoping rule.",
       "coverage": {
@@ -2547,6 +3145,10 @@
         "upstream_refs": [
           "RFC 9484 4.8 RFC9484-S4P8-B1-P1-S4",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.8"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::ProtocolPolicy_WalksExtensionHeadersToOutermostNonExtensionProtocol",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpRouteAdvertisementCapsuleTests.cs::ProtocolPolicy_DoesNotStopAtExtensionHeaderProtocol"
         ]
       }
     },
@@ -2564,11 +3166,15 @@
         "upstream_refs": [
           "RFC 9484 section 5 RFC9484-S5-B1-P1-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::DatagramPayload_StartsWithContextIdBeforePayload",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::DatagramPayload_RejectsMissingContextId"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0151",
+      "id": "RFC9484-S5-P2-S1-R01",
       "title": "Limit Context ID size to 62 bits",
       "statement": "Context IDs MUST be 62-bit integers (0 to 2^62-1).",
       "coverage": {
@@ -2579,13 +3185,17 @@
       },
       "trace": {
         "upstream_refs": [
-          "RFC 9484 section 5 RFC9484-S5-B2-P2-S1",
+          "RFC 9484 section 5 RFC9484:section-5-2 sentence 1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::ContextId_AllowsLargestSixtyTwoBitValue",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::ContextId_RejectsValuesBeyondSixtyTwoBits"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0152",
+      "id": "RFC9484-S5-P2-S2-R01",
       "title": "Encode Context IDs as variable-length integers",
       "statement": "Context IDs MUST be encoded as variable-length integers.",
       "coverage": {
@@ -2598,11 +3208,15 @@
         "upstream_refs": [
           "RFC 9484 section 5 RFC9484-S5-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::ContextId_IsEncodedAsVariableLengthInteger",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::ContextId_RejectsTruncatedVariableLengthInteger"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0153",
+      "id": "RFC9484-S5-P2-S3-R01",
       "title": "Allocate non-zero Context IDs dynamically",
       "statement": "Non-zero Context ID values MUST be dynamically allocated.",
       "coverage": {
@@ -2615,11 +3229,15 @@
         "upstream_refs": [
           "RFC 9484 section 5 RFC9484-S5-B2-P2-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::ContextRegistry_AllocatesDynamicNonZeroContextIds",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::ContextRegistry_RejectsDynamicAllocationOfContextIdZero"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0154",
+      "id": "RFC9484-S5-P2-S3-R02",
       "title": "Reserve Context ID 0 for IP payloads",
       "statement": "The Context ID value of 0 MUST be reserved for IP payloads.",
       "coverage": {
@@ -2632,6 +3250,10 @@
         "upstream_refs": [
           "RFC 9484 section 5 RFC9484-S5-B2-P2-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::ContextRegistry_AllocatesDynamicNonZeroContextIds",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::ContextRegistry_RejectsDynamicAllocationOfContextIdZero"
         ]
       }
     },
@@ -2649,11 +3271,15 @@
         "upstream_refs": [
           "RFC 9484 section 5 RFC9484-S5-B2-P2-S6",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::ContextRegistry_AllowsAnyAllocationOrder",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::ContextRegistry_DoesNotRequireMonotonicAllocationOrder"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0156",
+      "id": "RFC9484-S5-P2-S6-R01",
       "title": "Disallow Context ID reallocation within a request",
       "statement": "Context IDs MUST NOT be re-allocated within a given HTTP request.",
       "coverage": {
@@ -2666,6 +3292,10 @@
         "upstream_refs": [
           "RFC 9484 section 5 RFC9484-S5-B2-P2-S6",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::ContextRegistry_AllowsDistinctContextIds",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::ContextRegistry_RejectsReallocationInsideOneRequestNamespace"
         ]
       }
     },
@@ -2683,11 +3313,15 @@
         "upstream_refs": [
           "RFC 9484 section 5 RFC9484-S5-B2-P2-S8",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::ContextRegistry_AllocatedContextIdsAreUsableByEitherEndpoint",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::ContextRegistry_UnknownNonZeroContextIdsAreNotUsable"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0158",
+      "id": "RFC9484-S5-P3-S2-R01",
       "title": "Permit future extensions to register Context IDs",
       "statement": "Future extensions MAY use HTTP header fields or capsules to register Context IDs.",
       "coverage": {
@@ -2700,6 +3334,10 @@
         "upstream_refs": [
           "RFC 9484 section 5 RFC9484-S5-B3-P3-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::DatagramPolicy_AllowsFutureHeaderOrCapsuleRegistrationMechanisms",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::DatagramPolicy_DoesNotTreatAbsentExtensionSignalAsRegistrationMechanism"
         ]
       }
     },
@@ -2717,6 +3355,10 @@
         "upstream_refs": [
           "RFC 9484 section 6 RFC9484-S6-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::DatagramPayload_ContextIdFollowsQuarterStreamIdInHttp3Datagram",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::DatagramPayload_RejectsHttp3DatagramWithoutContextIdAfterQuarterStreamId"
         ]
       }
     },
@@ -2734,6 +3376,10 @@
         "upstream_refs": [
           "RFC 9484 section 6 RFC9484-S6-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::DatagramPayload_StartsWithContextIdBeforePayload",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::DatagramPayload_RejectsMissingContextId"
         ]
       }
     },
@@ -2751,6 +3397,10 @@
         "upstream_refs": [
           "RFC 9484 Section 6 RFC9484-S6-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::ContextId_IsEncodedAsVariableLengthInteger",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::ContextId_RejectsTruncatedVariableLengthInteger"
         ]
       }
     },
@@ -2768,6 +3418,10 @@
         "upstream_refs": [
           "RFC 9484 Section 6 RFC9484-S6-B5-P5-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::DatagramPolicy_UnknownContextIdCanBeBufferedTemporarily",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::DatagramPolicy_UnknownContextIdDropsSilentlyWhenBufferUnavailable"
         ]
       }
     },
@@ -2785,6 +3439,10 @@
         "upstream_refs": [
           "RFC 9484 Section 6 RFC9484-S6-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::DatagramPolicy_ContextIdDefinesPayloadSemantics",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::DatagramPolicy_UnknownNonZeroContextHasNoPayloadSemantics"
         ]
       }
     },
@@ -2802,6 +3460,10 @@
         "upstream_refs": [
           "RFC 9484 Section 6 RFC9484-S6-B6-P6-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::DatagramPayload_AllowsEmptyExtensionPayload",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::DatagramPayload_RejectsNullPayload"
         ]
       }
     },
@@ -2819,6 +3481,10 @@
         "upstream_refs": [
           "RFC 9484 Section 6 RFC9484-S6-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::IpPacketPayload_UsesContextIdZeroAndCarriesFullIpv4Packet",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::IpPacketPayload_RejectsNonIpPacketAtContextIdZero"
         ]
       }
     },
@@ -2836,11 +3502,17 @@
         "upstream_refs": [
           "RFC 9484 Section 6 RFC9484-S6-B7-P7-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::IpPacketPayload_UsesContextIdZeroAndCarriesFullIpv4Packet",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::IpPacketPayload_RejectsNonIpPacketAtContextIdZero",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::IpPacketPayload_AcceptsFullIpv6Packet",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::IpPacketPayload_RejectsTruncatedIpv6Packet"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0167",
+      "id": "RFC9484-S7-1-P2-R01",
       "title": "Allow optimistic proxied IP packet sending",
       "statement": "When using HTTP/2 or HTTP/3, a client MAY optimistically start sending proxied IP packets before receiving the response to its IP proxying request.",
       "coverage": {
@@ -2853,6 +3525,10 @@
         "upstream_refs": [
           "RFC 9484 Section 7.1 RFC9484-S7P1-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::DatagramPolicy_AllowsOptimisticIpPacketsOverHttp2OrHttp3",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpDatagramTests.cs::DatagramPolicy_DoesNotAllowOptimisticIpPacketsOutsideHttp2OrHttp3"
         ]
       }
     },
@@ -2870,6 +3546,10 @@
         "upstream_refs": [
           "RFC9484-S7P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_ProcessesReceivedIpPacketAfterChecksAndRouteSelection",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_RejectsReceivedIpPacketWithoutRouteOrLocalApplication"
         ]
       },
       "notes": [
@@ -2890,6 +3570,10 @@
         "upstream_refs": [
           "RFC9484-S7P2-B2-P2-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_AppliesAdditionalFilteringPolicyWhenConfigured",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_RejectsPacketsDeniedByAdditionalFilteringPolicy"
         ]
       }
     },
@@ -2907,6 +3591,10 @@
         "upstream_refs": [
           "RFC9484-S7P2-B2-P2-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_TreatsFailedChecksAsForwardingErrors",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotTreatFailedChecksAsProtocolViolation"
         ]
       }
     },
@@ -2924,6 +3612,10 @@
         "upstream_refs": [
           "RFC9484-S7P2-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_ChecksMappedRoutesBeforeSendingHttpDatagrams",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_RejectsHttpDatagramTransmissionWithoutMatchingRoute"
         ]
       },
       "notes": [
@@ -2944,6 +3636,10 @@
         "upstream_refs": [
           "RFC9484-S7P2-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_DecrementsHopCountOnEncapsulation",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotDecrementHopCountWhenNotForwardingBetweenLinks"
         ]
       }
     },
@@ -2961,6 +3657,10 @@
         "upstream_refs": [
           "RFC9484-S7P2-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotDecrementHopCountOnDecapsulation",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_RejectsDecapsulationHopCountDecrement"
         ]
       }
     },
@@ -2978,6 +3678,10 @@
         "upstream_refs": [
           "RFC9484-S7P2-B4-P4-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_DecrementsHopCountBeforeHttpDatagramTransmission",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotTransmitInvalidPacketForHopCountDecrement"
         ]
       },
       "notes": [
@@ -2998,6 +3702,10 @@
         "upstream_refs": [
           "RFC9484-S7P2-B4-P4-S4",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_ExcludesSelfGeneratedPacketsFromHopCountDecrement",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotApplySelfGeneratedExceptionToForwardedPackets"
         ]
       },
       "notes": [
@@ -3005,7 +3713,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0176",
+      "id": "RFC9484-S7-2-P5-R01",
       "title": "Do not forward link-local traffic beyond the received interface",
       "statement": "IP proxying endpoints MUST not forward any link-local traffic beyond the IP proxying interface on which it was received.",
       "coverage": {
@@ -3018,6 +3726,10 @@
         "upstream_refs": [
           "RFC9484-S7P2-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_AllowsNonLinkLocalTrafficBeyondReceivedInterface",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotForwardLinkLocalTrafficBeyondReceivedInterface"
         ]
       },
       "notes": [
@@ -3025,7 +3737,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0177",
+      "id": "RFC9484-S7-2-P6-S2-R01",
       "title": "Ensure IPv6 tunnel MTU of at least 1280 bytes",
       "statement": "IP proxying endpoints that operate as routers and support IPv6 MUST ensure the IP tunnel link MTU is at least 1280 bytes.",
       "coverage": {
@@ -3038,6 +3750,10 @@
         "upstream_refs": [
           "RFC9484-S7P2-B6-P6-S4",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_AcceptsIpv6TunnelMtuAtLeast1280",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_RejectsIpv6TunnelMtuBelow1280"
         ]
       },
       "notes": [
@@ -3045,7 +3761,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0178",
+      "id": "RFC9484-S7-2-P7-2-S1-R01",
       "title": "Use ICMPv6 echo requests to verify link MTU",
       "statement": "Unless endpoints have an out-of-band guarantee that the previous techniques are sufficient, IP proxying endpoints MUST use ICMPv6 echo requests with 1232 bytes of data to determine the link MTU and tear down the tunnel if no response is received.",
       "coverage": {
@@ -3058,6 +3774,10 @@
         "upstream_refs": [
           "RFC9484-S7P2-B8-P8-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_UsesIcmpv6EchoRequestsToVerifyLinkMtu",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotProbeMtuWithSufficientOutOfBandGuarantee"
         ]
       },
       "notes": [
@@ -3078,11 +3798,15 @@
         "upstream_refs": [
           "RFC9484-S7P2-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_AbortsRequestStreamWhenQuicMtuTooLowForIpv6Datagrams",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotAbortWhenQuicMtuSupportsIpv6Datagrams"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0180",
+      "id": "RFC9484-S7-2-1-P1-S2-R01",
       "title": "Use ICMP to signal forwarding errors",
       "statement": "IP proxying endpoints SHOULD signal forwarding errors to their peer by generating ICMP packets and sending them using HTTP Datagrams.",
       "coverage": {
@@ -3095,6 +3819,10 @@
         "upstream_refs": [
           "RFC 9484 section 7.2.1 RFC9484-S7P2P1-B1-P1-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_SignalsForwardingErrorsWithIcmp",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotSignalIcmpWithoutForwardingError"
         ]
       },
       "notes": [
@@ -3115,6 +3843,10 @@
         "upstream_refs": [
           "RFC 9484 section 7.2.1 RFC9484-S7P2P1-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_UsesDestinationUnreachableCodeFiveForInvalidSource",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotSendInvalidSourceDestinationUnreachableForValidSource"
         ]
       },
       "notes": [
@@ -3135,6 +3867,10 @@
         "upstream_refs": [
           "RFC 9484 section 7.2.1 RFC9484-S7P2P1-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_AllowsUnroutableDestinationCodesZeroOrOne",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_RejectsOtherUnroutableDestinationCodes"
         ]
       },
       "notes": [
@@ -3155,6 +3891,10 @@
         "upstream_refs": [
           "RFC 9484 section 7.2.1 RFC9484-S7P2P1-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_SendsPacketTooBigForMtuExceedingPackets",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotSendPacketTooBigForPacketsWithinMtu"
         ]
       },
       "notes": [
@@ -3175,6 +3915,10 @@
         "upstream_refs": [
           "RFC 9484 section 7.2.1 RFC9484-S7P2P1-B6-P6-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-7.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_ProcessesProxiedIcmpWhenRouteAdvertisementAbsent",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotUseAbsentRouteAdvertisementPolicyForNonIcmp"
         ]
       },
       "notes": [
@@ -3195,11 +3939,15 @@
         "upstream_refs": [
           "RFC 9484 8.2 RFC9484-S8P2-B4-P4-S5",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-8.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_DecrementsHopCountOnEncapsulation",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotDecrementHopCountWhenNotForwardingBetweenLinks"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0186",
+      "id": "RFC9484-S9-P1-S1-R01",
       "title": "Define new capsule types for configuration exchange",
       "statement": "Extensions SHOULD define new capsule types for configuration exchange when needed.",
       "coverage": {
@@ -3212,6 +3960,10 @@
         "upstream_refs": [
           "RFC 9484 §9 RFC9484-S9-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-9"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DefinesCapsuleTypesForConfigurationExchange",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotRequireCapsuleTypeWithoutConfigurationExchange"
         ]
       },
       "notes": [
@@ -3219,7 +3971,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0187",
+      "id": "RFC9484-S10-P1-S1-R01",
       "title": "Avoid burstiness of IP traffic",
       "statement": "IP proxying endpoints SHOULD avoid increasing burstiness of IP traffic.",
       "coverage": {
@@ -3233,6 +3985,10 @@
           "RFC 9484 Section 10 RFC9484-S10-B1-P1-S1",
           "RFC 9484 Section 10 RFC9484-S10-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-10"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_AvoidsIncreasingIpTrafficBurstiness",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotPermitIncreasedBurstiness"
         ]
       },
       "notes": [
@@ -3240,7 +3996,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0188",
+      "id": "RFC9484-S10-P1-S1-R02",
       "title": "Avoid extra packet batching",
       "statement": "IP proxying endpoints SHOULD NOT queue packets to increase batching beyond the minimal amount required to take advantage of hardware offloads.",
       "coverage": {
@@ -3253,6 +4009,10 @@
         "upstream_refs": [
           "RFC 9484 Section 10 RFC9484-S10-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-10"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotQueuePacketsOnlyToIncreaseBatching",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_RejectsBatchingOnlyQueuePermission"
         ]
       },
       "notes": [
@@ -3260,7 +4020,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0189",
+      "id": "RFC9484-S10-P2-S2-R01",
       "title": "Disable congestion control for DATAGRAM-only packets",
       "statement": "The outer HTTP connection MAY disable congestion control for packets that contain only QUIC DATAGRAM frames encapsulating IP packets.",
       "coverage": {
@@ -3273,6 +4033,10 @@
         "upstream_refs": [
           "RFC 9484 Section 10 RFC9484-S10-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-10"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_CanDisableCongestionControlForDatagramOnlyIpPackets",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotDisableCongestionControlForMixedPackets"
         ]
       }
     },
@@ -3290,11 +4054,15 @@
         "upstream_refs": [
           "RFC 9484 Section 10 RFC9484-S10-B3-P3-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-10"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_PrefersHttp3ForIpProxying",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotPreferNonHttp3IpProxying"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0191",
+      "id": "RFC9484-S10-1-P1-S1-R01",
       "title": "Transmit IP packets in QUIC DATAGRAM frames",
       "statement": "When using HTTP/3 with the QUIC Datagram extension, IP packets MUST be transmitted in QUIC DATAGRAM frames.",
       "coverage": {
@@ -3307,11 +4075,15 @@
         "upstream_refs": [
           "RFC 9484 Section 10.1 RFC9484-S10P1-B1-P1-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-10.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_UsesQuicDatagramFramesWhenAvailable",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotUseQuicDatagramFramesWhenUnavailable"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0192",
+      "id": "RFC9484-S10-1-P1-R02",
       "title": "Limit QUIC DATAGRAM frame payload size",
       "statement": "QUIC DATAGRAM frames MUST carry only packets up to the length determined by the QUIC connection configuration and the Path MTU (PMTU).",
       "coverage": {
@@ -3324,11 +4096,15 @@
         "upstream_refs": [
           "RFC 9484 Section 10.1 RFC9484-S10P1-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-10.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_AllowsIpPacketsWithinConnectionAndPmtuLimit",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_RejectsIpPacketsBeyondConnectionOrPmtuLimit"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0193",
+      "id": "RFC9484-S10-1-P1-R01",
       "title": "Avoid DATAGRAM capsules for oversized IP packets",
       "statement": "If an IP packet will not fit inside a QUIC DATAGRAM frame, the IP proxy SHOULD NOT send the IP packet in a DATAGRAM capsule.",
       "coverage": {
@@ -3341,11 +4117,15 @@
         "upstream_refs": [
           "RFC 9484 Section 10.1 RFC9484-S10P1-B1-P1-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-10.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotCapsuleOversizedIpPacketWhenQuicDatagramInUse",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_RejectsDatagramCapsuleFallbackForOversizedIpPacket"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0194",
+      "id": "RFC9484-S10-1-P1-S4-R01",
       "title": "Drop oversized IP packets",
       "statement": "When an IP packet will not fit inside a QUIC DATAGRAM frame, the endpoint SHOULD drop the IP packet.",
       "coverage": {
@@ -3358,6 +4138,10 @@
         "upstream_refs": [
           "RFC 9484 Section 10.1 RFC9484-S10P1-B1-P1-S4",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-10.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DropsOversizedIpPackets",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotDropIpPacketsThatFit"
         ]
       }
     },
@@ -3375,6 +4159,10 @@
         "upstream_refs": [
           "RFC 9484 Section 10.1 RFC9484-S10P1-B1-P1-S4",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-10.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_SendsPacketTooBigForOversizedIpPackets",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotSendPacketTooBigForFittingIpPackets"
         ]
       }
     },
@@ -3392,6 +4180,10 @@
         "upstream_refs": [
           "RFC 9484 Section 10.2 RFC9484-S10P2-B1-P1-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-10.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotSignalEcnWhenCongestionControlDisabled",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_RejectsEcnSupportSignalWhenCongestionControlDisabled"
         ]
       },
       "notes": [
@@ -3412,6 +4204,10 @@
         "upstream_refs": [
           "RFC 9484 Section 10.2 RFC9484-S10P2-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-10.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_MarksOutsideCongestionControlPacketsNotEct",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotUseEctWhenCongestionControlDisabled"
         ]
       },
       "notes": [
@@ -3419,7 +4215,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0198",
+      "id": "RFC9484-S10-3-P1-S1-R01",
       "title": "Optionally differentiate traffic by DSCP markings",
       "statement": "If an IP proxying endpoint is configured as part of a Differentiated Services domain, it MAY implement traffic differentiation based on these markings.",
       "coverage": {
@@ -3432,6 +4228,10 @@
         "upstream_refs": [
           "RFC 9484 10.3 RFC9484-S10P3-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-10.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_AllowsDscpDifferentiationInDiffServDomain",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotDifferentiateDscpOutsideDiffServDomain"
         ]
       }
     },
@@ -3449,6 +4249,10 @@
         "upstream_refs": [
           "RFC 9484 10.3 RFC9484-S10P3-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-10.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_AllowsEquivalentDscpMarkingsUnderOuterCongestionControl",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_RejectsNonEquivalentDscpMarkingsUnderOuterCongestionControl"
         ]
       }
     },
@@ -3466,6 +4270,10 @@
         "upstream_refs": [
           "RFC 9484 10.3 RFC9484-S10P3-B2-P2-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-10.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotCopyInnerDscpToOuterHeaderUnderOuterCongestionControl",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_RejectsCopyingInnerDscpToOuterHeaderUnderOuterCongestionControl"
         ]
       },
       "notes": [
@@ -3473,7 +4281,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0201",
+      "id": "RFC9484-S10-3-P3-R01",
       "title": "Optionally translate DSCP values for QUIC datagrams",
       "statement": "If tunneled packets use QUIC datagrams and are not subject to congestion control by the outer connection, the IP proxying endpoints MAY translate the DSCP field value from the tunneled traffic to the outer IP header.",
       "coverage": {
@@ -3486,6 +4294,10 @@
         "upstream_refs": [
           "RFC 9484 10.3 RFC9484-S10P3-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-10.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_TranslatesDscpForQuicDatagramsOutsideOuterCongestionControl",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotTranslateDscpWhenOuterCongestionControlApplies"
         ]
       },
       "notes": [
@@ -3493,7 +4305,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0202",
+      "id": "RFC9484-S10-3-P3-S1-R01",
       "title": "Do not coalesce inner packets with different DSCP markings",
       "statement": "IP proxying endpoints MUST NOT coalesce multiple inner packets into the same outer packet unless they have the same DSCP marking or an equivalent traffic class.",
       "coverage": {
@@ -3506,6 +4318,10 @@
         "upstream_refs": [
           "RFC 9484 10.3 RFC9484-S10P3-B3-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-10.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_CoalescesOnlyEquivalentDscpTraffic",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotCoalesceDifferentDscpTraffic"
         ]
       },
       "notes": [
@@ -3513,7 +4329,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0203",
+      "id": "RFC9484-S11-P1-S2-R01",
       "title": "Restrict IP proxying to authenticated users",
       "statement": "HTTP servers that support IP proxying SHOULD restrict its use to authenticated users.",
       "coverage": {
@@ -3526,11 +4342,15 @@
         "upstream_refs": [
           "RFC9484 section 11 RFC9484-S11-B1-P1-S3",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-11"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_RestrictsIpProxyingToAuthenticatedUsers",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_RejectsUnauthenticatedIpProxyingUse"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0204",
+      "id": "RFC9484-S11-P2-S3-R01",
       "title": "Avoid persistent per-client address assignment",
       "statement": "Proxies SHOULD avoid persistent per-client address (prefix) assignment when possible.",
       "coverage": {
@@ -3543,11 +4363,15 @@
         "upstream_refs": [
           "RFC9484 section 11 RFC9484-S11-B2-P2-S4",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-11"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_AvoidsPersistentPerClientAddressAssignmentWhenPossible",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_AllowsPersistentAddressAssignmentOnlyWhenNotAvoidable"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0205",
+      "id": "RFC9484-S11-P3-S4-R01",
       "title": "Follow BCP38 to prevent source address spoofing",
       "statement": "In such scenarios, endpoints MUST follow the recommendations from [BCP38] to prevent source address spoofing.",
       "coverage": {
@@ -3560,6 +4384,10 @@
         "upstream_refs": [
           "RFC9484 section 11 RFC9484-S11-B3-P3-S5",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-11"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_FollowsBcp38SourceSpoofingPrevention",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotDisableBcp38SourceSpoofingPrevention"
         ]
       }
     },
@@ -3577,6 +4405,10 @@
         "upstream_refs": [
           "RFC9484 section 11 RFC9484-S11-B4-P4-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-11"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_ForwardsIcmpPacketsDestinedForSharedExternalAddress",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DoesNotForwardIcmpPacketsForOtherAddresses"
         ]
       }
     },
@@ -3594,6 +4426,10 @@
         "upstream_refs": [
           "RFC9484 section 11 RFC9484-S11-B4-P4-S5",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-11"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_ForwardsSharedExternalIcmpOnlyToMatchingScope",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_RejectsSharedExternalIcmpWhenScopeDoesNotMatch"
         ]
       },
       "notes": [
@@ -3614,6 +4450,10 @@
         "upstream_refs": [
           "RFC9484 section 11 RFC9484-S11-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-11"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_AllowsOpportunisticSendingOutsideHttp1x",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_ProhibitsOpportunisticSendingInHttp1x"
         ]
       }
     },
@@ -3631,6 +4471,10 @@
         "upstream_refs": [
           "RFC9484 section 11 RFC9484-S11-B7-P7-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-11"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_ForwardsCapsulesAfterSuccessfulIpProxyingResponse",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_DelaysCapsulesBeforeSuccessfulIpProxyingResponse"
         ]
       },
       "notes": [
@@ -3651,6 +4495,10 @@
         "upstream_refs": [
           "RFC 9484 Section 12.2 RFC9484-S12P2-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-12.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_RequiresExpertReviewRegistrationPolicy",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_RejectsNonExpertReviewRegistrationPolicy"
         ]
       }
     },
@@ -3668,6 +4516,10 @@
         "upstream_refs": [
           "RFC 9484 Section 12.2 RFC9484-S12P2-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-12.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_AcceptsTokenRegistryPathSegments",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_RejectsNonTokenRegistryPathSegments"
         ]
       }
     },
@@ -3685,6 +4537,10 @@
         "upstream_refs": [
           "RFC 9484 Section 12.2 RFC9484-S12P2-B3-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-12.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_RequiresDistinctRegistryPathSegments",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_RejectsDuplicateRegistryPathSegments"
         ]
       }
     },
@@ -3702,6 +4558,10 @@
         "upstream_refs": [
           "RFC 9484 12.2 RFC9484-S12P2-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-12.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_ApprovesRelevantNonConflictingMasqueUriSuffixRequest",
+          "tests/Incursa.Quic.Tests/Http3ConnectIpOperationalPolicyTests.cs::OperationalPolicy_RejectsConflictingOrIrrelevantMasqueUriSuffixRequest"
         ]
       }
     }

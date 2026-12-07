@@ -3,6 +3,7 @@
 
 using System.Buffers;
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 
 namespace Incursa.Quic;
 
@@ -15,16 +16,94 @@ internal sealed partial class QuicConnectionRuntime
             "1",
             StringComparison.Ordinal);
 
-    private static void LogApplicationSend(string message)
+    private static void LogApplicationSend(ref ApplicationSendLogInterpolatedStringHandler message)
     {
-        if (ApplicationSendDebugEnabled)
+        if (message.Enabled)
         {
-            Console.Error.WriteLine(message);
+            Console.Error.WriteLine(message.GetFormattedText());
         }
     }
+
+#pragma warning disable S1144 // The C# compiler calls these members for LogApplicationSend interpolated strings.
+    [InterpolatedStringHandler]
+    private ref struct ApplicationSendLogInterpolatedStringHandler
+    {
+        private DefaultInterpolatedStringHandler builder;
+
+        public ApplicationSendLogInterpolatedStringHandler(int literalLength, int formattedCount, out bool shouldAppend)
+        {
+            Enabled = ApplicationSendDebugEnabled;
+            shouldAppend = Enabled;
+            builder = Enabled
+                ? new DefaultInterpolatedStringHandler(literalLength, formattedCount)
+                : default;
+        }
+
+        public bool Enabled { get; }
+
+        public void AppendLiteral(string value)
+        {
+            if (Enabled)
+            {
+                builder.AppendLiteral(value);
+            }
+        }
+
+        public void AppendFormatted<T>(T value)
+        {
+            if (Enabled)
+            {
+                builder.AppendFormatted(value);
+            }
+        }
+
+        public void AppendFormatted<T>(T value, string? format)
+        {
+            if (Enabled)
+            {
+                builder.AppendFormatted(value, format);
+            }
+        }
+
+        public void AppendFormatted<T>(T value, int alignment)
+        {
+            if (Enabled)
+            {
+                builder.AppendFormatted(value, alignment);
+            }
+        }
+
+        public void AppendFormatted<T>(T value, int alignment, string? format)
+        {
+            if (Enabled)
+            {
+                builder.AppendFormatted(value, alignment, format);
+            }
+        }
+
+        public string GetFormattedText()
+            => Enabled ? builder.ToStringAndClear() : string.Empty;
+    }
+#pragma warning restore S1144
+
     private const string StreamWriteSendBlockedMessage = "The connection cannot send the stream write packet.";
     private const string QueuedStreamWriteSendBlockedMessage = "The connection cannot send the queued stream write packet.";
     private const string DatagramSendBlockedMessage = "The connection cannot send the DATAGRAM packet.";
+    private const int MultiplexedOversizedWriteMinimumStreamCount = 16;
+    private const int MultiplexedOversizedWriteMaximumStreamCount = 24;
+    private const int MultiplexedOversizedWriteChunkQuantum = 2;
+
+    private readonly record struct PendingOversizedWriteContinuation(
+        long RequestId,
+        QuicConnectionRuntime.StreamActionRequestCompletionSource Completion);
+
+    private readonly record struct PendingAdaptiveBackpressureContinuation(
+        long RequestId,
+        QuicConnectionRuntime.StreamActionRequestCompletionSource Completion,
+        QuicConnectionStreamActionKind ActionKind,
+        ulong StreamId,
+        ReadOnlyMemory<byte> StreamData,
+        ReadOnlyMemory<byte> StreamDataSuffix);
 
     private bool HandleStreamAction(
         QuicConnectionStreamActionEvent streamActionEvent,
@@ -43,6 +122,7 @@ internal sealed partial class QuicConnectionRuntime
                     streamActionEvent.RequestId,
                     streamActionEvent.StreamId.Value,
                     streamActionEvent.StreamData,
+                    streamActionEvent.StreamDataSuffix,
                     finishWrites: false,
                     ref effects),
             QuicConnectionStreamActionKind.Finish
@@ -52,6 +132,7 @@ internal sealed partial class QuicConnectionRuntime
                     streamActionEvent.RequestId,
                     streamActionEvent.StreamId.Value,
                     streamActionEvent.StreamData,
+                    streamActionEvent.StreamDataSuffix,
                     finishWrites: true,
                     ref effects),
             QuicConnectionStreamActionKind.Reset
@@ -73,6 +154,8 @@ internal sealed partial class QuicConnectionRuntime
                 => HandleReleaseCapacityStreamAction(
                     streamActionEvent.StreamId.Value,
                     ref effects),
+            QuicConnectionStreamActionKind.ReleaseCapacity
+                => HandleReleaseCapacityStreamAction(ref effects),
             _ => false,
         };
     }
@@ -149,9 +232,9 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
+        AppendSendDatagramEffect(ref effects,
             sendPathIdentity,
-            protectedPacket));
+            protectedPacket);
         AppendLifecycleTimerEffects(ref effects);
         completion.TrySetResult();
         return true;
@@ -216,59 +299,72 @@ internal sealed partial class QuicConnectionRuntime
         long nowTicks,
         ref QuicConnectionEffectAccumulator effects)
     {
+        List<PendingOversizedWriteContinuation>? pendingContinuations = null;
+        bool stateChanged = false;
         lock (pendingStreamActionRequestsGate)
         {
-            if (pendingStreamActionRequests.Count == 0)
+            int pendingRetryCount = pendingStreamWriteRetryRequests.Count;
+            if (pendingRetryCount == 0)
             {
                 return false;
             }
 
-            bool stateChanged = false;
-            KeyValuePair<long, QuicConnectionRuntime.StreamActionRequestCompletionSource>[] pendingRequests =
-                pendingStreamActionRequests.ToArray();
-            Array.Sort(pendingRequests, static (left, right) => left.Key.CompareTo(right.Key));
-
-            foreach (KeyValuePair<long, QuicConnectionRuntime.StreamActionRequestCompletionSource> pendingRequest in pendingRequests)
+            for (int index = 0;
+                index < pendingRetryCount && pendingStreamWriteRetryRequests.TryDequeue(out long requestId, out _);
+                index++)
             {
-                QuicConnectionRuntime.StreamActionRequestCompletionSource completion = pendingRequest.Value;
-                if (completion.ActionKind is not (QuicConnectionStreamActionKind.Write or QuicConnectionStreamActionKind.Finish))
+                if (!pendingStreamActionRequests.TryGetValue(
+                        requestId,
+                        out QuicConnectionRuntime.StreamActionRequestCompletionSource? completion)
+                    || !completion.TryClearQueuedForWriteRetry())
                 {
                     continue;
                 }
 
-                if (completion.ActionKind == QuicConnectionStreamActionKind.Write
-                    && !completion.HasOwnedStreamData)
+                int admittedChunkCount = 0;
+                int chunkQuantum = GetOversizedWriteChunkQuantum(completion);
+                bool continueOversizedWrite;
+                do
                 {
-                    continue;
-                }
+                    continueOversizedWrite = false;
+                    if (HandleWriteStreamActionLocked(
+                            nowTicks,
+                            requestId,
+                            completion.StreamId,
+                            completion.HasPendingOversizedStreamData
+                                ? completion.GetPendingOversizedStreamData(MaximumStreamWriteChunkBytes)
+                                : completion.GetOwnedStreamDataMemory(),
+                            ReadOnlyMemory<byte>.Empty,
+                            completion.ActionKind == QuicConnectionStreamActionKind.Finish
+                                && (!completion.IsOversizedWrite
+                                    || completion.IsPendingOversizedFinalChunk(MaximumStreamWriteChunkBytes)),
+                            ref effects,
+                            ref continueOversizedWrite))
+                    {
+                        stateChanged = true;
+                    }
 
-                if (completion.ActionKind == QuicConnectionStreamActionKind.Finish
-                    && completion.StreamDataLength > 0
-                    && !completion.HasOwnedStreamData)
-                {
-                    continue;
+                    if (continueOversizedWrite
+                        && ++admittedChunkCount >= chunkQuantum)
+                    {
+                        (pendingContinuations ??= []).Add(
+                            new PendingOversizedWriteContinuation(requestId, completion));
+                        continueOversizedWrite = false;
+                    }
                 }
-
-                if (!pendingStreamActionRequests.TryGetValue(pendingRequest.Key, out QuicConnectionRuntime.StreamActionRequestCompletionSource? currentCompletion)
-                    || !ReferenceEquals(currentCompletion, completion))
-                {
-                    continue;
-                }
-
-                if (HandleWriteStreamAction(
-                        nowTicks,
-                        pendingRequest.Key,
-                        completion.StreamId,
-                        completion.GetOwnedStreamDataMemory(),
-                        completion.ActionKind == QuicConnectionStreamActionKind.Finish,
-                        ref effects))
-                {
-                    stateChanged = true;
-                }
+                while (continueOversizedWrite);
             }
-
-            return stateChanged;
         }
+
+        if (pendingContinuations is not null)
+        {
+            foreach (PendingOversizedWriteContinuation continuation in pendingContinuations)
+            {
+                PostOversizedWriteContinuation(continuation);
+            }
+        }
+
+        return stateChanged;
     }
 
     private bool TryProcessPendingStreamOpenRequest(
@@ -321,7 +417,9 @@ internal sealed partial class QuicConnectionRuntime
                 ReadOnlySpan<byte>.Empty,
                 fin: false,
                 out byte[] streamPayload,
-                out int streamPayloadLength))
+                out int streamPayloadLength,
+                out QuicBufferCopyLifetimeToken
+                    streamPayloadLifetimeToken))
         {
             openCompletion!.TrySetException(new InvalidOperationException("The connection runtime could not build the stream open payload."));
             return true;
@@ -330,6 +428,7 @@ internal sealed partial class QuicConnectionRuntime
         if (!TryProtectAndAccountStreamApplicationPayload(
             streamPayload.AsMemory(0, streamPayloadLength),
             streamPayload,
+            streamPayloadLifetimeToken,
             "The connection runtime could not protect the stream open packet.",
             "The connection cannot send the stream open packet.",
             probePacket: false,
@@ -340,7 +439,10 @@ internal sealed partial class QuicConnectionRuntime
             out ReadOnlyMemory<byte> protectedPacket,
             out Exception? payloadException))
         {
-            QuicBufferPool.ReturnBytes(streamPayload);
+            ReleaseTrackedBufferOwner(
+                streamPayload,
+                in streamPayloadLifetimeToken,
+                QuicBufferReleaseReason.Failed);
             if (IsTransientCongestionExhaustion(payloadException))
             {
                 if (!streamRegistry.Bookkeeping.TryOpenLocalStream(bidirectional, out QuicStreamId congestionCommittedStreamId, out QuicStreamsBlockedFrame congestionCommittedBlockedFrame))
@@ -377,9 +479,9 @@ internal sealed partial class QuicConnectionRuntime
             return true;
         }
 
-        AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
+        AppendSendDatagramEffect(ref effects,
             sendPathIdentity,
-            protectedPacket));
+            protectedPacket);
         AppendLifecycleTimerEffects(ref effects);
 
         openCompletion!.TrySetResult(committedStreamId.Value);
@@ -391,96 +493,372 @@ internal sealed partial class QuicConnectionRuntime
         long requestId,
         ulong streamId,
         ReadOnlyMemory<byte> streamData,
+        ReadOnlyMemory<byte> streamDataSuffix,
         bool finishWrites,
         ref QuicConnectionEffectAccumulator effects)
     {
+        PendingOversizedWriteContinuation? pendingContinuation = null;
+        PendingAdaptiveBackpressureContinuation?
+            pendingBackpressureContinuation = null;
+        bool stateChanged = false;
         lock (pendingStreamActionRequestsGate)
         {
+            if (AdaptiveBackpressureDecisionEnabled
+                && pendingStreamActionRequests.TryGetValue(
+                    requestId,
+                    out QuicConnectionRuntime
+                        .StreamActionRequestCompletionSource? admissionCompletion)
+                && admissionCompletion
+                    .TryMarkAdaptiveBackpressureAdmissionEvaluated())
+            {
+                QuicRetentionSnapshot retention =
+                    applicationSendQueue.CaptureRetentionSnapshot();
+                QuicAdaptiveBackpressurePolicyDecision
+                    backpressureDecision =
+                        ResolveAdaptiveBackpressurePolicyDecision(
+                            retention.RetainedBufferCount > int.MaxValue
+                                ? int.MaxValue
+                                : (int)retention.RetainedBufferCount,
+                            retention.RetainedByteCount,
+                            continuationAvailable:
+                                streamWriteDispatcher is not null
+                                || !IsDisposed);
+                TryPublishAdaptiveBackpressureObservation(
+                    requestId,
+                    in backpressureDecision);
+                if (backpressureDecision.DelayApplied)
+                {
+                    pendingBackpressureContinuation = new(
+                        requestId,
+                        admissionCompletion,
+                        finishWrites
+                            ? QuicConnectionStreamActionKind.Finish
+                            : QuicConnectionStreamActionKind.Write,
+                        streamId,
+                        streamData,
+                        streamDataSuffix);
+                    stateChanged = true;
+                }
+            }
+
+            if (!pendingBackpressureContinuation.HasValue)
+            {
+                int admittedChunkCount = 0;
+                int chunkQuantum = GetOversizedWriteChunkQuantum(requestId);
+                do
+                {
+                    bool continueOversizedWrite = false;
+                    stateChanged |= HandleWriteStreamActionLocked(
+                        nowTicks,
+                        requestId,
+                        streamId,
+                        streamData,
+                        streamDataSuffix,
+                        finishWrites,
+                        ref effects,
+                        ref continueOversizedWrite);
+                    if (!continueOversizedWrite)
+                    {
+                        break;
+                    }
+
+                    if (++admittedChunkCount >= chunkQuantum)
+                    {
+                        if (pendingStreamActionRequests.TryGetValue(
+                                requestId,
+                                out QuicConnectionRuntime.StreamActionRequestCompletionSource? completion)
+                            && completion.HasPendingOversizedStreamData)
+                        {
+                            pendingContinuation =
+                                new PendingOversizedWriteContinuation(
+                                    requestId,
+                                    completion);
+                        }
+
+                        break;
+                    }
+                }
+                while (true);
+            }
+        }
+
+        if (pendingBackpressureContinuation.HasValue)
+        {
+            PostAdaptiveBackpressureContinuation(
+                pendingBackpressureContinuation.Value);
+        }
+
+        if (pendingContinuation.HasValue)
+        {
+            PostOversizedWriteContinuation(pendingContinuation.Value);
+        }
+
+        return stateChanged;
+    }
+
+    private void PostAdaptiveBackpressureContinuation(
+        PendingAdaptiveBackpressureContinuation continuation)
+    {
+        Func<long, QuicConnectionStreamActionKind, ulong,
+            ReadOnlyMemory<byte>, ReadOnlyMemory<byte>, bool>? dispatcher =
+                streamWriteDispatcher;
+        Exception? exception = null;
+        bool posted = false;
+        try
+        {
+            posted = dispatcher?.Invoke(
+                continuation.RequestId,
+                continuation.ActionKind,
+                continuation.StreamId,
+                continuation.StreamData,
+                continuation.StreamDataSuffix)
+                ?? TryPostLocalApiEvent(
+                    new QuicConnectionStreamActionEvent(
+                        clock.Ticks,
+                        continuation.RequestId,
+                        continuation.ActionKind,
+                        StreamId: continuation.StreamId,
+                        StreamData: continuation.StreamData,
+                        StreamDataSuffix:
+                            continuation.StreamDataSuffix));
+        }
+        catch (Exception caughtException)
+        {
+            exception = caughtException;
+        }
+
+        if (posted
+            || !TryRemovePendingStreamActionRequest(
+                continuation.RequestId,
+                continuation.Completion))
+        {
+            return;
+        }
+
+        continuation.Completion.TrySetException(
+            exception ?? new InvalidOperationException(
+                "The connection runtime could not queue the adaptive-backpressure continuation."));
+    }
+
+    private static int GetOversizedWriteChunkQuantum(
+        QuicConnectionRuntime.StreamActionRequestCompletionSource completion)
+        => completion.IsOversizedWrite
+            ? completion.OversizedWriteChunkQuantum
+            : QuicOversizedWriteAdmissionPolicy.SingleFragmentChunkQuantum;
+
+    private int GetOversizedWriteChunkQuantum(long requestId)
+        => pendingStreamActionRequests.TryGetValue(
+                requestId,
+                out QuicConnectionRuntime.StreamActionRequestCompletionSource? completion)
+            ? GetOversizedWriteChunkQuantum(completion)
+            : 1;
+
+    private void PostOversizedWriteContinuation(PendingOversizedWriteContinuation continuation)
+    {
+        Func<long, QuicConnectionStreamActionKind, ulong, ReadOnlyMemory<byte>, ReadOnlyMemory<byte>, bool>? dispatcher =
+            streamWriteDispatcher;
+        QuicConnectionRuntime.StreamActionRequestCompletionSource completion = continuation.Completion;
+        Exception? exception = null;
+        bool posted = false;
+        try
+        {
+            // Cancellation can remove the request after the actor releases its gate but before this post.
+            // Stream-action transitions are request-ID gated, so that unavoidable stale event is a no-op.
+            if (completion.HasPendingOversizedStreamData)
+            {
+                completion.RecordOversizedWriteContinuationPost(
+                    continuation.RequestId);
+                ReadOnlyMemory<byte> streamData =
+                    completion.GetPendingOversizedStreamData(
+                        MaximumStreamWriteChunkBytes);
+                posted = dispatcher?.Invoke(
+                        continuation.RequestId,
+                        completion.ActionKind,
+                        completion.StreamId,
+                        streamData,
+                        ReadOnlyMemory<byte>.Empty)
+                    ?? TryPostLocalApiEvent(
+                        new QuicConnectionStreamActionEvent(
+                            clock.Ticks,
+                            continuation.RequestId,
+                            completion.ActionKind,
+                            StreamId: completion.StreamId,
+                            StreamData: streamData));
+            }
+        }
+        catch (Exception caughtException)
+        {
+            exception = caughtException;
+        }
+
+        if (posted
+            || !TryRemovePendingStreamActionRequest(
+                continuation.RequestId,
+                out QuicConnectionRuntime.StreamActionRequestCompletionSource removedCompletion)
+            || !ReferenceEquals(removedCompletion, completion))
+        {
+            return;
+        }
+
+        completion.TrySetException(
+            exception ?? new InvalidOperationException(
+                "The connection runtime could not queue the oversized stream write continuation."),
+            QuicOversizedWriteOutcome.ContinuationPostFailed);
+    }
+
+    private bool HandleWriteStreamActionLocked(
+        long nowTicks,
+        long requestId,
+        ulong streamId,
+        ReadOnlyMemory<byte> streamData,
+        ReadOnlyMemory<byte> streamDataSuffix,
+        bool finishWrites,
+        ref QuicConnectionEffectAccumulator effects,
+        ref bool continueOversizedWrite)
+    {
             if (!pendingStreamActionRequests.TryGetValue(requestId, out QuicConnectionRuntime.StreamActionRequestCompletionSource? completion))
             {
                 return false;
             }
 
+            if (completion.HasPendingOversizedStreamData)
+            {
+                streamData = completion.GetPendingOversizedStreamData(MaximumStreamWriteChunkBytes);
+                streamDataSuffix = ReadOnlyMemory<byte>.Empty;
+                finishWrites = completion.ActionKind == QuicConnectionStreamActionKind.Finish
+                    && completion.IsPendingOversizedFinalChunk(MaximumStreamWriteChunkBytes);
+            }
+
             if (!TryValidateStreamSendBoundary(out Exception? exception))
             {
-                pendingStreamActionRequests.Remove(requestId);
-                completion.TrySetException(exception!);
+                CompleteStreamWriteRequestException(requestId, completion, exception!);
                 return false;
             }
 
-            if (!TryResolveOrOpenLocalWritableStreamSnapshot(
-                    streamId,
-                    out QuicConnectionStreamSnapshot snapshot,
-                    out QuicTransportErrorCode openErrorCode))
+            QuicConnectionStreamWritePreparationStatus preparationStatus = streamRegistry.Bookkeeping.PrepareStreamWrite(
+                streamId,
+                checked(streamData.Length + streamDataSuffix.Length),
+                finishWrites,
+                out QuicConnectionStreamWritePreparation preparation,
+                out QuicDataBlockedFrame dataBlockedFrame,
+                out QuicStreamDataBlockedFrame streamDataBlockedFrame,
+                out QuicTransportErrorCode errorCode);
+            if (preparationStatus == QuicConnectionStreamWritePreparationStatus.Unavailable)
             {
-                pendingStreamActionRequests.Remove(requestId);
-                completion.TrySetException(openErrorCode != default
+                CompleteStreamWriteRequestException(requestId, completion, errorCode != default
                     ? new QuicException(
                         QuicError.TransportError,
                         null,
-                        (long)openErrorCode,
+                        (long)errorCode,
                         "The stream write could not be committed.")
                     : new InvalidOperationException("The stream is not available on this connection."));
                 return false;
             }
 
-            if (snapshot.SendState == QuicStreamSendState.None)
+            if (preparationStatus == QuicConnectionStreamWritePreparationStatus.NotWritable)
             {
-                pendingStreamActionRequests.Remove(requestId);
-                completion.TrySetException(new InvalidOperationException("This stream does not have a writable side."));
+                CompleteStreamWriteRequestException(
+                    requestId,
+                    completion,
+                    new InvalidOperationException("This stream does not have a writable side."));
                 return false;
             }
 
-            if (snapshot.SendState is QuicStreamSendState.DataSent or QuicStreamSendState.ResetSent)
+            if (preparationStatus == QuicConnectionStreamWritePreparationStatus.Completed)
             {
-                pendingStreamActionRequests.Remove(requestId);
-                completion.TrySetException(new InvalidOperationException("The writable side is already completed."));
-                return false;
-            }
-
-            if (!streamRegistry.Bookkeeping.TryCaptureSendState(streamId, out QuicConnectionStreamSendStateSnapshot sendStateBeforeWrite))
-            {
-                pendingStreamActionRequests.Remove(requestId);
-                completion.TrySetException(new InvalidOperationException("The stream send state is unavailable."));
-                return false;
-            }
-
-            ulong writeOffset = snapshot.UniqueBytesSent;
-            LogApplicationSend(
-                $"app-tx role={tlsState.Role} stream={streamId} offset={writeOffset} length={streamData.Length} fin={finishWrites} " +
-                $"queue={applicationSendQueue.Count} retrans={sendRuntime.PendingRetransmissionCount} " +
-                $"ackInFlight={sendRuntime.HasAckElicitingPacketsInFlight} validated={(activePath?.AmplificationState.IsAddressValidated ?? false)} " +
-                $"oneRtt={tlsState.OneRttProtectPacketProtectionMaterial.HasValue} handshakeConfirmed={HandshakeConfirmed}.");
-            if (!streamRegistry.Bookkeeping.TryReserveSendCapacity(
-                streamId,
-                writeOffset,
-                streamData.Length,
-                finishWrites,
-                out QuicDataBlockedFrame dataBlockedFrame,
-                out QuicStreamDataBlockedFrame streamDataBlockedFrame,
-                out QuicTransportErrorCode errorCode))
-            {
-                if (errorCode != default)
+                if (finishWrites)
                 {
-                    pendingStreamActionRequests.Remove(requestId);
-                    completion.TrySetException(new QuicException(
+                    CompleteStreamWriteRequestSuccess(
+                        requestId,
+                        completion,
+                        committedStreamDataLength: 0,
+                        ref continueOversizedWrite);
+                    return false;
+                }
+
+                CompleteStreamWriteRequestException(
+                    requestId,
+                    completion,
+                    new InvalidOperationException("The writable side is already completed."));
+                return false;
+            }
+
+            if (preparationStatus == QuicConnectionStreamWritePreparationStatus.Error)
+            {
+                CompleteStreamWriteRequestException(
+                    requestId,
+                    completion,
+                    new QuicException(
                         QuicError.TransportError,
                         null,
                         (long)errorCode,
                         "The stream write could not be committed."));
-                }
-                else if (dataBlockedFrame.MaximumData != 0 || streamDataBlockedFrame.MaximumStreamData != 0)
+                return false;
+            }
+
+            if (preparationStatus == QuicConnectionStreamWritePreparationStatus.Blocked)
+            {
+                if (dataBlockedFrame.MaximumData != 0 || streamDataBlockedFrame.MaximumStreamData != 0)
                 {
-                    completion.EnsureOwnedStreamData(streamData.Span);
+                    if (!completion.IsOversizedWrite)
+                    {
+                        bool reusedCapacity =
+                            completion.EnsureOwnedStreamData(
+                                streamData.Span,
+                                streamDataSuffix.Span);
+                        int copiedBytes = checked(
+                            streamData.Length
+                            + streamDataSuffix.Length);
+                        QuicBufferCopyLifetimeToken lifetimeToken =
+                            TryPublishBufferCopyObservation(
+                            QuicBufferCopyPath.ApplicationWriteRequest,
+                            reusedCapacity
+                                ? QuicBufferCopyOperation.ReuseAndCopy
+                                : QuicBufferCopyOperation.Copy,
+                            QuicBufferCopyDecisionBoundary.StreamWriteRetry,
+                            requestId,
+                            copiedBytes,
+                            copiedBytes,
+                            (streamData.IsEmpty ? 0 : 1)
+                                + (streamDataSuffix.IsEmpty ? 0 : 1),
+                            copiedBytes,
+                            completion.OwnedStreamDataCapacity,
+                            trackTerminalRelease: !reusedCapacity);
+                        if (!reusedCapacity)
+                        {
+                            completion.SetOwnedStreamDataLifetimeToken(
+                                in lifetimeToken);
+                        }
+                    }
+                    QueuePendingStreamWriteRetry(requestId, completion);
                     _ = TryEmitFlowControlBlockedSignal(dataBlockedFrame, streamDataBlockedFrame, ref effects);
-                }
-                else
-                {
-                    pendingStreamActionRequests.Remove(requestId);
-                    completion.TrySetException(new InvalidOperationException("The stream write could not be committed."));
+                    return true;
                 }
 
-                return dataBlockedFrame.MaximumData != 0 || streamDataBlockedFrame.MaximumStreamData != 0;
+                CompleteStreamWriteRequestException(
+                    requestId,
+                    completion,
+                    new InvalidOperationException("The stream write could not be committed."));
+                return false;
+            }
+
+            if (preparationStatus != QuicConnectionStreamWritePreparationStatus.Reserved)
+            {
+                CompleteStreamWriteRequestException(
+                    requestId,
+                    completion,
+                    new InvalidOperationException("The stream send state is unavailable."));
+                return false;
+            }
+
+            ulong writeOffset = preparation.WriteOffset;
+            if (ApplicationSendDebugEnabled)
+            {
+                Console.Error.WriteLine(
+                    $"app-tx role={tlsState.Role} stream={streamId} offset={writeOffset} length={checked(streamData.Length + streamDataSuffix.Length)} fin={finishWrites} " +
+                    $"queue={applicationSendQueue.Count} retrans={sendRuntime.PendingRetransmissionCount} " +
+                    $"ackInFlight={sendRuntime.HasAckElicitingPacketsInFlight} validated={(activePath?.AmplificationState.IsAddressValidated ?? false)} " +
+                    $"oneRtt={tlsState.OneRttProtectPacketProtectionMaterial.HasValue} handshakeConfirmed={HandshakeConfirmed}.");
             }
 
             return HandleWriteStreamActionAfterReservation(
@@ -489,10 +867,21 @@ internal sealed partial class QuicConnectionRuntime
                 completion,
                 streamId,
                 streamData,
+                streamDataSuffix,
                 finishWrites,
                 writeOffset,
-                sendStateBeforeWrite,
-                ref effects);
+                preparation.SendStateBeforeWrite,
+                ref effects,
+                ref continueOversizedWrite);
+    }
+
+    private void QueuePendingStreamWriteRetry(
+        long requestId,
+        QuicConnectionRuntime.StreamActionRequestCompletionSource completion)
+    {
+        if (completion.TryMarkQueuedForWriteRetry())
+        {
+            pendingStreamWriteRetryRequests.Enqueue(requestId, requestId);
         }
     }
 
@@ -502,15 +891,20 @@ internal sealed partial class QuicConnectionRuntime
         QuicConnectionRuntime.StreamActionRequestCompletionSource completion,
         ulong streamId,
         ReadOnlyMemory<byte> streamData,
+        ReadOnlyMemory<byte> streamDataSuffix,
         bool finishWrites,
         ulong writeOffset,
         QuicConnectionStreamSendStateSnapshot sendStateBeforeWrite,
-        ref QuicConnectionEffectAccumulator effects)
+        ref QuicConnectionEffectAccumulator effects,
+        ref bool continueOversizedWrite)
     {
         ReadOnlySpan<byte> committedStreamData = completion.HasOwnedStreamData
             ? completion.GetOwnedStreamDataSpan()
             : streamData.Span;
-        int committedStreamDataLength = committedStreamData.Length;
+        ReadOnlySpan<byte> committedStreamDataSuffix = completion.HasOwnedStreamData
+            ? ReadOnlySpan<byte>.Empty
+            : streamDataSuffix.Span;
+        int committedStreamDataLength = checked(committedStreamData.Length + committedStreamDataSuffix.Length);
 
         LogApplicationSend(
             $"app-tx reserved role={tlsState.Role} stream={streamId} offset={writeOffset} length={committedStreamDataLength} fin={finishWrites} queue={applicationSendQueue.Count}.");
@@ -524,8 +918,8 @@ internal sealed partial class QuicConnectionRuntime
                 $"app-tx branch=finish-queued-final role={tlsState.Role} stream={streamId} queue={applicationSendQueue.Count}.");
             if (!TryPromoteQueuedApplicationSendToFinal(streamId))
             {
-                pendingStreamActionRequests.Remove(requestId);
                 return FailWriteAfterRollback(
+                    requestId,
                     completion,
                     sendStateBeforeWrite,
                     new InvalidOperationException("The connection runtime could not mark the queued stream write as final."));
@@ -535,13 +929,16 @@ internal sealed partial class QuicConnectionRuntime
             {
                 if (IsTransientApplicationSendPathBlocked(flushException))
                 {
-                    pendingStreamActionRequests.Remove(requestId);
-                    completion.TrySetResult();
+                    CompleteStreamWriteRequestSuccess(
+                        requestId,
+                        completion,
+                        committedStreamDataLength,
+                        ref continueOversizedWrite);
                     return true;
                 }
 
-                pendingStreamActionRequests.Remove(requestId);
                 return FailWriteAfterRollback(
+                    requestId,
                     completion,
                     sendStateBeforeWrite,
                     flushException ?? new InvalidOperationException("The connection runtime could not flush queued stream writes before finishing the writable side."));
@@ -549,8 +946,100 @@ internal sealed partial class QuicConnectionRuntime
 
             TryReleasePeerStreamCapacity(streamId, ref effects);
             AppendLifecycleTimerEffects(ref effects);
-            pendingStreamActionRequests.Remove(requestId);
-            completion.TrySetResult();
+            CompleteStreamWriteRequestSuccess(
+                requestId,
+                completion,
+                committedStreamDataLength,
+                ref continueOversizedWrite);
+            return true;
+        }
+
+        byte streamFrameType = OutboundStreamControlFrameType;
+        if (writeOffset != 0)
+        {
+            streamFrameType |= QuicStreamFrameBits.OffsetBitMask;
+        }
+
+        if (finishWrites)
+        {
+            streamFrameType |= QuicStreamFrameBits.FinBitMask;
+        }
+
+        int maximumApplicationPayloadBytes = GetMaximumQueuedApplicationPayloadBytes();
+        if (!TryGetOutboundStreamFrameLength(
+                streamFrameType,
+                streamId,
+                writeOffset,
+                committedStreamDataLength,
+                out int streamFrameLength))
+        {
+            return FailWriteAfterRollback(
+                requestId,
+                completion,
+                sendStateBeforeWrite,
+                new InvalidOperationException("The connection runtime could not size the stream write payload."));
+        }
+
+        if (streamFrameLength > maximumApplicationPayloadBytes)
+        {
+            byte[] queuedStreamData = QuicBufferPool.RentBytes(
+                committedStreamDataLength,
+                QuicBufferPoolOwner.QueuedRawStreamData);
+            committedStreamData.CopyTo(queuedStreamData);
+            committedStreamDataSuffix.CopyTo(queuedStreamData.AsSpan(committedStreamData.Length));
+            QuicBufferCopyLifetimeToken queuedStreamDataLifetimeToken =
+                TryPublishBufferCopyObservation(
+                    QuicBufferCopyPath.OversizedRawQueue,
+                    QuicBufferCopyOperation.Copy,
+                    QuicBufferCopyDecisionBoundary.LogicalWriteAdmission,
+                    requestId,
+                    committedStreamDataLength,
+                    committedStreamDataLength,
+                    (committedStreamData.IsEmpty ? 0 : 1)
+                        + (committedStreamDataSuffix.IsEmpty ? 0 : 1),
+                    committedStreamDataLength,
+                    queuedStreamData.Length,
+                    trackTerminalRelease: true);
+            completion.ReleaseOwnedStreamData(
+                QuicBufferReleaseReason.CopiedToNextOwner);
+
+            if (!streamRegistry.Bookkeeping.TryGetStreamPriority(streamId, out int oversizedStreamPriority))
+            {
+                oversizedStreamPriority = 0;
+            }
+
+            bool oversizedRetransmissionPending =
+                sendRuntime.HasPendingRetransmission(
+                    QuicPacketNumberSpace.ApplicationData);
+            QueuePendingRawApplicationSend(
+                streamId,
+                oversizedStreamPriority,
+                writeOffset,
+                finishWrites,
+                queuedStreamData,
+                committedStreamDataLength,
+                queuedStreamDataLifetimeToken,
+                oversizedRetransmissionPending
+                    ? QuicApplicationSendQueueCause.PendingRetransmission
+                    : QuicApplicationSendQueueCause.OversizedWrite,
+                nowTicks,
+                tryFlushPendingApplicationSendsAfterEnqueue: true,
+                ref effects);
+            if (oversizedRetransmissionPending)
+            {
+                _ = TryFlushPendingRetransmissions(
+                    QuicPacketNumberSpace.ApplicationData,
+                    nowTicks,
+                    probePacket: false,
+                    ref effects);
+                AppendLifecycleTimerEffects(ref effects);
+            }
+
+            CompleteStreamWriteRequestSuccess(
+                requestId,
+                completion,
+                committedStreamDataLength,
+                ref continueOversizedWrite);
             return true;
         }
 
@@ -558,25 +1047,56 @@ internal sealed partial class QuicConnectionRuntime
                 streamId,
                 writeOffset,
                 committedStreamData,
+                committedStreamDataSuffix,
                 finishWrites,
                 out byte[] streamPayload,
-                out int streamPayloadLength))
+                out int streamPayloadLength,
+                out QuicBufferCopyLifetimeToken
+                    streamPayloadLifetimeToken))
         {
-            pendingStreamActionRequests.Remove(requestId);
             return FailWriteAfterRollback(
+                requestId,
                 completion,
                 sendStateBeforeWrite,
                 new InvalidOperationException("The connection runtime could not build the stream write payload."));
         }
 
-        completion.ReleaseOwnedStreamData();
+        completion.ReleaseOwnedStreamData(
+            QuicBufferReleaseReason.CopiedToNextOwner);
 
         if (!streamRegistry.Bookkeeping.TryGetStreamPriority(streamId, out int streamPriority))
         {
             streamPriority = 0;
         }
 
-        if (sendRuntime.HasPendingRetransmission(QuicPacketNumberSpace.ApplicationData))
+        bool retransmissionPending =
+            sendRuntime.HasPendingRetransmission(
+                QuicPacketNumberSpace.ApplicationData);
+        bool addressValidated =
+            activePath?.AmplificationState.IsAddressValidated ?? false;
+        bool delaySmallWrite =
+            !finishWrites
+            && committedStreamDataLength > 0
+            && addressValidated
+            && (applicationSendQueue.Count > 0
+                || committedStreamDataLength
+                    < ApplicationSendDelayThresholdBytes);
+        if (PacketFlushCadenceDecisionEnabled)
+        {
+            QuicPacketFlushCadencePolicyDecision flushDecision =
+                ResolvePacketFlushCadencePolicyDecision(
+                    committedStreamDataLength,
+                    applicationSendQueue.Count,
+                    finishWrites,
+                    addressValidated,
+                    retransmissionPending);
+            TryPublishPacketFlushCadenceObservation(
+                requestId,
+                in flushDecision);
+            delaySmallWrite = flushDecision.DelayApplied;
+        }
+
+        if (retransmissionPending)
         {
             LogApplicationSend(
                 $"app-tx branch=pending-retransmission role={tlsState.Role} stream={streamId} queue={applicationSendQueue.Count}.");
@@ -585,6 +1105,8 @@ internal sealed partial class QuicConnectionRuntime
                 streamPriority,
                 streamPayload,
                 streamPayloadLength,
+                streamPayloadLifetimeToken,
+                QuicApplicationSendQueueCause.PendingRetransmission,
                 nowTicks,
                 tryFlushPendingApplicationSendsAfterEnqueue: true,
                 ref effects);
@@ -594,34 +1116,15 @@ internal sealed partial class QuicConnectionRuntime
                 probePacket: false,
                 ref effects);
             AppendLifecycleTimerEffects(ref effects);
-            pendingStreamActionRequests.Remove(requestId);
-            completion.TrySetResult();
+            CompleteStreamWriteRequestSuccess(
+                requestId,
+                completion,
+                committedStreamDataLength,
+                ref continueOversizedWrite);
             return true;
         }
 
-        int maximumApplicationPayloadBytes = GetMaximumQueuedApplicationPayloadBytes();
-        if (streamPayloadLength > maximumApplicationPayloadBytes)
-        {
-            LogApplicationSend(
-                $"app-tx branch=oversized-queue role={tlsState.Role} stream={streamId} payloadLength={streamPayloadLength} budget={maximumApplicationPayloadBytes} queue={applicationSendQueue.Count}.");
-            QueuePendingApplicationSend(
-                streamId,
-                streamPriority,
-                streamPayload,
-                streamPayloadLength,
-                nowTicks,
-                tryFlushPendingApplicationSendsAfterEnqueue: true,
-                ref effects);
-            pendingStreamActionRequests.Remove(requestId);
-            completion.TrySetResult();
-            return true;
-        }
-
-        if (!finishWrites
-            && committedStreamDataLength > 0
-            && (activePath?.AmplificationState.IsAddressValidated ?? false)
-            && (applicationSendQueue.Count > 0
-                || committedStreamDataLength < ApplicationSendDelayThresholdBytes))
+        if (delaySmallWrite)
         {
             LogApplicationSend(
                 $"app-tx branch=delay-small-write role={tlsState.Role} stream={streamId} queue={applicationSendQueue.Count}.");
@@ -630,11 +1133,16 @@ internal sealed partial class QuicConnectionRuntime
                 streamPriority,
                 streamPayload,
                 streamPayloadLength,
+                streamPayloadLifetimeToken,
+                QuicApplicationSendQueueCause.SmallWriteDelay,
                 nowTicks,
                 tryFlushPendingApplicationSendsAfterEnqueue: false,
                 ref effects);
-            pendingStreamActionRequests.Remove(requestId);
-            completion.TrySetResult();
+            CompleteStreamWriteRequestSuccess(
+                requestId,
+                completion,
+                committedStreamDataLength,
+                ref continueOversizedWrite);
             return true;
         }
 
@@ -645,6 +1153,7 @@ internal sealed partial class QuicConnectionRuntime
         if (!TryProtectAndAccountStreamApplicationPayload(
             streamPayload.AsMemory(0, streamPayloadLength),
             streamPayload,
+            streamPayloadLifetimeToken,
             "The connection runtime could not protect the stream write packet.",
             StreamWriteSendBlockedMessage,
             probePacket: false,
@@ -664,31 +1173,43 @@ internal sealed partial class QuicConnectionRuntime
                     streamPriority,
                     streamPayload,
                     streamPayloadLength,
+                    streamPayloadLifetimeToken,
+                    QuicApplicationSendQueueCause.DirectSendBlocked,
                     nowTicks,
                     tryFlushPendingApplicationSendsAfterEnqueue: true,
                     ref effects,
                     out Exception? queuedFlushException);
-                pendingStreamActionRequests.Remove(requestId);
                 if (queuedFlushException is not null && !IsTransientApplicationSendPathBlocked(queuedFlushException))
                 {
+                    // The stream state and queued payload are already committed, so this path cannot safely roll
+                    // back. It must still complete the caller instead of orphaning the request after removal.
+                    CompleteStreamWriteRequestException(
+                        requestId,
+                        completion,
+                        queuedFlushException);
                     return false;
                 }
 
-                completion.TrySetResult();
+                CompleteStreamWriteRequestSuccess(
+                    requestId,
+                    completion,
+                    committedStreamDataLength,
+                    ref continueOversizedWrite);
                 return true;
             }
 
-            QuicBufferPool.ReturnBytes(streamPayload);
-            pendingStreamActionRequests.Remove(requestId);
+            ReleaseTrackedBufferOwner(
+                streamPayload,
+                in streamPayloadLifetimeToken,
+                QuicBufferReleaseReason.Failed);
             return FailWriteAfterRollback(
+                requestId,
                 completion,
                 sendStateBeforeWrite,
                 exception!);
         }
 
-        AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
-            sendPathIdentity,
-            protectedPacket));
+        AppendSendDatagramEffect(ref effects, sendPathIdentity, protectedPacket);
 
         LogApplicationSend(
             $"app-tx sent role={tlsState.Role} stream={streamId} packet={protectedPacket.Length} fin={finishWrites} queue={applicationSendQueue.Count}.");
@@ -699,8 +1220,11 @@ internal sealed partial class QuicConnectionRuntime
         }
 
         AppendLifecycleTimerEffects(ref effects);
-        pendingStreamActionRequests.Remove(requestId);
-        completion.TrySetResult();
+        CompleteStreamWriteRequestSuccess(
+            requestId,
+            completion,
+            committedStreamDataLength,
+            ref continueOversizedWrite);
         return true;
     }
 
@@ -713,6 +1237,7 @@ internal sealed partial class QuicConnectionRuntime
         out Exception? exception)
     {
         exception = null;
+        long formatStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
 
         if (fragmentDataLength <= 0
             || fragmentDataLength > queuedFrame.StreamDataLength)
@@ -727,31 +1252,45 @@ internal sealed partial class QuicConnectionRuntime
                 queuedFrame.StreamData[..fragmentDataLength],
                 fin: false,
                 out byte[] fragmentPayload,
-                out int fragmentPayloadLength))
+                out int fragmentPayloadLength,
+                out QuicBufferCopyLifetimeToken
+                    fragmentPayloadLifetimeToken))
         {
             exception = new InvalidOperationException("The connection runtime could not build the queued stream write fragment.");
             return false;
         }
 
-        byte[]? remainderPayload = null;
-        int remainderPayloadLength = 0;
-        if (fragmentDataLength < queuedFrame.StreamDataLength
-            && !TryBuildOutboundStreamPayload(
-                queuedFrame.StreamId.Value,
-                queuedFrame.Offset + (ulong)fragmentDataLength,
-                queuedFrame.StreamData[fragmentDataLength..],
-                fin: queuedFrame.IsFin,
-                out remainderPayload,
-                out remainderPayloadLength))
+        bool hasRemainder = fragmentDataLength < queuedFrame.StreamDataLength;
+        QuicStreamPayloadRemainderLayout remainderLayout = default;
+        if (hasRemainder
+            && !queuedWrite.ContainsRawStreamData
+            && !QuicStreamPayloadSizer.TryCreateRemainderLayout(
+                queuedFrame,
+                queuedWrite.StreamPayloadOffset,
+                fragmentDataLength,
+                ApplicationMinimumProtectedPayloadLength,
+                queuedWrite.StreamPayload.Length,
+                out remainderLayout))
         {
-            QuicBufferPool.ReturnBytes(fragmentPayload);
-            exception = new InvalidOperationException("The connection runtime could not build the queued stream write remainder.");
+            ReleaseTrackedBufferOwner(
+                fragmentPayload,
+                in fragmentPayloadLifetimeToken,
+                QuicBufferReleaseReason.Failed);
+            exception = new InvalidOperationException("The connection runtime could not plan the queued stream write remainder.");
             return false;
         }
+
+        QuicMetrics.RecordApplicationSendPhaseTime(
+            tlsState.Role,
+            "fragment_format",
+            formatStartedTimestamp);
+
+        long protectStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
 
         if (!TryProtectAndAccountStreamApplicationPayload(
                 fragmentPayload.AsMemory(0, fragmentPayloadLength),
                 fragmentPayload,
+                fragmentPayloadLifetimeToken,
                 "The connection runtime could not protect the queued stream write packet.",
                 QueuedStreamWriteSendBlockedMessage,
                 probePacket: false,
@@ -762,103 +1301,139 @@ internal sealed partial class QuicConnectionRuntime
                 out ReadOnlyMemory<byte> protectedPacket,
                 out exception))
         {
-            QuicBufferPool.ReturnBytes(fragmentPayload);
-            if (remainderPayload is not null)
-            {
-                QuicBufferPool.ReturnBytes(remainderPayload);
-            }
-
+            QuicMetrics.RecordApplicationSendPhaseTime(
+                tlsState.Role,
+                "fragment_protect_and_account",
+                protectStartedTimestamp);
+            ReleaseTrackedBufferOwner(
+                fragmentPayload,
+                in fragmentPayloadLifetimeToken,
+                QuicBufferReleaseReason.Failed);
             return false;
         }
 
-        if (remainderPayload is not null)
+        QuicMetrics.RecordApplicationSendPhaseTime(
+            tlsState.Role,
+            "fragment_protect_and_account",
+            protectStartedTimestamp);
+
+        long commitStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
+        long queueMutationStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
+
+        if (hasRemainder && queuedWrite.ContainsRawStreamData)
         {
-            if (!applicationSendQueue.TryReplaceQueuedWritePayload(
+            if (!applicationSendQueue.TryAdvanceQueuedRawStreamData(
                     queuedWrite.Sequence,
-                    remainderPayload,
-                    remainderPayloadLength))
+                    queuedWrite.StreamPayload,
+                    fragmentDataLength))
             {
-                QuicBufferPool.ReturnBytes(remainderPayload);
+                throw new InvalidOperationException("The connection runtime could not advance the queued raw stream write after a partial send.");
+            }
+        }
+        else if (hasRemainder)
+        {
+            QuicStreamPayloadSizer.ApplyRemainderLayout(
+                queuedWrite.StreamPayload,
+                remainderLayout);
+            if (!applicationSendQueue.TryUpdateQueuedWritePayloadSlice(
+                    queuedWrite.Sequence,
+                    queuedWrite.StreamPayload,
+                    remainderLayout.PayloadOffset,
+                    remainderLayout.PayloadLength))
+            {
                 throw new InvalidOperationException("The connection runtime could not update the queued stream write after a partial send.");
             }
         }
-        else if (!applicationSendQueue.TryRemoveQueuedWrite(queuedWrite.Sequence, returnPayloads: true))
+        else if (!applicationSendQueue.TryRemoveQueuedWrite(
+            queuedWrite.Sequence,
+            returnPayloads: true,
+            releaseReason:
+                QuicBufferReleaseReason.CopiedToNextOwner))
         {
             throw new InvalidOperationException("The connection runtime could not remove the completed queued stream write.");
         }
 
-        AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
-            sendPathIdentity,
-            protectedPacket));
+        QuicMetrics.RecordApplicationSendPhaseTime(
+            tlsState.Role,
+            "fragment_queue_mutation",
+            queueMutationStartedTimestamp);
 
+        long sendEffectStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
+        AppendSendDatagramEffect(ref effects, sendPathIdentity, protectedPacket);
+        QuicMetrics.RecordApplicationSendPhaseTime(
+            tlsState.Role,
+            "fragment_send_effect",
+            sendEffectStartedTimestamp);
+
+        long timerEffectsStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
         pendingApplicationSendDelayDueTicks = applicationSendQueue.Count > 0
             ? SaturatingAdd(nowTicks, ConvertMicrosToTicks(ApplicationSendDelayMicros))
             : null;
         AppendLifecycleTimerEffects(ref effects);
+        QuicMetrics.RecordApplicationSendPhaseTime(
+            tlsState.Role,
+            "fragment_timer_effects",
+            timerEffectsStartedTimestamp);
+
+        QuicMetrics.RecordApplicationSendPhaseTime(
+            tlsState.Role,
+            "fragment_queue_commit",
+            commitStartedTimestamp);
 
         exception = null;
         return true;
     }
 
-    private bool TryResolveOrOpenLocalWritableStreamSnapshot(
-        ulong streamId,
-        out QuicConnectionStreamSnapshot snapshot,
-        out QuicTransportErrorCode errorCode)
+    private void CompleteStreamWriteRequestSuccess(
+        long requestId,
+        QuicConnectionRuntime.StreamActionRequestCompletionSource completion,
+        int committedStreamDataLength,
+        ref bool continueOversizedWrite)
     {
-        if (streamRegistry.Bookkeeping.TryGetStreamSnapshot(streamId, out snapshot))
+        completion.RecordOversizedWriteCommittedFragment(
+            committedStreamDataLength);
+        if (completion.IsOversizedWrite
+            && committedStreamDataLength > 0
+            && completion.AdvanceOversizedStreamData(committedStreamDataLength))
         {
-            errorCode = default;
-            return true;
+            continueOversizedWrite = true;
+            return;
         }
 
-        QuicStreamId quicStreamId = new(streamId);
-        if (!streamRegistry.Bookkeeping.TryPeekLocalStream(
-                quicStreamId.IsBidirectional,
-                out QuicStreamId nextStreamId,
-                out _))
-        {
-            snapshot = default;
-            errorCode = QuicTransportErrorCode.StreamLimitError;
-            return false;
-        }
+        pendingStreamActionRequests.Remove(requestId);
+        completion.TrySetResult();
+    }
 
-        if (nextStreamId.Value != streamId)
-        {
-            snapshot = default;
-            errorCode = default;
-            return false;
-        }
-
-        if (!streamRegistry.Bookkeeping.TryOpenLocalStream(
-                quicStreamId.IsBidirectional,
-                out QuicStreamId committedStreamId,
-                out _)
-            || committedStreamId.Value != streamId
-            || !streamRegistry.Bookkeeping.TryGetStreamSnapshot(streamId, out snapshot))
-        {
-            snapshot = default;
-            errorCode = QuicTransportErrorCode.StreamStateError;
-            return false;
-        }
-
-        errorCode = default;
-        return true;
+    private void CompleteStreamWriteRequestException(
+        long requestId,
+        QuicConnectionRuntime.StreamActionRequestCompletionSource completion,
+        Exception exception)
+    {
+        pendingStreamActionRequests.Remove(requestId);
+        completion.TrySetException(exception);
     }
 
     private bool FailWriteAfterRollback(
+        long requestId,
         QuicConnectionRuntime.StreamActionRequestCompletionSource completion,
         QuicConnectionStreamSendStateSnapshot sendStateBeforeWrite,
         Exception exception)
     {
         if (!streamRegistry.Bookkeeping.TryRestoreSendState(sendStateBeforeWrite))
         {
-            completion.TrySetException(new InvalidOperationException(
-                "The connection runtime could not roll back the failed stream write.",
-                exception));
+            CompleteStreamWriteRequestException(
+                requestId,
+                completion,
+                new InvalidOperationException(
+                    "The connection runtime could not roll back the failed stream write.",
+                    exception));
             return false;
         }
 
-        completion.TrySetException(exception);
+        CompleteStreamWriteRequestException(
+            requestId,
+            completion,
+            exception);
         return false;
     }
 
@@ -867,6 +1442,8 @@ internal sealed partial class QuicConnectionRuntime
         int priority,
         byte[] streamPayload,
         int streamPayloadLength,
+        QuicBufferCopyLifetimeToken lifetimeToken,
+        QuicApplicationSendQueueCause queueCause,
         long nowTicks,
         bool tryFlushPendingApplicationSendsAfterEnqueue,
         ref QuicConnectionEffectAccumulator effects)
@@ -875,6 +1452,8 @@ internal sealed partial class QuicConnectionRuntime
             priority,
             streamPayload,
             streamPayloadLength,
+            lifetimeToken,
+            queueCause,
             nowTicks,
             tryFlushPendingApplicationSendsAfterEnqueue,
             ref effects,
@@ -885,13 +1464,22 @@ internal sealed partial class QuicConnectionRuntime
         int priority,
         byte[] streamPayload,
         int streamPayloadLength,
+        QuicBufferCopyLifetimeToken lifetimeToken,
+        QuicApplicationSendQueueCause queueCause,
         long nowTicks,
         bool tryFlushPendingApplicationSendsAfterEnqueue,
         ref QuicConnectionEffectAccumulator effects,
         out Exception? flushException)
     {
         flushException = null;
-        applicationSendQueue.Enqueue(streamId, priority, streamPayload, streamPayloadLength);
+        applicationSendQueue.Enqueue(
+            streamId,
+            priority,
+            streamPayload,
+            streamPayloadLength,
+            GetElapsedMicros(nowTicks),
+            queueCause,
+            lifetimeToken);
 
         if (applicationSendQueue.Count == 1)
         {
@@ -910,6 +1498,44 @@ internal sealed partial class QuicConnectionRuntime
         }
     }
 
+    private void QueuePendingRawApplicationSend(
+        ulong streamId,
+        int priority,
+        ulong streamOffset,
+        bool isFinal,
+        byte[] streamData,
+        int streamDataLength,
+        QuicBufferCopyLifetimeToken lifetimeToken,
+        QuicApplicationSendQueueCause queueCause,
+        long nowTicks,
+        bool tryFlushPendingApplicationSendsAfterEnqueue,
+        ref QuicConnectionEffectAccumulator effects)
+    {
+        applicationSendQueue.EnqueueRawStreamData(
+            streamId,
+            priority,
+            streamData,
+            streamDataLength,
+            streamOffset,
+            isFinal,
+            GetElapsedMicros(nowTicks),
+            queueCause,
+            lifetimeToken);
+
+        if (applicationSendQueue.Count == 1)
+        {
+            pendingApplicationSendDelayDueTicks = SaturatingAdd(
+                nowTicks,
+                ConvertMicrosToTicks(ApplicationSendDelayMicros));
+        }
+
+        AppendLifecycleTimerEffects(ref effects);
+        if (tryFlushPendingApplicationSendsAfterEnqueue)
+        {
+            _ = TryFlushPendingApplicationSendsAfterRecoveryProgress(nowTicks, ref effects, out _);
+        }
+    }
+
     private bool TryPromoteQueuedApplicationSendToFinal(ulong streamId)
     {
         // CONTEXT: When a caller finishes with no new bytes, the latest queued write must be upgraded
@@ -923,8 +1549,15 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
+        if (queuedWrite.ContainsRawStreamData)
+        {
+            return applicationSendQueue.TryMarkQueuedWriteFinal(queuedWrite.Sequence);
+        }
+
         if (!QuicStreamParser.TryParseStreamFrame(
-                queuedWrite.StreamPayload.AsSpan(0, queuedWrite.StreamPayloadLength),
+                queuedWrite.StreamPayload.AsSpan(
+                    queuedWrite.StreamPayloadOffset,
+                    queuedWrite.StreamPayloadLength),
                 out QuicStreamFrame frame)
             || !TryBuildOutboundStreamPayload(
                 streamId,
@@ -932,7 +1565,9 @@ internal sealed partial class QuicConnectionRuntime
                 frame.StreamData,
                 fin: true,
                 out byte[] finalPayload,
-                out int finalPayloadLength))
+                out int finalPayloadLength,
+                out QuicBufferCopyLifetimeToken
+                    finalPayloadLifetimeToken))
         {
             return false;
         }
@@ -940,9 +1575,13 @@ internal sealed partial class QuicConnectionRuntime
         if (!applicationSendQueue.TryReplaceQueuedWritePayload(
                 queuedWrite.Sequence,
                 finalPayload,
-                finalPayloadLength))
+                finalPayloadLength,
+                finalPayloadLifetimeToken))
         {
-            QuicBufferPool.ReturnBytes(finalPayload);
+            ReleaseTrackedBufferOwner(
+                finalPayload,
+                in finalPayloadLifetimeToken,
+                QuicBufferReleaseReason.Failed);
             return false;
         }
 
@@ -973,6 +1612,7 @@ internal sealed partial class QuicConnectionRuntime
             nowTicks,
             probePacket,
             QuicQueuedApplicationSendBudget.AllowSingleDatagram(GetMaximumQueuedApplicationPayloadBytes()),
+            publishTurnEvidence: !probePacket,
             ref effects,
             out exception);
 
@@ -980,9 +1620,12 @@ internal sealed partial class QuicConnectionRuntime
         long nowTicks,
         bool probePacket,
         QuicQueuedApplicationSendBudget schedulerBudget,
+        bool publishTurnEvidence,
         ref QuicConnectionEffectAccumulator effects,
         out Exception? exception)
     {
+        bool measureFlushes = RuntimeWorkItemFlushMeasurementEnabled;
+        int applicationSendCountBefore = measureFlushes ? applicationSendQueue.Count : 0;
         if (applicationSendQueue.Count == 0)
         {
             pendingApplicationSendDelayDueTicks = null;
@@ -990,16 +1633,50 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
+        bool observeApplicationSendTurn =
+            publishTurnEvidence && HasApplicationSendTurnObservation();
+        bool observeApplicationSendBatch = HasApplicationSendBatchObservation();
+        QuicApplicationSendTurnQueueSnapshot queueSnapshot = default;
+        QuicSendPolicySnapshot policySnapshot = default;
+        if (observeApplicationSendTurn || observeApplicationSendBatch)
+        {
+            queueSnapshot = applicationSendQueue.CaptureBoundedTurnSnapshot(
+                GetElapsedMicros(nowTicks),
+                MaximumObservedApplicationSendTurnWrites,
+                QuicApplicationSendPressureClassifier.MaximumObservedDistinctStreamCount);
+            policySnapshot = CaptureQueuedApplicationSendPolicySnapshot();
+        }
+
+        if (observeApplicationSendTurn)
+        {
+            QuicQueuedApplicationSendBudget observedBudget =
+                QuicSendPolicy.ComputeQueuedApplicationSendBudget(policySnapshot);
+            TryPublishApplicationSendTurnEvidenceAtPlanningBoundary(
+                nowTicks,
+                in queueSnapshot,
+                in policySnapshot,
+                in observedBudget);
+        }
+
         LogApplicationSend(
             $"app-tx flush-start role={tlsState.Role} queue={applicationSendQueue.Count} probe={probePacket} hasOnlyQueuedWrite={applicationSendQueue.Count == 1}.");
 
         ReadOnlyMemory<byte> combinedPayload = default;
+        QuicBufferCopyLifetimeToken
+            combinedPayloadLifetimeToken = default;
+        ulong? payloadStreamId = null;
         ulong[]? streamIds = null;
         PendingApplicationSendRequest onlyQueuedWrite = default;
         PendingApplicationSendRequest[]? queuedWrites = null;
         byte[]? combinedPayloadOwner = null;
         ReadOnlySpan<PendingApplicationSendRequest> selectedWrites = default;
+        QuicBufferCopyPolicyDecision combinedBufferPolicyDecision = default;
+        int legalCombinedPayloadLength = 0;
+        bool hasCombinedBufferPolicyDecision = false;
         bool hasOnlyQueuedWrite = applicationSendQueue.TryGetOnlyQueuedWrite(out onlyQueuedWrite);
+        bool formattedRawQueuedWrite = false;
+        QuicApplicationSendBatchPolicyMode batchPolicyMode =
+            ApplicationSendBatchPolicyMode;
 
         try
         {
@@ -1008,9 +1685,16 @@ internal sealed partial class QuicConnectionRuntime
                 QuicApplicationSendPlan sendPlan = QuicApplicationSendScheduler.SelectQueuedApplicationSendPlan(
                     onlyQueuedWrite,
                     schedulerBudget,
+                    batchPolicyMode,
                     out QuicStreamFrame onlyQueuedWriteFrame,
                     out exception);
-                if (sendPlan.Kind == QuicApplicationSendPlanKind.None)
+                TryPublishApplicationSendBatchEvidenceAtPlanningBoundary(
+                    nowTicks,
+                    schedulerBudget,
+                    in queueSnapshot,
+                    in policySnapshot,
+                    in sendPlan);
+                if (TryHandleNoQueuedApplicationSendPlan(sendPlan, ref exception))
                 {
                     return false;
                 }
@@ -1044,70 +1728,141 @@ internal sealed partial class QuicConnectionRuntime
                     return false;
                 }
 
-                combinedPayload = onlyQueuedWrite.StreamPayload.AsMemory(0, onlyQueuedWrite.StreamPayloadLength);
+                if (onlyQueuedWrite.ContainsRawStreamData)
+                {
+                    if (!TryBuildOutboundStreamPayload(
+                            onlyQueuedWriteFrame.StreamId.Value,
+                            onlyQueuedWriteFrame.Offset,
+                            onlyQueuedWriteFrame.StreamData,
+                            onlyQueuedWriteFrame.IsFin,
+                            out combinedPayloadOwner,
+                            out int formattedPayloadLength,
+                            out combinedPayloadLifetimeToken))
+                    {
+                        exception = new InvalidOperationException("The connection runtime could not format the queued raw stream write.");
+                        return false;
+                    }
+
+                    combinedPayload = combinedPayloadOwner.AsMemory(0, formattedPayloadLength);
+                    formattedRawQueuedWrite = true;
+                }
+                else
+                {
+                    combinedPayload = onlyQueuedWrite.StreamPayload.AsMemory(
+                        onlyQueuedWrite.StreamPayloadOffset,
+                        onlyQueuedWrite.StreamPayloadLength);
+                }
+
+                payloadStreamId = onlyQueuedWrite.StreamId;
             }
             else
             {
-                if (!applicationSendQueue.TryGetNextQueuedWrite(out PendingApplicationSendRequest nextQueuedWrite))
+                if (applicationSendTurnPlanner is null)
                 {
-                    exception = null;
-                    return false;
-                }
-
-                QuicApplicationSendPlan nextWritePlan = QuicApplicationSendScheduler.SelectQueuedApplicationSendPlan(
-                    nextQueuedWrite,
-                    schedulerBudget,
-                    out QuicStreamFrame nextQueuedWriteFrame,
-                    out exception);
-                if (nextWritePlan.Kind == QuicApplicationSendPlanKind.None)
-                {
-                    return false;
-                }
-
-                if (nextWritePlan.Kind == QuicApplicationSendPlanKind.Fragment)
-                {
-                    if (TryFlushFragmentedQueuedApplicationSend(
-                            nextQueuedWrite,
-                            nextQueuedWriteFrame,
-                            nextWritePlan.FragmentDataLength,
-                            nowTicks,
-                            ref effects,
-                            out exception))
+                    if (!applicationSendQueue.TryGetNextQueuedWrite(out PendingApplicationSendRequest nextQueuedWrite))
                     {
-                        LogApplicationSend(
-                            $"app-tx flush-fragment-sent role={tlsState.Role} stream={nextQueuedWrite.StreamId} queue={applicationSendQueue.Count}.");
                         exception = null;
-                        return true;
+                        return false;
                     }
 
-                    if (IsTransientApplicationSendPathBlocked(exception))
+                    QuicApplicationSendPlan nextWritePlan = QuicApplicationSendScheduler.SelectQueuedApplicationSendPlan(
+                        nextQueuedWrite,
+                        schedulerBudget,
+                        batchPolicyMode,
+                        out QuicStreamFrame nextQueuedWriteFrame,
+                        out exception);
+                    if (nextWritePlan.Kind == QuicApplicationSendPlanKind.None
+                        || nextWritePlan.Kind == QuicApplicationSendPlanKind.Fragment)
                     {
-                        pendingApplicationSendDelayDueTicks = SaturatingAdd(
+                        TryPublishApplicationSendBatchEvidenceAtPlanningBoundary(
                             nowTicks,
-                            ConvertMicrosToTicks(ApplicationSendDelayMicros));
-                        AppendLifecycleTimerEffects(ref effects);
-                        LogApplicationSend(
-                            $"app-tx flush-fragment-blocked role={tlsState.Role} stream={nextQueuedWrite.StreamId} queue={applicationSendQueue.Count} reason={exception?.Message}.");
+                            schedulerBudget,
+                            in queueSnapshot,
+                            in policySnapshot,
+                            in nextWritePlan);
+                    }
+                    if (TryHandleNoQueuedApplicationSendPlan(nextWritePlan, ref exception))
+                    {
+                        return false;
                     }
 
-                    return false;
+                    if (nextWritePlan.Kind == QuicApplicationSendPlanKind.Fragment)
+                    {
+                        if (TryFlushFragmentedQueuedApplicationSend(
+                                nextQueuedWrite,
+                                nextQueuedWriteFrame,
+                                nextWritePlan.FragmentDataLength,
+                                nowTicks,
+                                ref effects,
+                                out exception))
+                        {
+                            LogApplicationSend(
+                                $"app-tx flush-fragment-sent role={tlsState.Role} stream={nextQueuedWrite.StreamId} queue={applicationSendQueue.Count}.");
+                            exception = null;
+                            return true;
+                        }
+
+                        if (IsTransientApplicationSendPathBlocked(exception))
+                        {
+                            pendingApplicationSendDelayDueTicks = SaturatingAdd(
+                                nowTicks,
+                                ConvertMicrosToTicks(ApplicationSendDelayMicros));
+                            AppendLifecycleTimerEffects(ref effects);
+                            LogApplicationSend(
+                                $"app-tx flush-fragment-blocked role={tlsState.Role} stream={nextQueuedWrite.StreamId} queue={applicationSendQueue.Count} reason={exception?.Message}.");
+                        }
+
+                        return false;
+                    }
                 }
 
                 queuedWrites = applicationSendQueue.RentSortedQueuedWrites(out int queuedWriteCount);
-                ReadOnlySpan<PendingApplicationSendRequest> sortedQueuedWrites =
+                Span<PendingApplicationSendRequest> sortedQueuedWrites =
                     queuedWrites.AsSpan(0, queuedWriteCount);
 
-                QuicApplicationSendPlan sendPlan = QuicApplicationSendScheduler.SelectQueuedApplicationSendPlan(
-                    sortedQueuedWrites,
+                QuicStreamFrame firstSelectedWriteFrame;
+                QuicApplicationSendPlan sendPlan = applicationSendTurnPlanner is null
+                    ? QuicApplicationSendScheduler.SelectQueuedApplicationSendPlan(
+                        sortedQueuedWrites,
+                        schedulerBudget,
+                        batchPolicyMode,
+                        out firstSelectedWriteFrame,
+                        out exception)
+                    : QuicApplicationSendTurnPlannerDispatch.SelectQueuedApplicationSendPlan(
+                        applicationSendTurnPlanner,
+                        sortedQueuedWrites,
+                        schedulerBudget,
+                        batchPolicyMode,
+                        out firstSelectedWriteFrame,
+                        out exception);
+                TryPublishApplicationSendBatchEvidenceAtPlanningBoundary(
+                    nowTicks,
                     schedulerBudget,
-                    out QuicStreamFrame firstSelectedWriteFrame,
-                    out exception);
-                if (sendPlan.Kind == QuicApplicationSendPlanKind.None)
+                    in queueSnapshot,
+                    in policySnapshot,
+                    in sendPlan);
+                if (TryHandleNoQueuedApplicationSendPlan(sendPlan, ref exception))
                 {
                     return false;
                 }
 
-                selectedWrites = sortedQueuedWrites[..sendPlan.SelectedWriteCount];
+                int appliedSelectedWriteCount =
+                    sendPlan.SelectedWriteCount;
+                if (sendPlan.SelectedWriteCount > 1)
+                {
+                    combinedBufferPolicyDecision =
+                        ResolveBufferCopyPolicyDecision(
+                            sendPlan.SelectedWriteCount);
+                    appliedSelectedWriteCount =
+                        combinedBufferPolicyDecision
+                            .AppliedSourceSegmentCount;
+                    legalCombinedPayloadLength =
+                        sendPlan.EligibleWriteBytes;
+                    hasCombinedBufferPolicyDecision = true;
+                }
+
+                selectedWrites =
+                    sortedQueuedWrites[..appliedSelectedWriteCount];
 
                 if (sendPlan.Kind == QuicApplicationSendPlanKind.Fragment)
                 {
@@ -1138,32 +1893,117 @@ internal sealed partial class QuicConnectionRuntime
                     return false;
                 }
 
-                int combinedPayloadLength = 0;
-                foreach (PendingApplicationSendRequest queuedWrite in selectedWrites)
+                if (selectedWrites.Length == 1 && selectedWrites[0].ContainsRawStreamData)
                 {
-                    combinedPayloadLength = checked(combinedPayloadLength + queuedWrite.StreamPayloadLength);
-                }
+                    PendingApplicationSendRequest rawQueuedWrite = selectedWrites[0];
+                    if (!rawQueuedWrite.TryGetStreamFrame(out QuicStreamFrame rawQueuedWriteFrame)
+                        || !TryBuildOutboundStreamPayload(
+                            rawQueuedWriteFrame.StreamId.Value,
+                            rawQueuedWriteFrame.Offset,
+                            rawQueuedWriteFrame.StreamData,
+                            rawQueuedWriteFrame.IsFin,
+                            out combinedPayloadOwner,
+                            out int formattedPayloadLength,
+                            out combinedPayloadLifetimeToken))
+                    {
+                        exception = new InvalidOperationException("The connection runtime could not format the selected queued raw stream write.");
+                        return false;
+                    }
 
-                combinedPayloadOwner = QuicBufferPool.RentBytes(combinedPayloadLength);
-                int copyOffset = 0;
-                foreach (PendingApplicationSendRequest queuedWrite in selectedWrites)
+                    combinedPayload = combinedPayloadOwner.AsMemory(0, formattedPayloadLength);
+                    payloadStreamId = rawQueuedWrite.StreamId;
+                    formattedRawQueuedWrite = true;
+                }
+                else
                 {
-                    queuedWrite.StreamPayload.AsSpan(0, queuedWrite.StreamPayloadLength)
-                        .CopyTo(combinedPayloadOwner.AsSpan(copyOffset));
-                    copyOffset += queuedWrite.StreamPayloadLength;
-                }
+                    int combinedPayloadLength = 0;
+                    foreach (PendingApplicationSendRequest queuedWrite in selectedWrites)
+                    {
+                        combinedPayloadLength = checked(combinedPayloadLength + queuedWrite.StreamPayloadLength);
+                    }
 
-                combinedPayload = combinedPayloadOwner.AsMemory(0, combinedPayloadLength);
-                streamIds = QuicApplicationSendQueue.BuildDistinctStreamIds(selectedWrites);
+                    combinedPayloadOwner = QuicBufferPool.RentBytes(
+                        combinedPayloadLength,
+                        QuicBufferPoolOwner.CombinedApplicationSend);
+                    int copyOffset = 0;
+                    foreach (PendingApplicationSendRequest queuedWrite in selectedWrites)
+                    {
+                        queuedWrite.StreamPayload.AsSpan(
+                                queuedWrite.StreamPayloadOffset,
+                                queuedWrite.StreamPayloadLength)
+                            .CopyTo(combinedPayloadOwner.AsSpan(copyOffset));
+                        copyOffset += queuedWrite.StreamPayloadLength;
+                    }
+
+                    long? batchPlanJoinSequence =
+                        applicationSendBatchPlanSequence
+                            is > 0 and <= long.MaxValue
+                            ? (long)applicationSendBatchPlanSequence
+                            : null;
+                    combinedPayloadLifetimeToken =
+                        hasCombinedBufferPolicyDecision
+                        ? TryPublishBufferCopyObservation(
+                            QuicBufferCopyPath.CombinedApplicationSend,
+                            QuicBufferCopyOperation.Combine,
+                            QuicBufferCopyDecisionBoundary.PacketPlan,
+                            batchPlanJoinSequence,
+                            legalLogicalBytes:
+                                legalCombinedPayloadLength,
+                            logicalBytes: combinedPayloadLength,
+                            copiedBytes: combinedPayloadLength,
+                            legalSourceSegmentCount:
+                                combinedBufferPolicyDecision
+                                    .LegalSourceSegmentCount,
+                            sourceSegmentCount: selectedWrites.Length,
+                            requestedCapacityBytes: combinedPayloadLength,
+                            retainedCapacityBytes:
+                                combinedPayloadOwner.Length,
+                            in combinedBufferPolicyDecision,
+                            trackTerminalRelease: true,
+                            ownerRented: true)
+                        : TryPublishBufferCopyObservation(
+                            QuicBufferCopyPath.CombinedApplicationSend,
+                            QuicBufferCopyOperation.Combine,
+                            QuicBufferCopyDecisionBoundary.PacketPlan,
+                            batchPlanJoinSequence,
+                            logicalBytes: combinedPayloadLength,
+                            copiedBytes: combinedPayloadLength,
+                            sourceSegmentCount: selectedWrites.Length,
+                            requestedCapacityBytes: combinedPayloadLength,
+                            retainedCapacityBytes:
+                                combinedPayloadOwner.Length,
+                            trackTerminalRelease: true,
+                            ownerRented: true);
+
+                    combinedPayload = combinedPayloadOwner.AsMemory(0, combinedPayloadLength);
+                    if (QuicApplicationSendQueue.TryGetOnlyDistinctStreamId(selectedWrites, out ulong onlyStreamId))
+                    {
+                        payloadStreamId = onlyStreamId;
+                    }
+                    else
+                    {
+                        streamIds = QuicApplicationSendQueue.BuildDistinctStreamIds(selectedWrites);
+                    }
+                }
             }
+
+            QuicMetrics.RecordApplicationSendBatchStreams(
+                tlsState.Role,
+                payloadStreamId.HasValue ? 1 : streamIds?.Length ?? 0,
+                combinedWrite: !hasOnlyQueuedWrite);
 
             if (!TryProtectAndAccountStreamApplicationPayload(
                 combinedPayload,
-                hasOnlyQueuedWrite ? onlyQueuedWrite.StreamPayload : combinedPayloadOwner,
+                formattedRawQueuedWrite || !hasOnlyQueuedWrite
+                    ? combinedPayloadOwner
+                    : onlyQueuedWrite.StreamPayload,
+                formattedRawQueuedWrite || !hasOnlyQueuedWrite
+                    ? combinedPayloadLifetimeToken
+                    : onlyQueuedWrite.LifetimeToken,
                 "The connection runtime could not protect the queued stream write packet.",
                 QueuedStreamWriteSendBlockedMessage,
                 probePacket,
-                streamId: hasOnlyQueuedWrite ? onlyQueuedWrite.StreamId : null,
+                streamId: payloadStreamId,
                 streamIds: streamIds,
                 ref effects,
                 out QuicConnectionPathIdentity sendPathIdentity,
@@ -1183,14 +2023,38 @@ internal sealed partial class QuicConnectionRuntime
                 return false;
             }
 
-            if (hasOnlyQueuedWrite)
+            if (formattedRawQueuedWrite)
+            {
+                combinedPayloadOwner = null;
+                if (hasOnlyQueuedWrite)
+                {
+                    applicationSendQueue.TryRemoveQueuedWrite(
+                        onlyQueuedWrite.Sequence,
+                        returnPayloads: true,
+                        releaseReason:
+                            QuicBufferReleaseReason.CopiedToNextOwner);
+                }
+                else
+                {
+                    applicationSendQueue.TryRemoveQueuedWrites(
+                        selectedWrites,
+                        returnPayloads: true,
+                        releaseReason:
+                            QuicBufferReleaseReason.CopiedToNextOwner);
+                }
+            }
+            else if (hasOnlyQueuedWrite)
             {
                 applicationSendQueue.TryRemoveQueuedWritesForStream(onlyQueuedWrite.StreamId);
             }
             else
             {
                 combinedPayloadOwner = null;
-                applicationSendQueue.TryRemoveQueuedWrites(selectedWrites);
+                applicationSendQueue.TryRemoveQueuedWrites(
+                    selectedWrites,
+                    returnPayloads: true,
+                    releaseReason:
+                        QuicBufferReleaseReason.CopiedToNextOwner);
             }
 
             if (applicationSendQueue.Count == 0)
@@ -1204,9 +2068,9 @@ internal sealed partial class QuicConnectionRuntime
                     ConvertMicrosToTicks(ApplicationSendDelayMicros));
             }
 
-            AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
+            AppendSendDatagramEffect(ref effects,
                 sendPathIdentity,
-                protectedPacket));
+                protectedPacket);
             AppendLifecycleTimerEffects(ref effects);
             LogApplicationSend(
                 $"app-tx flush-sent role={tlsState.Role} packet={protectedPacket.Length} queue={applicationSendQueue.Count}.");
@@ -1215,9 +2079,19 @@ internal sealed partial class QuicConnectionRuntime
         }
         finally
         {
+            if (measureFlushes)
+            {
+                runtimeWorkItemFlushedApplicationSends += Math.Max(
+                    0,
+                    applicationSendCountBefore - applicationSendQueue.Count);
+            }
+
             if (combinedPayloadOwner is not null)
             {
-                QuicBufferPool.ReturnBytes(combinedPayloadOwner);
+                ReleaseTrackedBufferOwner(
+                    combinedPayloadOwner,
+                    in combinedPayloadLifetimeToken,
+                    QuicBufferReleaseReason.Failed);
             }
 
             if (queuedWrites is not null)
@@ -1230,6 +2104,8 @@ internal sealed partial class QuicConnectionRuntime
     private bool TryProtectAndAccountStreamApplicationPayload(
         ReadOnlyMemory<byte> payload,
         byte[]? plaintextPayloadOwner,
+        QuicBufferCopyLifetimeToken
+            plaintextPayloadLifetimeToken,
         string protectFailureMessage,
         string amplificationFailureMessage,
         bool probePacket,
@@ -1273,7 +2149,10 @@ internal sealed partial class QuicConnectionRuntime
             includeAckFrame: true,
             streamId: streamId,
             streamIds: streamIds,
-            plaintextPayloadOwner: plaintextPayloadOwner);
+            plaintextPayloadOwner: plaintextPayloadOwner,
+            plaintextPayloadLifetimeToken:
+                plaintextPayloadLifetimeToken,
+            enforcePathMaximumDatagramSize: true);
     }
 
     private bool TryFlushPendingApplicationSendsAfterRecoveryProgress(
@@ -1288,37 +2167,761 @@ internal sealed partial class QuicConnectionRuntime
     {
         exception = null;
         bool stateChanged = false;
-        for (int flushCount = 0; applicationSendQueue.Count > 0; flushCount++)
+        int queuedWritesBefore = applicationSendQueue.Count;
+        bool observeApplicationSendTurn = HasApplicationSendTurnObservation();
+        bool observeQueuedSendBurst = HasQueuedSendBurstObservation();
+        bool observePressure = QuicMetrics.ApplicationSendPressureShadowEnabled
+            || observeApplicationSendTurn
+            || observeQueuedSendBurst;
+        int distinctQueuedStreamCount = 0;
+        QuicApplicationSendTurnQueueSnapshot applicationSendTurnQueueSnapshot = default;
+        if (observePressure && queuedWritesBefore > 0)
         {
-            QuicQueuedApplicationSendBudget sendBudget = QuicSendPolicy.ComputeQueuedApplicationSendBudget(
-                CaptureQueuedApplicationSendPolicySnapshot());
-            if (!sendBudget.CanSendQueuedApplicationData || flushCount >= sendBudget.MaxDatagrams)
+            if (observeApplicationSendTurn || observeQueuedSendBurst)
             {
-                break;
+                applicationSendTurnQueueSnapshot = applicationSendQueue.CaptureBoundedTurnSnapshot(
+                    GetElapsedMicros(nowTicks),
+                    MaximumObservedApplicationSendTurnWrites,
+                    QuicApplicationSendPressureClassifier.MaximumObservedDistinctStreamCount);
+                distinctQueuedStreamCount = applicationSendTurnQueueSnapshot.DistinctQueuedStreams;
             }
-
-            if (!FlushPendingApplicationSends(
-                    nowTicks,
-                    probePacket: false,
-                    sendBudget,
-                    ref effects,
-                    out Exception? flushException))
+            else
             {
-                exception = flushException;
-                break;
-            }
-
-            stateChanged = true;
-            if (sendRuntime.HasPendingRetransmission(QuicPacketNumberSpace.ApplicationData))
-            {
-                break;
+                Span<ulong> distinctStreamIds =
+                    stackalloc ulong[QuicApplicationSendPressureClassifier.MaximumObservedDistinctStreamCount];
+                distinctQueuedStreamCount = applicationSendQueue.CountDistinctStreamIdsUpTo(distinctStreamIds);
             }
         }
 
+        if (queuedWritesBefore > 0)
+        {
+            BeginHostedApplicationDatagramBatch();
+        }
+
+        try
+        {
+            if (queuedWritesBefore > 0)
+            {
+                QuicSendPolicySnapshot policySnapshot = CaptureQueuedApplicationSendPolicySnapshot();
+                QuicQueuedApplicationSendBudget legalSendBudget =
+                    QuicSendPolicy.ComputeQueuedApplicationSendBudget(policySnapshot);
+                QuicQueuedSendBurstPolicyMode queuedSendBurstMode =
+                    QueuedSendBurstPolicyMode;
+                QuicQueuedApplicationSendBudget sendBudget =
+                    QuicQueuedSendBurstPolicy.Apply(
+                        queuedSendBurstMode,
+                        legalSendBudget);
+                int latchedMaximumDatagrams = sendBudget.MaxDatagrams;
+                QuicQueuedSendBurstObservation queuedSendBurstObservation = default;
+                QuicAdaptiveRuntimeStage1AxisDecision queuedSendBurstDecision = default;
+                bool hasQueuedSendBurstDecision =
+                    observeQueuedSendBurst
+                    && TryBeginQueuedSendBurstDecisionAtActorBoundary(
+                        nowTicks,
+                        in applicationSendTurnQueueSnapshot,
+                        in policySnapshot,
+                        in legalSendBudget,
+                        out queuedSendBurstObservation,
+                        out queuedSendBurstDecision);
+                if (observeApplicationSendTurn)
+                {
+                    TryPublishApplicationSendTurnEvidenceAtPlanningBoundary(
+                        nowTicks,
+                        in applicationSendTurnQueueSnapshot,
+                        in policySnapshot,
+                        in legalSendBudget);
+                }
+
+                QuicApplicationSendRecoveryFlushOutcome outcome =
+                    QuicApplicationSendRecoveryFlushOutcome.BudgetBlocked;
+                QuicSendPolicyBlockedReason blockedReason = sendBudget.BlockedReason;
+                int flushedDatagrams = 0;
+                while (applicationSendQueue.Count > 0)
+                {
+                    policySnapshot = CaptureQueuedApplicationSendPolicySnapshot();
+                    legalSendBudget =
+                        QuicSendPolicy.ComputeQueuedApplicationSendBudget(policySnapshot);
+                    sendBudget = ApplyLatchedQueuedSendBurstCap(
+                        legalSendBudget,
+                        latchedMaximumDatagrams);
+                    if (!legalSendBudget.CanSendQueuedApplicationData)
+                    {
+                        outcome = QuicApplicationSendRecoveryFlushOutcome.BudgetBlocked;
+                        blockedReason = legalSendBudget.BlockedReason;
+                        break;
+                    }
+
+                    if (flushedDatagrams >= sendBudget.MaxDatagrams)
+                    {
+                        outcome = QuicApplicationSendRecoveryFlushOutcome.BurstLimitReached;
+                        break;
+                    }
+
+                    if (applicationSendTurnPlanner is not null
+                        && !QuicApplicationSendTurnPlannerDispatch.ShouldScheduleNext(
+                            applicationSendTurnPlanner,
+                            new QuicApplicationSendTurnContext(
+                                queuedWritesBefore,
+                                applicationSendQueue.Count,
+                                flushedDatagrams,
+                                sendBudget)))
+                    {
+                        outcome = QuicApplicationSendRecoveryFlushOutcome.PlannerDeferred;
+                        break;
+                    }
+
+                    if (!FlushPendingApplicationSends(
+                            nowTicks,
+                            probePacket: false,
+                            sendBudget,
+                            publishTurnEvidence: false,
+                            ref effects,
+                            out Exception? flushException))
+                    {
+                        exception = flushException;
+                        outcome = IsTransientApplicationSendPathBlocked(flushException)
+                            ? QuicApplicationSendRecoveryFlushOutcome.FlushBlocked
+                            : QuicApplicationSendRecoveryFlushOutcome.FlushFailed;
+                        blockedReason = ClassifyApplicationSendFlushBlockedReason(
+                            flushException,
+                            policySnapshot);
+                        break;
+                    }
+
+                    flushedDatagrams++;
+                    stateChanged = true;
+                    if (sendRuntime.HasPendingRetransmission(QuicPacketNumberSpace.ApplicationData))
+                    {
+                        outcome = QuicApplicationSendRecoveryFlushOutcome.RetransmissionPending;
+                        break;
+                    }
+                }
+
+                if (applicationSendQueue.Count == 0)
+                {
+                    outcome = QuicApplicationSendRecoveryFlushOutcome.QueueDrained;
+                }
+
+                if (outcome == QuicApplicationSendRecoveryFlushOutcome.BurstLimitReached)
+                {
+                    queuedSendBurstLimitHits =
+                        queuedSendBurstLimitHits == uint.MaxValue
+                            ? uint.MaxValue
+                            : queuedSendBurstLimitHits + 1;
+                }
+
+                if (hasQueuedSendBurstDecision)
+                {
+                    ulong queuedBytesAfter = applicationSendQueue.Count == 0
+                        ? 0
+                        : applicationSendQueue.CaptureBoundedTurnSnapshot(
+                            GetElapsedMicros(nowTicks),
+                            MaximumObservedApplicationSendTurnWrites,
+                            QuicApplicationSendPressureClassifier
+                                .MaximumObservedDistinctStreamCount)
+                            .OutboundBacklogBytes;
+                    QuicConnectionTimerSchedule followOnWakeSchedule =
+                        lifecycleTimerState.TimerState.ApplicationSendDelay;
+                    bool followOnWakeRequired =
+                        applicationSendQueue.Count > 0
+                        && pendingApplicationSendDelayDueTicks.HasValue
+                        && followOnWakeSchedule.DueTicks
+                            == pendingApplicationSendDelayDueTicks;
+                    TryPublishQueuedSendBurstEvidenceAtActorBoundary(
+                        in queuedSendBurstObservation,
+                        in queuedSendBurstDecision,
+                        latchedMaximumDatagrams,
+                        flushedDatagrams,
+                        queuedWritesBefore,
+                        applicationSendQueue.Count,
+                        queuedSendBurstObservation.OutboundBacklogBytes,
+                        queuedBytesAfter,
+                        followOnWakeRequired,
+                        followOnWakeSchedule.DueTicks,
+                        followOnWakeSchedule.Generation,
+                        outcome,
+                        blockedReason);
+                }
+
+                QuicMetrics.RecordApplicationSendRecoveryFlush(
+                    tlsState.Role,
+                    policySnapshot,
+                    sendBudget,
+                    queuedWritesBefore,
+                    applicationSendQueue.Count,
+                    flushedDatagrams,
+                    outcome,
+                    blockedReason);
+
+                if (observePressure)
+                {
+                    bool burstLimitReached =
+                        outcome == QuicApplicationSendRecoveryFlushOutcome.BurstLimitReached;
+                    QuicApplicationSendPressureObservation observation =
+                        applicationSendPressureClassifier.ObserveTurn(
+                            distinctQueuedStreamCount,
+                            burstLimitReached);
+                    QuicMetrics.RecordApplicationSendPressureShadow(tlsState.Role, in observation);
+                    if (observeApplicationSendTurn && burstLimitReached)
+                    {
+                        applicationSendTurnBurstLimitHits =
+                            applicationSendTurnBurstLimitHits == uint.MaxValue
+                                ? uint.MaxValue
+                                : applicationSendTurnBurstLimitHits + 1;
+                    }
+                }
+
+                if (RuntimeWorkItemFlushMeasurementEnabled)
+                {
+                    int remainingCount = applicationSendQueue.Count;
+                    QuicActorContinuationAssessmentState continuationState =
+                        remainingCount == 0
+                            ? QuicActorContinuationAssessmentState.Drained
+                            : outcome switch
+                            {
+                                QuicApplicationSendRecoveryFlushOutcome
+                                    .BurstLimitReached
+                                    or QuicApplicationSendRecoveryFlushOutcome
+                                        .PlannerDeferred
+                                    when pendingApplicationSendDelayDueTicks
+                                        .HasValue
+                                        => QuicActorContinuationAssessmentState
+                                            .Scheduled,
+                                QuicApplicationSendRecoveryFlushOutcome
+                                    .BudgetBlocked
+                                    or QuicApplicationSendRecoveryFlushOutcome
+                                        .RetransmissionPending
+                                    or QuicApplicationSendRecoveryFlushOutcome
+                                        .FlushBlocked
+                                        => QuicActorContinuationAssessmentState
+                                            .Blocked,
+                                _ => QuicActorContinuationAssessmentState
+                                    .Invalid,
+                            };
+                    RecordApplicationSendContinuationAssessment(
+                        continuationState,
+                        remainingCount);
+                }
+            }
+            else if (RuntimeWorkItemFlushMeasurementEnabled)
+            {
+                RecordApplicationSendContinuationAssessment(
+                    QuicActorContinuationAssessmentState.Drained,
+                    remainingCount: 0);
+            }
+        }
+        finally
+        {
+            CompleteHostedApplicationDatagramBatch();
+        }
+
+        stateChanged |= TryFlushPendingFlowControlCreditUpdates(ref effects);
+        stateChanged |= TryFlushPendingPeerStreamCapacityReplays(ref effects);
+        stateChanged |= TryFlushPendingPeerStreamCapacityReleases(ref effects);
         return stateChanged;
     }
 
-    private QuicSendPolicySnapshot CaptureQueuedApplicationSendPolicySnapshot()
+    private bool HasApplicationSendTurnObservation()
+    {
+        int mode = Volatile.Read(ref applicationSendTurnObservationMode);
+        return mode is (int)QuicApplicationSendTurnObservationMode.ObserveOnly
+            or (int)QuicApplicationSendTurnObservationMode.Shadow;
+    }
+
+    private bool HasApplicationSendBatchObservation()
+    {
+        int mode = Volatile.Read(ref applicationSendBatchObservationMode);
+        return mode is (int)QuicApplicationSendBatchObservationMode.ObserveOnly
+            or (int)QuicApplicationSendBatchObservationMode.Shadow;
+    }
+
+    private bool HasQueuedSendBurstObservation()
+    {
+        int mode = Volatile.Read(ref queuedSendBurstObservationMode);
+        return mode is (int)QuicQueuedSendBurstObservationMode.ObserveOnly
+            or (int)QuicQueuedSendBurstObservationMode.Shadow;
+    }
+
+    private bool TryBeginQueuedSendBurstDecisionAtActorBoundary(
+        long nowTicks,
+        in QuicApplicationSendTurnQueueSnapshot queueSnapshot,
+        in QuicSendPolicySnapshot policySnapshot,
+        in QuicQueuedApplicationSendBudget legalBudget,
+        out QuicQueuedSendBurstObservation observation,
+        out QuicAdaptiveRuntimeStage1AxisDecision decision)
+    {
+        observation = default;
+        decision = default;
+        if (!HasQueuedSendBurstObservation()
+            || queuedSendBurstEvidenceSink is null
+            || queuedSendBurstTurnSequence == ulong.MaxValue)
+        {
+            return false;
+        }
+
+        QuicQueuedSendBurstSignalMask missingSignalMask =
+            QuicQueuedSendBurstSignalMask.None;
+        uint queueDelayEwmaMicros = 0;
+        if (applicationSendPressureClassifier.HasQueueDelay)
+        {
+            queueDelayEwmaMicros =
+                (uint)applicationSendPressureClassifier.QueueDelayEwmaMicros;
+        }
+        else
+        {
+            missingSignalMask |= QuicQueuedSendBurstSignalMask.QueueDelayEwma;
+        }
+
+        uint actorServiceTimeEwmaMicros = 0;
+        if (hasApplicationSendTurnActorServiceTime != 0)
+        {
+            actorServiceTimeEwmaMicros =
+                applicationSendTurnActorServiceTimeEwmaMicros;
+        }
+        else
+        {
+            missingSignalMask |=
+                QuicQueuedSendBurstSignalMask.ActorServiceTimeEwma;
+        }
+
+        QuicQueuedSendBurstObservationCondition conditions =
+            QuicQueuedSendBurstObservationCondition.None;
+        if (!queueSnapshot.Complete
+            || queuedSendBurstLimitHits == uint.MaxValue)
+        {
+            conditions |=
+                QuicQueuedSendBurstObservationCondition.ArithmeticSaturated;
+        }
+
+        if (queueSnapshot.QueuedApplicationWrites == 0
+            || (legalBudget.CanSendQueuedApplicationData
+                && legalBudget.MaxDatagrams <= 0))
+        {
+            conditions |= QuicQueuedSendBurstObservationCondition.Contradictory;
+        }
+
+        if (legalBudget.BlockedReason
+            == QuicSendPolicyBlockedReason.ApplicationDataRetransmissionPending)
+        {
+            conditions |=
+                QuicQueuedSendBurstObservationCondition.RecoveryUnstable;
+        }
+        else if (!legalBudget.CanSendQueuedApplicationData)
+        {
+            conditions |=
+                QuicQueuedSendBurstObservationCondition.ResourceConstrained;
+        }
+
+        if (legalBudget.BlockedReason
+            is QuicSendPolicyBlockedReason.InvalidPayloadBudget
+                or QuicSendPolicyBlockedReason.InvalidQueuedApplicationSend)
+        {
+            conditions |= QuicQueuedSendBurstObservationCondition.OutOfDomain;
+        }
+
+        ulong turnSequence = queuedSendBurstTurnSequence + 1;
+        uint priorBurstLimitHits = queuedSendBurstLimitHits;
+        queuedSendBurstLimitHits = 0;
+        observation = new QuicQueuedSendBurstObservation(
+            turnSequence,
+            nowTicks,
+            QuicQueuedSendBurstObservation.CurrentObservationContractVersion,
+            QuicQueuedSendBurstObservation.CurrentRuleVersion,
+            missingSignalMask,
+            QuicQueuedSendBurstSignalMask.None,
+            conditions,
+            CaptureAdaptiveRuntimeLifecycleFlags(),
+            queueSnapshot.QueuedApplicationWrites,
+            queueSnapshot.OutboundBacklogBytes,
+            queueSnapshot.DistinctQueuedStreams,
+            queueSnapshot.OldestQueuedSendAgeMicros,
+            queueDelayEwmaMicros,
+            actorServiceTimeEwmaMicros,
+            priorBurstLimitHits,
+            policySnapshot.BytesInFlightBytes,
+            policySnapshot.CongestionWindowBytes,
+            queueSnapshot.RetainedSendBuffers,
+            queueSnapshot.RetainedSendBytes,
+            policySnapshot.HandshakeConfirmed,
+            legalBudget.MaxDatagrams,
+            policySnapshot.MaximumQueuedApplicationSendBurstDatagrams);
+
+        int configuredPolicy = Volatile.Read(ref queuedSendBurstPolicyMode);
+        bool hasForcedValue =
+            configuredPolicy != UnconfiguredQueuedSendBurstPolicyMode;
+        QuicQueuedSendBurstPolicyMode forcedValue =
+            configuredPolicy == (int)QuicQueuedSendBurstPolicyMode.SingleDatagram
+                ? QuicQueuedSendBurstPolicyMode.SingleDatagram
+                : QuicQueuedSendBurstPolicyMode.LegacyCurrent;
+        decision = QuicQueuedSendBurstPolicy.Evaluate(
+            in observation,
+            QueuedSendBurstObservationMode,
+            hasForcedValue,
+            forcedValue,
+            in legalBudget);
+        queuedSendBurstTurnSequence = turnSequence;
+        return true;
+    }
+
+    private static QuicQueuedApplicationSendBudget ApplyLatchedQueuedSendBurstCap(
+        QuicQueuedApplicationSendBudget legalBudget,
+        int latchedMaximumDatagrams)
+    {
+        if (!legalBudget.CanSendQueuedApplicationData)
+        {
+            return legalBudget;
+        }
+
+        return QuicQueuedApplicationSendBudget.Allowed(
+            Math.Min(legalBudget.MaxDatagrams, latchedMaximumDatagrams),
+            legalBudget.MaxPayloadBytes);
+    }
+
+    private void TryPublishQueuedSendBurstEvidenceAtActorBoundary(
+        in QuicQueuedSendBurstObservation observation,
+        in QuicAdaptiveRuntimeStage1AxisDecision decision,
+        int appliedMaximumDatagrams,
+        int emittedDatagrams,
+        int queuedWritesBefore,
+        int queuedWritesAfter,
+        ulong queuedBytesBefore,
+        ulong queuedBytesAfter,
+        bool followOnWakeRequired,
+        long? followOnWakeDueTicks,
+        ulong followOnWakeGeneration,
+        QuicApplicationSendRecoveryFlushOutcome outcome,
+        QuicSendPolicyBlockedReason blockedReason)
+    {
+        if (queuedSendBurstEvidenceSink is not { } sink)
+        {
+            return;
+        }
+
+        QuicQueuedSendBurstEvidence evidence = new(
+            QueuedSendBurstObservationMode,
+            observation,
+            decision,
+            observation.LegalMaximumDatagrams,
+            appliedMaximumDatagrams,
+            emittedDatagrams,
+            queuedWritesBefore,
+            queuedWritesAfter,
+            queuedBytesBefore,
+            queuedBytesAfter,
+            followOnWakeRequired,
+            followOnWakeDueTicks,
+            followOnWakeGeneration,
+            outcome,
+            blockedReason);
+        try
+        {
+            _ = sink.TryPublish(in evidence);
+        }
+        catch (Exception)
+        {
+            // Evidence export is diagnostic-only. A failed sink must never affect transport behavior.
+        }
+    }
+
+    private void TryPublishApplicationSendBatchEvidenceAtPlanningBoundary(
+        long nowTicks,
+        QuicQueuedApplicationSendBudget schedulerBudget,
+        in QuicApplicationSendTurnQueueSnapshot queueSnapshot,
+        in QuicSendPolicySnapshot policySnapshot,
+        in QuicApplicationSendPlan plan)
+    {
+        if (!HasApplicationSendBatchObservation()
+            || applicationSendBatchEvidenceSink is not { } sink
+            || applicationSendBatchPlanSequence == ulong.MaxValue)
+        {
+            return;
+        }
+
+        QuicApplicationSendBatchObservationCondition conditions =
+            QuicApplicationSendBatchObservationCondition.None;
+        if (!queueSnapshot.Complete
+            || plan.EligibleWriteBytes == int.MaxValue)
+        {
+            conditions |=
+                QuicApplicationSendBatchObservationCondition.ArithmeticSaturated;
+        }
+
+        if ((plan.Kind == QuicApplicationSendPlanKind.None
+                && plan.SelectedWriteCount != 0)
+            || plan.SelectedWriteCount > plan.EligibleWriteCount)
+        {
+            conditions |= QuicApplicationSendBatchObservationCondition.Contradictory;
+        }
+
+        if (plan.BlockedReason is QuicSendPolicyBlockedReason.InvalidPayloadBudget
+            or QuicSendPolicyBlockedReason.InvalidQueuedApplicationSend)
+        {
+            conditions |= QuicApplicationSendBatchObservationCondition.OutOfDomain;
+        }
+
+        QuicApplicationSendBatchSignalMask missingSignalMask =
+            QuicApplicationSendBatchSignalMask.None;
+        uint queueDelayEwmaMicros = 0;
+        if (applicationSendPressureClassifier.HasQueueDelay)
+        {
+            queueDelayEwmaMicros =
+                (uint)applicationSendPressureClassifier.QueueDelayEwmaMicros;
+        }
+        else
+        {
+            missingSignalMask |=
+                QuicApplicationSendBatchSignalMask.QueueDelayEwma;
+        }
+
+        uint actorServiceTimeEwmaMicros = 0;
+        if (hasApplicationSendTurnActorServiceTime != 0)
+        {
+            actorServiceTimeEwmaMicros =
+                applicationSendTurnActorServiceTimeEwmaMicros;
+        }
+        else
+        {
+            missingSignalMask |=
+                QuicApplicationSendBatchSignalMask.ActorServiceTimeEwma;
+        }
+
+        ulong planSequence = applicationSendBatchPlanSequence + 1;
+        QuicApplicationSendBatchObservation observation = new(
+            planSequence,
+            nowTicks,
+            QuicApplicationSendBatchObservation.CurrentObservationContractVersion,
+            QuicApplicationSendBatchObservation.CurrentRuleVersion,
+            missingSignalMask,
+            QuicApplicationSendBatchSignalMask.None,
+            conditions,
+            CaptureAdaptiveRuntimeLifecycleFlags(),
+            schedulerBudget.MaxPayloadBytes,
+            plan.EligibleWriteCount,
+            plan.EligibleWriteBytes,
+            queueSnapshot.QueuedApplicationWrites,
+            queueSnapshot.OutboundBacklogBytes,
+            queueSnapshot.DistinctQueuedStreams,
+            queueSnapshot.OldestQueuedSendAgeMicros,
+            queueDelayEwmaMicros,
+            actorServiceTimeEwmaMicros,
+            policySnapshot.BytesInFlightBytes,
+            policySnapshot.CongestionWindowBytes,
+            queueSnapshot.RetainedSendBuffers,
+            queueSnapshot.RetainedSendBytes);
+        int configuredPolicy = Volatile.Read(ref applicationSendBatchPolicyMode);
+        bool hasForcedValue =
+            configuredPolicy != UnconfiguredApplicationSendBatchPolicyMode;
+        QuicApplicationSendBatchPolicyMode forcedValue =
+            configuredPolicy == (int)QuicApplicationSendBatchPolicyMode.SingleEligible
+                ? QuicApplicationSendBatchPolicyMode.SingleEligible
+                : QuicApplicationSendBatchPolicyMode.LegacyCurrent;
+        QuicApplicationSendBatchObservationMode observationMode =
+            ApplicationSendBatchObservationMode;
+        QuicAdaptiveRuntimeStage1AxisDecision decision =
+            QuicApplicationSendBatchPolicy.Evaluate(
+                in observation,
+                observationMode,
+                hasForcedValue,
+                forcedValue,
+                in plan);
+        QuicApplicationSendBatchOperationEvidence operationEvidence =
+            QuicApplicationSendBatchPolicy.CreateOperationEvidence(
+                GetNextAdaptiveRuntimeEvidenceEpochSequence(),
+                in observation,
+                in decision,
+                in plan);
+        QuicApplicationSendBatchEvidence evidence = new(
+            observationMode,
+            observation,
+            decision,
+            operationEvidence,
+            plan.Kind,
+            plan.SelectedWriteCount,
+            plan.HasMoreQueuedData,
+            plan.BlockedReason);
+
+        applicationSendBatchPlanSequence = planSequence;
+        try
+        {
+            _ = sink.TryPublish(in evidence);
+        }
+        catch (Exception)
+        {
+            // Evidence export is diagnostic-only. A failed sink must never affect transport behavior.
+        }
+    }
+
+    private void TryPublishApplicationSendTurnEvidenceAtPlanningBoundary(
+        long nowTicks,
+        in QuicApplicationSendTurnQueueSnapshot queueSnapshot,
+        in QuicSendPolicySnapshot policySnapshot,
+        in QuicQueuedApplicationSendBudget sendBudget)
+    {
+        int modeValue = Volatile.Read(ref applicationSendTurnObservationMode);
+        if ((modeValue != (int)QuicApplicationSendTurnObservationMode.ObserveOnly
+                && modeValue != (int)QuicApplicationSendTurnObservationMode.Shadow)
+            || applicationSendTurnEvidenceSink is not { } sink
+            || applicationSendTurnSequence == ulong.MaxValue)
+        {
+            return;
+        }
+
+        QuicApplicationSendTurnSignalMask missingSignalMask =
+            QuicApplicationSendTurnSignalMask.None;
+        uint queueDelayEwmaMicros = 0;
+        if (applicationSendPressureClassifier.HasQueueDelay)
+        {
+            queueDelayEwmaMicros = (uint)applicationSendPressureClassifier.QueueDelayEwmaMicros;
+        }
+        else
+        {
+            missingSignalMask |= QuicApplicationSendTurnSignalMask.QueueDelayEwma;
+        }
+
+        uint actorServiceTimeEwmaMicros = 0;
+        if (hasApplicationSendTurnActorServiceTime != 0)
+        {
+            actorServiceTimeEwmaMicros = applicationSendTurnActorServiceTimeEwmaMicros;
+        }
+        else
+        {
+            missingSignalMask |= QuicApplicationSendTurnSignalMask.ActorServiceTimeEwma;
+        }
+
+        QuicApplicationSendTurnObservationCondition conditions =
+            QuicApplicationSendTurnObservationCondition.None;
+        if (!queueSnapshot.Complete
+            || applicationSendTurnBurstLimitHits == uint.MaxValue
+            || queueDelayEwmaMicros == int.MaxValue
+            || actorServiceTimeEwmaMicros == uint.MaxValue)
+        {
+            conditions |= QuicApplicationSendTurnObservationCondition.ArithmeticSaturated;
+        }
+
+        if (policySnapshot.HasApplicationDataRetransmission
+            || policySnapshot.PendingRetransmissionCount > 0
+            || sendBudget.ShouldPrioritizeRetransmission)
+        {
+            conditions |= QuicApplicationSendTurnObservationCondition.RecoveryUnstable;
+        }
+
+        if (sendBudget.BlockedReason is QuicSendPolicyBlockedReason.NoActivePath
+            or QuicSendPolicyBlockedReason.OrdinaryPacketsUnavailable
+            or QuicSendPolicyBlockedReason.OneRttProtectionUnavailable
+            or QuicSendPolicyBlockedReason.InvalidPayloadBudget
+            or QuicSendPolicyBlockedReason.CongestionLimited
+            or QuicSendPolicyBlockedReason.AntiAmplificationLimited)
+        {
+            conditions |= QuicApplicationSendTurnObservationCondition.ResourceConstrained;
+        }
+
+        ulong turnSequence = applicationSendTurnSequence + 1;
+        uint burstLimitHits = applicationSendTurnBurstLimitHits;
+        QuicApplicationSendTurnObservation observation = new(
+            turnSequence,
+            nowTicks,
+            QuicApplicationSendTurnObservation.CurrentObservationContractVersion,
+            QuicApplicationSendTurnObservation.CurrentPolicyRuleVersion,
+            missingSignalMask,
+            StaleSignalMask: QuicApplicationSendTurnSignalMask.None,
+            conditions,
+            CaptureAdaptiveRuntimeLifecycleFlags(),
+            queueSnapshot.QueuedApplicationWrites,
+            queueSnapshot.OutboundBacklogBytes,
+            queueSnapshot.DistinctQueuedStreams,
+            queueSnapshot.OldestQueuedSendAgeMicros,
+            queueDelayEwmaMicros,
+            actorServiceTimeEwmaMicros,
+            burstLimitHits,
+            policySnapshot.BytesInFlightBytes,
+            policySnapshot.CongestionWindowBytes,
+            queueSnapshot.RetainedSendBuffers,
+            queueSnapshot.RetainedSendBytes);
+
+        QuicApplicationSendTurnObservationMode mode =
+            (QuicApplicationSendTurnObservationMode)modeValue;
+        QuicApplicationSendTurnPolicySnapshot snapshot = default;
+        bool hasRecommendation = mode == QuicApplicationSendTurnObservationMode.Shadow
+            && applicationSendTurnShadowController.TryEvaluate(in observation, out snapshot);
+        if (mode == QuicApplicationSendTurnObservationMode.Shadow && !hasRecommendation)
+        {
+            return;
+        }
+
+        int configuredPolicy = Volatile.Read(ref applicationSendTurnPolicyMode);
+        bool hasForcedValue =
+            configuredPolicy != UnconfiguredApplicationSendTurnPolicyMode;
+        QuicApplicationSendTurnPolicyMode forcedValue =
+            configuredPolicy == (int)QuicApplicationSendTurnPolicyMode.Conservative
+                ? QuicApplicationSendTurnPolicyMode.Conservative
+                : QuicApplicationSendTurnPolicyMode.LegacyCurrent;
+        QuicApplicationSendTurnPolicyMode shadowRecommendation =
+            hasRecommendation
+                ? snapshot.RecommendedPolicy
+                : QuicApplicationSendTurnPolicyMode.LegacyCurrent;
+        QuicAdaptiveRuntimeStage1AxisDecision decision =
+            QuicApplicationSendTurnStage1Policy.Evaluate(
+                in observation,
+                mode,
+                hasForcedValue,
+                forcedValue,
+                hasRecommendation,
+                shadowRecommendation);
+        applicationSendTurnSequence = turnSequence;
+        applicationSendTurnBurstLimitHits = 0;
+        QuicApplicationSendTurnEvidence evidence = new(
+            mode,
+            observation,
+            hasRecommendation,
+            snapshot,
+            decision);
+        try
+        {
+            _ = sink.TryPublish(in evidence);
+        }
+        catch (Exception)
+        {
+            // Evidence export is diagnostic-only. A failed sink must never affect transport behavior.
+        }
+    }
+
+    private void ObserveApplicationSendTurnActorServiceTime(long serviceStartedTicks)
+    {
+        long serviceCompletedTicks = clock.Ticks;
+        long elapsedTicks = serviceCompletedTicks > serviceStartedTicks
+            ? serviceCompletedTicks - serviceStartedTicks
+            : 0;
+        ulong elapsedMicros = ConvertTicksToMicros(elapsedTicks);
+        uint observedMicros = elapsedMicros >= uint.MaxValue
+            ? uint.MaxValue
+            : (uint)elapsedMicros;
+        if (hasApplicationSendTurnActorServiceTime == 0)
+        {
+            applicationSendTurnActorServiceTimeEwmaMicros = observedMicros;
+            hasApplicationSendTurnActorServiceTime = 1;
+            return;
+        }
+
+        long delta = (long)observedMicros - applicationSendTurnActorServiceTimeEwmaMicros;
+        long next = applicationSendTurnActorServiceTimeEwmaMicros + (delta >> 2);
+        applicationSendTurnActorServiceTimeEwmaMicros = (uint)Math.Clamp(next, 0, uint.MaxValue);
+    }
+
+    private long BeginApplicationSendTurnActorServiceObservation()
+        => HasApplicationSendTurnObservation() ? clock.Ticks : long.MinValue;
+
+    private void CompleteApplicationSendTurnActorServiceObservation(long serviceStartedTicks)
+    {
+        if (serviceStartedTicks != long.MinValue)
+        {
+            ObserveApplicationSendTurnActorServiceTime(serviceStartedTicks);
+        }
+    }
+
+    internal void ObserveApplicationSendWorkItemQueueDelay(double queueDelayMilliseconds)
+        => applicationSendPressureClassifier.ObserveQueueDelay(queueDelayMilliseconds);
+
+    internal QuicSendPolicySnapshot CaptureQueuedApplicationSendPolicySnapshot()
     {
         QuicConnectionPathRecoverySnapshot recoverySnapshot = sendRuntime.CapturePathRecoverySnapshot();
         if (activePath is not { } currentPath)
@@ -1336,7 +2939,8 @@ internal sealed partial class QuicConnectionRuntime
                 IsAddressValidated: false,
                 HandshakeConfirmed: HandshakeConfirmed,
                 HasOneRttProtection: tlsState.OneRttProtectPacketProtectionMaterial.HasValue,
-                QueuedApplicationSendCount: applicationSendQueue.Count);
+                QueuedApplicationSendCount: applicationSendQueue.Count,
+                MaximumQueuedApplicationSendBurstDatagrams: GetMaximumQueuedApplicationSendBurstDatagrams());
         }
 
         return new QuicSendPolicySnapshot(
@@ -1353,8 +2957,14 @@ internal sealed partial class QuicConnectionRuntime
             IsAddressValidated: currentPath.AmplificationState.IsAddressValidated,
             HandshakeConfirmed: HandshakeConfirmed,
             HasOneRttProtection: tlsState.OneRttProtectPacketProtectionMaterial.HasValue,
-            QueuedApplicationSendCount: applicationSendQueue.Count);
+            QueuedApplicationSendCount: applicationSendQueue.Count,
+            MaximumQueuedApplicationSendBurstDatagrams: GetMaximumQueuedApplicationSendBurstDatagrams());
     }
+
+    private int GetMaximumQueuedApplicationSendBurstDatagrams()
+        => HandshakeConfirmed
+            ? QuicSendPolicy.EstablishedQueuedApplicationSendBurstDatagrams
+            : QuicSendPolicy.MeasuredQueuedApplicationSendBurstDatagrams;
 
     private static bool IsTransientCongestionExhaustion(Exception? exception)
     {
@@ -1363,6 +2973,31 @@ internal sealed partial class QuicConnectionRuntime
                 invalidOperationException.Message,
                 CongestionControllerExhaustedMessage,
                 StringComparison.Ordinal);
+    }
+
+    private static bool TryHandleNoQueuedApplicationSendPlan(
+        QuicApplicationSendPlan sendPlan,
+        ref Exception? exception)
+    {
+        if (sendPlan.Kind != QuicApplicationSendPlanKind.None)
+        {
+            return false;
+        }
+
+        if (exception is null
+            && sendPlan.BlockedReason == QuicSendPolicyBlockedReason.InvalidPayloadBudget)
+        {
+            exception = CongestionControllerExhaustedException;
+        }
+
+        return true;
+    }
+
+    private static Exception MaterializeApplicationSendException(Exception exception)
+    {
+        return ReferenceEquals(exception, CongestionControllerExhaustedException)
+            ? new InvalidOperationException(CongestionControllerExhaustedMessage)
+            : exception;
     }
 
     private static bool IsTransientApplicationSendPathBlocked(Exception? exception)
@@ -1377,6 +3012,25 @@ internal sealed partial class QuicConnectionRuntime
                     invalidOperationException.Message,
                     QueuedStreamWriteSendBlockedMessage,
                     StringComparison.Ordinal));
+    }
+
+    private static QuicSendPolicyBlockedReason ClassifyApplicationSendFlushBlockedReason(
+        Exception? exception,
+        QuicSendPolicySnapshot snapshot)
+    {
+        if (IsTransientCongestionExhaustion(exception))
+        {
+            return QuicSendPolicyBlockedReason.CongestionLimited;
+        }
+
+        if (IsTransientApplicationSendPathBlocked(exception))
+        {
+            return snapshot.IsAddressValidated
+                ? QuicSendPolicyBlockedReason.OrdinaryPacketsUnavailable
+                : QuicSendPolicyBlockedReason.AntiAmplificationLimited;
+        }
+
+        return QuicSendPolicyBlockedReason.None;
     }
 
     private void TryRemoveQueuedApplicationSendsForStream(ulong streamId, ref QuicConnectionEffectAccumulator effects)
@@ -1394,19 +3048,58 @@ internal sealed partial class QuicConnectionRuntime
     }
 
     private int GetMaximumQueuedApplicationPayloadBytes()
+        // Application threads capture this admission value outside the connection actor.
+        // Keep that publication path independent of mutable ACK-generation state.
+        => GetMaximumApplicationPayloadBytes(
+            QueuedApplicationSendAdmissionAckHeadroomBytes);
+
+    private int GetMaximumFlowControlCreditPayloadBytes()
+        => GetMaximumApplicationPayloadBytes(GetPendingApplicationAckHeadroomBytes());
+
+    private int GetPendingApplicationAckHeadroomBytes()
     {
-        if (!activePath.HasValue)
+        int ackHeadroomBytes = 0;
+        QuicAckFrame? ackFrame = null;
+        try
+        {
+            ulong nowMicros = GetElapsedMicros(lastTransitionTicks);
+            if (sendRuntime.FlowController.ShouldIncludeAckFrameWithOutgoingPacket(
+                    QuicPacketNumberSpace.ApplicationData,
+                    nowMicros,
+                    maxAckDelayMicros: 0)
+                && sendRuntime.FlowController.TryBuildAckFrame(
+                    QuicPacketNumberSpace.ApplicationData,
+                    nowMicros,
+                    out ackFrame)
+                && QuicFrameCodec.TryGetAckFramePayloadLength(ackFrame, out int ackPayloadLength))
+            {
+                ackHeadroomBytes = ackPayloadLength;
+            }
+        }
+        finally
+        {
+            ackFrame?.Dispose();
+        }
+
+        return ackHeadroomBytes;
+    }
+
+    private int GetMaximumApplicationPayloadBytes(int ackHeadroomBytes)
+    {
+        QuicConnectionActivePathRecord? activePathSnapshot = activePath;
+        if (activePathSnapshot is not { } currentPath)
         {
             return int.MaxValue;
         }
 
-        ulong maximumDatagramSizeBytes = activePath.Value.MaximumDatagramSizeState.MaximumDatagramSizeBytes;
+        ulong maximumDatagramSizeBytes =
+            currentPath.MaximumDatagramSizeState.MaximumDatagramSizeBytes;
         int shortHeaderOverheadBytes =
             1
             + CurrentPeerDestinationConnectionId.Length
             + ApplicationPacketNumberLengthBytes
             + QuicInitialPacketProtection.AuthenticationTagLength;
-        ulong reservedBytes = (ulong)(shortHeaderOverheadBytes + ApplicationSendBatchAckHeadroomBytes);
+        ulong reservedBytes = (ulong)(shortHeaderOverheadBytes + ackHeadroomBytes);
         if (maximumDatagramSizeBytes <= reservedBytes)
         {
             return ApplicationMinimumProtectedPayloadLength;
@@ -1471,32 +3164,206 @@ internal sealed partial class QuicConnectionRuntime
             ref effects);
     }
 
-    private bool TryEmitFlowControlCreditUpdate(
+    private bool TryDeferFlowControlCreditUpdate(
         QuicMaxDataFrame? maxDataFrame,
-        QuicMaxStreamDataFrame? maxStreamDataFrame,
-        ref QuicConnectionEffectAccumulator effects)
+        QuicMaxStreamDataFrame? maxStreamDataFrame)
     {
-        bool stateChanged = false;
-
-        if (maxDataFrame.HasValue)
+        bool deferred = false;
+        if (maxDataFrame is { } connectionCredit
+            && (!pendingFlowControlConnectionCreditFrame.HasValue
+                || connectionCredit.MaximumData > pendingFlowControlConnectionCreditFrame.Value.MaximumData))
         {
-            stateChanged |= TrySendFlowControlCreditUpdate(
-                maxDataFrame.Value,
-                "The connection runtime could not protect the MAX_DATA packet.",
-                "The connection cannot send the MAX_DATA packet.",
-                ref effects);
+            pendingFlowControlConnectionCreditFrame = connectionCredit;
+            deferred = true;
         }
 
-        if (maxStreamDataFrame.HasValue)
+        if (maxStreamDataFrame is { } streamCredit
+            && (!pendingFlowControlStreamCreditFrames.TryGetValue(streamCredit.StreamId, out QuicMaxStreamDataFrame pendingStreamCredit)
+                || streamCredit.MaximumStreamData > pendingStreamCredit.MaximumStreamData))
         {
-            stateChanged |= TrySendFlowControlCreditUpdate(
-                maxStreamDataFrame.Value,
-                "The connection runtime could not protect the MAX_STREAM_DATA packet.",
-                "The connection cannot send the MAX_STREAM_DATA packet.",
-                ref effects);
+            pendingFlowControlStreamCreditFrames[streamCredit.StreamId] = streamCredit;
+            deferred = true;
+        }
+
+        return deferred;
+    }
+
+    private bool TryFlushPendingFlowControlCreditUpdates(ref QuicConnectionEffectAccumulator effects)
+    {
+        bool measureFlushes = RuntimeWorkItemFlushMeasurementEnabled;
+        int countBefore = 0;
+        if (measureFlushes)
+        {
+            countBefore = pendingFlowControlStreamCreditFrames.Count;
+            if (pendingFlowControlConnectionCreditFrame.HasValue)
+            {
+                countBefore++;
+            }
+        }
+        try
+        {
+            return TryFlushPendingFlowControlCreditUpdatesCore(ref effects);
+        }
+        finally
+        {
+            if (measureFlushes)
+            {
+                int countAfter = pendingFlowControlStreamCreditFrames.Count;
+                if (pendingFlowControlConnectionCreditFrame.HasValue)
+                {
+                    countAfter++;
+                }
+
+                runtimeWorkItemFlushedFlowControlUpdates += Math.Max(0, countBefore - countAfter);
+                RecordFlowControlContinuationAssessment(
+                    countAfter == 0
+                        ? QuicActorContinuationAssessmentState.Drained
+                        : QuicActorContinuationAssessmentState.Blocked,
+                    countAfter);
+            }
+        }
+    }
+
+    private bool TryFlushPendingFlowControlCreditUpdatesCore(ref QuicConnectionEffectAccumulator effects)
+    {
+        if (!pendingFlowControlConnectionCreditFrame.HasValue
+            && pendingFlowControlStreamCreditFrames.Count == 0)
+        {
+            return false;
+        }
+
+        bool stateChanged = false;
+        if (pendingFlowControlConnectionCreditFrame is { } connectionCredit
+            && pendingFlowControlStreamCreditFrames.Count > 0)
+        {
+            Dictionary<ulong, QuicMaxStreamDataFrame>.Enumerator streamCreditEnumerator =
+                pendingFlowControlStreamCreditFrames.GetEnumerator();
+            _ = streamCreditEnumerator.MoveNext();
+            KeyValuePair<ulong, QuicMaxStreamDataFrame> streamCredit = streamCreditEnumerator.Current;
+            if (!TrySendFlowControlCreditUpdate(
+                    connectionCredit,
+                    streamCredit.Value,
+                    "The connection runtime could not protect the combined flow-control credit packet.",
+                    "The connection cannot send the combined flow-control credit packet.",
+                    ref effects))
+            {
+                return stateChanged;
+            }
+
+            pendingFlowControlConnectionCreditFrame = null;
+            pendingFlowControlStreamCreditFrames.Remove(streamCredit.Key);
+            stateChanged = true;
+        }
+
+        if (pendingFlowControlConnectionCreditFrame is { } remainingConnectionCredit)
+        {
+            if (!TrySendFlowControlCreditUpdate(
+                    remainingConnectionCredit,
+                    "The connection runtime could not protect the MAX_DATA packet.",
+                    "The connection cannot send the MAX_DATA packet.",
+                    ref effects))
+            {
+                return stateChanged;
+            }
+
+            pendingFlowControlConnectionCreditFrame = null;
+            stateChanged = true;
+        }
+
+        KeyValuePair<ulong, QuicMaxStreamDataFrame>[]? streamCredits = null;
+        int streamCreditCount = pendingFlowControlStreamCreditFrames.Count;
+        if (streamCreditCount > 0)
+        {
+            streamCredits = ArrayPool<KeyValuePair<ulong, QuicMaxStreamDataFrame>>.Shared.Rent(streamCreditCount);
+            int index = 0;
+            foreach (KeyValuePair<ulong, QuicMaxStreamDataFrame> streamCredit in pendingFlowControlStreamCreditFrames)
+            {
+                streamCredits[index++] = streamCredit;
+            }
+
+            index = 0;
+            try
+            {
+                while (index < streamCreditCount)
+                {
+                    if (!TrySendFlowControlCreditUpdates(
+                            streamCredits.AsSpan(index, streamCreditCount - index),
+                            out int sentCreditCount,
+                            ref effects))
+                    {
+                        break;
+                    }
+
+                    for (int sentIndex = 0; sentIndex < sentCreditCount; sentIndex++)
+                    {
+                        pendingFlowControlStreamCreditFrames.Remove(streamCredits[index + sentIndex].Key);
+                    }
+
+                    index += sentCreditCount;
+                    stateChanged = true;
+                }
+            }
+            finally
+            {
+                ArrayPool<KeyValuePair<ulong, QuicMaxStreamDataFrame>>.Shared.Return(
+                    streamCredits,
+                    clearArray: true);
+            }
         }
 
         return stateChanged;
+    }
+
+    private bool TrySendFlowControlCreditUpdates(
+        ReadOnlySpan<KeyValuePair<ulong, QuicMaxStreamDataFrame>> streamCredits,
+        out int sentCreditCount,
+        ref QuicConnectionEffectAccumulator effects)
+    {
+        sentCreditCount = 0;
+        byte[]? payloadOwner = null;
+        if (!TryBuildOutboundMaxStreamDataPayload(
+                streamCredits,
+                out ReadOnlyMemory<byte> payload,
+                out payloadOwner,
+                out int payloadCreditCount))
+        {
+            return false;
+        }
+
+        try
+        {
+            if (!TryProtectAndAccountApplicationPayload(
+                payload,
+                "The connection runtime could not protect the MAX_STREAM_DATA packet.",
+                "The connection cannot send the MAX_STREAM_DATA packet.",
+                ref effects,
+                out QuicConnectionActivePathRecord currentPath,
+                out QuicConnectionPathAmplificationState updatedAmplificationState,
+                out ReadOnlyMemory<byte> protectedPacket,
+                out Exception? exception,
+                plaintextPayloadOwner: payloadOwner))
+            {
+                _ = exception;
+                return false;
+            }
+
+            payloadOwner = null;
+            activePath = currentPath with
+            {
+                AmplificationState = updatedAmplificationState,
+            };
+
+            AppendSendDatagramEffect(ref effects, currentPath.Identity, protectedPacket);
+            sentCreditCount = payloadCreditCount;
+            return true;
+        }
+        finally
+        {
+            if (payloadOwner is not null)
+            {
+                QuicBufferPool.ReturnBytes(payloadOwner);
+            }
+        }
     }
 
     private bool TrySendFlowControlCreditUpdate(
@@ -1505,70 +3372,103 @@ internal sealed partial class QuicConnectionRuntime
         string amplificationFailureMessage,
         ref QuicConnectionEffectAccumulator effects)
     {
-        if (!TryBuildOutboundMaxDataPayload(frame, out byte[] payload))
+        byte[]? payloadOwner = null;
+        if (!TryBuildOutboundMaxDataPayload(frame, out ReadOnlyMemory<byte> payload, out payloadOwner))
         {
             return false;
         }
 
-        if (!TryProtectAndAccountApplicationPayload(
-            payload,
-            protectFailureMessage,
-            amplificationFailureMessage,
-            ref effects,
-            out QuicConnectionActivePathRecord currentPath,
-            out QuicConnectionPathAmplificationState updatedAmplificationState,
-            out ReadOnlyMemory<byte> protectedPacket,
-            out Exception? exception))
+        try
         {
-            _ = exception;
-            return false;
+            if (!TryProtectAndAccountApplicationPayload(
+                payload,
+                protectFailureMessage,
+                amplificationFailureMessage,
+                ref effects,
+                out QuicConnectionActivePathRecord currentPath,
+                out QuicConnectionPathAmplificationState updatedAmplificationState,
+                out ReadOnlyMemory<byte> protectedPacket,
+                out Exception? exception,
+                plaintextPayloadOwner: payloadOwner))
+            {
+                _ = exception;
+                return false;
+            }
+
+            payloadOwner = null;
+
+            activePath = currentPath with
+            {
+                AmplificationState = updatedAmplificationState,
+            };
+
+            AppendSendDatagramEffect(ref effects,
+                currentPath.Identity,
+                protectedPacket);
+            return true;
         }
-
-        activePath = currentPath with
+        finally
         {
-            AmplificationState = updatedAmplificationState,
-        };
-
-        AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
-            currentPath.Identity,
-            protectedPacket));
-        return true;
+            if (payloadOwner is not null)
+            {
+                QuicBufferPool.ReturnBytes(payloadOwner);
+            }
+        }
     }
 
     private bool TrySendFlowControlCreditUpdate(
-        QuicMaxStreamDataFrame frame,
+        QuicMaxDataFrame maxDataFrame,
+        QuicMaxStreamDataFrame maxStreamDataFrame,
         string protectFailureMessage,
         string amplificationFailureMessage,
         ref QuicConnectionEffectAccumulator effects)
     {
-        if (!TryBuildOutboundMaxStreamDataPayload(frame, out byte[] payload))
+        byte[]? payloadOwner = null;
+        if (!TryBuildOutboundFlowControlCreditPayload(
+                maxDataFrame,
+                maxStreamDataFrame,
+                out ReadOnlyMemory<byte> payload,
+                out payloadOwner))
         {
             return false;
         }
 
-        if (!TryProtectAndAccountApplicationPayload(
-            payload,
-            protectFailureMessage,
-            amplificationFailureMessage,
-            ref effects,
-            out QuicConnectionActivePathRecord currentPath,
-            out QuicConnectionPathAmplificationState updatedAmplificationState,
-            out ReadOnlyMemory<byte> protectedPacket,
-            out Exception? exception))
+        try
         {
-            _ = exception;
-            return false;
+            if (!TryProtectAndAccountApplicationPayload(
+                payload,
+                protectFailureMessage,
+                amplificationFailureMessage,
+                ref effects,
+                out QuicConnectionActivePathRecord currentPath,
+                out QuicConnectionPathAmplificationState updatedAmplificationState,
+                out ReadOnlyMemory<byte> protectedPacket,
+                out Exception? exception,
+                plaintextPayloadOwner: payloadOwner))
+            {
+                _ = exception;
+                return false;
+            }
+
+            payloadOwner = null;
+
+            activePath = currentPath with
+            {
+                AmplificationState = updatedAmplificationState,
+            };
+
+            AppendSendDatagramEffect(ref effects,
+                currentPath.Identity,
+                protectedPacket);
+            return true;
         }
-
-        activePath = currentPath with
+        finally
         {
-            AmplificationState = updatedAmplificationState,
-        };
-
-        AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
-            currentPath.Identity,
-            protectedPacket));
-        return true;
+            if (payloadOwner is not null)
+            {
+                QuicBufferPool.ReturnBytes(payloadOwner);
+            }
+        }
     }
 
     private bool TrySendFlowControlBlockedSignal(
@@ -1732,7 +3632,7 @@ internal sealed partial class QuicConnectionRuntime
             out ReadOnlyMemory<byte> protectedPacket,
             out exception))
         {
-            completion.TrySetException(exception!);
+            completion.TrySetException(MaterializeApplicationSendException(exception!));
             return false;
         }
 
@@ -1797,7 +3697,7 @@ internal sealed partial class QuicConnectionRuntime
             out ReadOnlyMemory<byte> protectedPacket,
             out exception))
         {
-            completion.TrySetException(exception!);
+            completion.TrySetException(MaterializeApplicationSendException(exception!));
             return false;
         }
 
@@ -1827,17 +3727,56 @@ internal sealed partial class QuicConnectionRuntime
         ulong streamId,
         ref QuicConnectionEffectAccumulator effects)
     {
-        return TryReleasePeerStreamCapacity(streamId, ref effects);
+        pendingPeerStreamCapacityReleaseStreamIds.Remove(streamId);
+        if (TryReleasePeerStreamCapacity(streamId, ref effects))
+        {
+            ClearPeerStreamCapacityReleaseScheduled(streamId);
+            AppendLifecycleTimerEffects(ref effects);
+            return true;
+        }
+
+        if (TryDeferPeerStreamCapacityRelease(streamId))
+        {
+            return true;
+        }
+
+        ClearPeerStreamCapacityReleaseScheduled(streamId);
+        return false;
+    }
+
+    private bool HandleReleaseCapacityStreamAction(ref QuicConnectionEffectAccumulator effects)
+    {
+        _ = TryDeferScheduledPeerStreamCapacityReleases();
+        bool stateChanged = TryFlushPendingPeerStreamCapacityReleases(ref effects);
+        if (stateChanged)
+        {
+            AppendLifecycleTimerEffects(ref effects);
+        }
+
+        return stateChanged;
     }
 
     private bool HandleFlowControlCreditUpdated(
         QuicConnectionFlowControlCreditUpdatedEvent flowControlCreditUpdatedEvent,
         ref QuicConnectionEffectAccumulator effects)
     {
-        return TryEmitFlowControlCreditUpdate(
+        _ = TryDeferFlowControlCreditUpdate(
             flowControlCreditUpdatedEvent.MaxDataFrame,
-            flowControlCreditUpdatedEvent.MaxStreamDataFrame,
-            ref effects);
+            flowControlCreditUpdatedEvent.MaxStreamDataFrame);
+
+        return HandleScheduledFlowControlCreditUpdated(ref effects);
+    }
+
+    private bool HandleScheduledFlowControlCreditUpdated(ref QuicConnectionEffectAccumulator effects)
+    {
+        _ = TryDeferScheduledFlowControlCreditUpdate();
+        bool stateChanged = TryFlushPendingFlowControlCreditUpdates(ref effects);
+        if (stateChanged)
+        {
+            AppendLifecycleTimerEffects(ref effects);
+        }
+
+        return stateChanged;
     }
 
     private bool TryValidateStreamSendBoundary(out Exception? exception)
@@ -1910,39 +3849,289 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        if (!TryBuildOutboundMaxStreamsPayload(maxStreamsFrame, out byte[] streamPayload))
+        byte[]? streamPayloadOwner = null;
+        if (!TryBuildOutboundMaxStreamsPayload(
+                maxStreamsFrame,
+                out ReadOnlyMemory<byte> streamPayload,
+                out streamPayloadOwner))
         {
             return false;
         }
 
-        if (!TryProtectAndAccountApplicationPayload(
-            streamPayload,
-            "The connection runtime could not protect the stream capacity release packet.",
-            "The connection cannot send the stream capacity release packet.",
-            ref effects,
-            out QuicConnectionActivePathRecord currentPath,
-            out QuicConnectionPathAmplificationState updatedAmplificationState,
-            out ReadOnlyMemory<byte> protectedPacket,
-            out exception))
+        try
+        {
+            if (!TryProtectAndAccountApplicationPayload(
+                streamPayload,
+                "The connection runtime could not protect the stream capacity release packet.",
+                "The connection cannot send the stream capacity release packet.",
+                ref effects,
+                out QuicConnectionActivePathRecord currentPath,
+                out QuicConnectionPathAmplificationState updatedAmplificationState,
+                out ReadOnlyMemory<byte> protectedPacket,
+                out exception,
+                plaintextPayloadOwner: streamPayloadOwner))
+            {
+                return false;
+            }
+
+            streamPayloadOwner = null;
+
+            if (!streamRegistry.Bookkeeping.TryCommitPeerStreamCapacityRelease(streamId, maxStreamsFrame))
+            {
+                return false;
+            }
+
+            activePath = currentPath with
+            {
+                AmplificationState = updatedAmplificationState,
+            };
+
+            AppendSendDatagramEffect(ref effects,
+                currentPath.Identity,
+                protectedPacket);
+
+            return true;
+        }
+        finally
+        {
+            if (streamPayloadOwner is not null)
+            {
+                QuicBufferPool.ReturnBytes(streamPayloadOwner);
+            }
+        }
+    }
+
+    private bool TryReplayPeerStreamCapacity(
+        QuicStreamsBlockedFrame streamsBlockedFrame,
+        ref QuicConnectionEffectAccumulator effects)
+    {
+        ulong currentLimit = streamsBlockedFrame.IsBidirectional
+            ? streamRegistry.Bookkeeping.IncomingBidirectionalStreamLimit
+            : streamRegistry.Bookkeeping.IncomingUnidirectionalStreamLimit;
+        if (streamsBlockedFrame.MaximumStreams >= currentLimit)
         {
             return false;
         }
 
-        if (!streamRegistry.Bookkeeping.TryCommitPeerStreamCapacityRelease(streamId, maxStreamsFrame))
+        QuicMaxStreamsFrame maxStreamsFrame = new(streamsBlockedFrame.IsBidirectional, currentLimit);
+        if (!TrySendPeerStreamCapacityReplay(maxStreamsFrame, ref effects))
         {
-            return false;
+            return TryDeferPeerStreamCapacityReplay(streamsBlockedFrame.IsBidirectional);
         }
 
-        activePath = currentPath with
-        {
-            AmplificationState = updatedAmplificationState,
-        };
-
-        AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
-            currentPath.Identity,
-            protectedPacket));
-
+        ClearPendingPeerStreamCapacityReplay(streamsBlockedFrame.IsBidirectional);
         return true;
+    }
+
+    private bool TrySendPeerStreamCapacityReplay(
+        QuicMaxStreamsFrame maxStreamsFrame,
+        ref QuicConnectionEffectAccumulator effects)
+    {
+        byte[]? streamPayloadOwner = null;
+        if (!TryBuildOutboundMaxStreamsPayload(
+                maxStreamsFrame,
+                out ReadOnlyMemory<byte> streamPayload,
+                out streamPayloadOwner))
+        {
+            return false;
+        }
+
+        try
+        {
+            if (!TryProtectAndAccountApplicationPayload(
+                    streamPayload,
+                    "The connection runtime could not protect the stream capacity replay packet.",
+                    "The connection cannot send the stream capacity replay packet.",
+                    ref effects,
+                    out QuicConnectionActivePathRecord currentPath,
+                    out QuicConnectionPathAmplificationState updatedAmplificationState,
+                    out ReadOnlyMemory<byte> protectedPacket,
+                    out _,
+                    plaintextPayloadOwner: streamPayloadOwner))
+            {
+                return false;
+            }
+
+            streamPayloadOwner = null;
+            activePath = currentPath with
+            {
+                AmplificationState = updatedAmplificationState,
+            };
+
+            AppendSendDatagramEffect(ref effects,
+                currentPath.Identity,
+                protectedPacket);
+            return true;
+        }
+        finally
+        {
+            if (streamPayloadOwner is not null)
+            {
+                QuicBufferPool.ReturnBytes(streamPayloadOwner);
+            }
+        }
+    }
+
+    private bool TryDeferPeerStreamCapacityReplay(bool isBidirectional)
+    {
+        if (IsDisposed || terminalState is not null)
+        {
+            return false;
+        }
+
+        ref bool pendingReplay = ref isBidirectional
+            ? ref pendingPeerBidirectionalStreamCapacityReplay
+            : ref pendingPeerUnidirectionalStreamCapacityReplay;
+        if (pendingReplay)
+        {
+            return false;
+        }
+
+        pendingReplay = true;
+        return true;
+    }
+
+    private void ClearPendingPeerStreamCapacityReplay(bool isBidirectional)
+    {
+        if (isBidirectional)
+        {
+            pendingPeerBidirectionalStreamCapacityReplay = false;
+        }
+        else
+        {
+            pendingPeerUnidirectionalStreamCapacityReplay = false;
+        }
+    }
+
+    private bool TryFlushPendingPeerStreamCapacityReplays(ref QuicConnectionEffectAccumulator effects)
+    {
+        if (!pendingPeerBidirectionalStreamCapacityReplay
+            && !pendingPeerUnidirectionalStreamCapacityReplay)
+        {
+            return false;
+        }
+
+        if (IsDisposed || terminalState is not null)
+        {
+            pendingPeerBidirectionalStreamCapacityReplay = false;
+            pendingPeerUnidirectionalStreamCapacityReplay = false;
+            return false;
+        }
+
+        bool stateChanged = false;
+        if (pendingPeerBidirectionalStreamCapacityReplay)
+        {
+            QuicMaxStreamsFrame maxStreamsFrame = new(
+                true,
+                streamRegistry.Bookkeeping.IncomingBidirectionalStreamLimit);
+            if (!TrySendPeerStreamCapacityReplay(maxStreamsFrame, ref effects))
+            {
+                return stateChanged;
+            }
+
+            pendingPeerBidirectionalStreamCapacityReplay = false;
+            stateChanged = true;
+        }
+
+        if (pendingPeerUnidirectionalStreamCapacityReplay)
+        {
+            QuicMaxStreamsFrame maxStreamsFrame = new(
+                false,
+                streamRegistry.Bookkeeping.IncomingUnidirectionalStreamLimit);
+            if (!TrySendPeerStreamCapacityReplay(maxStreamsFrame, ref effects))
+            {
+                return stateChanged;
+            }
+
+            pendingPeerUnidirectionalStreamCapacityReplay = false;
+            stateChanged = true;
+        }
+
+        return stateChanged;
+    }
+
+    private bool TryDeferPeerStreamCapacityRelease(ulong streamId)
+    {
+        if (IsDisposed
+            || terminalState is not null
+            || !streamRegistry.Bookkeeping.TryPeekPeerStreamCapacityRelease(streamId, out _))
+        {
+            return false;
+        }
+
+        pendingPeerStreamCapacityReleaseStreamIds.Add(streamId);
+        return true;
+    }
+
+    private bool TryFlushPendingPeerStreamCapacityReleases(ref QuicConnectionEffectAccumulator effects)
+    {
+        bool measureFlushes = RuntimeWorkItemFlushMeasurementEnabled;
+        int countBefore = measureFlushes ? pendingPeerStreamCapacityReleaseStreamIds.Count : 0;
+        try
+        {
+            return TryFlushPendingPeerStreamCapacityReleasesCore(ref effects);
+        }
+        finally
+        {
+            if (measureFlushes)
+            {
+                int countAfter =
+                    pendingPeerStreamCapacityReleaseStreamIds.Count;
+                runtimeWorkItemFlushedStreamCapacityReleases += Math.Max(
+                    0,
+                    countBefore - countAfter);
+                RecordStreamCapacityContinuationAssessment(
+                    countAfter == 0
+                        ? QuicActorContinuationAssessmentState.Drained
+                        : QuicActorContinuationAssessmentState.Blocked,
+                    countAfter);
+            }
+        }
+    }
+
+    private bool TryFlushPendingPeerStreamCapacityReleasesCore(ref QuicConnectionEffectAccumulator effects)
+    {
+        if (pendingPeerStreamCapacityReleaseStreamIds.Count == 0)
+        {
+            return false;
+        }
+
+        bool stateChanged = false;
+        int streamIdCount = pendingPeerStreamCapacityReleaseStreamIds.Count;
+        ulong[] streamIds = ArrayPool<ulong>.Shared.Rent(streamIdCount);
+        int copiedStreamIdCount = 0;
+        foreach (ulong streamId in pendingPeerStreamCapacityReleaseStreamIds)
+        {
+            streamIds[copiedStreamIdCount++] = streamId;
+        }
+
+        try
+        {
+            for (int index = 0; index < copiedStreamIdCount; index++)
+            {
+                ulong streamId = streamIds[index];
+                pendingPeerStreamCapacityReleaseStreamIds.Remove(streamId);
+                if (TryReleasePeerStreamCapacity(streamId, ref effects))
+                {
+                    ClearPeerStreamCapacityReleaseScheduled(streamId);
+                    stateChanged = true;
+                    continue;
+                }
+
+                if (TryDeferPeerStreamCapacityRelease(streamId))
+                {
+                    break;
+                }
+
+                ClearPeerStreamCapacityReleaseScheduled(streamId);
+            }
+        }
+        finally
+        {
+            ArrayPool<ulong>.Shared.Return(streamIds);
+        }
+
+        return stateChanged;
     }
 
     private bool TrySendRetireConnectionIdFrame(
@@ -1993,7 +4182,8 @@ internal sealed partial class QuicConnectionRuntime
         out QuicConnectionActivePathRecord currentPath,
         out QuicConnectionPathAmplificationState updatedAmplificationState,
         out ReadOnlyMemory<byte> protectedPacket,
-        out Exception? exception)
+        out Exception? exception,
+        byte[]? plaintextPayloadOwner = null)
     {
         return TryProtectAndAccountApplicationPayload(
             payload,
@@ -2007,7 +4197,8 @@ internal sealed partial class QuicConnectionRuntime
             out currentPath,
             out updatedAmplificationState,
             out protectedPacket,
-            out exception);
+            out exception,
+            plaintextPayloadOwner: plaintextPayloadOwner);
     }
 
     private bool TryProtectAndAccountApplicationPayload(
@@ -2022,7 +4213,8 @@ internal sealed partial class QuicConnectionRuntime
         out QuicConnectionActivePathRecord currentPath,
         out QuicConnectionPathAmplificationState updatedAmplificationState,
         out ReadOnlyMemory<byte> protectedPacket,
-        out Exception? exception)
+        out Exception? exception,
+        byte[]? plaintextPayloadOwner = null)
     {
         currentPath = default;
         updatedAmplificationState = default;
@@ -2082,6 +4274,7 @@ internal sealed partial class QuicConnectionRuntime
                 probePacket,
                 out exception))
         {
+            piggybackedAckFrame?.Dispose();
             return false;
         }
 
@@ -2107,16 +4300,32 @@ internal sealed partial class QuicConnectionRuntime
                     out protectedPacketLease)))
         {
             exception = new InvalidOperationException(protectFailureMessage);
+            piggybackedAckFrame?.Dispose();
             return false;
         }
 
         byte[]? protectedPacketOwner = null;
+        QuicBufferCopyLifetimeToken
+            protectedPacketLifetimeToken = default;
         try
         {
             try
             {
                 protectedPacketOwner = protectedPacketLease.TransferOwnership(out int protectedPacketLength);
                 protectedPacket = protectedPacketOwner.AsMemory(0, protectedPacketLength);
+                protectedPacketLifetimeToken =
+                    TryPublishBufferCopyObservation(
+                        QuicBufferCopyPath.OutboundPacketProtection,
+                        QuicBufferCopyOperation.Protect,
+                        QuicBufferCopyDecisionBoundary.PacketProtection,
+                        joinOperationSequence: null,
+                        logicalBytes: packetPayloadLength,
+                        copiedBytes: protectedPacketLength,
+                        sourceSegmentCount: 1,
+                        requestedCapacityBytes: protectedPacketLength,
+                        retainedCapacityBytes:
+                            protectedPacketOwner.Length,
+                        trackTerminalRelease: true);
             }
             finally
             {
@@ -2125,7 +4334,11 @@ internal sealed partial class QuicConnectionRuntime
 
             if (!tlsState.TryRecordCurrentOneRttProtectionUse())
             {
-                QuicBufferPool.ReturnBytes(protectedPacketOwner);
+                ReleaseTrackedBufferOwner(
+                    protectedPacketOwner,
+                    in protectedPacketLifetimeToken,
+                    QuicBufferReleaseReason.Failed);
+                protectedPacketOwner = null;
                 exception = new InvalidOperationException(protectFailureMessage);
                 return false;
             }
@@ -2136,14 +4349,22 @@ internal sealed partial class QuicConnectionRuntime
                 isAckOnlyPacket: ackOnlyPacket,
                 isProbePacket: probePacket))
             {
-                QuicBufferPool.ReturnBytes(protectedPacketOwner);
-                exception = new InvalidOperationException(CongestionControllerExhaustedMessage);
+                ReleaseTrackedBufferOwner(
+                    protectedPacketOwner,
+                    in protectedPacketLifetimeToken,
+                    QuicBufferReleaseReason.Failed);
+                protectedPacketOwner = null;
+                exception = CongestionControllerExhaustedException;
                 return false;
             }
 
             if (!currentPath.MaximumDatagramSizeState.CanSend((ulong)protectedPacket.Length))
             {
-                QuicBufferPool.ReturnBytes(protectedPacketOwner);
+                ReleaseTrackedBufferOwner(
+                    protectedPacketOwner,
+                    in protectedPacketLifetimeToken,
+                    QuicBufferReleaseReason.Failed);
+                protectedPacketOwner = null;
                 exception = new InvalidOperationException("The active path cannot send an ordinary packet.");
                 return false;
             }
@@ -2152,9 +4373,25 @@ internal sealed partial class QuicConnectionRuntime
                 protectedPacket.Length,
                 out updatedAmplificationState))
             {
-                QuicBufferPool.ReturnBytes(protectedPacketOwner);
+                ReleaseTrackedBufferOwner(
+                    protectedPacketOwner,
+                    in protectedPacketLifetimeToken,
+                    QuicBufferReleaseReason.Failed);
+                protectedPacketOwner = null;
                 exception = new InvalidOperationException(amplificationFailureMessage);
                 return false;
+            }
+
+            if (ackOnlyPacket)
+            {
+                byte[] ackOnlyPacketBytes = protectedPacket.ToArray();
+                ReleaseTrackedBufferOwner(
+                    protectedPacketOwner,
+                    in protectedPacketLifetimeToken,
+                    QuicBufferReleaseReason.CopiedToNextOwner);
+                protectedPacketOwner = null;
+                protectedPacketLifetimeToken = default;
+                protectedPacket = ackOnlyPacketBytes;
             }
 
             TrackApplicationPacket(
@@ -2167,8 +4404,12 @@ internal sealed partial class QuicConnectionRuntime
                 streamId: null,
                 streamIds: streamIds,
                 plaintextPayload: retainPlaintextPayload ? payload : default,
-                packetBytesOwner: protectedPacketOwner);
+                plaintextPayloadOwner: plaintextPayloadOwner,
+                packetBytesOwner: protectedPacketOwner,
+                packetBytesLifetimeToken:
+                    protectedPacketLifetimeToken);
             protectedPacketOwner = null;
+            protectedPacketLifetimeToken = default;
             if (piggybackedAckFrame is not null)
             {
                 MarkApplicationAckFrameSent(
@@ -2185,10 +4426,17 @@ internal sealed partial class QuicConnectionRuntime
         {
             if (protectedPacketOwner is not null)
             {
-                QuicBufferPool.ReturnBytes(protectedPacketOwner);
+                ReleaseTrackedBufferOwner(
+                    protectedPacketOwner,
+                    in protectedPacketLifetimeToken,
+                    QuicBufferReleaseReason.Failed);
             }
 
             throw;
+        }
+        finally
+        {
+            piggybackedAckFrame?.Dispose();
         }
     }
 
@@ -2207,10 +4455,13 @@ internal sealed partial class QuicConnectionRuntime
         ulong? streamId = null,
         ulong[]? streamIds = null,
         byte[]? plaintextPayloadOwner = null,
-        bool enforcePathMaximumDatagramSize = false)
+        bool enforcePathMaximumDatagramSize = false,
+        QuicBufferCopyLifetimeToken
+            plaintextPayloadLifetimeToken = default)
     {
         sendPathIdentity = default;
         protectedPacket = ReadOnlyMemory<byte>.Empty;
+        long preflightStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
 
         if (!tlsState.OneRttProtectPacketProtectionMaterial.HasValue)
         {
@@ -2281,6 +4532,7 @@ internal sealed partial class QuicConnectionRuntime
                 out exception))
         {
             LogApplicationSend($"app-tx protect-blocked role={tlsState.Role} reason={exception?.Message} packetPayload={packetPayloadLength}.");
+            piggybackedAckFrame?.Dispose();
             return false;
         }
 
@@ -2288,18 +4540,36 @@ internal sealed partial class QuicConnectionRuntime
         {
             exception = new InvalidOperationException("The requested path is not available for an application packet.");
             LogApplicationSend($"app-tx protect-blocked role={tlsState.Role} reason={exception.Message}.");
+            piggybackedAckFrame?.Dispose();
             return false;
         }
 
+        QuicMetrics.RecordApplicationSendPhaseTime(
+            tlsState.Role,
+            "packet_preflight",
+            preflightStartedTimestamp);
+
         QuicBufferLease protectedPacketLease = default;
-        if (!(piggybackedAckFrame is null
+        ulong packetNumber = default;
+        long protectionStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
+        bool builtInHostedBatch = piggybackedAckFrame is null
+            && TryBuildProtectedApplicationPacketInHostedBatch(
+                packetPayload.Span,
+                tlsState.OneRttProtectPacketProtectionMaterial!.Value,
+                tlsState.CurrentOneRttKeyPhaseBit,
+                pathSpinBit,
+                PeerSupportsGreasedQuicBit,
+                out packetNumber,
+                out protectedPacket);
+        if (!builtInHostedBatch
+            && !(piggybackedAckFrame is null
                 ? handshakeFlowCoordinator.TryBuildProtectedApplicationDataPacketLease(
                     packetPayload.Span,
                     tlsState.OneRttProtectPacketProtectionMaterial!.Value,
                     tlsState.CurrentOneRttKeyPhaseBit,
                     pathSpinBit,
                     PeerSupportsGreasedQuicBit,
-                    out ulong packetNumber,
+                    out packetNumber,
                     out protectedPacketLease)
                 : handshakeFlowCoordinator.TryBuildProtectedApplicationDataPacketLease(
                     payload.Span,
@@ -2312,27 +4582,69 @@ internal sealed partial class QuicConnectionRuntime
                     out packetNumber,
                     out protectedPacketLease)))
         {
+            QuicMetrics.RecordApplicationSendPhaseTime(
+                tlsState.Role,
+                "packet_protection",
+                protectionStartedTimestamp);
             exception = new InvalidOperationException(protectFailureMessage);
             LogApplicationSend($"app-tx protect-blocked role={tlsState.Role} reason={exception.Message}.");
+            piggybackedAckFrame?.Dispose();
             return false;
         }
 
+        QuicMetrics.RecordApplicationSendPhaseTime(
+            tlsState.Role,
+            "packet_protection",
+            protectionStartedTimestamp);
+
         byte[]? protectedPacketOwner = null;
+        QuicBufferCopyLifetimeToken
+            protectedPacketLifetimeToken = default;
+        long accountingStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
         try
         {
-            try
+            if (!builtInHostedBatch)
             {
-                protectedPacketOwner = protectedPacketLease.TransferOwnership(out int protectedPacketLength);
-                protectedPacket = protectedPacketOwner.AsMemory(0, protectedPacketLength);
-            }
-            finally
-            {
-                protectedPacketLease.Dispose();
+                try
+                {
+                    protectedPacketOwner = protectedPacketLease.TransferOwnership(out int protectedPacketLength);
+                    protectedPacket = protectedPacketOwner.AsMemory(0, protectedPacketLength);
+                    protectedPacketLifetimeToken =
+                        TryPublishBufferCopyObservation(
+                            QuicBufferCopyPath.OutboundPacketProtection,
+                            QuicBufferCopyOperation.Protect,
+                            QuicBufferCopyDecisionBoundary.PacketProtection,
+                            !plaintextPayloadLifetimeToken.IsEmpty
+                                && plaintextPayloadLifetimeToken
+                                    .OperationSequence <= long.MaxValue
+                                ? (long)plaintextPayloadLifetimeToken
+                                    .OperationSequence
+                                : null,
+                            packetPayloadLength,
+                            protectedPacketLength,
+                            sourceSegmentCount: 1,
+                            requestedCapacityBytes:
+                                protectedPacketLength,
+                            retainedCapacityBytes:
+                                protectedPacketOwner.Length,
+                            trackTerminalRelease: true);
+                }
+                finally
+                {
+                    protectedPacketLease.Dispose();
+                }
             }
 
             if (!tlsState.TryRecordCurrentOneRttProtectionUse())
             {
-                QuicBufferPool.ReturnBytes(protectedPacketOwner);
+                if (protectedPacketOwner is not null)
+                {
+                    ReleaseTrackedBufferOwner(
+                        protectedPacketOwner,
+                        in protectedPacketLifetimeToken,
+                        QuicBufferReleaseReason.Failed);
+                    protectedPacketOwner = null;
+                }
                 exception = new InvalidOperationException(protectFailureMessage);
                 LogApplicationSend($"app-tx protect-blocked role={tlsState.Role} reason={exception.Message}.");
                 return false;
@@ -2343,8 +4655,15 @@ internal sealed partial class QuicConnectionRuntime
                     (ulong)protectedPacket.Length,
                     isProbePacket: probePacket))
             {
-                QuicBufferPool.ReturnBytes(protectedPacketOwner);
-                exception = new InvalidOperationException(CongestionControllerExhaustedMessage);
+                if (protectedPacketOwner is not null)
+                {
+                    ReleaseTrackedBufferOwner(
+                        protectedPacketOwner,
+                        in protectedPacketLifetimeToken,
+                        QuicBufferReleaseReason.Failed);
+                    protectedPacketOwner = null;
+                }
+                exception = CongestionControllerExhaustedException;
                 LogApplicationSend($"app-tx protect-blocked role={tlsState.Role} reason={exception.Message} packet={protectedPacket.Length}.");
                 return false;
             }
@@ -2352,7 +4671,14 @@ internal sealed partial class QuicConnectionRuntime
             if (enforcePathMaximumDatagramSize
                 && !maximumDatagramSizeState.CanSend((ulong)protectedPacket.Length))
             {
-                QuicBufferPool.ReturnBytes(protectedPacketOwner);
+                if (protectedPacketOwner is not null)
+                {
+                    ReleaseTrackedBufferOwner(
+                        protectedPacketOwner,
+                        in protectedPacketLifetimeToken,
+                        QuicBufferReleaseReason.Failed);
+                    protectedPacketOwner = null;
+                }
                 exception = new InvalidOperationException("The requested path cannot send an ordinary packet.");
                 LogApplicationSend($"app-tx protect-blocked role={tlsState.Role} reason={exception.Message} packet={protectedPacket.Length}.");
                 return false;
@@ -2366,7 +4692,14 @@ internal sealed partial class QuicConnectionRuntime
                     protectedPacket.Length,
                     out QuicConnectionPathAmplificationState updatedAmplificationState))
                 {
-                    QuicBufferPool.ReturnBytes(protectedPacketOwner);
+                    if (protectedPacketOwner is not null)
+                    {
+                        ReleaseTrackedBufferOwner(
+                            protectedPacketOwner,
+                            in protectedPacketLifetimeToken,
+                            QuicBufferReleaseReason.Failed);
+                        protectedPacketOwner = null;
+                    }
                     exception = new InvalidOperationException(amplificationFailureMessage);
                     LogApplicationSend($"app-tx protect-blocked role={tlsState.Role} reason={exception.Message} packet={protectedPacket.Length}.");
                     return false;
@@ -2383,7 +4716,14 @@ internal sealed partial class QuicConnectionRuntime
                     protectedPacket.Length,
                     out QuicConnectionPathAmplificationState updatedAmplificationState))
                 {
-                    QuicBufferPool.ReturnBytes(protectedPacketOwner);
+                    if (protectedPacketOwner is not null)
+                    {
+                        ReleaseTrackedBufferOwner(
+                            protectedPacketOwner,
+                            in protectedPacketLifetimeToken,
+                            QuicBufferReleaseReason.Failed);
+                        protectedPacketOwner = null;
+                    }
                     exception = new InvalidOperationException(amplificationFailureMessage);
                     LogApplicationSend($"app-tx protect-blocked role={tlsState.Role} reason={exception.Message} packet={protectedPacket.Length}.");
                     return false;
@@ -2397,12 +4737,25 @@ internal sealed partial class QuicConnectionRuntime
             }
             else
             {
-                QuicBufferPool.ReturnBytes(protectedPacketOwner);
+                if (protectedPacketOwner is not null)
+                {
+                    ReleaseTrackedBufferOwner(
+                        protectedPacketOwner,
+                        in protectedPacketLifetimeToken,
+                        QuicBufferReleaseReason.Failed);
+                    protectedPacketOwner = null;
+                }
                 exception = new InvalidOperationException(amplificationFailureMessage);
                 LogApplicationSend($"app-tx protect-blocked role={tlsState.Role} reason={exception.Message} packet={protectedPacket.Length}.");
                 return false;
             }
 
+            QuicMetrics.RecordApplicationSendPhaseTime(
+                tlsState.Role,
+                "packet_admission",
+                accountingStartedTimestamp);
+
+            long packetTrackingStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
             TrackApplicationPacket(
                 packetNumber,
                 protectedPacket,
@@ -2412,8 +4765,18 @@ internal sealed partial class QuicConnectionRuntime
                 streamIds: streamIds,
                 plaintextPayload: payload,
                 plaintextPayloadOwner: plaintextPayloadOwner,
-                packetBytesOwner: protectedPacketOwner);
+                packetBytesOwner: protectedPacketOwner,
+                plaintextPayloadLifetimeToken:
+                    plaintextPayloadLifetimeToken,
+                packetBytesLifetimeToken:
+                    protectedPacketLifetimeToken);
+            QuicMetrics.RecordApplicationSendPhaseTime(
+                tlsState.Role,
+                "packet_tracking",
+                packetTrackingStartedTimestamp);
             protectedPacketOwner = null;
+            protectedPacketLifetimeToken = default;
+            long ackCommitStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
             if (piggybackedAckFrame is not null)
             {
                 MarkApplicationAckFrameSent(
@@ -2422,6 +4785,10 @@ internal sealed partial class QuicConnectionRuntime
                     sentAtMicros: nowMicros,
                     ackOnlyPacket: false);
             }
+            QuicMetrics.RecordApplicationSendPhaseTime(
+                tlsState.Role,
+                "packet_ack_commit",
+                ackCommitStartedTimestamp);
 
             sendPathIdentity = pathIdentity;
             exception = null;
@@ -2433,10 +4800,21 @@ internal sealed partial class QuicConnectionRuntime
         {
             if (protectedPacketOwner is not null)
             {
-                QuicBufferPool.ReturnBytes(protectedPacketOwner);
+                ReleaseTrackedBufferOwner(
+                    protectedPacketOwner,
+                    in protectedPacketLifetimeToken,
+                    QuicBufferReleaseReason.Failed);
             }
 
             throw;
+        }
+        finally
+        {
+            QuicMetrics.RecordApplicationSendPhaseTime(
+                tlsState.Role,
+                "packet_accounting",
+                accountingStartedTimestamp);
+            piggybackedAckFrame?.Dispose();
         }
     }
 
@@ -2469,7 +4847,7 @@ internal sealed partial class QuicConnectionRuntime
     {
         if (packetPayloadLength < 0)
         {
-            exception = new InvalidOperationException(CongestionControllerExhaustedMessage);
+            exception = CongestionControllerExhaustedException;
             return false;
         }
 
@@ -2480,7 +4858,7 @@ internal sealed partial class QuicConnectionRuntime
                 isAckOnlyPacket: ackOnlyPacket,
                 isProbePacket: probePacket))
         {
-            exception = new InvalidOperationException(CongestionControllerExhaustedMessage);
+            exception = CongestionControllerExhaustedException;
             return false;
         }
 
@@ -2555,6 +4933,16 @@ internal sealed partial class QuicConnectionRuntime
         bool stateChanged = false;
         foreach (QuicLostPacket lostPacket in lostPackets)
         {
+            QuicMetrics.RecordRuntimeDetectedPacketLoss(tlsState.Role, lostPacket.PacketNumberSpace);
+            if (lostPacket.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData
+                && pathMtuProbePathsByPacketNumber.Remove(
+                    lostPacket.PacketNumber,
+                    out QuicConnectionPathIdentity pathIdentity))
+            {
+                _ = dplpmtudState.TryRegisterProbeLost(pathIdentity, lostPacket.PacketNumber);
+                _ = dplpmtudState.TryRemovePath(pathIdentity);
+            }
+
             stateChanged |= sendRuntime.TryRegisterLoss(
                 lostPacket.PacketNumberSpace,
                 lostPacket.PacketNumber,
@@ -2617,7 +5005,7 @@ internal sealed partial class QuicConnectionRuntime
                 !rebuildableCryptoRetransmission
                 && probeRetransmission.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData;
             bool hasPiggybackedAck = false;
-            QuicAckFrame piggybackedAckFrame = new();
+            QuicAckFrame piggybackedAckFrame = null!;
             if ((rebuildableCryptoRetransmission
                     && !TryBuildCryptoRetransmissionPacket(
                         probeRetransmission,
@@ -2647,7 +5035,10 @@ internal sealed partial class QuicConnectionRuntime
 
             if (datagram.IsEmpty)
             {
-                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(probeRetransmission);
+                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                    probeRetransmission,
+                    (IQuicBufferCopyOperationObserver)this,
+                    QuicBufferReleaseReason.Failed);
                 return false;
             }
 
@@ -2700,7 +5091,10 @@ internal sealed partial class QuicConnectionRuntime
 
             if (rebuildableCryptoRetransmission || rebuildableApplicationRetransmission)
             {
-                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(probeRetransmission);
+                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                    probeRetransmission,
+                    (IQuicBufferCopyOperationObserver)this,
+                    QuicBufferReleaseReason.CopiedToNextOwner);
             }
 
             AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
@@ -2732,7 +5126,7 @@ internal sealed partial class QuicConnectionRuntime
                 !rebuildableCryptoRetransmission
                 && retransmission.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData;
             bool hasPiggybackedAck = false;
-            QuicAckFrame piggybackedAckFrame = new();
+            QuicAckFrame piggybackedAckFrame = null!;
             if ((rebuildableCryptoRetransmission
                     && !TryBuildCryptoRetransmissionPacket(
                         retransmission,
@@ -2762,7 +5156,10 @@ internal sealed partial class QuicConnectionRuntime
 
             if (datagram.IsEmpty)
             {
-                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(retransmission);
+                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                    retransmission,
+                    (IQuicBufferCopyOperationObserver)this,
+                    QuicBufferReleaseReason.Failed);
                 continue;
             }
 
@@ -2815,7 +5212,10 @@ internal sealed partial class QuicConnectionRuntime
 
             if (rebuildableCryptoRetransmission || rebuildableApplicationRetransmission)
             {
-                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(retransmission);
+                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                    retransmission,
+                    (IQuicBufferCopyOperationObserver)this,
+                    QuicBufferReleaseReason.CopiedToNextOwner);
             }
 
             AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
@@ -3304,7 +5704,10 @@ internal sealed partial class QuicConnectionRuntime
             }
             else
             {
-                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(initialRetransmission);
+                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                    initialRetransmission,
+                    (IQuicBufferCopyOperationObserver)this,
+                    QuicBufferReleaseReason.CopiedToNextOwner);
             }
 
             if (queueHandshakeForRetry)
@@ -3313,7 +5716,10 @@ internal sealed partial class QuicConnectionRuntime
             }
             else
             {
-                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(handshakeRetransmission);
+                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                    handshakeRetransmission,
+                    (IQuicBufferCopyOperationObserver)this,
+                    QuicBufferReleaseReason.CopiedToNextOwner);
             }
         }
     }
@@ -3481,7 +5887,10 @@ internal sealed partial class QuicConnectionRuntime
             }
             else
             {
-                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(handshakeRetransmission);
+                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                    handshakeRetransmission,
+                    (IQuicBufferCopyOperationObserver)this,
+                    QuicBufferReleaseReason.CopiedToNextOwner);
             }
 
             if (queueApplicationForRetry)
@@ -3490,7 +5899,10 @@ internal sealed partial class QuicConnectionRuntime
             }
             else
             {
-                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(applicationRetransmission);
+                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                    applicationRetransmission,
+                    (IQuicBufferCopyOperationObserver)this,
+                    QuicBufferReleaseReason.CopiedToNextOwner);
             }
         }
     }
@@ -3572,7 +5984,7 @@ internal sealed partial class QuicConnectionRuntime
         packetNumber = default;
         protectedPacket = [];
         hasPiggybackedAck = false;
-        piggybackedAckFrame = new();
+        piggybackedAckFrame = null!;
 
         if (!TryGetCryptoRetransmissionProtectionLevel(retransmission, out packetProtectionLevel))
         {
@@ -3612,7 +6024,7 @@ internal sealed partial class QuicConnectionRuntime
         packetNumber = default;
         protectedPacket = [];
         hasPiggybackedAck = false;
-        piggybackedAckFrame = new();
+        piggybackedAckFrame = null!;
 
         if (initialPacketProtection is null)
         {
@@ -3695,7 +6107,7 @@ internal sealed partial class QuicConnectionRuntime
         packetNumber = default;
         protectedPacket = [];
         hasPiggybackedAck = false;
-        piggybackedAckFrame = new();
+        piggybackedAckFrame = null!;
 
         if (!tlsState.TryGetHandshakeProtectPacketProtectionMaterial(out QuicTlsPacketProtectionMaterial handshakeMaterial))
         {
@@ -4074,7 +6486,7 @@ internal sealed partial class QuicConnectionRuntime
         packetNumber = default;
         protectedPacket = [];
         hasPiggybackedAck = false;
-        piggybackedAckFrame = new();
+        piggybackedAckFrame = null!;
 
         if (!tlsState.TryGetHandshakeProtectPacketProtectionMaterial(out QuicTlsPacketProtectionMaterial handshakeMaterial))
         {
@@ -4204,21 +6616,66 @@ internal sealed partial class QuicConnectionRuntime
         ulong[]? streamIds,
         ReadOnlyMemory<byte> plaintextPayload)
     {
-        sendRuntime.TrackSentPacket(new QuicConnectionSentPacket(
-            QuicPacketNumberSpace.ApplicationData,
-            packetNumber,
-            (ulong)protectedPacket.Length,
-            sentAtMicros,
-            AckEliciting: true,
-            AckOnlyPacket: false,
-            ProbePacket: probePacket,
-            Retransmittable: true,
-            PacketBytes: protectedPacket,
-            PacketProtectionLevel: QuicTlsEncryptionLevel.OneRtt,
-            StreamId: streamId,
-            StreamIds: streamIds,
-            PlaintextPayload: plaintextPayload,
-            OneRttKeyPhase: tlsState.CurrentOneRttKeyPhase));
+        byte[]? plaintextPayloadOwner = null;
+        QuicBufferCopyLifetimeToken
+            plaintextPayloadLifetimeToken = default;
+        if (!plaintextPayload.IsEmpty)
+        {
+            plaintextPayloadOwner = QuicBufferPool.RentBytes(
+                plaintextPayload.Length,
+                QuicBufferPoolOwner.SentPacketRetention);
+            plaintextPayload.Span.CopyTo(plaintextPayloadOwner.AsSpan(0, plaintextPayload.Length));
+            plaintextPayloadLifetimeToken =
+                TryPublishBufferCopyObservation(
+                QuicBufferCopyPath.SentPacketPlaintextRetention,
+                QuicBufferCopyOperation.Retain,
+                QuicBufferCopyDecisionBoundary.SentPacketRetention,
+                packetNumber <= long.MaxValue
+                    ? (long)packetNumber
+                    : null,
+                plaintextPayload.Length,
+                plaintextPayload.Length,
+                sourceSegmentCount: 1,
+                requestedCapacityBytes: plaintextPayload.Length,
+                retainedCapacityBytes: plaintextPayloadOwner.Length,
+                trackTerminalRelease: true);
+            plaintextPayload = plaintextPayloadOwner.AsMemory(0, plaintextPayload.Length);
+        }
+
+        try
+        {
+            sendRuntime.TrackSentPacket(new QuicConnectionSentPacket(
+                QuicPacketNumberSpace.ApplicationData,
+                packetNumber,
+                (ulong)protectedPacket.Length,
+                sentAtMicros,
+                AckEliciting: true,
+                AckOnlyPacket: false,
+                ProbePacket: probePacket,
+                Retransmittable: true,
+                PacketBytes: protectedPacket,
+                PacketProtectionLevel: QuicTlsEncryptionLevel.OneRtt,
+                StreamId: streamId,
+                StreamIds: streamIds,
+                PlaintextPayload: plaintextPayload,
+                OneRttKeyPhase: tlsState.CurrentOneRttKeyPhase,
+                PlaintextPayloadOwner: plaintextPayloadOwner,
+                PlaintextPayloadLifetimeToken:
+                    plaintextPayloadLifetimeToken));
+            plaintextPayloadOwner = null;
+            plaintextPayloadLifetimeToken = default;
+        }
+        finally
+        {
+            if (plaintextPayloadOwner is not null)
+            {
+                ReleaseTrackedBufferOwner(
+                    plaintextPayloadOwner,
+                    in plaintextPayloadLifetimeToken,
+                    QuicBufferReleaseReason.Failed);
+            }
+        }
+
         recoveryController.RecordPacketSent(
             QuicPacketNumberSpace.ApplicationData,
             packetNumber,
@@ -4260,7 +6717,12 @@ internal sealed partial class QuicConnectionRuntime
             StreamId: retransmission.StreamId,
             StreamIds: retransmission.StreamIds,
             PlaintextPayload: retransmission.PlaintextPayload,
+            PlaintextPayloadOwner: retransmission.PlaintextPayloadOwner,
             PacketBytesOwner: retransmission.PacketBytesOwner,
+            PlaintextPayloadLifetimeToken:
+                retransmission.PlaintextPayloadLifetimeToken,
+            PacketBytesLifetimeToken:
+                retransmission.PacketBytesLifetimeToken,
             OneRttKeyPhase: retransmission.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData
                 && packetProtectionLevel == QuicTlsEncryptionLevel.OneRtt
                 ? tlsState.CurrentOneRttKeyPhase
@@ -4406,8 +6868,13 @@ internal sealed partial class QuicConnectionRuntime
         ulong[]? streamIds = null,
         ReadOnlyMemory<byte> plaintextPayload = default,
         byte[]? plaintextPayloadOwner = null,
-        byte[]? packetBytesOwner = null)
+        byte[]? packetBytesOwner = null,
+        QuicBufferCopyLifetimeToken
+            plaintextPayloadLifetimeToken = default,
+        QuicBufferCopyLifetimeToken
+            packetBytesLifetimeToken = default)
     {
+        long sentStateStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
         sendRuntime.TrackSentPacket(new QuicConnectionSentPacket(
             QuicPacketNumberSpace.ApplicationData,
             packetNumber,
@@ -4424,9 +6891,19 @@ internal sealed partial class QuicConnectionRuntime
             PlaintextPayload: plaintextPayload,
             PlaintextPayloadOwner: plaintextPayloadOwner,
             PacketBytesOwner: packetBytesOwner,
+            PlaintextPayloadLifetimeToken:
+                plaintextPayloadLifetimeToken,
+            PacketBytesLifetimeToken:
+                packetBytesLifetimeToken,
             OneRttKeyPhase: packetProtectionLevel == QuicTlsEncryptionLevel.OneRtt
                 ? tlsState.CurrentOneRttKeyPhase
                 : null));
+        QuicMetrics.RecordApplicationSendPhaseTime(
+            tlsState.Role,
+            "packet_sent_state",
+            sentStateStartedTimestamp);
+
+        long recoveryStateStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
         recoveryController.RecordPacketSent(
             QuicPacketNumberSpace.ApplicationData,
             packetNumber,
@@ -4437,11 +6914,20 @@ internal sealed partial class QuicConnectionRuntime
             oneRttKeyPhase: packetProtectionLevel == QuicTlsEncryptionLevel.OneRtt
                 ? tlsState.CurrentOneRttKeyPhase
                 : null);
+        QuicMetrics.RecordApplicationSendPhaseTime(
+            tlsState.Role,
+            "packet_recovery_state",
+            recoveryStateStartedTimestamp);
 
+        long idleStateStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
         if (ackEliciting && idleTimeoutState is not null)
         {
             idleTimeoutState.RecordAckElicitingPacketSent(GetElapsedMicros(lastTransitionTicks));
         }
+        QuicMetrics.RecordApplicationSendPhaseTime(
+            tlsState.Role,
+            "packet_idle_state",
+            idleStateStartedTimestamp);
     }
 
     private void TrackInitialPacket(ulong packetNumber, byte[] protectedPacket, bool probePacket = false)
@@ -4500,10 +6986,31 @@ internal sealed partial class QuicConnectionRuntime
         ReadOnlySpan<byte> streamData,
         bool fin,
         out byte[] payload,
-        out int payloadLength)
+        out int payloadLength,
+        out QuicBufferCopyLifetimeToken lifetimeToken)
+        => TryBuildOutboundStreamPayload(
+            streamId,
+            offset,
+            streamData,
+            ReadOnlySpan<byte>.Empty,
+            fin,
+            out payload,
+            out payloadLength,
+            out lifetimeToken);
+
+    private bool TryBuildOutboundStreamPayload(
+        ulong streamId,
+        ulong offset,
+        ReadOnlySpan<byte> streamData,
+        ReadOnlySpan<byte> streamDataSuffix,
+        bool fin,
+        out byte[] payload,
+        out int payloadLength,
+        out QuicBufferCopyLifetimeToken lifetimeToken)
     {
         payload = [];
         payloadLength = 0;
+        lifetimeToken = default;
 
         byte frameType = OutboundStreamControlFrameType;
         if (offset != 0)
@@ -4516,13 +7023,16 @@ internal sealed partial class QuicConnectionRuntime
             frameType |= QuicStreamFrameBits.FinBitMask;
         }
 
-        if (!TryGetOutboundStreamFrameLength(frameType, streamId, offset, streamData.Length, out int frameLength))
+        int streamDataLength = checked(streamData.Length + streamDataSuffix.Length);
+        if (!TryGetOutboundStreamFrameLength(frameType, streamId, offset, streamDataLength, out int frameLength))
         {
             return false;
         }
 
         int bufferLength = Math.Max(ApplicationMinimumProtectedPayloadLength, frameLength);
-        QuicBufferLease bufferLease = QuicBufferPool.RentLease(bufferLength);
+        QuicBufferLease bufferLease = QuicBufferPool.RentLease(
+            bufferLength,
+            QuicBufferPoolOwner.FormattedStreamPayload);
         try
         {
             if (!QuicFrameCodec.TryFormatStreamFrame(
@@ -4530,6 +7040,7 @@ internal sealed partial class QuicConnectionRuntime
                 streamId,
                 offset,
                 streamData,
+                streamDataSuffix,
                 bufferLease.Span,
                 out int frameBytesWritten))
             {
@@ -4547,12 +7058,37 @@ internal sealed partial class QuicConnectionRuntime
             }
 
             payload = bufferLease.TransferOwnership(out payloadLength);
+            lifetimeToken = TryPublishBufferCopyObservation(
+                    QuicBufferCopyPath.FormattedStreamPayload,
+                    QuicBufferCopyOperation.Format,
+                    QuicBufferCopyDecisionBoundary.PacketPlan,
+                    joinOperationSequence: null,
+                    logicalBytes: streamDataLength,
+                    copiedBytes: streamDataLength,
+                    sourceSegmentCount:
+                        (streamData.IsEmpty ? 0 : 1)
+                        + (streamDataSuffix.IsEmpty ? 0 : 1),
+                    requestedCapacityBytes: bufferLength,
+                    retainedCapacityBytes: payload.Length,
+                    trackTerminalRelease: true);
             return true;
         }
         finally
         {
             bufferLease.Dispose();
         }
+    }
+
+    private void ReleaseTrackedBufferOwner(
+        byte[] owner,
+        in QuicBufferCopyLifetimeToken lifetimeToken,
+        QuicBufferReleaseReason reason)
+    {
+        QuicBufferPool.ReturnBytes(owner);
+        TryPublishBufferReleaseObservation(
+            in lifetimeToken,
+            reason,
+            owner.Length);
     }
 
     private static bool TryGetOutboundStreamFrameLength(
@@ -4693,9 +7229,11 @@ internal sealed partial class QuicConnectionRuntime
 
     private bool TryBuildOutboundMaxDataPayload(
         QuicMaxDataFrame frame,
-        out byte[] payload)
+        out ReadOnlyMemory<byte> payload,
+        out byte[]? payloadOwner)
     {
-        payload = [];
+        payload = default;
+        payloadOwner = null;
 
         Span<byte> frameBuffer = stackalloc byte[64];
         if (!QuicFrameCodec.TryFormatMaxDataFrame(frame, frameBuffer, out int frameBytesWritten))
@@ -4703,22 +7241,78 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        return TryCreatePaddedApplicationPayload(frameBuffer[..frameBytesWritten], out payload);
+        return TryCreatePaddedApplicationPayload(frameBuffer[..frameBytesWritten], out payload, out payloadOwner);
     }
 
     private bool TryBuildOutboundMaxStreamDataPayload(
-        QuicMaxStreamDataFrame frame,
-        out byte[] payload)
+        ReadOnlySpan<KeyValuePair<ulong, QuicMaxStreamDataFrame>> streamCredits,
+        out ReadOnlyMemory<byte> payload,
+        out byte[]? payloadOwner,
+        out int payloadCreditCount)
     {
-        payload = [];
-
-        Span<byte> frameBuffer = stackalloc byte[64];
-        if (!QuicFrameCodec.TryFormatMaxStreamDataFrame(frame, frameBuffer, out int frameBytesWritten))
+        payload = default;
+        payloadOwner = null;
+        payloadCreditCount = 0;
+        if (streamCredits.IsEmpty)
         {
             return false;
         }
 
-        return TryCreatePaddedApplicationPayload(frameBuffer[..frameBytesWritten], out payload);
+        int maximumPayloadBytes = GetMaximumFlowControlCreditPayloadBytes();
+        byte[] buffer = QuicBufferPool.RentBytes(
+            maximumPayloadBytes,
+            QuicBufferPoolOwner.ControlFrame);
+        int bytesWritten = 0;
+        while (payloadCreditCount < streamCredits.Length
+            && QuicFrameCodec.TryFormatMaxStreamDataFrame(
+                streamCredits[payloadCreditCount].Value,
+                buffer.AsSpan(bytesWritten, maximumPayloadBytes - bytesWritten),
+                out int frameBytesWritten))
+        {
+            bytesWritten += frameBytesWritten;
+            payloadCreditCount++;
+        }
+
+        if (payloadCreditCount == 0)
+        {
+            QuicBufferPool.ReturnBytes(buffer);
+            return false;
+        }
+
+        int payloadLength = Math.Max(ApplicationMinimumProtectedPayloadLength, bytesWritten);
+        buffer.AsSpan(bytesWritten, payloadLength - bytesWritten).Clear();
+        payload = buffer.AsMemory(0, payloadLength);
+        payloadOwner = buffer;
+        return true;
+    }
+
+    private bool TryBuildOutboundFlowControlCreditPayload(
+        QuicMaxDataFrame maxDataFrame,
+        QuicMaxStreamDataFrame maxStreamDataFrame,
+        out ReadOnlyMemory<byte> payload,
+        out byte[]? payloadOwner)
+    {
+        payload = default;
+        payloadOwner = null;
+
+        Span<byte> frameBuffer = stackalloc byte[128];
+        if (!QuicFrameCodec.TryFormatMaxDataFrame(maxDataFrame, frameBuffer, out int maxDataBytesWritten))
+        {
+            return false;
+        }
+
+        if (!QuicFrameCodec.TryFormatMaxStreamDataFrame(
+            maxStreamDataFrame,
+            frameBuffer[maxDataBytesWritten..],
+            out int maxStreamDataBytesWritten))
+        {
+            return false;
+        }
+
+        return TryCreatePaddedApplicationPayload(
+            frameBuffer[..(maxDataBytesWritten + maxStreamDataBytesWritten)],
+            out payload,
+            out payloadOwner);
     }
 
     private bool TryBuildOutboundDataBlockedPayload(
@@ -4799,9 +7393,13 @@ internal sealed partial class QuicConnectionRuntime
         return true;
     }
 
-    private bool TryBuildOutboundMaxStreamsPayload(QuicMaxStreamsFrame frame, out byte[] payload)
+    private bool TryBuildOutboundMaxStreamsPayload(
+        QuicMaxStreamsFrame frame,
+        out ReadOnlyMemory<byte> payload,
+        out byte[]? payloadOwner)
     {
-        payload = [];
+        payload = default;
+        payloadOwner = null;
 
         Span<byte> frameBuffer = stackalloc byte[64];
         if (!QuicFrameCodec.TryFormatMaxStreamsFrame(frame, frameBuffer, out int frameBytesWritten))
@@ -4809,20 +7407,33 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        return TryCreatePaddedApplicationPayload(frameBuffer[..frameBytesWritten], out payload);
+        return TryCreatePaddedApplicationPayload(frameBuffer[..frameBytesWritten], out payload, out payloadOwner);
     }
 
-    private static bool TryCreatePaddedApplicationPayload(ReadOnlySpan<byte> frameBytes, out byte[] payload)
+    private static bool TryCreatePaddedApplicationPayload(
+        ReadOnlySpan<byte> frameBytes,
+        out ReadOnlyMemory<byte> payload,
+        out byte[]? payloadOwner)
     {
-        payload = [];
+        payload = default;
+        payloadOwner = null;
         if (frameBytes.IsEmpty)
         {
             return false;
         }
 
         int payloadLength = Math.Max(ApplicationMinimumProtectedPayloadLength, frameBytes.Length);
-        payload = new byte[payloadLength];
-        frameBytes.CopyTo(payload);
+        payloadOwner = QuicBufferPool.RentBytes(
+            payloadLength,
+            QuicBufferPoolOwner.ControlFrame);
+        Span<byte> payloadSpan = payloadOwner.AsSpan(0, payloadLength);
+        frameBytes.CopyTo(payloadSpan);
+        if (frameBytes.Length < payloadLength)
+        {
+            payloadSpan[frameBytes.Length..].Clear();
+        }
+
+        payload = payloadOwner.AsMemory(0, payloadLength);
         return true;
     }
 
@@ -4918,7 +7529,8 @@ internal sealed partial class QuicConnectionRuntime
 
         if (maxDataFrame.MaximumData != 0)
         {
-            _ = TryEmitFlowControlCreditUpdate(maxDataFrame, default, ref effects);
+            _ = TryDeferFlowControlCreditUpdate(maxDataFrame, default);
+            _ = TryFlushPendingFlowControlCreditUpdates(ref effects);
         }
 
         if (streamRegistry.Bookkeeping.TryGetStreamSnapshot(resetStreamFrame.StreamId, out QuicConnectionStreamSnapshot snapshot)
@@ -5029,7 +7641,10 @@ internal sealed partial class QuicConnectionRuntime
         CompletePendingStreamOpenRequests(completionException);
         CompletePendingStreamActionRequests(completionException);
         CompletePendingDatagramSendRequests(completionException);
-        applicationSendQueue.Clear();
+        applicationSendQueue.Clear(
+            IsDisposed
+                ? QuicBufferReleaseReason.Disposed
+                : QuicBufferReleaseReason.Terminal);
         pendingApplicationSendDelayDueTicks = null;
     }
 
@@ -5042,7 +7657,7 @@ internal sealed partial class QuicConnectionRuntime
             // Drain queued stream identifiers so pending accepts observe terminal completion.
         }
 
-        inboundStreamIds.Writer.TryComplete(completionException);
+        inboundStreamIds.Writer.TryComplete();
     }
 
     private void CompleteInboundDatagramQueue(Exception completionException)
@@ -5059,7 +7674,7 @@ internal sealed partial class QuicConnectionRuntime
             // Drain queued DATAGRAM payloads so pending receives observe terminal completion.
         }
 
-        inboundDatagrams.Writer.TryComplete(completionException);
+        inboundDatagrams.Writer.TryComplete();
     }
 
     private void CompletePendingStreamOpenRequests(Exception completionException)
@@ -5103,13 +7718,14 @@ internal sealed partial class QuicConnectionRuntime
             }
 
             pendingStreamActionRequests.Clear();
+            pendingStreamWriteRetryRequests.Clear();
         }
 
         try
         {
             for (int index = 0; index < pendingRequestCount; index++)
             {
-                pendingRequests[index].Value.TrySetException(completionException);
+                pendingRequests[index].Value.TrySetTerminalException(completionException);
             }
         }
         finally
@@ -5138,12 +7754,7 @@ internal sealed partial class QuicConnectionRuntime
 
     private void NotifyStreamObservers(ulong streamId, QuicStreamNotification notification)
     {
-        if (!streamObservers.TryGetValue(streamId, out QuicStreamObserverSet? observers))
-        {
-            return;
-        }
-
-        observers.Notify(notification);
+        streamObservers.Notify(streamId, notification);
     }
 
     private void NotifyAllStreamObservers(Exception completionException)
@@ -5153,13 +7764,8 @@ internal sealed partial class QuicConnectionRuntime
             return;
         }
 
-        foreach (KeyValuePair<ulong, QuicStreamObserverSet> entry in streamObservers.Snapshot())
-        {
-            QuicStreamNotification notification = new(
-                QuicStreamNotificationKind.ConnectionTerminated,
-                completionException);
-
-            entry.Value.Notify(notification);
-        }
+        streamObservers.NotifyAll(new QuicStreamNotification(
+            QuicStreamNotificationKind.ConnectionTerminated,
+            completionException));
     }
 }

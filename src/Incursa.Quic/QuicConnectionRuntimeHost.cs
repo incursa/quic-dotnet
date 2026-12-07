@@ -14,13 +14,14 @@ namespace Incursa.Quic;
 /// </remarks>
 internal sealed class QuicConnectionRuntimeHost : IAsyncDisposable, IDisposable
 {
-    private const int HashShift = 33;
-    private const ulong HashConstant1 = 0xff51afd7ed558ccdUL;
-    private const ulong HashConstant2 = 0xc4ceb9fe1a85ec53UL;
-
     private readonly ConcurrentDictionary<QuicConnectionHandle, QuicConnectionRuntimeRoute> routes = new();
     private readonly ConcurrentDictionary<QuicConnectionRuntime, QuicConnectionHandle> runtimeOwnership =
         new(ReferenceEqualityComparer.Instance);
+    private readonly int[] activeConnectionsPerShard;
+    private readonly QuicConnectionShardPlacementObservationMode
+        placementObservationMode;
+    private readonly QuicConnectionShardPlacementPolicyValue?
+        forcedPlacementValue;
     private readonly QuicConnectionRuntimeShard[] shards;
 
     private long nextHandleValue;
@@ -31,18 +32,38 @@ internal sealed class QuicConnectionRuntimeHost : IAsyncDisposable, IDisposable
     /// <summary>
     /// Creates a runtime host with the requested number of shards.
     /// </summary>
-    public QuicConnectionRuntimeHost(int shardCount, IMonotonicClock? clock = null)
+    public QuicConnectionRuntimeHost(
+        int shardCount,
+        IMonotonicClock? clock = null,
+        bool suppressHostedTimerEffectObjects = false,
+        QuicConnectionShardPlacementObservationMode
+            placementObservationMode =
+                QuicConnectionShardPlacementObservationMode.Disabled,
+        QuicConnectionShardPlacementPolicyValue? forcedPlacementValue = null)
     {
         if (shardCount <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(shardCount));
         }
 
+        QuicConnectionShardPlacementPolicy.ValidateObservationMode(
+            placementObservationMode);
+        if (forcedPlacementValue is { } forced)
+        {
+            QuicConnectionShardPlacementPolicy.ValidateValue(forced);
+        }
+
+        this.placementObservationMode = placementObservationMode;
+        this.forcedPlacementValue = forcedPlacementValue;
         IMonotonicClock sharedClock = clock ?? new MonotonicClock();
         shards = new QuicConnectionRuntimeShard[shardCount];
+        activeConnectionsPerShard = new int[shardCount];
         for (int index = 0; index < shards.Length; index++)
         {
-            shards[index] = new QuicConnectionRuntimeShard(index, sharedClock);
+            shards[index] = new QuicConnectionRuntimeShard(
+                index,
+                sharedClock,
+                suppressHostedTimerEffectObjects);
         }
     }
 
@@ -67,7 +88,39 @@ internal sealed class QuicConnectionRuntimeHost : IAsyncDisposable, IDisposable
     /// </summary>
     public int GetShardIndex(QuicConnectionHandle handle)
     {
+        if (routes.TryGetValue(handle, out QuicConnectionRuntimeRoute route))
+        {
+            return route.ShardIndex;
+        }
+
         return SelectShardIndex(handle, ShardCount);
+    }
+
+    internal int GetActiveConnectionCount(int shardIndex)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(shardIndex);
+        if (shardIndex >= ShardCount)
+        {
+            throw new ArgumentOutOfRangeException(nameof(shardIndex));
+        }
+
+        return Math.Max(
+            0,
+            Volatile.Read(ref activeConnectionsPerShard[shardIndex]));
+    }
+
+    internal bool TryGetPlacementDecision(
+        QuicConnectionHandle handle,
+        out QuicConnectionShardPlacementDecision decision)
+    {
+        if (routes.TryGetValue(handle, out QuicConnectionRuntimeRoute route))
+        {
+            decision = route.PlacementDecision;
+            return true;
+        }
+
+        decision = default;
+        return false;
     }
 
     /// <summary>
@@ -92,9 +145,60 @@ internal sealed class QuicConnectionRuntimeHost : IAsyncDisposable, IDisposable
             return false;
         }
 
-        int shardIndex = GetShardIndex(handle);
-        if (!routes.TryAdd(handle, new QuicConnectionRuntimeRoute(shardIndex, runtime)))
+        QuicConnectionShardPlacementDecision candidateIndexes =
+            QuicConnectionShardPlacementPolicy.Evaluate(
+                placementObservationMode,
+                forcedPlacementValue,
+                handle.Value,
+                ShardCount,
+                legacyShardActiveConnections: 0,
+                alternateShardActiveConnections: 0,
+                lifecycleGuard: false);
+        int legacyActive = Volatile.Read(
+            ref activeConnectionsPerShard[
+                candidateIndexes.LegacyShardIndex]);
+        int alternateActive = Volatile.Read(
+            ref activeConnectionsPerShard[
+                candidateIndexes.AlternateShardIndex]);
+        QuicConnectionShardPlacementDecision placement =
+            QuicConnectionShardPlacementPolicy.Evaluate(
+                placementObservationMode,
+                forcedPlacementValue,
+                handle.Value,
+                ShardCount,
+                legacyActive,
+                alternateActive,
+                lifecycleGuard: false);
+        int shardIndex = placement.AppliedShardIndex;
+        if (!runtime.TrySetConnectionShardPlacementDecision(in placement))
         {
+            runtimeOwnership.TryRemove(runtime, out _);
+            return false;
+        }
+
+        Interlocked.Increment(ref activeConnectionsPerShard[shardIndex]);
+        if (!routes.TryAdd(
+                handle,
+                new QuicConnectionRuntimeRoute(
+                    shardIndex,
+                    runtime,
+                    placement)))
+        {
+            Interlocked.Decrement(
+                ref activeConnectionsPerShard[shardIndex]);
+            runtime.TryClearUnconfirmedConnectionShardPlacementDecision(
+                in placement);
+            runtimeOwnership.TryRemove(runtime, out _);
+            return false;
+        }
+
+        if (!runtime.TryConfirmConnectionShardPlacementDecision(in placement))
+        {
+            routes.TryRemove(handle, out _);
+            Interlocked.Decrement(
+                ref activeConnectionsPerShard[shardIndex]);
+            runtime.TryClearUnconfirmedConnectionShardPlacementDecision(
+                in placement);
             runtimeOwnership.TryRemove(runtime, out _);
             return false;
         }
@@ -117,6 +221,8 @@ internal sealed class QuicConnectionRuntimeHost : IAsyncDisposable, IDisposable
             return false;
         }
 
+        Interlocked.Decrement(
+            ref activeConnectionsPerShard[route.ShardIndex]);
         runtimeOwnership.TryRemove(route.Runtime, out _);
         return true;
     }
@@ -146,13 +252,140 @@ internal sealed class QuicConnectionRuntimeHost : IAsyncDisposable, IDisposable
         return shards[route.ShardIndex].TryPost(handle, route.Runtime, connectionEvent);
     }
 
+    public bool TryPostPacketReceived(
+        QuicConnectionHandle handle,
+        QuicConnectionPacketReceivedContext packetReceived,
+        byte[]? ownedDatagramBuffer,
+        QuicReceiveBufferOwnership ownedDatagramBufferOwnership)
+    {
+        if (Volatile.Read(ref disposed) != 0)
+        {
+            return false;
+        }
+
+        if (!routes.TryGetValue(handle, out QuicConnectionRuntimeRoute route))
+        {
+            return false;
+        }
+
+        if (route.Runtime.IsDisposed)
+        {
+            return false;
+        }
+
+        return shards[route.ShardIndex].TryPostPacketReceived(
+            handle,
+            route.Runtime,
+            packetReceived,
+            ownedDatagramBuffer,
+            ownedDatagramBufferOwnership);
+    }
+
+    public bool TryPostStreamCapacityRelease(QuicConnectionHandle handle)
+    {
+        if (Volatile.Read(ref disposed) != 0)
+        {
+            return false;
+        }
+
+        if (!routes.TryGetValue(handle, out QuicConnectionRuntimeRoute route))
+        {
+            return false;
+        }
+
+        if (route.Runtime.IsDisposed)
+        {
+            return false;
+        }
+
+        return shards[route.ShardIndex].TryPostStreamCapacityRelease(handle, route.Runtime);
+    }
+
+    public bool TryPostFlowControlCreditUpdate(QuicConnectionHandle handle)
+    {
+        if (Volatile.Read(ref disposed) != 0)
+        {
+            return false;
+        }
+
+        if (!routes.TryGetValue(handle, out QuicConnectionRuntimeRoute route))
+        {
+            return false;
+        }
+
+        if (route.Runtime.IsDisposed)
+        {
+            return false;
+        }
+
+        return shards[route.ShardIndex].TryPostFlowControlCreditUpdate(handle, route.Runtime);
+    }
+
+    public bool TryPostStreamOpen(
+        QuicConnectionHandle handle,
+        long requestId,
+        QuicStreamType streamType)
+    {
+        if (Volatile.Read(ref disposed) != 0)
+        {
+            return false;
+        }
+
+        if (!routes.TryGetValue(handle, out QuicConnectionRuntimeRoute route))
+        {
+            return false;
+        }
+
+        if (route.Runtime.IsDisposed)
+        {
+            return false;
+        }
+
+        return shards[route.ShardIndex].TryPostStreamOpen(handle, route.Runtime, requestId, streamType);
+    }
+
+    public bool TryPostStreamWrite(
+        QuicConnectionHandle handle,
+        long requestId,
+        QuicConnectionStreamActionKind actionKind,
+        ulong streamId,
+        ReadOnlyMemory<byte> streamData,
+        ReadOnlyMemory<byte> streamDataSuffix = default)
+    {
+        if (Volatile.Read(ref disposed) != 0)
+        {
+            return false;
+        }
+
+        if (!routes.TryGetValue(handle, out QuicConnectionRuntimeRoute route))
+        {
+            return false;
+        }
+
+        if (route.Runtime.IsDisposed)
+        {
+            return false;
+        }
+
+        return shards[route.ShardIndex].TryPostStreamWrite(
+            handle,
+            route.Runtime,
+            requestId,
+            actionKind,
+            streamId,
+            streamData,
+            streamDataSuffix);
+    }
+
     /// <summary>
     /// Starts the shard consumers and returns a task that completes when all shards stop.
     /// </summary>
     public Task RunAsync(
         Action<QuicConnectionHandle, int, QuicConnectionTransitionResult>? transitionObserver = null,
         Action<QuicConnectionHandle, int, QuicConnectionEffect>? effectObserver = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Action<QuicConnectionHandle, int, QuicConnectionSendDatagramUpdate>? sendDatagramObserver = null,
+        QuicConnectionRuntimeSendDatagramBatchObserver? sendDatagramBatchObserver = null)
     {
         ThrowIfDisposed();
 
@@ -168,7 +401,13 @@ internal sealed class QuicConnectionRuntimeHost : IAsyncDisposable, IDisposable
             processingTasks[index] = shards[index].RunAsync(
                 (handle, transition) => transitionObserver?.Invoke(handle, shardIndex, transition),
                 (handle, effect) => effectObserver?.Invoke(handle, shardIndex, effect),
-                cancellationToken);
+                cancellationToken,
+                sendDatagramObserver is null
+                    ? null
+                    : (handle, update) => sendDatagramObserver(handle, shardIndex, update),
+                sendDatagramBatchObserver is null
+                    ? null
+                    : (handle, updates) => sendDatagramBatchObserver(handle, shardIndex, updates));
         }
 
         Task processing = Task.WhenAll(processingTasks);
@@ -199,6 +438,7 @@ internal sealed class QuicConnectionRuntimeHost : IAsyncDisposable, IDisposable
 
         routes.Clear();
         runtimeOwnership.Clear();
+        Array.Clear(activeConnectionsPerShard);
 
         Task? processing = processingTask;
         if (processing is not null)
@@ -217,14 +457,9 @@ internal sealed class QuicConnectionRuntimeHost : IAsyncDisposable, IDisposable
 
     private static int SelectShardIndex(QuicConnectionHandle handle, int shardCount)
     {
-        ulong mixed = handle.Value;
-        mixed ^= mixed >> HashShift;
-        mixed *= HashConstant1;
-        mixed ^= mixed >> HashShift;
-        mixed *= HashConstant2;
-        mixed ^= mixed >> HashShift;
-
-        return (int)(mixed % (ulong)shardCount);
+        // Handles are allocated sequentially by this host. Direct modulo preserves stable
+        // ownership while keeping every contiguous allocation window evenly distributed.
+        return (int)(handle.Value % (ulong)shardCount);
     }
 
     private void ThrowIfDisposed()

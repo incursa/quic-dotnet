@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 using System.Threading;
+using System.Threading.Tasks.Sources;
 
 namespace Incursa.Quic;
 
@@ -15,12 +16,15 @@ namespace Incursa.Quic;
 // CONTEXT: Read and write closure stay separate so half-closed and aborted states do not collapse
 // into a single terminal flag, and the write gate serializes finalization against concurrent writes.
 // SEE: CompleteWritesAsync and Abort
-public sealed class QuicStream : Stream
+public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
 {
     private const long MaximumErrorCodeValue = (1L << 62) - 1;
 
     private readonly QuicConnectionStreamState bookkeeping;
     private readonly QuicConnectionRuntime? runtime;
+    private readonly Action releaseWriteGateAction;
+    private readonly Action<bool> releaseTryWriteGateAction;
+    private readonly Action<bool> completeTryWriteFinalAction;
     private readonly ulong streamId;
     private readonly QuicStreamType type;
     private readonly bool canRead;
@@ -28,22 +32,168 @@ public sealed class QuicStream : Stream
     private TaskCompletionSource<object?>? readsClosed;
     private TaskCompletionSource<object?>? writesClosed;
     private TaskCompletionSource<object?>? writeAborted;
+    private int readsClosedCompleted;
+    private int writesClosedCompleted;
 
     private TaskCompletionSource<object?> ReadsClosedTcs => readsClosed ??= new(TaskCreationOptions.RunContinuationsAsynchronously);
     private TaskCompletionSource<object?> WritesClosedTcs => writesClosed ??= new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly SemaphoreSlim readGate = new(0, int.MaxValue);
-    private SemaphoreSlim? writeGate;
-
-    private SemaphoreSlim WriteGate => writeGate ??= new SemaphoreSlim(1, 1);
+    private SemaphoreSlim? readGateSignal;
+    private int readGateWaiterCount;
+    private TerminalReadCompletionSource? terminalReadCompletionSource;
+    private SemaphoreSlim? writeGateSignal;
+    private int writeGateTaken;
+    private int writeGateWaiterCount;
     private readonly long? runtimeObserverId;
     private Exception? readTerminalException;
     private Exception? writeTerminalException;
     private int disposed;
 
+    private sealed class TerminalReadCompletionSource : IValueTaskSource<int>
+    {
+        private readonly QuicStream owner;
+        private readonly object syncRoot = new();
+        private ManualResetValueTaskSourceCore<int> source;
+        private CancellationTokenRegistration cancellationRegistration;
+        private Memory<byte> buffer;
+        private CancellationToken cancellationToken;
+        private bool busy;
+        private bool completed;
+
+        internal TerminalReadCompletionSource(QuicStream owner)
+        {
+            this.owner = owner;
+            source = new ManualResetValueTaskSourceCore<int>
+            {
+                RunContinuationsAsynchronously = true,
+            };
+        }
+
+        internal bool TryBegin(
+            Memory<byte> readBuffer,
+            CancellationToken token,
+            out ValueTask<int> operation)
+        {
+            lock (syncRoot)
+            {
+                if (busy)
+                {
+                    operation = default;
+                    return false;
+                }
+
+                if (owner.TryCompleteReadSynchronously(
+                    readBuffer,
+                    token,
+                    out int bytesRead,
+                    suppressTerminalException: true))
+                {
+                    operation = ValueTask.FromResult(bytesRead);
+                    return true;
+                }
+
+                source.Reset();
+                buffer = readBuffer;
+                cancellationToken = token;
+                busy = true;
+                completed = false;
+                cancellationRegistration = token.UnsafeRegister(
+                    static state => ((TerminalReadCompletionSource)state!).Cancel(),
+                    this);
+                operation = new ValueTask<int>(this, source.Version);
+                return true;
+            }
+        }
+
+        internal void TryComplete()
+        {
+            lock (syncRoot)
+            {
+                if (!busy || completed)
+                {
+                    return;
+                }
+
+                try
+                {
+                    if (!owner.TryCompleteReadSynchronously(
+                        buffer,
+                        cancellationToken,
+                        out int bytesRead,
+                        suppressTerminalException: true))
+                    {
+                        return;
+                    }
+
+                    completed = true;
+                    source.SetResult(bytesRead);
+                }
+                catch (Exception exception)
+                {
+                    completed = true;
+                    source.SetException(exception);
+                }
+            }
+        }
+
+        private void Cancel()
+        {
+            lock (syncRoot)
+            {
+                if (!busy || completed)
+                {
+                    return;
+                }
+
+                completed = true;
+                source.SetException(new OperationCanceledException(cancellationToken));
+            }
+        }
+
+        int IValueTaskSource<int>.GetResult(short token)
+        {
+            try
+            {
+                return source.GetResult(token);
+            }
+            finally
+            {
+                CancellationTokenRegistration registration;
+                lock (syncRoot)
+                {
+                    registration = cancellationRegistration;
+                    cancellationRegistration = default;
+                }
+
+                registration.Dispose();
+
+                lock (syncRoot)
+                {
+                    buffer = default;
+                    cancellationToken = default;
+                    completed = false;
+                    busy = false;
+                }
+            }
+        }
+
+        ValueTaskSourceStatus IValueTaskSource<int>.GetStatus(short token)
+            => source.GetStatus(token);
+
+        void IValueTaskSource<int>.OnCompleted(
+            Action<object?> continuation,
+            object? state,
+            short token,
+            ValueTaskSourceOnCompletedFlags flags)
+            => source.OnCompleted(continuation, state, token, flags);
+    }
+
     internal QuicStream(QuicConnectionStreamState bookkeeping, ulong streamId, QuicConnectionRuntime? runtime = null)
     {
         this.bookkeeping = bookkeeping ?? throw new ArgumentNullException(nameof(bookkeeping));
         this.runtime = runtime;
+        releaseWriteGateAction = ReleaseWriteGate;
+        releaseTryWriteGateAction = CompleteTryWrite;
+        completeTryWriteFinalAction = CompleteTryWriteFinal;
         this.streamId = streamId;
 
         if (!bookkeeping.TryGetStreamSnapshot(streamId, out QuicConnectionStreamSnapshot snapshot))
@@ -57,18 +207,18 @@ public sealed class QuicStream : Stream
 
         if (!canRead || snapshot.ReceiveState == QuicStreamReceiveState.DataRead)
         {
-            ReadsClosedTcs.TrySetResult(null);
+            CompleteReadsClosed();
         }
 
         if (!canWrite || snapshot.SendState is QuicStreamSendState.DataSent or QuicStreamSendState.DataRecvd or QuicStreamSendState.ResetSent or QuicStreamSendState.ResetRecvd)
         {
-            WritesClosedTcs.TrySetResult(null);
+            CompleteWritesClosed();
         }
 
         if (runtime is not null)
         {
             QuicMetrics.RecordStreamOpened(runtime.TlsState.Role, streamId, type);
-            runtimeObserverId = runtime.RegisterStreamObserver(streamId, HandleRuntimeNotification);
+            runtimeObserverId = runtime.RegisterStreamObserver(streamId, this);
         }
     }
 
@@ -145,20 +295,24 @@ public sealed class QuicStream : Stream
         }
     }
 
+    private bool IsReadsClosed => Volatile.Read(ref readsClosedCompleted) != 0;
+
+    private bool IsWritesClosed => Volatile.Read(ref writesClosedCompleted) != 0;
+
     /// <summary>
     /// Gets a task that completes when the read side is closed.
     /// </summary>
-    public Task ReadsClosed => ReadsClosedTcs.Task;
+    public Task ReadsClosed => GetReadsClosedTask();
 
-    public Task WritesClosed => WritesClosedTcs.Task;
+    public Task WritesClosed => GetWritesClosedTask();
 
-    public override bool CanRead => Volatile.Read(ref disposed) == 0 && canRead && !ReadsClosedTcs.Task.IsCompleted;
+    public override bool CanRead => Volatile.Read(ref disposed) == 0 && canRead && !IsReadsClosed;
 
     public override bool CanSeek => false;
 
     public override bool CanTimeout => false;
 
-    public override bool CanWrite => Volatile.Read(ref disposed) == 0 && canWrite && !WritesClosedTcs.Task.IsCompleted;
+    public override bool CanWrite => Volatile.Read(ref disposed) == 0 && canWrite && !IsWritesClosed;
 
     public override long Length => throw new NotSupportedException();
 
@@ -226,6 +380,27 @@ public sealed class QuicStream : Stream
         return ReadCoreAsync(buffer, cancellationToken);
     }
 
+    internal ValueTask<int> TryReadTerminalAsync(Memory<byte> buffer, CancellationToken cancellationToken)
+    {
+        if (TryCompleteReadSynchronously(buffer, cancellationToken, out int bytesRead, suppressTerminalException: true))
+        {
+            return ValueTask.FromResult(bytesRead);
+        }
+
+        TerminalReadCompletionSource completion = GetOrCreateTerminalReadCompletionSource();
+        if (completion.TryBegin(buffer, cancellationToken, out ValueTask<int> operation))
+        {
+            return operation;
+        }
+
+        return ReadCoreAsync(buffer, cancellationToken, suppressTerminalException: true);
+    }
+
+    internal bool HasExpectedTerminalRead =>
+        Volatile.Read(ref disposed) != 0
+        || readTerminalException is Exception readException && IsExpectedTerminalException(readException)
+        || runtime is { HasTerminalStreamOperation: true };
+
     public override void Write(byte[] buffer, int offset, int count)
     {
         ArgumentNullException.ThrowIfNull(buffer);
@@ -239,7 +414,7 @@ public sealed class QuicStream : Stream
         {
             ArgumentNullException.ThrowIfNull(buffer);
             ValidateRange(buffer.Length, offset, count);
-            return WriteCoreAsync(buffer.AsMemory(offset, count), cancellationToken);
+            return WriteCoreAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -253,19 +428,37 @@ public sealed class QuicStream : Stream
 
     public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
     {
-        return new ValueTask(WriteCoreAsync(buffer, cancellationToken));
+        return WriteCoreAsync(buffer, cancellationToken);
     }
 
-    internal async ValueTask WriteFinalAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+    internal ValueTask WriteFinalAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(buffer);
         ValidateRange(buffer.Length, offset, count);
-        await WriteFinalCoreAsync(buffer.AsMemory(offset, count), cancellationToken).ConfigureAwait(false);
+        return WriteFinalCoreAsync(buffer.AsMemory(offset, count), cancellationToken);
     }
 
-    internal async ValueTask WriteFinalAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken)
+    internal ValueTask WriteFinalAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken)
     {
-        await WriteFinalCoreAsync(buffer, cancellationToken).ConfigureAwait(false);
+        return WriteFinalCoreAsync(buffer, cancellationToken);
+    }
+
+    internal ValueTask<bool> TryWriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken)
+    {
+        return TryWriteCoreAsync(buffer, ReadOnlyMemory<byte>.Empty, finishWrites: false, cancellationToken);
+    }
+
+    internal ValueTask<bool> TryWriteSequenceAsync(
+        ReadOnlyMemory<byte> prefix,
+        ReadOnlyMemory<byte> suffix,
+        CancellationToken cancellationToken)
+    {
+        return TryWriteCoreAsync(prefix, suffix, finishWrites: false, cancellationToken);
+    }
+
+    internal ValueTask<bool> TryWriteFinalAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken)
+    {
+        return TryWriteCoreAsync(buffer, ReadOnlyMemory<byte>.Empty, finishWrites: true, cancellationToken);
     }
 
     public override long Seek(long offset, SeekOrigin origin)
@@ -298,12 +491,12 @@ public sealed class QuicStream : Stream
                 throw new NotSupportedException("Aborting both sides requires the supported connection runtime path.");
             }
 
-            if (!ReadsClosedTcs.Task.IsCompleted)
+            if (!IsReadsClosed)
             {
                 runtime.AbortStreamReadsAsync(streamId, checked((ulong)errorCode)).GetAwaiter().GetResult();
             }
 
-            if (!WritesClosedTcs.Task.IsCompleted)
+            if (!IsWritesClosed)
             {
                 runtime.AbortStreamWritesAsync(streamId, checked((ulong)errorCode)).GetAwaiter().GetResult();
             }
@@ -323,7 +516,7 @@ public sealed class QuicStream : Stream
                 throw new InvalidOperationException("This stream does not have a readable side.");
             }
 
-            if (ReadsClosedTcs.Task.IsCompleted)
+            if (IsReadsClosed)
             {
                 return;
             }
@@ -342,7 +535,7 @@ public sealed class QuicStream : Stream
             throw new InvalidOperationException("This stream does not have a writable side.");
         }
 
-        if (WritesClosedTcs.Task.IsCompleted)
+        if (IsWritesClosed)
         {
             return;
         }
@@ -358,7 +551,7 @@ public sealed class QuicStream : Stream
     /// <summary>
     /// Completes the writable side of the stream without closing the readable side.
     /// </summary>
-    public async ValueTask CompleteWritesAsync(CancellationToken cancellationToken = default)
+    public ValueTask CompleteWritesAsync(CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
 
@@ -367,9 +560,9 @@ public sealed class QuicStream : Stream
             throw new InvalidOperationException("This stream does not have a writable side.");
         }
 
-        if (WritesClosedTcs.Task.IsCompleted)
+        if (IsWritesClosed)
         {
-            return;
+            return ValueTask.CompletedTask;
         }
 
         if (runtime is null)
@@ -377,11 +570,30 @@ public sealed class QuicStream : Stream
             throw new NotSupportedException("Completing writes requires the supported connection runtime path.");
         }
 
-        await WriteGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        ValueTask gateWait = WaitForWriteGateAsync(cancellationToken);
+        if (!gateWait.IsCompletedSuccessfully)
+        {
+            return CompleteWritesAfterGateWaitAsync(gateWait, cancellationToken);
+        }
 
+        gateWait.GetAwaiter().GetResult();
+        return CompleteWritesAfterGate(cancellationToken);
+    }
+
+    private async ValueTask CompleteWritesAfterGateWaitAsync(
+        ValueTask gateWait,
+        CancellationToken cancellationToken)
+    {
+        await gateWait.ConfigureAwait(false);
+        await CompleteWritesAfterGate(cancellationToken).ConfigureAwait(false);
+    }
+
+    private ValueTask CompleteWritesAfterGate(CancellationToken cancellationToken)
+    {
         try
         {
-            if (runtime.GetStreamOperationException() is Exception runtimeException)
+            QuicConnectionRuntime currentRuntime = runtime!;
+            if (currentRuntime.GetStreamOperationException() is Exception runtimeException)
             {
                 throw runtimeException;
             }
@@ -393,17 +605,41 @@ public sealed class QuicStream : Stream
 
             if (snapshot.SendState is not (QuicStreamSendState.Ready or QuicStreamSendState.Send))
             {
-                WritesClosedTcs.TrySetResult(null);
-                return;
+                CompleteWritesClosed();
+                ReleaseWriteGate();
+                return ValueTask.CompletedTask;
             }
 
-            await runtime.CompleteStreamWritesAsync(streamId, cancellationToken).ConfigureAwait(false);
-            WritesClosedTcs.TrySetResult(null);
-            runtime.TryQueueStreamCapacityRelease(streamId);
+            ValueTask completeTask = currentRuntime.CompleteStreamWritesAsync(streamId, cancellationToken);
+            if (!completeTask.IsCompletedSuccessfully)
+            {
+                return CompleteWritesAfterRuntimeCompleteAsync(completeTask);
+            }
+
+            completeTask.GetAwaiter().GetResult();
+            CompleteWritesClosed();
+            currentRuntime.TryQueueStreamCapacityRelease(streamId);
+            ReleaseWriteGate();
+            return ValueTask.CompletedTask;
+        }
+        catch
+        {
+            ReleaseWriteGate();
+            throw;
+        }
+    }
+
+    private async ValueTask CompleteWritesAfterRuntimeCompleteAsync(ValueTask completeTask)
+    {
+        try
+        {
+            await completeTask.ConfigureAwait(false);
+            CompleteWritesClosed();
+            runtime!.TryQueueStreamCapacityRelease(streamId);
         }
         finally
         {
-            WriteGate.Release();
+            ReleaseWriteGate();
         }
     }
 
@@ -441,22 +677,24 @@ public sealed class QuicStream : Stream
             {
                 if (useAsyncWait)
                 {
-                    await WriteGate.WaitAsync().ConfigureAwait(false);
+                    await WaitForWriteGateAsync().ConfigureAwait(false);
                 }
                 else
                 {
-                    WriteGate.WaitAsync().GetAwaiter().GetResult();
+                    WaitForWriteGateAsync().GetAwaiter().GetResult();
                 }
 
                 try
                 {
-                    if (runtime.GetStreamOperationException() is null
+                    if (!runtime.HasTerminalStreamOperation
                         && bookkeeping.TryGetStreamSnapshot(streamId, out QuicConnectionStreamSnapshot snapshot)
                         && snapshot.SendState is QuicStreamSendState.Ready or QuicStreamSendState.Send)
                     {
-                        await runtime.CompleteStreamWritesAsync(streamId).ConfigureAwait(false);
-                        WritesClosedTcs.TrySetResult(null);
-                        runtime.TryQueueStreamCapacityRelease(streamId);
+                        if (await runtime.TryCompleteStreamWritesAsync(streamId).ConfigureAwait(false))
+                        {
+                            CompleteWritesClosed();
+                            runtime.TryQueueStreamCapacityRelease(streamId);
+                        }
                     }
                 }
                 catch
@@ -465,7 +703,7 @@ public sealed class QuicStream : Stream
                 }
                 finally
                 {
-                    WriteGate.Release();
+                    ReleaseWriteGate();
                 }
             }
         }
@@ -476,32 +714,61 @@ public sealed class QuicStream : Stream
                 QuicMetrics.RecordStreamClosed(runtime.TlsState.Role, streamId, type);
             }
 
-            ReadsClosedTcs.TrySetResult(null);
-            WritesClosedTcs.TrySetResult(null);
-            readGate.Release();
-            readGate.Dispose();
-            writeGate?.Dispose();
+            CompleteReadsClosed();
+            CompleteWritesClosed();
+            terminalReadCompletionSource?.TryComplete();
+            ReleaseAllReadGateWaiters();
+            writeGateSignal?.Dispose();
             base.Dispose(disposing: true);
         }
     }
 
-    private async ValueTask<int> ReadCoreAsync(Memory<byte> buffer, CancellationToken cancellationToken)
+    private async ValueTask<int> ReadCoreAsync(
+        Memory<byte> buffer,
+        CancellationToken cancellationToken,
+        bool suppressTerminalException = false)
     {
         while (true)
         {
-            if (TryCompleteReadSynchronously(buffer, cancellationToken, out int bytesWritten))
+            if (TryCompleteReadSynchronously(buffer, cancellationToken, out int bytesWritten, suppressTerminalException))
             {
                 return bytesWritten;
             }
 
-            await readGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            SemaphoreSlim signal = GetOrCreateReadGateSignal();
+            Interlocked.Increment(ref readGateWaiterCount);
+            try
+            {
+                if (TryCompleteReadSynchronously(buffer, cancellationToken, out bytesWritten, suppressTerminalException))
+                {
+                    return bytesWritten;
+                }
+
+                await signal.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                Interlocked.Decrement(ref readGateWaiterCount);
+            }
         }
     }
 
-    private bool TryCompleteReadSynchronously(Memory<byte> buffer, CancellationToken cancellationToken, out int bytesRead)
+    private bool TryCompleteReadSynchronously(
+        Memory<byte> buffer,
+        CancellationToken cancellationToken,
+        out int bytesRead,
+        bool suppressTerminalException = false)
     {
         bytesRead = 0;
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
+        if (Volatile.Read(ref disposed) != 0)
+        {
+            if (suppressTerminalException)
+            {
+                return true;
+            }
+
+            throw new ObjectDisposedException(GetType().FullName);
+        }
 
         if (!canRead)
         {
@@ -512,12 +779,27 @@ public sealed class QuicStream : Stream
 
         if (readTerminalException is Exception readException)
         {
+            if (suppressTerminalException && IsExpectedTerminalException(readException))
+            {
+                return true;
+            }
+
             throw readException;
+        }
+
+        if (suppressTerminalException && runtime is { HasTerminalStreamOperation: true })
+        {
+            return true;
         }
 
         Exception? runtimeException = runtime?.GetStreamOperationException();
         if (runtimeException is not null)
         {
+            if (suppressTerminalException && IsExpectedTerminalException(runtimeException))
+            {
+                return true;
+            }
+
             throw runtimeException;
         }
 
@@ -526,10 +808,28 @@ public sealed class QuicStream : Stream
             return true;
         }
 
+        bool shouldUseBatchedReceiveCredit = runtime?.ShouldUseBatchedReceiveCreditPath() ?? false;
+        bool receiveDeliveryQuantumEnabled =
+            runtime?.ReceiveDeliveryQuantumDecisionEnabled ?? false;
+        QuicReceiveDeliveryQuantumPolicyDecision receiveDeliveryDecision =
+            default;
+        int maximumSourceSegments = int.MaxValue;
+        if (receiveDeliveryQuantumEnabled)
+        {
+            receiveDeliveryDecision =
+                runtime!.ResolveReceiveDeliveryQuantumPolicyDecision(
+                    buffer.Length);
+            maximumSourceSegments =
+                receiveDeliveryDecision.MaximumSourceSegments;
+        }
+
         if (bookkeeping.TryReadStreamData(
             streamId,
             buffer.Span,
+            shouldUseBatchedReceiveCredit,
+            maximumSourceSegments,
             out int bytesWritten,
+            out int sourceSegmentsRead,
             out bool completed,
             out QuicMaxDataFrame maxDataFrame,
             out QuicMaxStreamDataFrame maxStreamDataFrame,
@@ -545,9 +845,21 @@ public sealed class QuicStream : Stream
                 runtime?.TryQueueFlowControlCreditUpdate(maxDataUpdate, maxStreamDataUpdate);
             }
 
+            if (receiveDeliveryQuantumEnabled && bytesWritten > 0)
+            {
+                runtime!.TryPublishReceiveDeliveryQuantumObservation(
+                    streamId,
+                    in receiveDeliveryDecision,
+                    bytesWritten,
+                    sourceSegmentsRead,
+                    completed,
+                    shouldUseBatchedReceiveCredit);
+            }
+
             if (completed)
             {
-                ReadsClosedTcs.TrySetResult(null);
+                CompleteReadsClosed();
+                ReleaseAllReadGateWaiters();
                 runtime?.TryQueueStreamCapacityRelease(streamId);
             }
 
@@ -557,7 +869,8 @@ public sealed class QuicStream : Stream
 
         if (completed)
         {
-            ReadsClosedTcs.TrySetResult(null);
+            CompleteReadsClosed();
+            ReleaseAllReadGateWaiters();
             runtime?.TryQueueStreamCapacityRelease(streamId);
             return true;
         }
@@ -576,7 +889,24 @@ public sealed class QuicStream : Stream
         return false;
     }
 
-    private async Task WriteCoreAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken)
+    private static bool IsExpectedTerminalException(Exception exception)
+    {
+        if (exception is ObjectDisposedException)
+        {
+            return true;
+        }
+
+        return exception is QuicException
+        {
+            QuicError: QuicError.ConnectionAborted
+                or QuicError.ConnectionIdle
+                or QuicError.ConnectionTimeout
+                or QuicError.OperationAborted
+                or QuicError.StreamAborted,
+        };
+    }
+
+    private ValueTask WriteCoreAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
 
@@ -603,15 +933,36 @@ public sealed class QuicStream : Stream
 
         if (buffer.IsEmpty)
         {
-            return;
+            return ValueTask.CompletedTask;
         }
 
-        await WriteGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        ValueTask gateWait = WaitForWriteGateAsync(cancellationToken);
+        if (!gateWait.IsCompletedSuccessfully)
+        {
+            return WriteCoreAfterGateWaitAsync(gateWait, buffer, cancellationToken);
+        }
+
+        gateWait.GetAwaiter().GetResult();
+        return WriteCoreAfterGate(buffer, cancellationToken);
+    }
+
+    private async ValueTask WriteCoreAfterGateWaitAsync(
+        ValueTask gateWait,
+        ReadOnlyMemory<byte> buffer,
+        CancellationToken cancellationToken)
+    {
+        await gateWait.ConfigureAwait(false);
+        await WriteCoreAfterGate(buffer, cancellationToken).ConfigureAwait(false);
+    }
+
+    private ValueTask WriteCoreAfterGate(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken)
+    {
         try
         {
             ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
 
-            runtimeException = runtime.GetStreamOperationException();
+            QuicConnectionRuntime currentRuntime = runtime!;
+            Exception? runtimeException = currentRuntime.GetStreamOperationException();
             if (runtimeException is not null)
             {
                 throw runtimeException;
@@ -622,15 +973,16 @@ public sealed class QuicStream : Stream
                 throw completedWriteException;
             }
 
-            await runtime.WriteStreamAsync(streamId, buffer, cancellationToken).ConfigureAwait(false);
+            return currentRuntime.WriteStreamAsync(streamId, buffer, releaseWriteGateAction, cancellationToken);
         }
-        finally
+        catch
         {
-            WriteGate.Release();
+            ReleaseWriteGate();
+            throw;
         }
     }
 
-    private async ValueTask WriteFinalCoreAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken)
+    private ValueTask WriteFinalCoreAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
 
@@ -655,12 +1007,33 @@ public sealed class QuicStream : Stream
             throw runtimeException;
         }
 
-        await WriteGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        ValueTask gateWait = WaitForWriteGateAsync(cancellationToken);
+        if (!gateWait.IsCompletedSuccessfully)
+        {
+            return WriteFinalAfterGateWaitAsync(gateWait, buffer, cancellationToken);
+        }
+
+        gateWait.GetAwaiter().GetResult();
+        return WriteFinalAfterGate(buffer, cancellationToken);
+    }
+
+    private async ValueTask WriteFinalAfterGateWaitAsync(
+        ValueTask gateWait,
+        ReadOnlyMemory<byte> buffer,
+        CancellationToken cancellationToken)
+    {
+        await gateWait.ConfigureAwait(false);
+        await WriteFinalAfterGate(buffer, cancellationToken).ConfigureAwait(false);
+    }
+
+    private ValueTask WriteFinalAfterGate(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken)
+    {
         try
         {
             ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
 
-            runtimeException = runtime.GetStreamOperationException();
+            QuicConnectionRuntime currentRuntime = runtime!;
+            Exception? runtimeException = currentRuntime.GetStreamOperationException();
             if (runtimeException is not null)
             {
                 throw runtimeException;
@@ -671,14 +1044,246 @@ public sealed class QuicStream : Stream
                 throw completedWriteException;
             }
 
-            await runtime.WriteFinalStreamAsync(streamId, buffer, cancellationToken).ConfigureAwait(false);
-            WritesClosedTcs.TrySetResult(null);
-            runtime.TryQueueStreamCapacityRelease(streamId);
+            ValueTask writeTask = currentRuntime.WriteFinalStreamAsync(streamId, buffer, cancellationToken);
+            if (!writeTask.IsCompletedSuccessfully)
+            {
+                return WriteFinalAfterRuntimeWriteAsync(writeTask, currentRuntime);
+            }
+
+            writeTask.GetAwaiter().GetResult();
+            CompleteWritesClosed();
+            currentRuntime.TryQueueStreamCapacityRelease(streamId);
+            ReleaseWriteGate();
+            return ValueTask.CompletedTask;
+        }
+        catch
+        {
+            ReleaseWriteGate();
+            throw;
+        }
+    }
+
+    private async ValueTask WriteFinalAfterRuntimeWriteAsync(
+        ValueTask writeTask,
+        QuicConnectionRuntime currentRuntime)
+    {
+        try
+        {
+            await writeTask.ConfigureAwait(false);
+            CompleteWritesClosed();
+            currentRuntime.TryQueueStreamCapacityRelease(streamId);
         }
         finally
         {
-            WriteGate.Release();
+            ReleaseWriteGate();
         }
+    }
+
+    private ValueTask<bool> TryWriteCoreAsync(
+        ReadOnlyMemory<byte> buffer,
+        ReadOnlyMemory<byte> bufferSuffix,
+        bool finishWrites,
+        CancellationToken cancellationToken)
+    {
+        if (Volatile.Read(ref disposed) != 0)
+        {
+            return new ValueTask<bool>(false);
+        }
+
+        if (!canWrite)
+        {
+            throw new InvalidOperationException("This stream does not have a writable side.");
+        }
+
+        if (runtime is null)
+        {
+            throw new NotSupportedException("Writing requires the supported connection runtime path.");
+        }
+
+        if (writeTerminalException is not null || runtime.HasTerminalStreamOperation)
+        {
+            return new ValueTask<bool>(false);
+        }
+
+        if (buffer.IsEmpty && bufferSuffix.IsEmpty && !finishWrites)
+        {
+            return new ValueTask<bool>(true);
+        }
+
+        ValueTask gateWait = WaitForWriteGateAsync(cancellationToken);
+        if (!gateWait.IsCompletedSuccessfully)
+        {
+            return TryWriteCoreAfterGateWaitAsync(gateWait, buffer, bufferSuffix, finishWrites, cancellationToken);
+        }
+
+        gateWait.GetAwaiter().GetResult();
+        return TryWriteCoreAfterGate(buffer, bufferSuffix, finishWrites, cancellationToken);
+    }
+
+    private async ValueTask<bool> TryWriteCoreAfterGateWaitAsync(
+        ValueTask gateWait,
+        ReadOnlyMemory<byte> buffer,
+        ReadOnlyMemory<byte> bufferSuffix,
+        bool finishWrites,
+        CancellationToken cancellationToken)
+    {
+        await gateWait.ConfigureAwait(false);
+        return await TryWriteCoreAfterGate(buffer, bufferSuffix, finishWrites, cancellationToken).ConfigureAwait(false);
+    }
+
+    private ValueTask<bool> TryWriteCoreAfterGate(
+        ReadOnlyMemory<byte> buffer,
+        ReadOnlyMemory<byte> bufferSuffix,
+        bool finishWrites,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (Volatile.Read(ref disposed) != 0)
+            {
+                ReleaseWriteGate();
+                return new ValueTask<bool>(false);
+            }
+
+            QuicConnectionRuntime currentRuntime = runtime!;
+            if (writeTerminalException is not null || currentRuntime.HasTerminalStreamOperation)
+            {
+                ReleaseWriteGate();
+                return new ValueTask<bool>(false);
+            }
+
+            if (!bufferSuffix.IsEmpty)
+            {
+                return currentRuntime.TryWriteStreamSequenceAsync(
+                    streamId,
+                    buffer,
+                    bufferSuffix,
+                    releaseTryWriteGateAction,
+                    cancellationToken);
+            }
+
+            return finishWrites
+                ? currentRuntime.TryWriteFinalStreamAsync(
+                    streamId,
+                    buffer,
+                    completeTryWriteFinalAction,
+                    cancellationToken)
+                : currentRuntime.TryWriteStreamAsync(
+                    streamId,
+                    buffer,
+                    releaseTryWriteGateAction,
+                    cancellationToken);
+        }
+        catch
+        {
+            ReleaseWriteGate();
+            throw;
+        }
+    }
+
+    private void CompleteTryWrite(bool _)
+        => ReleaseWriteGate();
+
+    private void CompleteTryWriteFinal(bool completed)
+    {
+        try
+        {
+            if (completed)
+            {
+                CompleteWritesClosed();
+                runtime!.TryQueueStreamCapacityRelease(streamId);
+            }
+        }
+        finally
+        {
+            ReleaseWriteGate();
+        }
+    }
+
+    private ValueTask WaitForWriteGateAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (Interlocked.CompareExchange(ref writeGateTaken, 1, 0) == 0)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        return WaitForWriteGateSlowAsync(cancellationToken);
+    }
+
+    private async ValueTask WaitForWriteGateSlowAsync(CancellationToken cancellationToken)
+    {
+        SemaphoreSlim signal = GetOrCreateWriteGateSignal();
+
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Interlocked.Increment(ref writeGateWaiterCount);
+            try
+            {
+                if (Interlocked.CompareExchange(ref writeGateTaken, 1, 0) == 0)
+                {
+                    return;
+                }
+
+                await signal.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                Interlocked.Decrement(ref writeGateWaiterCount);
+            }
+
+            if (Interlocked.CompareExchange(ref writeGateTaken, 1, 0) == 0)
+            {
+                return;
+            }
+        }
+    }
+
+    private void ReleaseWriteGate()
+    {
+        Volatile.Write(ref writeGateTaken, 0);
+        if (Volatile.Read(ref writeGateWaiterCount) > 0)
+        {
+            Volatile.Read(ref writeGateSignal)?.Release();
+        }
+    }
+
+    private SemaphoreSlim GetOrCreateReadGateSignal()
+        => GetOrCreateGateSignal(ref readGateSignal, int.MaxValue);
+
+    private TerminalReadCompletionSource GetOrCreateTerminalReadCompletionSource()
+    {
+        TerminalReadCompletionSource? completion = Volatile.Read(ref terminalReadCompletionSource);
+        if (completion is not null)
+        {
+            return completion;
+        }
+
+        TerminalReadCompletionSource created = new(this);
+        return Interlocked.CompareExchange(ref terminalReadCompletionSource, created, null) ?? created;
+    }
+
+    private SemaphoreSlim GetOrCreateWriteGateSignal()
+        => GetOrCreateGateSignal(ref writeGateSignal, 1);
+
+    private static SemaphoreSlim GetOrCreateGateSignal(ref SemaphoreSlim? gateSignal, int maxCount)
+    {
+        SemaphoreSlim? signal = Volatile.Read(ref gateSignal);
+        if (signal is not null)
+        {
+            return signal;
+        }
+
+        SemaphoreSlim created = new(0, maxCount);
+        signal = Interlocked.CompareExchange(ref gateSignal, created, null);
+        if (signal is not null)
+        {
+            created.Dispose();
+            return signal;
+        }
+
+        return created;
     }
 
     internal void HandleRuntimeNotification(QuicStreamNotification notification)
@@ -686,29 +1291,27 @@ public sealed class QuicStream : Stream
         switch (notification.Kind)
         {
             case QuicStreamNotificationKind.ReadAborted:
-                readTerminalException ??= notification.Exception;
-                ReadsClosedTcs.TrySetException(notification.Exception!);
-                readGate.Release();
+                CompleteReadsClosed(notification.Exception!);
+                terminalReadCompletionSource?.TryComplete();
+                ReleaseAllReadGateWaiters();
                 runtime?.TryQueueStreamCapacityRelease(streamId);
                 break;
             case QuicStreamNotificationKind.WriteAborted:
-                writeTerminalException ??= notification.Exception;
                 writeAborted?.TrySetException(notification.Exception!);
-                WritesClosedTcs.TrySetException(notification.Exception!);
+                CompleteWritesClosed(notification.Exception!);
                 runtime?.TryQueueStreamCapacityRelease(streamId);
                 break;
             case QuicStreamNotificationKind.ConnectionTerminated:
-                if (canRead && !ReadsClosedTcs.Task.IsCompleted)
+                if (canRead && !IsReadsClosed)
                 {
-                    readTerminalException ??= notification.Exception;
-                    ReadsClosedTcs.TrySetException(notification.Exception!);
-                    readGate.Release();
+                    CompleteReadsClosed(notification.Exception!);
+                    terminalReadCompletionSource?.TryComplete();
+                    ReleaseAllReadGateWaiters();
                 }
 
-                if (canWrite && !WritesClosedTcs.Task.IsCompleted)
+                if (canWrite && !IsWritesClosed)
                 {
-                    writeTerminalException ??= notification.Exception;
-                    WritesClosedTcs.TrySetException(notification.Exception!);
+                    CompleteWritesClosed(notification.Exception!);
                 }
 
                 if (writeAborted is TaskCompletionSource<object?> writeAbortedCompletion
@@ -720,10 +1323,46 @@ public sealed class QuicStream : Stream
 
                 break;
             case QuicStreamNotificationKind.DataAvailable:
-                readGate.Release();
+                terminalReadCompletionSource?.TryComplete();
+                ReleaseReadGate();
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(notification));
+        }
+    }
+
+    private void ReleaseReadGate()
+    {
+        SemaphoreSlim? signal = Volatile.Read(ref readGateSignal);
+        if (signal is null)
+        {
+            return;
+        }
+
+        lock (signal)
+        {
+            if (signal.CurrentCount == 0)
+            {
+                signal.Release();
+            }
+        }
+    }
+
+    private void ReleaseAllReadGateWaiters()
+    {
+        SemaphoreSlim? signal = Volatile.Read(ref readGateSignal);
+        if (signal is null)
+        {
+            return;
+        }
+
+        lock (signal)
+        {
+            int releases = Volatile.Read(ref readGateWaiterCount) - signal.CurrentCount;
+            if (releases > 0)
+            {
+                signal.Release(releases);
+            }
         }
     }
 
@@ -746,7 +1385,7 @@ public sealed class QuicStream : Stream
             QuicError.StreamAborted,
             checked((long)snapshot.ReceiveAbortErrorCode),
             "The peer aborted the stream.");
-        ReadsClosedTcs.TrySetException(exception);
+        CompleteReadsClosed(exception);
         return true;
     }
 
@@ -761,6 +1400,90 @@ public sealed class QuicStream : Stream
         TaskCompletionSource<object?> created = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource<object?>? existing = Interlocked.CompareExchange(ref writeAborted, created, null);
         return existing ?? created;
+    }
+
+    private Task GetReadsClosedTask()
+    {
+        if (IsReadsClosed)
+        {
+            return readTerminalException is Exception exception
+                ? Task.FromException(exception)
+                : Task.CompletedTask;
+        }
+
+        TaskCompletionSource<object?> completion = ReadsClosedTcs;
+        if (IsReadsClosed)
+        {
+            CompleteReadsClosed(readTerminalException);
+        }
+
+        return completion.Task;
+    }
+
+    private Task GetWritesClosedTask()
+    {
+        if (IsWritesClosed)
+        {
+            return writeTerminalException is Exception exception
+                ? Task.FromException(exception)
+                : Task.CompletedTask;
+        }
+
+        TaskCompletionSource<object?> completion = WritesClosedTcs;
+        if (IsWritesClosed)
+        {
+            CompleteWritesClosed(writeTerminalException);
+        }
+
+        return completion.Task;
+    }
+
+    private void CompleteReadsClosed(Exception? exception = null)
+    {
+        if (exception is not null)
+        {
+            readTerminalException ??= exception;
+        }
+
+        Volatile.Write(ref readsClosedCompleted, 1);
+        TaskCompletionSource<object?>? completion = Volatile.Read(ref readsClosed);
+        if (completion is null)
+        {
+            return;
+        }
+
+        if (exception is not null)
+        {
+            completion.TrySetException(exception);
+        }
+        else
+        {
+            completion.TrySetResult(null);
+        }
+    }
+
+    private void CompleteWritesClosed(Exception? exception = null)
+    {
+        if (exception is not null)
+        {
+            writeTerminalException ??= exception;
+        }
+
+        Volatile.Write(ref writesClosedCompleted, 1);
+        TaskCompletionSource<object?>? completion = Volatile.Read(ref writesClosed);
+        if (completion is null)
+        {
+            return;
+        }
+
+        if (exception is not null)
+        {
+            completion.TrySetException(exception);
+        }
+        else
+        {
+            completion.TrySetResult(null);
+        }
     }
 
     private static void ValidateErrorCode(long errorCode)
@@ -788,4 +1511,7 @@ public sealed class QuicStream : Stream
             throw new ArgumentException("The buffer offset and count exceed the available range.", nameof(count));
         }
     }
+
+    void IQuicStreamNotificationObserver.OnStreamNotification(QuicStreamNotification notification)
+        => HandleRuntimeNotification(notification);
 }

@@ -6,6 +6,48 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Incursa.Quic;
 
+internal enum QuicImmediateAckTrigger
+{
+    None,
+    AckElicitingPacketReordered,
+    AckElicitingPacketGap,
+    HandshakePacket,
+    CongestionExperienced,
+}
+
+internal readonly record struct QuicPacketReceipt
+{
+    private const byte AckElicitingFlag = 1 << 0;
+
+    private readonly byte flags;
+
+    internal QuicPacketReceipt(
+        ulong ReceivedAtMicros,
+        ulong BufferingDelayMicros,
+        bool AckEliciting)
+    {
+        this.ReceivedAtMicros = ReceivedAtMicros;
+        this.BufferingDelayMicros = BufferingDelayMicros;
+        flags = AckEliciting ? AckElicitingFlag : (byte)0;
+    }
+
+    public ulong ReceivedAtMicros { get; }
+
+    public ulong BufferingDelayMicros { get; }
+
+    public bool AckEliciting => (flags & AckElicitingFlag) != 0;
+
+    public void Deconstruct(
+        out ulong ReceivedAtMicros,
+        out ulong BufferingDelayMicros,
+        out bool AckEliciting)
+    {
+        ReceivedAtMicros = this.ReceivedAtMicros;
+        BufferingDelayMicros = this.BufferingDelayMicros;
+        AckEliciting = this.AckEliciting;
+    }
+}
+
 /// <summary>
 /// Tracks processed packets and derives ACK frames plus ACK scheduling hints.
 /// </summary>
@@ -29,6 +71,7 @@ internal sealed class QuicAckGenerationState
     // the retained ACK set is genuinely bigger than the hot-path shape.
     private const int StackPacketRangeCapacity = 32;
     private const int StackAckFramePacketNumberCapacity = 32;
+    private const int InitialPacketNumberSpaceCapacity = 32;
 
     private readonly int maximumRetainedAckRanges;
     private readonly int minimumAckElicitingPacketsBeforeDelayedAck;
@@ -69,7 +112,7 @@ internal sealed class QuicAckGenerationState
     /// Records a processed packet for later ACK generation.
     /// The optional buffering delay captures time spent waiting for decryption keys before processing.
     /// </summary>
-    internal void RecordProcessedPacket(
+    internal QuicImmediateAckTrigger RecordProcessedPacket(
         QuicPacketNumberSpace packetNumberSpace,
         ulong packetNumber,
         bool ackEliciting,
@@ -79,34 +122,59 @@ internal sealed class QuicAckGenerationState
         QuicEcnCounts? ecnCounts = null)
     {
         SpaceState state = GetOrCreateSpaceState(packetNumberSpace);
-        if (ackEliciting && TryGetAckElicitingStats(state, out ulong previousLargestAckElicitingPacketNumber, out _, out _))
+        QuicImmediateAckTrigger immediateAckTrigger = QuicImmediateAckTrigger.None;
+        if (ackEliciting && state.LargestAckElicitingPacketNumber is ulong previousLargestAckElicitingPacketNumber)
         {
-            if (packetNumber < previousLargestAckElicitingPacketNumber
-                || (packetNumber > previousLargestAckElicitingPacketNumber
-                    && packetNumber - previousLargestAckElicitingPacketNumber > 1))
+            bool packetIsReordered = packetNumber < previousLargestAckElicitingPacketNumber;
+            bool packetHasAckElicitingNumberGap = packetNumber > previousLargestAckElicitingPacketNumber
+                && packetNumber - previousLargestAckElicitingPacketNumber > 1;
+            if (packetIsReordered || packetHasAckElicitingNumberGap)
             {
                 state.ImmediateAckRequired = true;
+                immediateAckTrigger = packetIsReordered
+                    ? QuicImmediateAckTrigger.AckElicitingPacketReordered
+                    : QuicImmediateAckTrigger.AckElicitingPacketGap;
             }
         }
 
-        state.Receipts[packetNumber] = new PacketReceipt(
+        bool replacesLargestAckElicitingPacket = !ackEliciting
+            && state.LargestAckElicitingPacketNumber == packetNumber
+            && state.Receipts.TryGetValue(packetNumber, out QuicPacketReceipt previousReceipt)
+            && previousReceipt.AckEliciting;
+        state.Receipts.Set(packetNumber, new QuicPacketReceipt(
             receivedAtMicros,
             bufferingDelayMicros,
-            ackEliciting,
-            congestionExperienced,
-            ecnCounts);
+            ackEliciting));
+        if (ackEliciting
+            && (!state.LargestAckElicitingPacketNumber.HasValue
+                || packetNumber > state.LargestAckElicitingPacketNumber.Value))
+        {
+            state.LargestAckElicitingPacketNumber = packetNumber;
+        }
+        else if (replacesLargestAckElicitingPacket)
+        {
+            RefreshLargestAckElicitingPacketNumber(state);
+        }
+
+        if (ecnCounts.HasValue)
+        {
+            state.EcnCounts = ecnCounts;
+        }
 
         if (ackEliciting && (packetNumberSpace == QuicPacketNumberSpace.Initial || packetNumberSpace == QuicPacketNumberSpace.Handshake))
         {
             state.ImmediateAckRequired = true;
+            immediateAckTrigger = QuicImmediateAckTrigger.HandshakePacket;
         }
 
         if (congestionExperienced)
         {
             state.ImmediateAckRequired = true;
+            immediateAckTrigger = QuicImmediateAckTrigger.CongestionExperienced;
         }
 
         TrimOldestRangesIfNeeded(state);
+        return immediateAckTrigger;
     }
 
     /// <summary>
@@ -186,23 +254,26 @@ internal sealed class QuicAckGenerationState
         ackElicitingPacketCount = 0;
 
         bool found = false;
-        foreach (KeyValuePair<ulong, PacketReceipt> entry in state.Receipts)
+        int startIndex = state.LastAckFrameTriggerPacketNumber is ulong lastAckFrameTriggerPacketNumber
+            ? state.Receipts.FindFirstIndexGreaterThan(lastAckFrameTriggerPacketNumber)
+            : 0;
+        for (int index = startIndex; index < state.Receipts.Count; index++)
         {
-            if (!entry.Value.AckEliciting
-                || (state.LastAckFrameTriggerPacketNumber.HasValue
-                    && entry.Key <= state.LastAckFrameTriggerPacketNumber.Value))
+            ulong packetNumber = state.Receipts.GetPacketNumber(index);
+            QuicPacketReceipt receipt = state.Receipts.GetReceipt(index);
+            if (!receipt.AckEliciting)
             {
                 continue;
             }
 
             if (!found)
             {
-                earliestAckElicitingReceivedAtMicros = entry.Value.ReceivedAtMicros;
+                earliestAckElicitingReceivedAtMicros = receipt.ReceivedAtMicros;
                 found = true;
             }
 
             ackElicitingPacketCount++;
-            largestAckElicitingPacketNumber = entry.Key;
+            largestAckElicitingPacketNumber = packetNumber;
         }
 
         return found;
@@ -241,38 +312,51 @@ internal sealed class QuicAckGenerationState
             int additionalRangeCount = rangeCount - 1 - firstRangeIndex;
             QuicAckRange[] additionalRanges = additionalRangeCount == 0
                 ? []
-                : new QuicAckRange[additionalRangeCount];
-            ulong previousSmallestAcknowledged = newestRange.Smallest;
-
-            for (int rangeIndex = rangeCount - 2, additionalRangeIndex = 0;
-                rangeIndex >= firstRangeIndex;
-                rangeIndex--, additionalRangeIndex++)
+                : ArrayPool<QuicAckRange>.Shared.Rent(additionalRangeCount);
+            QuicAckFrame? pendingFrame = null;
+            bool additionalRangesTransferred = false;
+            try
             {
-                PacketRange range = ranges[rangeIndex];
-                ulong gap = previousSmallestAcknowledged - range.Largest - 2;
-                ulong ackRangeLength = range.Largest - range.Smallest;
-                additionalRanges[additionalRangeIndex] = new QuicAckRange(gap, ackRangeLength, range.Smallest, range.Largest);
-                previousSmallestAcknowledged = range.Smallest;
-            }
-
-            QuicEcnCounts? ecnCounts = null;
-            foreach (KeyValuePair<ulong, PacketReceipt> entry in state.Receipts)
-            {
-                if (entry.Value.EcnCounts.HasValue)
+                ulong previousSmallestAcknowledged = newestRange.Smallest;
+                for (int rangeIndex = rangeCount - 2, additionalRangeIndex = 0;
+                    rangeIndex >= firstRangeIndex;
+                    rangeIndex--, additionalRangeIndex++)
                 {
-                    ecnCounts = entry.Value.EcnCounts;
+                    PacketRange range = ranges[rangeIndex];
+                    ulong gap = previousSmallestAcknowledged - range.Largest - 2;
+                    ulong ackRangeLength = range.Largest - range.Smallest;
+                    additionalRanges[additionalRangeIndex] = new QuicAckRange(gap, ackRangeLength, range.Smallest, range.Largest);
+                    previousSmallestAcknowledged = range.Smallest;
+                }
+
+                pendingFrame = QuicAckFrame.Rent();
+                pendingFrame.FrameType = state.EcnCounts.HasValue ? AckEcnFrameType : AckFrameType;
+                pendingFrame.LargestAcknowledged = newestRange.Largest;
+                if (!state.Receipts.TryGetValue(newestRange.Largest, out QuicPacketReceipt newestReceipt))
+                {
+                    throw new InvalidOperationException("The newest ACK range has no matching packet receipt.");
+                }
+
+                pendingFrame.AckDelay = GetAckDelayMicros(nowMicros, newestReceipt);
+                pendingFrame.FirstAckRange = newestRange.Largest - newestRange.Smallest;
+                pendingFrame.EcnCounts = state.EcnCounts;
+                if (additionalRangeCount > 0)
+                {
+                    pendingFrame.SetOwnedAdditionalRanges(additionalRanges, additionalRangeCount);
+                    additionalRangesTransferred = true;
+                }
+
+                frame = pendingFrame;
+                pendingFrame = null;
+            }
+            finally
+            {
+                pendingFrame?.Dispose();
+                if (additionalRangeCount > 0 && !additionalRangesTransferred)
+                {
+                    ArrayPool<QuicAckRange>.Shared.Return(additionalRanges);
                 }
             }
-
-            frame = new QuicAckFrame
-            {
-                FrameType = ecnCounts.HasValue ? AckEcnFrameType : AckFrameType,
-                LargestAcknowledged = newestRange.Largest,
-                AckDelay = GetAckDelayMicros(nowMicros, state.Receipts[newestRange.Largest]),
-                FirstAckRange = newestRange.Largest - newestRange.Smallest,
-                AdditionalRanges = additionalRanges,
-                EcnCounts = ecnCounts,
-            };
         }
         finally
         {
@@ -294,7 +378,7 @@ internal sealed class QuicAckGenerationState
         state.LastAckFrameSentAtMicros = sentAtMicros;
         state.ImmediateAckRequired = false;
 
-        if (TryGetAckElicitingStats(state, out ulong largestAckElicitingPacketNumber, out _, out _))
+        if (state.LargestAckElicitingPacketNumber is ulong largestAckElicitingPacketNumber)
         {
             state.LastAckFrameTriggerPacketNumber = largestAckElicitingPacketNumber;
         }
@@ -432,6 +516,8 @@ internal sealed class QuicAckGenerationState
             RemoveRange(state.Receipts, range);
         }
 
+        RefreshLargestAckElicitingPacketNumber(state);
+
         ReturnAckFrameRanges(sentAckFrame.AckedRanges);
 
         if (state.Receipts.Count == 0)
@@ -440,21 +526,20 @@ internal sealed class QuicAckGenerationState
         }
     }
 
-    private static int BuildRanges(SortedList<ulong, PacketReceipt> receipts, Span<PacketRange> ranges)
+    private static int BuildRanges(QuicPacketReceiptStore receipts, Span<PacketRange> ranges)
     {
         if (receipts.Count == 0)
         {
             return 0;
         }
 
-        IList<ulong> packetNumbers = receipts.Keys;
         int rangeCount = 0;
-        ulong rangeStart = packetNumbers[0];
+        ulong rangeStart = receipts.GetPacketNumber(0);
         ulong rangeEnd = rangeStart;
 
-        for (int index = 1; index < packetNumbers.Count; index++)
+        for (int index = 1; index < receipts.Count; index++)
         {
-            ulong packetNumber = packetNumbers[index];
+            ulong packetNumber = receipts.GetPacketNumber(index);
             if (rangeEnd != ulong.MaxValue && packetNumber == rangeEnd + 1)
             {
                 rangeEnd = packetNumber;
@@ -474,7 +559,12 @@ internal sealed class QuicAckGenerationState
     {
         if ((uint)rangeCount >= (uint)ranges.Length)
         {
-            throw new InvalidOperationException("The ACK range buffer is too small.");
+            // ACK generation only needs the newest retained ranges. When sparse
+            // history exceeds the configured capacity, discard the oldest range
+            // and keep tracking the newest ranges that will actually be encoded.
+            ranges[1..].CopyTo(ranges);
+            ranges[^1] = range;
+            return;
         }
 
         ranges[rangeCount++] = range;
@@ -509,6 +599,11 @@ internal sealed class QuicAckGenerationState
 
     private void TrimOldestRangesIfNeeded(SpaceState state)
     {
+        if (state.Receipts.RangeCount <= maximumRetainedAckRanges)
+        {
+            return;
+        }
+
         PacketRange[]? rentedRanges = null;
         Span<PacketRange> ranges = stackalloc PacketRange[StackPacketRangeCapacity + 1];
         if (maximumRetainedAckRanges > StackPacketRangeCapacity)
@@ -530,6 +625,8 @@ internal sealed class QuicAckGenerationState
             {
                 RemoveRange(state.Receipts, ranges[rangeIndex]);
             }
+
+            RefreshLargestAckElicitingPacketNumber(state);
         }
         finally
         {
@@ -540,23 +637,16 @@ internal sealed class QuicAckGenerationState
         }
     }
 
-    private static void RemoveRange(SortedList<ulong, PacketReceipt> receipts, PacketRange range)
+    private static void RemoveRange(QuicPacketReceiptStore receipts, PacketRange range)
     {
-        for (ulong packetNumber = range.Smallest; ; packetNumber++)
-        {
-            receipts.Remove(packetNumber);
-            if (packetNumber == range.Largest)
-            {
-                return;
-            }
-        }
+        receipts.RemoveRange(range.Smallest, range.Largest);
     }
 
     private SpaceState GetOrCreateSpaceState(QuicPacketNumberSpace packetNumberSpace)
     {
         if (!spaces.TryGetValue(packetNumberSpace, out SpaceState? state))
         {
-            state = new SpaceState();
+            state = new SpaceState(InitialPacketNumberSpaceCapacity);
             spaces.Add(packetNumberSpace, state);
         }
 
@@ -568,31 +658,19 @@ internal sealed class QuicAckGenerationState
         return spaces.TryGetValue(packetNumberSpace, out state);
     }
 
-    private static bool TryGetAckElicitingStats(
-        SpaceState state,
-        out ulong largestAckElicitingPacketNumber,
-        out ulong largestAckElicitingReceivedAtMicros,
-        out int ackElicitingPacketCount)
+    private static void RefreshLargestAckElicitingPacketNumber(SpaceState state)
     {
-        largestAckElicitingPacketNumber = default;
-        largestAckElicitingReceivedAtMicros = default;
-        ackElicitingPacketCount = 0;
-
-        bool found = false;
-        foreach (KeyValuePair<ulong, PacketReceipt> entry in state.Receipts)
+        state.LargestAckElicitingPacketNumber = null;
+        for (int index = 0; index < state.Receipts.Count; index++)
         {
-            if (!entry.Value.AckEliciting)
+            QuicPacketReceipt receipt = state.Receipts.GetReceipt(index);
+            if (!receipt.AckEliciting)
             {
                 continue;
             }
 
-            ackElicitingPacketCount++;
-            largestAckElicitingPacketNumber = entry.Key;
-            largestAckElicitingReceivedAtMicros = entry.Value.ReceivedAtMicros;
-            found = true;
+            state.LargestAckElicitingPacketNumber = state.Receipts.GetPacketNumber(index);
         }
-
-        return found;
     }
 
     private static ulong GetElapsedMicros(ulong laterMicros, ulong earlierMicros)
@@ -600,7 +678,7 @@ internal sealed class QuicAckGenerationState
         return laterMicros >= earlierMicros ? laterMicros - earlierMicros : 0;
     }
 
-    private static ulong GetAckDelayMicros(ulong nowMicros, PacketReceipt receipt)
+    private static ulong GetAckDelayMicros(ulong nowMicros, QuicPacketReceipt receipt)
     {
         ulong elapsedMicros = GetElapsedMicros(nowMicros, receipt.ReceivedAtMicros);
         return receipt.BufferingDelayMicros == 0
@@ -618,23 +696,26 @@ internal sealed class QuicAckGenerationState
 
     private readonly record struct SentAckFrameState(PacketRange[] AckedRanges, int AckedRangeCount);
 
-    private readonly record struct PacketReceipt(
-        ulong ReceivedAtMicros,
-        ulong BufferingDelayMicros,
-        bool AckEliciting,
-        bool CongestionExperienced,
-        QuicEcnCounts? EcnCounts);
-
     private sealed class SpaceState
     {
-        internal SortedList<ulong, PacketReceipt> Receipts { get; } = new();
-        internal Dictionary<ulong, SentAckFrameState> SentAckFrames { get; } = new();
+        internal SpaceState(int initialCapacity)
+        {
+            Receipts = new QuicPacketReceiptStore(initialCapacity);
+            SentAckFrames = new Dictionary<ulong, SentAckFrameState>(initialCapacity);
+        }
+
+        internal QuicPacketReceiptStore Receipts { get; }
+        internal Dictionary<ulong, SentAckFrameState> SentAckFrames { get; }
 
         internal bool ImmediateAckRequired { get; set; }
 
         internal ulong? LastAckFrameSentAtMicros { get; set; }
 
         internal ulong? LastAckFrameTriggerPacketNumber { get; set; }
+
+        internal ulong? LargestAckElicitingPacketNumber { get; set; }
+
+        internal QuicEcnCounts? EcnCounts { get; set; }
 
         internal void Clear()
         {
@@ -644,10 +725,12 @@ internal sealed class QuicAckGenerationState
             }
 
             SentAckFrames.Clear();
-            Receipts.Clear();
+            Receipts.ClearAndReturnStorage();
             ImmediateAckRequired = false;
             LastAckFrameSentAtMicros = null;
             LastAckFrameTriggerPacketNumber = null;
+            LargestAckElicitingPacketNumber = null;
+            EcnCounts = null;
         }
     }
 }

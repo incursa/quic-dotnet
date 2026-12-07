@@ -50,21 +50,21 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S10P1-0006` | Restart idle timer on fresh ack-eliciting send |
 | `REQ-QUIC-RFC9000-S10P1P1-0001` | Allow liveness probes |
 | `REQ-QUIC-RFC9000-S10P1P2-0002` | Allow deferring idle timeout |
-| `REQ-QUIC-RFC9000-S10P2-0001` | These states SHOULD persist for at least three times the current PTO interval as defined in [QUIC-RECOVERY] |
-| `REQ-QUIC-RFC9000-S10P2-0002` | That have some alternative means to ensure that late-arriving packets do not induce a response, such as those that are able to close the UDP socket, MAY end these states earlier to allow for faster resource recovery |
+| `RFC9000-S10-2-P5-S2-R01` | These states SHOULD persist for at least three times the current PTO interval as defined in [QUIC-RECOVERY] |
+| `RFC9000-S10-2-P6-S2-R01` | That have some alternative means to ensure that late-arriving packets do not induce a response, such as those that are able to close the UDP socket, MAY end these states earlier to allow for faster resource recovery |
 | `REQ-QUIC-RFC9000-S10P2-0007` | Close all streams on CONNECTION_CLOSE |
 | `REQ-QUIC-RFC9000-S10P2-0008` | Reset open streams implicitly |
 | `REQ-QUIC-RFC9000-S10P2-0010` | Enter draining state after receiving close |
 | `REQ-QUIC-RFC9000-S10P2-0011` | Close immediately on protocol violation |
 | `REQ-QUIC-RFC9000-S10P2-0012` | Permit immediate close after application shutdown |
-| `REQ-QUIC-RFC9000-S10P2P1-0002` | An endpoint's selected connection ID and the QUIC version are sufficient information to identify packets for a closing connection |
-| `REQ-QUIC-RFC9000-S10P2P1-0005` | To avoid being used for an amplification attack, such endpoints MUST limit the cumulative size of packets it sends to three times the cumulative size of the packets that are received and attributed to the connection |
-| `REQ-QUIC-RFC9000-S10P2P1-0006` | To minimize the state that an endpoint maintains for a closing connection, endpoints MAY send the exact same packet in response to any received packet |
+| `RFC9000-S10-2-1-P4-S1-R01` | An endpoint's selected connection ID and the QUIC version are sufficient information to identify packets for a closing connection |
+| `RFC9000-S10-2-1-P5-S2-R01` | To avoid being used for an amplification attack, such endpoints MUST limit the cumulative size of packets it sends to three times the cumulative size of the packets that are received and attributed to the connection |
+| `RFC9000-S10-2-1-P5-S3-R01` | To minimize the state that an endpoint maintains for a closing connection, endpoints MAY send the exact same packet in response to any received packet |
 | `REQ-QUIC-RFC9000-S10P2P1-0009` | Retain only closing-state essentials |
 | `REQ-QUIC-RFC9000-S10P2P2-0001` | While otherwise identical to the closing state, an endpoint in the draining state MUST NOT send any packets |
-| `REQ-QUIC-RFC9000-S10P2P2-0002` | That receives a CONNECTION_CLOSE frame MAY send a single packet containing a CONNECTION_CLOSE frame before entering the draining state, using a NO_ERROR code if appropriate |
-| `REQ-QUIC-RFC9000-S10P2P2-0003` | Send further packets |
-| `REQ-QUIC-RFC9000-S10P2P2-0004` | Enter the draining state from the closing state if it receives a CONNECTION_CLOSE frame, which indicates that the peer is also closing or draining |
+| `RFC9000-S10-2-2-P2-S1-R01` | That receives a CONNECTION_CLOSE frame MAY send a single packet containing a CONNECTION_CLOSE frame before entering the draining state, using a NO_ERROR code if appropriate |
+| `RFC9000-S10-2-2-P2-S2-R01` | Send further packets |
+| `RFC9000-S10-2-2-P3-S1-R01` | Enter the draining state from the closing state if it receives a CONNECTION_CLOSE frame, which indicates that the peer is also closing or draining |
 | `REQ-QUIC-RFC9000-S10P2P2-0005` | Enter draining on peer close |
 | `REQ-QUIC-RFC9000-S10P2P3-0001` | After the handshake is confirmed (see Section 4 |
 | `REQ-QUIC-RFC9000-S10P2P3-0002` | However, prior to confirming the handshake, it is possible that more advanced packet protection keys are not available to the peer, so another CONNECTION_CLOSE frame MAY be sent in a packet that uses a lower packet protection level |
@@ -78,7 +78,7 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S10P2P3-0011` | Downgrade close type for Initial and Handshake |
 | `REQ-QUIC-RFC9000-S10P2P3-0012` | Clear Reason Phrase when downgrading close type |
 | `REQ-QUIC-RFC9000-S10P2P3-0013` | Prefer APPLICATION_ERROR when downgrading close type |
-| `REQ-QUIC-RFC9000-S10P3-0001` | Send a Stateless Reset in response to receiving a packet that it cannot associate with an active connection |
+| `RFC9000-S10-3-P1-S2-R01` | Send a Stateless Reset in response to receiving a packet that it cannot associate with an active connection |
 | `REQ-QUIC-RFC9000-S10P3-0003` | Use a hard-to-guess 16-byte stateless reset token |
 | `REQ-QUIC-RFC9000-S10P3-0005` | Use the Figure 10 packet layout for Stateless Reset |
 | `REQ-QUIC-RFC9000-S10P3-0006` | Send Stateless Reset as a short-header packet |
@@ -88,7 +88,7 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S10P3-0010` | Make short-packet Stateless Resets one byte shorter |
 | `REQ-QUIC-RFC9000-S10P3-0013` | Format Stateless Resets with a short header |
 | `REQ-QUIC-RFC9000-S10P3-0014` | Treat any packet ending in a valid reset token as a Stateless Reset |
-| `REQ-QUIC-RFC9000-S10P3-0015` | Allow Stateless Reset in response to long-header packets |
+| `RFC9000-S10-3-P15-S1-R01` | Allow Stateless Reset in response to long-header packets |
 | `REQ-QUIC-RFC9000-S10P3-0016` | Make reset tokens hard to guess |
 | `REQ-QUIC-RFC9000-S10P3-0017` | Advertise reset tokens in NEW_CONNECTION_ID |
 | `REQ-QUIC-RFC9000-S10P3-0018` | Permit server transport-parameter reset tokens |
@@ -105,32 +105,32 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S10P3P1-0001` | Use the trailing 16 bytes to detect Stateless Reset |
 | `REQ-QUIC-RFC9000-S10P3P1-0002` | Remember recent stateless reset tokens |
 | `REQ-QUIC-RFC9000-S10P3P1-0003` | Compare the remote-address token set to classify Stateless Reset |
-| `REQ-QUIC-RFC9000-S10P3P1-0004` | Skip the token check after successful packet processing |
-| `REQ-QUIC-RFC9000-S10P3P1-0005` | Always check when the first packet cannot be processed |
-| `REQ-QUIC-RFC9000-S10P3P1-0006` | Ignore unused and retired reset tokens |
+| `RFC9000-S10-3-1-P2-S2-R01` | Skip the token check after successful packet processing |
+| `RFC9000-S10-3-1-P2-S2-R02` | Always check when the first packet cannot be processed |
+| `RFC9000-S10-3-1-P3-S1-R01` | Ignore unused and retired reset tokens |
 | `REQ-QUIC-RFC9000-S10P3P1-0007` | Avoid leaking token values during comparison |
 | `REQ-QUIC-RFC9000-S10P3P1-0008` | Enter draining on a matching stateless reset token |
 | `REQ-QUIC-RFC9000-S10P3P1-0010` | Remember and scope reset tokens |
 | `REQ-QUIC-RFC9000-S10P3P2-0001` | Be difficult to guess |
 | `REQ-QUIC-RFC9000-S10P3P2-0002` | Truncate the stateless reset token to 16 bytes |
-| `REQ-QUIC-RFC9000-S10P3P2-0003` | Use a recoverable connection ID length with static-key tokens |
+| `RFC9000-S10-3-2-P4-S2-R01` | Use a recoverable connection ID length with static-key tokens |
 | `REQ-QUIC-RFC9000-S10P3P2-0004` | Disallow zero-length connection IDs for static-key tokens |
-| `REQ-QUIC-RFC9000-S10P3P2-0005` | Do not reuse the connection ID and static key combination |
-| `REQ-QUIC-RFC9000-S10P3P2-0008` | Allow duplicate stateless reset tokens to signal protocol violation |
+| `RFC9000-S10-3-2-P5-S2-R01` | Do not reuse the connection ID and static key combination |
+| `RFC9000-S10-3-2-P6-S2-R01` | Allow duplicate stateless reset tokens to signal protocol violation |
 | `REQ-QUIC-RFC9000-S10P3P2-0009` | Allow per-connection random secrets |
 | `REQ-QUIC-RFC9000-S10P3P2-0010` | Allow static-key token generation |
 | `REQ-QUIC-RFC9000-S10P3P2-0012` | Forbid zero-length connection IDs |
 | `REQ-QUIC-RFC9000-S10P3P3-0001` | Keep Stateless Reset smaller than the triggering packet |
 | `REQ-QUIC-RFC9000-S10P3P3-0002` | Allow a reset-send limit |
-| `REQ-QUIC-RFC9000-S11-0001` | that detects an error SHOULD signal the existence of that error to its peer |
-| `REQ-QUIC-RFC9000-S11-0002` | The most appropriate error code (Section 20) SHOULD be included in the frame that signals the error |
-| `REQ-QUIC-RFC9000-S11P1-0001` | Errors that result in the connection being unusable, such as an obvious violation of protocol semantics or corruption of state that affects an entire connection, MUST be signaled using a CONNECTION_CLOSE frame (Section 19 |
+| `RFC9000-S11-P1-S1-R01` | that detects an error SHOULD signal the existence of that error to its peer |
+| `RFC9000-S11-P2-S1-R01` | The most appropriate error code (Section 20) SHOULD be included in the frame that signals the error |
+| `RFC9000-S11-1-P1-S1-R01` | Errors that result in the connection being unusable, such as an obvious violation of protocol semantics or corruption of state that affects an entire connection, MUST be signaled using a CONNECTION_CLOSE frame (Section 19 |
 | `REQ-QUIC-RFC9000-S11P1-0003` | Use CONNECTION_CLOSE type 0x1c for transport errors |
 | `REQ-QUIC-RFC9000-S11P1-0005` | Limiting the number of retransmissions and the time over which this final packet is sent limits the effort expended on terminated connections |
 | `REQ-QUIC-RFC9000-S11P1-0006` | An endpoint that continues to receive data for a terminated connection MUST attempt the stateless reset process |
-| `REQ-QUIC-RFC9000-S11P1-0007` | As the AEAD for Initial packets does not provide strong authentication, an endpoint MAY discard an invalid Initial packet |
+| `RFC9000-S11-1-P5-S1-R01` | As the AEAD for Initial packets does not provide strong authentication, an endpoint MAY discard an invalid Initial packet |
 | `REQ-QUIC-RFC9000-S11P2-0001` | If an application-level error affects a single stream but otherwise leaves the connection in a recoverable state, the endpoint can send a RESET_STREAM frame (Section 19 |
-| `REQ-QUIC-RFC9000-S11P2-0002` | RESET_STREAM MUST only be instigated by the application protocol that uses QUIC |
+| `RFC9000-S11-2-P2-S2-R01` | RESET_STREAM MUST only be instigated by the application protocol that uses QUIC |
 | `REQ-QUIC-RFC9000-S11P2-0003` | Allow stream termination only by the application protocol |
 | `REQ-QUIC-RFC9000-S11P2-0004` | A local instance of the application protocol uses a direct API call, and a remote instance uses the STOP_SENDING frame, which triggers an automatic RESET_STREAM |
 | `REQ-QUIC-RFC9000-S12P1-0001` | Version Negotiation packets have no cryptographic protection |
@@ -143,16 +143,16 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S12P2-0002` | The length includes both the Packet Number and Payload fields, both of which are confidentiality protected and initially of unknown length |
 | `REQ-QUIC-RFC9000-S12P2-0003` | Using the Length field, a sender can coalesce multiple QUIC packets into one UDP datagram |
 | `REQ-QUIC-RFC9000-S12P2-0006` | include multiple frames in a single packet if they are to be sent at the same encryption level, instead of coalescing multiple packets at the same encryption level |
-| `REQ-QUIC-RFC9000-S12P2-0010` | Buffer or discard on decryption failure |
-| `REQ-QUIC-RFC9000-S12P2-0011` | Continue processing remaining coalesced packets |
-| `REQ-QUIC-RFC9000-S12P2-0012` | Process each coalesced packet separately |
+| `RFC9000-S12-2-P5-S2-R01` | Buffer or discard on decryption failure |
+| `RFC9000-S12-2-P5-S2-R02` | Continue processing remaining coalesced packets |
+| `RFC9000-S12-2-P5-S1-R01` | Process each coalesced packet separately |
 | `REQ-QUIC-RFC9000-S12P2-0013` | Retry packets (Section 17 |
 | `REQ-QUIC-RFC9000-S12P3-0001` | This number is used in determining the cryptographic nonce for packet protection |
 | `REQ-QUIC-RFC9000-S12P3-0002` | maintains a separate packet number for sending and receiving |
 | `REQ-QUIC-RFC9000-S12P3-0003` | Version Negotiation (Section 17 |
 | `REQ-QUIC-RFC9000-S12P3-0004` | Initial packets can only be sent with Initial packet protection keys and acknowledged in packets that are also Initial packets |
 | `REQ-QUIC-RFC9000-S12P3-0005` | Similarly, Handshake packets are sent at the Handshake encryption level and can only be acknowledged in Handshake packets |
-| `REQ-QUIC-RFC9000-S12P3-0006` | numbers in each space start at packet number 0 |
+| `RFC9000-S12-3-P7-S2-R02` | numbers in each space start at packet number 0 |
 | `REQ-QUIC-RFC9000-S12P3-0009` | Allow Stateless Reset after packet-number exhaustion |
 | `REQ-QUIC-RFC9000-S12P3-0012` | Duplicate suppression MUST happen after removing packet protection for the reasons described in Section 9 |
 | `REQ-QUIC-RFC9000-S12P4-0005` | Keep frames within one packet |
@@ -173,8 +173,8 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S12P5-0005` | Allow ACK in any packet number space but only acknowledge within that space |
 | `REQ-QUIC-RFC9000-S12P5-0007` | treat receipt of these frames in 0-RTT packets as a connection error of type PROTOCOL_VIOLATION |
 | `REQ-QUIC-RFC9000-S13-0001` | Send one or more frames in each QUIC packet |
-| `REQ-QUIC-RFC9000-S13-0002` | wait for a short period of time to collect multiple frames before sending a packet that is not maximally packed, to avoid sending out large numbers of small packets |
-| `REQ-QUIC-RFC9000-S13-0003` | An implementation MAY use knowledge about application sending behavior or heuristics to determine whether and for how long to wait |
+| `RFC9000-S13-P2-S2-R01` | wait for a short period of time to collect multiple frames before sending a packet that is not maximally packed, to avoid sending out large numbers of small packets |
+| `RFC9000-S13-P2-S3-R01` | An implementation MAY use knowledge about application sending behavior or heuristics to determine whether and for how long to wait |
 | `REQ-QUIC-RFC9000-S13-0004` | A single QUIC packet can include multiple STREAM frames from one or more streams |
 | `REQ-QUIC-RFC9000-S13-0005` | Implementations are advised to include as few streams as necessary in outgoing packets without losing transmission efficiency to underfilled packets |
 | `REQ-QUIC-RFC9000-S13P1-0002` | For STREAM frames, this means the data has been enqueued in preparation to be received by the application protocol, but it does not require that data be delivered and consumed |
@@ -183,13 +183,13 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S13P2-0003` | Acknowledge non-ack-eliciting packets only for other reasons |
 | `REQ-QUIC-RFC9000-S13P2P1-0001` | Acknowledge ack-eliciting packets within max_ack_delay |
 | `REQ-QUIC-RFC9000-S13P2P1-0003` | uses the receiver's max_ack_delay value in determining timeouts for timer-based retransmission, as detailed in Section 6 |
-| `REQ-QUIC-RFC9000-S13P2P1-0004` | Acknowledge 0-RTT and 1-RTT packets within max_ack_delay |
-| `REQ-QUIC-RFC9000-S13P2P1-0005` | Acknowledge Initial and Handshake packets immediately |
-| `REQ-QUIC-RFC9000-S13P2P1-0006` | Do not send multiple ACK-only packets in response to one ack-eliciting packet |
+| `RFC9000-S13-2-1-P2-R02` | Acknowledge 0-RTT and 1-RTT packets within max_ack_delay |
+| `RFC9000-S13-2-1-P2-R01` | Acknowledge Initial and Handshake packets immediately |
+| `RFC9000-S13-2-1-P3-R01` | Do not send multiple ACK-only packets in response to one ack-eliciting packet |
 | `REQ-QUIC-RFC9000-S13P2P1-0007` | Do not send non-ack-eliciting packets in response to non-ack-eliciting packets |
 | `REQ-QUIC-RFC9000-S13P2P1-0008` | Non-ack-eliciting packets are eventually acknowledged when the endpoint sends an ACK frame in response to other events |
-| `REQ-QUIC-RFC9000-S13P2P1-0009` | that is only sending ACK frames will not receive acknowledgments from its peer unless those acknowledgments are included in packets with ack-eliciting frames |
-| `REQ-QUIC-RFC9000-S13P2P1-0012` | Avoid infinite feedback loops when adding ack-eliciting frames |
+| `RFC9000-S13-2-1-P5-S1-R02` | Avoid relying on ACK-only packets to elicit acknowledgments |
+| `RFC9000-S13-2-1-P6-S1-R01` | Avoid infinite feedback loops when adding ack-eliciting frames |
 | `REQ-QUIC-RFC9000-S13P2P1-0013` | Send ACK frames without delay for out-of-order or gap-detecting packets |
 | `REQ-QUIC-RFC9000-S13P2P2-0001` | determines how frequently to send acknowledgments in response to ack-eliciting packets |
 | `REQ-QUIC-RFC9000-S13P2P3-0001` | When an ACK frame is sent, one or more ranges of acknowledged packets are included |
@@ -201,12 +201,12 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S13P2P4-0001` | In cases with ACK frame loss and reordering, this approach does not guarantee that every acknowledgment is seen by the sender before it is no longer included in the ACK frame |
 | `REQ-QUIC-RFC9000-S13P2P5-0001` | Measure intentional acknowledgment delays |
 | `REQ-QUIC-RFC9000-S13P2P5-0002` | Encode acknowledgment delay in ACK Delay |
-| `REQ-QUIC-RFC9000-S13P2P5-0005` | Report measured delay when it exceeds max_ack_delay |
-| `REQ-QUIC-RFC9000-S13P2P6-0001` | Carry ACK frames only in the same packet number space |
-| `REQ-QUIC-RFC9000-S13P2P6-0002` | Use 1-RTT for acknowledging 1-RTT packets |
+| `RFC9000-S13-2-5-P3-S1-R01` | Report measured delay when it exceeds max_ack_delay |
+| `RFC9000-S13-2-6-P1-S1-R01` | Carry ACK frames only in the same packet number space |
+| `RFC9000-S13-2-6-P1-S2-R01` | Use 1-RTT for acknowledging 1-RTT packets |
 | `REQ-QUIC-RFC9000-S13P2P6-0003` | Acknowledge client 0-RTT packets with 1-RTT packets |
 | `REQ-QUIC-RFC9000-S13P2P6-0004` | This can mean that the client is unable to use these acknowledgments if the server cryptographic handshake messages are delayed or lost |
-| `REQ-QUIC-RFC9000-S13P2P7-0001` | Send non-PADDING frames periodically to elicit acknowledgments |
+| `RFC9000-S13-2-7-P1-S3-R01` | Send non-PADDING frames periodically to elicit acknowledgments |
 | `REQ-QUIC-RFC9000-S13P3-0001` | Do not retransmit lost packets whole |
 | `REQ-QUIC-RFC9000-S13P3-0002` | Do not retransmit lost frames whole |
 | `REQ-QUIC-RFC9000-S13P3-0003` | Send lost information again in new frames |
@@ -249,7 +249,7 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S13P4P2-0004` | Validate ECN for each new connection and path change |
 | `REQ-QUIC-RFC9000-S13P4P2-0005` | Implementations MAY use other methods defined in RFCs |
 | `REQ-QUIC-RFC9000-S13P4P2-0006` | Validate ECN using ECT(1) counts when ECT(1) is used |
-| `REQ-QUIC-RFC9000-S13P4P2P1-0001` | Validate ECN counts before using them |
+| `RFC9000-S13-4-2-1-P1-S2-R01` | Validate ECN counts before using them |
 | `REQ-QUIC-RFC9000-S13P4P2P1-0002` | Fail ECN validation when counts are missing for newly acknowledged ECT packets |
 | `REQ-QUIC-RFC9000-S13P4P2P1-0003` | This check detects a network element that zeroes the ECN field or a peer that does not report ECN markings |
 | `REQ-QUIC-RFC9000-S13P4P2P1-0004` | Fail ECN validation when ECT(0) and CE counts are too small |
@@ -258,45 +258,45 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S13P4P2P1-0008` | Fail ECN validation for never-applied ECT counts |
 | `REQ-QUIC-RFC9000-S13P4P2P2-0001` | Disable ECN when validation fails |
 | `REQ-QUIC-RFC9000-S13P4P2P2-0002` | It stops setting the ECT codepoint in IP packets that it sends, assuming that either the network path or the peer does not support ECN |
-| `REQ-QUIC-RFC9000-S13P4P2P2-0003` | Even if validation fails, an endpoint MAY revalidate ECN for the same path at any later time in the connection |
-| `REQ-QUIC-RFC9000-S13P4P2P2-0004` | Upon successful validation, an endpoint MAY continue to set an ECT codepoint in subsequent packets it sends, with the expectation that the path is ECN capable |
-| `REQ-QUIC-RFC9000-S13P4P2P2-0005` | Network routing and path elements can change mid-connection |
+| `RFC9000-S13-4-2-2-P2-S1-R01` | Even if validation fails, an endpoint MAY revalidate ECN for the same path at any later time in the connection |
+| `RFC9000-S13-4-2-2-P3-S1-R01` | Upon successful validation, an endpoint MAY continue to set an ECT codepoint in subsequent packets it sends, with the expectation that the path is ECN capable |
+| `RFC9000-S13-4-2-2-P3-S2-R01` | Network routing and path elements can change mid-connection |
 | `REQ-QUIC-RFC9000-S14-0002` | The datagram size includes one or more QUIC packet headers and protected payloads, but not the UDP or IP headers |
 | `REQ-QUIC-RFC9000-S14-0003` | Define maximum datagram size as the largest UDP payload across a path |
 | `REQ-QUIC-RFC9000-S14-0005` | Use PMTUD or DPLPMTUD to discover larger datagram sizes |
 | `REQ-QUIC-RFC9000-S14-0006` | Avoid exceeding the max_udp_payload_size once known |
 | `REQ-QUIC-RFC9000-S14-0008` | In IPv4 [IPv4], the Don't Fragment (DF) bit MUST be set if possible, to prevent fragmentation on the path |
 | `REQ-QUIC-RFC9000-S14-0009` | Treat received datagram size as unauthenticated |
-| `REQ-QUIC-RFC9000-S14P1-0001` | Pad Initial datagrams to 1200 bytes |
+| `RFC9000-S14-1-P1-S1-R01` | Pad Initial datagrams to 1200 bytes |
 | `REQ-QUIC-RFC9000-S14P1-0002` | Initial packets can even be coalesced with invalid packets, which a receiver will discard |
-| `REQ-QUIC-RFC9000-S14P1-0003` | Pad server Initial datagrams to 1200 bytes |
+| `RFC9000-S14-1-P1-S3-R01` | Pad server Initial datagrams to 1200 bytes |
 | `REQ-QUIC-RFC9000-S14P1-0004` | Sending UDP datagrams of this size ensures that the network path supports a reasonable Path Maximum Transmission Unit (PMTU), in both directions |
-| `REQ-QUIC-RFC9000-S14P1-0005` | Allow oversized Initial datagrams when the path and peer support them |
-| `REQ-QUIC-RFC9000-S14P1-0006` | Discard undersized Initial packets at the server |
-| `REQ-QUIC-RFC9000-S14P1-0007` | Allow servers to close on undersized Initial packets |
-| `REQ-QUIC-RFC9000-S14P1-0008` | Limit bytes sent before validating the client address |
+| `RFC9000-S14-1-P3-S1-R01` | Allow oversized Initial datagrams when the path and peer support them |
+| `RFC9000-S14-1-P4-S1-R01` | Discard undersized Initial packets at the server |
+| `RFC9000-S14-1-P4-S2-R01` | Allow servers to close on undersized Initial packets |
+| `RFC9000-S14-1-P5-S1-R01` | Limit bytes sent before validating the client address |
 | `REQ-QUIC-RFC9000-S14P2-0001` | The UDP payload includes one or more QUIC packet headers and protected payloads |
 | `REQ-QUIC-RFC9000-S14P2-0002` | The largest UDP payload an endpoint sends at any given time is referred to as the endpoint's maximum datagram size |
-| `REQ-QUIC-RFC9000-S14P2-0003` | Use DPLPMTUD or PMTUD to determine support for a desired size |
-| `REQ-QUIC-RFC9000-S14P2-0004` | Do not exceed the smallest allowed maximum datagram size without PMTU discovery |
+| `RFC9000-S14-2-P2-S1-R01` | Use DPLPMTUD or PMTUD to determine support for a desired size |
+| `RFC9000-S14-2-P2-S2-R01` | Do not exceed the smallest allowed maximum datagram size without PMTU discovery |
 | `REQ-QUIC-RFC9000-S14P2-0005` | Both DPLPMTUD and PMTUD send datagrams that are larger than the current maximum datagram size, referred to as PMTU probes |
 | `REQ-QUIC-RFC9000-S14P2-0006` | Size non-PMTU-probe packets to fit within the maximum datagram size |
-| `REQ-QUIC-RFC9000-S14P2-0007` | Stop sending packets on a path that cannot support 1200 bytes |
-| `REQ-QUIC-RFC9000-S14P2-0009` | Maintain a maximum datagram size per address pair when doing PMTU discovery |
-| `REQ-QUIC-RFC9000-S14P2-0010` | Allow conservative maximum datagram size estimates |
-| `REQ-QUIC-RFC9000-S14P2P1-0003` | Use the quoted packet to associate ICMP messages with a connection |
-| `REQ-QUIC-RFC9000-S14P2P1-0004` | Validate ICMP messages with addresses, ports, and connection IDs |
-| `REQ-QUIC-RFC9000-S14P2P1-0006` | Do not increase PMTU based on ICMP messages |
+| `RFC9000-S14-2-P4-S1-R01` | Stop sending packets on a path that cannot support 1200 bytes |
+| `RFC9000-S14-2-P5-S2-R01` | Maintain a maximum datagram size per address pair when doing PMTU discovery |
+| `RFC9000-S14-2-P6-S1-R01` | Allow conservative maximum datagram size estimates |
+| `RFC9000-S14-2-1-P4-S2-R01` | Use the quoted packet to associate ICMP messages with a connection |
+| `RFC9000-S14-2-1-P4-S3-R01` | Validate ICMP messages with addresses, ports, and connection IDs |
+| `RFC9000-S14-2-1-P5-S1-R01` | Do not increase PMTU based on ICMP messages |
 | `REQ-QUIC-RFC9000-S14P3-0001` | DPLPMTUD [DPLPMTUD] relies on tracking loss or acknowledgment of QUIC packets that are carried in PMTU probes |
 | `REQ-QUIC-RFC9000-S14P3-0002` | PMTU probes for DPLPMTUD that use the PADDING frame implement "Probing using padding data", as defined in Section 4 |
 | `REQ-QUIC-RFC9000-S14P3-0004` | Maintain an MPS per address pair when using DPLPMTUD |
 | `REQ-QUIC-RFC9000-S14P4-0001` | Make PMTU probes ack-eliciting |
-| `REQ-QUIC-RFC9000-S14P4-0002` | Do not treat PMTU probe loss as congestion |
+| `RFC9000-S14-4-P2-S2-R01` | Do not treat PMTU probe loss as congestion |
 | `REQ-QUIC-RFC9000-S15-0003` | Identify this specification as version 0x00000001 |
 | `REQ-QUIC-RFC9000-S17-0001` | All numeric values MUST be encoded in network byte order (that is, big endian), and all field... |
 | `REQ-QUIC-RFC9000-S17P1-0001` | When present in long or short packet headers, they MUST be encoded in 1 to 4 bytes |
-| `REQ-QUIC-RFC9000-S17P1-0002` | Prior to receiving an acknowledgment for a packet number space, the full packet number MUST b... |
-| `REQ-QUIC-RFC9000-S17P1-0003` | After an acknowledgment is received for a packet number space, the sender MUST use a packet n... |
+| `RFC9000-S17-1-P3-R01` | Prior to receiving an acknowledgment for a packet number space, the full packet number MUST b... |
+| `RFC9000-S17-1-P4-R01` | After an acknowledgment is received for a packet number space, the sender MUST use a packet n... |
 | `REQ-QUIC-RFC9000-S17P2-0001` | The Header Form field MUST be 1 bits long with value 1 |
 | `REQ-QUIC-RFC9000-S17P2-0002` | The Fixed Bit field MUST be 1 bits long with value 1 |
 | `REQ-QUIC-RFC9000-S17P2-0003` | The Long Packet Type field MUST be 2 bits long |
@@ -340,7 +340,7 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S17P2P1-0010` | The value in the Unused field MUST be set to an arbitrary value by the server |
 | `REQ-QUIC-RFC9000-S17P2P1-0012` | Where QUIC might be multiplexed with other protocols (see [RFC7983]), servers SHOULD set the... |
 | `REQ-QUIC-RFC9000-S17P2P1-0015` | The value for Source Connection ID MUST be copied from the Destination Connection ID of the r... |
-| `REQ-QUIC-RFC9000-S17P2P1-0016` | Version-specific rules for the connection ID therefore MUST NOT influence a decision about wh... |
+| `RFC9000-S17-2-1-P8-R01` | Version-specific rules for the connection ID therefore MUST NOT influence a decision about wh... |
 | `REQ-QUIC-RFC9000-S17P2P1-0018` | It is only sent in response to a packet that MUST indicate an unsupported version; see Sectio... |
 | `REQ-QUIC-RFC9000-S17P2P1-0019` | The Version Negotiation packet MUST NOT include the Packet Number and Length fields present i... |
 | `REQ-QUIC-RFC9000-S17P2P2-0001` | An Initial packet MUST use long headers with a type value of 0x00 |
@@ -382,10 +382,10 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S17P2P3-0014` | The Source Connection ID field MUST be between 0 and 160 bits long |
 | `REQ-QUIC-RFC9000-S17P2P3-0015` | The Length field MUST be encoded as a variable-length integer |
 | `REQ-QUIC-RFC9000-S17P2P3-0016` | The Packet Number field MUST be between 8 and 32 bits long |
-| `REQ-QUIC-RFC9000-S17P2P3-0018` | New packet numbers MUST be used for any new packets that are sent; as described in Section 17... |
+| `RFC9000-S17-2-3-P5-S2-R01` | New packet numbers MUST be used for any new packets that are sent; as described in Section 17... |
 | `REQ-QUIC-RFC9000-S17P2P3-0020` | This means that 0-RTT packets MUST NOT contain any response to frames from 1-RTT packets |
 | `REQ-QUIC-RFC9000-S17P2P3-0021` | For instance, a client MUST NOT send an ACK frame in a 0-RTT packet, because that can only ac... |
-| `REQ-QUIC-RFC9000-S17P2P3-0023` | A server SHOULD treat a violation of remembered limits (Section 7.4.1) as a connection error... |
+| `RFC9000-S17-2-3-P8-R01` | A server SHOULD treat a violation of remembered limits (Section 7.4.1) as a connection error... |
 | `REQ-QUIC-RFC9000-S17P2P4-0001` | A Handshake packet MUST use long headers with a type value of 0x02, followed by the Length an... |
 | `REQ-QUIC-RFC9000-S17P2P4-0002` | The first byte MUST contain the Reserved and Packet Number Length bits; see Section 17.2 |
 | `REQ-QUIC-RFC9000-S17P2P4-0003` | It MUST be used to carry cryptographic handshake messages and acknowledgments from the server... |
@@ -420,12 +420,12 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S17P2P5-0014` | The value in the Unused field is set to an arbitrary value by the server; a client MUST ignor... |
 | `REQ-QUIC-RFC9000-S17P2P5-0015` | In addition to the fields from the long header, it MUST contain these additional fields: |
 | `REQ-QUIC-RFC9000-S17P2P5-0016` | An opaque token that the server MAY use to validate the client's address |
-| `REQ-QUIC-RFC9000-S17P2P5P1-0001` | The server MUST include a connection ID of its choice in the Source Connection ID field |
-| `REQ-QUIC-RFC9000-S17P2P5P1-0002` | This value MUST NOT be equal to the Destination Connection ID field of the packet sent by the... |
-| `REQ-QUIC-RFC9000-S17P2P5P1-0003` | A client MUST discard a Retry packet that contains a Source Connection ID field that is ident... |
-| `REQ-QUIC-RFC9000-S17P2P5P1-0004` | The client MUST use the value from the Source Connection ID field of the Retry packet in the... |
+| `RFC9000-S17-2-5-1-P2-S1-R02` | The server MUST include a connection ID of its choice in the Source Connection ID field |
+| `RFC9000-S17-2-5-1-P2-S1-R01` | This value MUST NOT be equal to the Destination Connection ID field of the packet sent by the... |
+| `RFC9000-S17-2-5-1-P2-S2-R01` | A client MUST discard a Retry packet that contains a Source Connection ID field that is ident... |
+| `RFC9000-S17-2-5-1-P2-S3-R01` | The client MUST use the value from the Source Connection ID field of the Retry packet in the... |
 | `REQ-QUIC-RFC9000-S17P2P5P1-0006` | A server MAY either discard or buffer 0-RTT packets that it receives |
-| `REQ-QUIC-RFC9000-S17P2P5P2-0003` | Clients MUST discard Retry packets that have a Retry Integrity Tag that cannot be validated;... |
+| `RFC9000-S17-2-5-2-P2-R01` | Clients MUST discard Retry packets that have a Retry Integrity Tag that cannot be validated;... |
 | `REQ-QUIC-RFC9000-S17P2P5P2-0005` | The client responds to a Retry packet with an Initial packet that MUST include the provided R... |
 | `REQ-QUIC-RFC9000-S17P2P5P2-0006` | A client MUST set the Destination Connection ID field of this Initial packet to the value fro... |
 | `REQ-QUIC-RFC9000-S17P2P5P2-0007` | It also MUST set the Token field to the token provided in the Retry packet |
@@ -456,8 +456,8 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S17P3P1-0023` | 1-RTT packets always MUST include a 1-RTT protected payload |
 | `REQ-QUIC-RFC9000-S17P4-0001` | On-path observers MAY measure the time between two spin bit toggle events to estimate the end... |
 | `REQ-QUIC-RFC9000-S17P4-0002` | The spin bit MUST only be present in 1-RTT packets, since it is possible to measure the initi... |
-| `REQ-QUIC-RFC9000-S17P4-0003` | An endpoint that does not support this feature MUST disable it, as defined below |
-| `REQ-QUIC-RFC9000-S17P4-0005` | Even when the spin bit is not disabled by the administrator, endpoints MUST disable their use... |
+| `RFC9000-S17-4-P3-S1-R01` | An endpoint that does not support this feature MUST disable it, as defined below |
+| `RFC9000-S17-4-P4-S2-R01` | Even when the spin bit is not disabled by the administrator, endpoints MUST disable their use... |
 | `REQ-QUIC-RFC9000-S17P4-0008` | If the spin bit is enabled for the connection, the endpoint maintains a spin value for each n... |
 | `REQ-QUIC-RFC9000-S17P4-0009` | When a server receives a 1-RTT packet that increases the highest packet number seen by the se... |
 | `REQ-QUIC-RFC9000-S18-0002` | They MUST be encoded as a sequence of transport parameters, as shown in Figure 20: |
@@ -557,7 +557,7 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S19P15-0013` | A 128-bit value that will be used for a stateless reset when the associated connection ID MUS... |
 | `REQ-QUIC-RFC9000-S19P15-0016` | Receipt of the same frame multiple times MUST NOT be treated as a connection error |
 | `REQ-QUIC-RFC9000-S19P15-0017` | A receiver MAY use the sequence number supplied in the NEW_CONNECTION_ID frame to handle rece... |
-| `REQ-QUIC-RFC9000-S19P15-0021` | Once a sender MUST indicate a Retire Prior To value, smaller values sent in subsequent NEW_CO... |
+| `RFC9000-S19-15-P10-S2-R01` | Once a sender MUST indicate a Retire Prior To value, smaller values sent in subsequent NEW_CO... |
 | `REQ-QUIC-RFC9000-S19P16-0001` | An endpoint sends a RETIRE_CONNECTION_ID frame (type=0x19) to MUST indicate that it will no l... |
 | `REQ-QUIC-RFC9000-S19P16-0002` | This MUST include the connection ID provided during the handshake |
 | `REQ-QUIC-RFC9000-S19P16-0003` | New connection IDs MAY be delivered to a peer using the NEW_CONNECTION_ID frame (Section 19.15) |
@@ -595,7 +595,7 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S19P2-0001` | Endpoints MAY use PING frames (type=0x01) to verify that their peers are still alive or to ch... |
 | `REQ-QUIC-RFC9000-S19P2-0002` | PING frames are formatted as shown in Figure 24, which shows that PING frames MUST have no co... |
 | `REQ-QUIC-RFC9000-S19P2-0003` | The Type field MUST be encoded as a variable-length integer with value 0x01 |
-| `REQ-QUIC-RFC9000-S19P2-0004` | The PING frame MAY be used to keep a connection alive when an application or application prot... |
+| `RFC9000-S19-2-P4-R01` | The PING frame MAY be used to keep a connection alive when an application or application prot... |
 | `REQ-QUIC-RFC9000-S19P20-0001` | The server MUST use a HANDSHAKE_DONE frame (type=0x1e) to signal confirmation of the handshak... |
 | `REQ-QUIC-RFC9000-S19P20-0002` | HANDSHAKE_DONE frames are formatted as shown in Figure 44, which shows that HANDSHAKE_DONE fr... |
 | `REQ-QUIC-RFC9000-S19P20-0003` | The Type field MUST be encoded as a variable-length integer with value 0x1e |
@@ -606,7 +606,7 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S19P3-0001` | Handle ACK frame types 0x02 and 0x03 |
 | `REQ-QUIC-RFC9000-S19P3-0002` | The ACK frame MUST contain one or more ACK Ranges |
 | `REQ-QUIC-RFC9000-S19P3-0003` | If the frame type is 0x03, ACK frames also MUST contain the cumulative count of QUIC packets... |
-| `REQ-QUIC-RFC9000-S19P3-0004` | Use ECN information to manage congestion state |
+| `RFC9000-S19-3-P1-S1-R02` | Use ECN information to manage congestion state |
 | `REQ-QUIC-RFC9000-S19P3-0005` | Once acknowledged, a packet MUST remain acknowledged, even if it does not appear in a future... |
 | `REQ-QUIC-RFC9000-S19P3-0006` | Packets from different packet number spaces MAY be identified using the same numeric value |
 | `REQ-QUIC-RFC9000-S19P3-0009` | The Type field MUST be encoded as a variable-length integer with value 0x02..0x03 |
@@ -635,7 +635,7 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S19P3P2-0005` | The ECT0 Count field MUST be variable-length integer representing the total number of packets... |
 | `REQ-QUIC-RFC9000-S19P3P2-0006` | The ECT1 Count field MUST be variable-length integer representing the total number of packets... |
 | `REQ-QUIC-RFC9000-S19P3P2-0007` | The ECN-CE Count field MUST be variable-length integer representing the total number of packe... |
-| `REQ-QUIC-RFC9000-S19P4-0002` | A receiver of RESET_STREAM MAY discard any data that it already received on that stream |
+| `RFC9000-S19-4-P2-S2-R01` | A receiver of RESET_STREAM MAY discard any data that it already received on that stream |
 | `REQ-QUIC-RFC9000-S19P4-0004` | The Type field MUST be encoded as a variable-length integer with value 0x04 |
 | `REQ-QUIC-RFC9000-S19P4-0005` | The Stream ID field MUST be encoded as a variable-length integer |
 | `REQ-QUIC-RFC9000-S19P4-0006` | The Application Protocol Error Code field MUST be encoded as a variable-length integer |
@@ -706,23 +706,23 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S20P1-0008` | Absent either of these conditions, error codes MUST be used to identify a general function of... |
 | `REQ-QUIC-RFC9000-S20P2-0001` | Application protocol error codes MUST be used for the RESET_STREAM frame (Section 19.4), the... |
 | `REQ-QUIC-RFC9000-S21P10-0001` | If duplicate packets are discarded by a receiver, an attacker will MUST race the duplicate pa... |
-| `REQ-QUIC-RFC9000-S21P11-0001` | To defend against this style of denial of service, endpoints that share a static key for stat... |
-| `REQ-QUIC-RFC9000-S21P11-0002` | More generally, servers MUST NOT generate a stateless reset if a connection with the correspo... |
+| `RFC9000-S21-11-P2-R01` | To defend against this style of denial of service, endpoints that share a static key for stat... |
+| `RFC9000-S21-11-P3-R01` | More generally, servers MUST NOT generate a stateless reset if a connection with the correspo... |
 | `REQ-QUIC-RFC9000-S21P12-0001` | Keep Version Negotiation packets free of downgrade prevention mechanisms |
 | `REQ-QUIC-RFC9000-S21P1P1P1-0001` | Use address validation to confirm receipt capability |
 | `REQ-QUIC-RFC9000-S21P1P1P1-0002` | Limit bytes sent to unvalidated addresses |
 | `REQ-QUIC-RFC9000-S21P2-0001` | Disallow address change during handshake |
 | `REQ-QUIC-RFC9000-S21P2-0002` | Discard packets that cannot be authenticated |
-| `REQ-QUIC-RFC9000-S21P3-0001` | Servers SHOULD provide mitigations for this attack by limiting the usage and lifetime of addr... |
-| `REQ-QUIC-RFC9000-S21P4-0001` | An endpoint MAY skip packet numbers when sending packets to detect this behavior |
+| `RFC9000-S21-3-P2-R01` | Servers SHOULD provide mitigations for this attack by limiting the usage and lifetime of addr... |
+| `RFC9000-S21-4-P1-S2-R01` | An endpoint MAY skip packet numbers when sending packets to detect this behavior |
 | `REQ-QUIC-RFC9000-S21P5-0001` | For request forgery to be effective, an attacker MUST be able to influence what packets the p... |
-| `REQ-QUIC-RFC9000-S21P5-0002` | QUIC servers SHOULD NOT be deployed in networks that do not deploy ingress filtering [BCP38]... |
-| `REQ-QUIC-RFC9000-S21P5P3-0001` | A client MUST NOT send non-probing frames to a preferred address prior to validating that add... |
-| `REQ-QUIC-RFC9000-S21P5P6-0004` | Endpoints MAY choose to reduce the risk of request forgery by not including values from NEW_T... |
-| `REQ-QUIC-RFC9000-S21P5P6-0005` | Endpoints MAY choose to avoid sending datagrams to these ports or not send datagrams that mat... |
-| `REQ-QUIC-RFC9000-S21P6-0001` | QUIC deployments SHOULD provide mitigations for the Slowloris attacks, such as increasing the... |
-| `REQ-QUIC-RFC9000-S21P9-0001` | While there are legitimate uses for all messages, implementations SHOULD track cost of proces... |
-| `REQ-QUIC-RFC9000-S21P9-0002` | Endpoints MAY respond to this condition with a connection error or by dropping packets |
+| `RFC9000-S21-5-P7-S2-R01` | QUIC servers SHOULD NOT be deployed in networks that do not deploy ingress filtering [BCP38]... |
+| `RFC9000-S21-5-3-P2-R01` | A client MUST NOT send non-probing frames to a preferred address prior to validating that add... |
+| `RFC9000-S21-5-6-P4-S1-R01` | Endpoints MAY choose to reduce the risk of request forgery by not including values from NEW_T... |
+| `RFC9000-S21-5-6-P5-S3-R01` | Endpoints MAY choose to avoid sending datagrams to these ports or not send datagrams that mat... |
+| `RFC9000-S21-6-P2-R01` | QUIC deployments SHOULD provide mitigations for the Slowloris attacks, such as increasing the... |
+| `RFC9000-S21-9-P4-R01` | While there are legitimate uses for all messages, implementations SHOULD track cost of proces... |
+| `RFC9000-S21-9-P4-R02` | Endpoints MAY respond to this condition with a connection error or by dropping packets |
 | `REQ-QUIC-RFC9000-S22P1P1-0001` | Require only codepoint value and contact information for provisional registration requests |
 | `REQ-QUIC-RFC9000-S22P1P1-0002` | Require Expert Review for provisional registrations |
 | `REQ-QUIC-RFC9000-S22P1P1-0003` | Include a Date field in provisional registrations |
@@ -736,28 +736,28 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S22P1P1-0011` | Define the Contact field |
 | `REQ-QUIC-RFC9000-S22P1P1-0012` | Define the Notes field |
 | `REQ-QUIC-RFC9000-S22P1P1-0014` | Do not require Date when requesting registration |
-| `REQ-QUIC-RFC9000-S22P1P2-0001` | New requests for codepoints from QUIC registries SHOULD use a randomly selected codepoint tha... |
+| `RFC9000-S22-1-2-P1-R01` | New requests for codepoints from QUIC registries SHOULD use a randomly selected codepoint tha... |
 | `REQ-QUIC-RFC9000-S22P1P2-0003` | Reserve first unassigned codepoint for Standards Action |
 | `REQ-QUIC-RFC9000-S22P1P2-0004` | Allow early codepoint assignment for selected values |
-| `REQ-QUIC-RFC9000-S22P1P2-0005` | For codepoints that are encoded in variable-length integers (Section 16), such as frame types... |
-| `REQ-QUIC-RFC9000-S22P1P2-0007` | IANA MUST allocate the selected codepoint if the codepoint is unassigned and the requirements... |
+| `RFC9000-S22-1-2-P3-R01` | For codepoints that are encoded in variable-length integers (Section 16), such as frame types... |
+| `RFC9000-S22-1-2-P4-S2-R01` | IANA MUST allocate the selected codepoint if the codepoint is unassigned and the requirements... |
 | `REQ-QUIC-RFC9000-S22P1P4-0001` | Use Specification Required for permanent registrations |
 | `REQ-QUIC-RFC9000-S22P1P4-0002` | Verify the specification for permanent registrations |
 | `REQ-QUIC-RFC9000-S22P1P4-0003` | The creation of a registry MAY specify additional constraints on permanent registrations |
-| `REQ-QUIC-RFC9000-S22P1P4-0004` | The creation of a registry MAY identify a range of codepoints where registrations are governe... |
+| `RFC9000-S22-1-4-P2-R01` | The creation of a registry MAY identify a range of codepoints where registrations are governe... |
 | `REQ-QUIC-RFC9000-S22P1P4-0005` | Do not block provisional registrations with stricter permanent requirements |
 | `REQ-QUIC-RFC9000-S22P1P4-0007` | Assign document registrations permanent status |
 | `REQ-QUIC-RFC9000-S22P1P4-0008` | Record the change controller and contact for document registrations |
 | `REQ-QUIC-RFC9000-S22P2-0001` | Assign codepoint 0x00000001 |
-| `REQ-QUIC-RFC9000-S22P2-0003` | Exclude reserved version-pattern codepoints from listings |
-| `REQ-QUIC-RFC9000-S22P2-0004` | Protect reserved version-pattern codepoints |
+| `RFC9000-S22-2-P4-S1-R02` | Exclude reserved version-pattern codepoints from listings |
+| `RFC9000-S22-2-P4-S1-R01` | Protect reserved version-pattern codepoints |
 | `REQ-QUIC-RFC9000-S22P3-0001` | Use Specification Required for transport parameters |
 | `REQ-QUIC-RFC9000-S22P3-0002` | Use stricter policy for low transport-parameter codepoints |
-| `REQ-QUIC-RFC9000-S22P3-0003` | Include Parameter Name for transport parameters |
+| `RFC9000-S22-3-P3-R01` | Include Parameter Name for transport parameters |
 | `REQ-QUIC-RFC9000-S22P3-0004` | Define Parameter Name |
 | `REQ-QUIC-RFC9000-S22P4-0001` | Use Specification Required for frame types |
 | `REQ-QUIC-RFC9000-S22P4-0002` | Use stricter policy for low frame-type codepoints |
-| `REQ-QUIC-RFC9000-S22P4-0003` | Include Frame Type Name for frame types |
+| `RFC9000-S22-4-P3-R01` | Include Frame Type Name for frame types |
 | `REQ-QUIC-RFC9000-S22P4-0004` | Define Frame Type Name |
 | `REQ-QUIC-RFC9000-S22P4-0005` | In addition to the advice in Section 22.1, specifications for new permanent registrations SHO... |
 | `REQ-QUIC-RFC9000-S22P4-0006` | Describe frame field semantics in specifications |
@@ -777,9 +777,9 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S2P1-0014` | Open lower-numbered streams when a stream ID is used out of order |
 | `REQ-QUIC-RFC9000-S2P2-0001` | Encapsulate application data in STREAM frames |
 | `REQ-QUIC-RFC9000-S2P2-0004` | Buffer out-of-order stream data until it can be delivered in order |
-| `REQ-QUIC-RFC9000-S2P2-0005` | Allow optional out-of-order delivery to applications |
+| `RFC9000-S2-2-P3-S1-R01` | Allow optional out-of-order delivery to applications |
 | `REQ-QUIC-RFC9000-S2P2-0006` | Permit discarded received data |
-| `REQ-QUIC-RFC9000-S2P2-0007` | Keep retransmitted stream data stable at the same offset |
+| `RFC9000-S2-2-P4-S2-R01` | Keep retransmitted stream data stable at the same offset |
 | `REQ-QUIC-RFC9000-S2P2-0009` | Expose streams as ordered byte streams only |
 | `REQ-QUIC-RFC9000-S2P3-0001` | Avoid a built-in prioritization exchange |
 | `REQ-QUIC-RFC9000-S2P3-0003` | Use application priority information for resource allocation |
@@ -807,27 +807,27 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S3P1-0013` | Enter Data Recvd after all data is acknowledged |
 | `REQ-QUIC-RFC9000-S3P1-0014` | Allow application abandonment of stream transmission |
 | `REQ-QUIC-RFC9000-S3P1-0015` | Send RESET_STREAM when abandoning transmission |
-| `REQ-QUIC-RFC9000-S3P1-0016` | Permit RESET_STREAM as the first frame |
+| `RFC9000-S3-1-P10-R01` | Permit RESET_STREAM as the first frame |
 | `REQ-QUIC-RFC9000-S3P1-0017` | Enter Reset Recvd after RESET_STREAM is acknowledged |
 | `REQ-QUIC-RFC9000-S3P2-0001` | Do not track unobservable sending-part states |
 | `REQ-QUIC-RFC9000-S3P2-0002` | Track data delivery to the application |
 | `REQ-QUIC-RFC9000-S3P2-0005` | Start receiving parts in Recv |
-| `REQ-QUIC-RFC9000-S3P2-0006` | Enter Recv when the peer-side sending part opens |
+| `RFC9000-S3-2-P4-R01` | Enter Recv when the peer-side sending part opens |
 | `REQ-QUIC-RFC9000-S3P2-0007` | Open bidirectional streams on peer flow-control or stop-sending frames |
 | `REQ-QUIC-RFC9000-S3P2-0008` | Interpret MAX_STREAM_DATA on an unopened stream as peer opening |
 | `REQ-QUIC-RFC9000-S3P2-0009` | Interpret STOP_SENDING on an unopened stream as a peer desire to stop reception |
 | `REQ-QUIC-RFC9000-S3P2-0010` | Allow reordered peer flow-control or stop-sending frames |
 | `REQ-QUIC-RFC9000-S3P2-0013` | Buffer received stream data for ordered delivery |
 | `REQ-QUIC-RFC9000-S3P2-0014` | Advertise more receive credit as data is consumed |
-| `REQ-QUIC-RFC9000-S3P2-0015` | Recognize final size when FIN arrives |
-| `REQ-QUIC-RFC9000-S3P2-0016` | Enter Size Known after FIN |
+| `RFC9000-S3-2-P7-S1-R01` | Recognize final size when FIN arrives |
+| `RFC9000-S3-2-P7-S2-R01` | Enter Size Known after FIN |
 | `REQ-QUIC-RFC9000-S3P2-0018` | Discard further stream frames after all data is received |
 | `REQ-QUIC-RFC9000-S3P2-0020` | Enter Data Read after delivery to the application |
 | `REQ-QUIC-RFC9000-S3P2-0021` | Enter Reset Recvd on RESET_STREAM in Recv or Size Known |
 | `REQ-QUIC-RFC9000-S3P2-0023` | Remain in Data Recvd when RESET_STREAM is suppressed |
 | `REQ-QUIC-RFC9000-S3P2-0024` | Enter Reset Read after the application receives reset notification |
-| `REQ-QUIC-RFC9000-S3P3-0001` | Forbid terminal-state transmit frames |
-| `REQ-QUIC-RFC9000-S3P3-0002` | Forbid post-reset transmission of STREAM frames |
+| `RFC9000-S3-3-P2-S1-R01` | Forbid terminal-state transmit frames |
+| `RFC9000-S3-3-P2-S2-R01` | Forbid post-reset transmission of STREAM frames |
 | `REQ-QUIC-RFC9000-S3P3-0003` | Allow delayed receipt of state-changing frames |
 | `REQ-QUIC-RFC9000-S3P3-0004` | Limit MAX_STREAM_DATA to Recv |
 | `REQ-QUIC-RFC9000-S3P3-0005` | Allow STOP_SENDING except after reset reception |
@@ -836,14 +836,14 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S3P4-0002` | Allow composite stream-state representations |
 | `REQ-QUIC-RFC9000-S3P4-0003` | Require acknowledgment before closed-state transitions in the example mapping |
 | `REQ-QUIC-RFC9000-S3P5-0001` | Allow aborting stream reads with an application error code |
-| `REQ-QUIC-RFC9000-S3P5-0002` | Signal aborting reads with STOP_SENDING |
+| `RFC9000-S3-5-P2-S1-R01` | Signal aborting reads with STOP_SENDING |
 | `REQ-QUIC-RFC9000-S3P5-0003` | Count data after STOP_SENDING toward flow control |
 | `REQ-QUIC-RFC9000-S3P5-0004` | Treat STOP_SENDING as a request for RESET_STREAM |
 | `REQ-QUIC-RFC9000-S3P5-0005` | Send RESET_STREAM after receiving STOP_SENDING in Ready or Send |
-| `REQ-QUIC-RFC9000-S3P5-0006` | Permit deferred RESET_STREAM in Data Sent |
-| `REQ-QUIC-RFC9000-S3P5-0007` | Prefer RESET_STREAM over retransmission after loss |
-| `REQ-QUIC-RFC9000-S3P5-0008` | Copy STOP_SENDING error codes when sending RESET_STREAM |
-| `REQ-QUIC-RFC9000-S3P5-0009` | Allow ignoring later RESET_STREAM error codes |
+| `RFC9000-S3-5-P4-S3-R01` | Permit deferred RESET_STREAM in Data Sent |
+| `RFC9000-S3-5-P4-S4-R01` | Prefer RESET_STREAM over retransmission after loss |
+| `RFC9000-S3-5-P5-S1-R01` | Copy STOP_SENDING error codes when sending RESET_STREAM |
+| `RFC9000-S3-5-P5-S2-R01` | Allow ignoring later RESET_STREAM error codes |
 | `REQ-QUIC-RFC9000-S3P5-0011` | Repeat STOP_SENDING after loss |
 | `REQ-QUIC-RFC9000-S3P5-0012` | Allow RESET_STREAM to terminate one direction of a bidirectional stream |
 | `REQ-QUIC-RFC9000-S3P5-0013` | Allow STOP_SENDING to encourage prompt opposite-direction termination |
@@ -854,7 +854,7 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S4P1-0006` | Advertise larger flow-control limits with MAX frames |
 | `REQ-QUIC-RFC9000-S4P1-0009` | Advertise larger connection limits with MAX_DATA |
 | `REQ-QUIC-RFC9000-S4P1-0011` | Ignore smaller advertised limits |
-| `REQ-QUIC-RFC9000-S4P2-0001` | Allow repeated or early credit advertisements |
+| `RFC9000-S4-2-P2-S1-R01` | Allow repeated or early credit advertisements |
 | `REQ-QUIC-RFC9000-S4P2-0002` | Allow autotuning of flow-control credit |
 | `REQ-QUIC-RFC9000-S4P2-0003` | Send flow-control frames opportunistically |
 | `REQ-QUIC-RFC9000-S4P2-0004` | Do not require blocked senders to signal blocking |
@@ -864,14 +864,14 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S4P5-0002` | Use STREAM FIN to carry final size |
 | `REQ-QUIC-RFC9000-S4P5-0003` | Use RESET_STREAM Final Size to carry final size |
 | `REQ-QUIC-RFC9000-S4P5-0007` | Treat final-size changes as errors |
-| `REQ-QUIC-RFC9000-S4P5-0008` | Treat data beyond final size as an error |
+| `RFC9000-S4-5-P5-S2-R01` | Treat data beyond final size as an error |
 | `REQ-QUIC-RFC9000-S4P6-0001` | Limit the cumulative number of incoming streams |
 | `REQ-QUIC-RFC9000-S4P6-0002` | Restrict stream IDs to the advertised limit |
 | `REQ-QUIC-RFC9000-S4P6-0003` | Set initial stream limits in transport parameters |
 | `REQ-QUIC-RFC9000-S4P6-0004` | Advertise later stream limits with MAX_STREAMS |
 | `REQ-QUIC-RFC9000-S4P6-0005` | Apply separate limits by stream direction |
-| `REQ-QUIC-RFC9000-S4P6-0006` | Close on oversized stream-count values in transport parameters |
-| `REQ-QUIC-RFC9000-S4P6-0007` | Close on oversized stream-count values in frames |
+| `RFC9000-S4-6-P2-S1-R01` | Close on oversized stream-count values in transport parameters |
+| `RFC9000-S4-6-P2-S2-R01` | Close on oversized stream-count values in frames |
 | `REQ-QUIC-RFC9000-S4P6-0010` | Ignore smaller advertised stream limits |
 | `REQ-QUIC-RFC9000-S4P6-0011` | Ignore non-increasing MAX_STREAMS frames |
 | `REQ-QUIC-RFC9000-S5-0001` | Treat a QUIC connection as shared client-server state |
@@ -898,19 +898,19 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S5P1P1-0007` | Do not sequence the first client-selected CID or Retry-provided CID |
 | `REQ-QUIC-RFC9000-S5P1P1-0008` | Accept packets carrying an issued CID for the connection lifetime |
 | `REQ-QUIC-RFC9000-S5P1P1-0009` | Treat active CIDs as valid at any time |
-| `REQ-QUIC-RFC9000-S5P1P1-0012` | Do not exceed the peer's active CID limit |
-| `REQ-QUIC-RFC9000-S5P1P1-0013` | Allow temporary CID excess only with immediate retirement requirements |
-| `REQ-QUIC-RFC9000-S5P1P1-0014` | Close on too many active CIDs |
-| `REQ-QUIC-RFC9000-S5P1P1-0017` | Allow limiting the total number of issued CIDs |
-| `REQ-QUIC-RFC9000-S5P1P1-0018` | Allow limiting CID issuance to reduce per-path state |
-| `REQ-QUIC-RFC9000-S5P1P1-0019` | Keep enough peer-usable CIDs for migration |
+| `RFC9000-S5-1-1-P4-S3-R01` | Do not exceed the peer's active CID limit |
+| `RFC9000-S5-1-1-P4-S4-R01` | Allow temporary CID excess only with immediate retirement requirements |
+| `RFC9000-S5-1-1-P5-S2-R01` | Close on too many active CIDs |
+| `RFC9000-S5-1-1-P6-S3-R01` | Allow limiting the total number of issued CIDs |
+| `RFC9000-S5-1-1-P6-S4-R01` | Allow limiting CID issuance to reduce per-path state |
+| `RFC9000-S5-1-1-P7-S1-R01` | Keep enough peer-usable CIDs for migration |
 | `REQ-QUIC-RFC9000-S5P1P2-0002` | Consume CIDs in response to migration |
 | `REQ-QUIC-RFC9000-S5P1P2-0003` | Maintain a set of peer-issued CIDs |
 | `REQ-QUIC-RFC9000-S5P1P2-0004` | Retire a CID by sending RETIRE_CONNECTION_ID |
 | `REQ-QUIC-RFC9000-S5P1P2-0005` | Make RETIRE_CONNECTION_ID a no-reuse request |
 | `REQ-QUIC-RFC9000-S5P1P2-0008` | Prompt peer retirement with an increased Retire Prior To |
 | `REQ-QUIC-RFC9000-S5P1P2-0009` | Continue accepting retired CIDs until the peer retires them |
-| `REQ-QUIC-RFC9000-S5P1P2-0013` | Track at least twice the active CID limit |
+| `RFC9000-S5-1-2-P6-S2-R01` | Track at least twice the active CID limit |
 | `REQ-QUIC-RFC9000-S5P1P2-0015` | Allow treating excessive unretired CIDs as an error |
 | `REQ-QUIC-RFC9000-S5P2-0001` | Classify incoming packets on receipt |
 | `REQ-QUIC-RFC9000-S5P2-0002` | Allow existing-connection association or new server connections |
@@ -926,14 +926,14 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S5P2P1-0001` | Match client packets by client-selected CID |
 | `REQ-QUIC-RFC9000-S5P2P1-0003` | Discard packets that do not match an existing client connection |
 | `REQ-QUIC-RFC9000-S5P2P1-0004` | Allow clients to drop or buffer not-yet-decryptable packets |
-| `REQ-QUIC-RFC9000-S5P2P2-0001` | Send Version Negotiation for large unsupported packets |
-| `REQ-QUIC-RFC9000-S5P2P2-0004` | Prefer Version Negotiation when possible |
+| `RFC9000-S5-2-2-P1-S1-R01` | Send Version Negotiation for large unsupported packets |
+| `RFC9000-S5-2-2-P2-S4-R01` | Prefer Version Negotiation when possible |
 | `REQ-QUIC-RFC9000-S5P2P2-0005` | Match supported-version packets by connection ID or address tuple |
-| `REQ-QUIC-RFC9000-S5P2P2-0009` | Ignore premature Handshake packets from clients |
+| `RFC9000-S5-2-2-P6-S2-R01` | Ignore premature Handshake packets from clients |
 | `REQ-QUIC-RFC9000-S5P2P3-0001` | Allow out-of-band forwarding for simple load balancers |
 | `REQ-QUIC-RFC9000-S5P2P3-0002` | Allow preferred-address migration for dedicated server addresses |
 | `REQ-QUIC-RFC9000-S5P2P3-0003` | Allow clients to decline preferred addresses |
-| `REQ-QUIC-RFC9000-S5P2P3-0006` | Avoid stateless reset oracles in simple load balancing |
+| `RFC9000-S5-2-3-P4-R01` | Avoid stateless reset oracles in simple load balancing |
 | `REQ-QUIC-RFC9000-S5P3-0001` | Allow clients to open connections |
 | `REQ-QUIC-RFC9000-S5P3-0002` | Allow clients to enable Early Data |
 | `REQ-QUIC-RFC9000-S5P3-0003` | Allow clients to learn Early Data acceptance |
@@ -948,9 +948,9 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S6-0002` | Clients that support multiple QUIC versions SHOULD ensure that the first UDP datagram they send is sized to the largest of the minimum datagram sizes from all versions they support, using PADDING frames (Section 19 |
 | `REQ-QUIC-RFC9000-0284` | Send Version Negotiation with accepted versions |
 | `REQ-QUIC-RFC9000-S6P2-0001` | Reject unsupported Version Negotiation attempts |
-| `REQ-QUIC-RFC9000-S6P2-0002` | That supports only this version of QUIC MUST abandon the current connection attempt if it receives a Version Negotiation packet, with the following two exceptions |
-| `REQ-QUIC-RFC9000-6321` | Use reserved versions to test ignoring |
-| `REQ-QUIC-RFC9000-6322` | Use reserved versions to test discarding |
+| `RFC9000-S6-2-P2-R01` | That supports only this version of QUIC MUST abandon the current connection attempt if it receives a Version Negotiation packet, with the following two exceptions |
+| `RFC9000-S6-3-P2-R01` | Use reserved versions to test ignoring |
+| `RFC9000-S6-3-P2-S2-R01` | Use reserved versions to test discarding |
 | `REQ-QUIC-RFC9000-S7-0001` | Provide the following properties: |
 | `REQ-QUIC-RFC9000-S7-0002` | Provide authenticated key exchange |
 | `REQ-QUIC-RFC9000-S7-0003` | Always authenticate the server |
@@ -963,69 +963,69 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S7P2-0002` | Use Source Connection ID to select the peer-facing Destination Connection ID |
 | `REQ-QUIC-RFC9000-S7P2-0004` | Use an unpredictable client Destination Connection ID |
 | `REQ-QUIC-RFC9000-S7P2-0007` | Populate the client Source Connection ID |
-| `REQ-QUIC-RFC9000-S7P2-0011` | Change the Destination Connection ID it uses for sending packets in response to only the first received Initial or Retry packet |
+| `RFC9000-S7-2-P8-S1-R01` | Change the Destination Connection ID it uses for sending packets in response to only the first received Initial or Retry packet |
 | `REQ-QUIC-RFC9000-S7P2-0013` | Allow further Destination Connection ID changes only from NEW_CONNECTION_ID frames |
-| `REQ-QUIC-RFC9000-S7P2-0014` | Discard subsequent Initial packets with a different Source Connection ID |
+| `RFC9000-S7-2-P8-S3-R02` | Discard subsequent Initial packets with a different Source Connection ID |
 | `REQ-QUIC-RFC9000-S7P3-0001` | Authenticate connection ID choices through transport parameters |
-| `REQ-QUIC-RFC9000-S7P3-0003` | Echo the client Initial Destination Connection ID in original_destination_connection_id |
+| `RFC9000-S7-3-P2-S2-R01` | Echo the client Initial Destination Connection ID in original_destination_connection_id |
 | `REQ-QUIC-RFC9000-S7P3-0004` | Echo the Retry Source Connection ID when Retry is used |
-| `REQ-QUIC-RFC9000-S7P3-0005` | The values provided by a peer for these transport parameters MUST match the values that an endpoint used in the Destination and Source Connection ID fields of Initial packets that it sent (and received, for servers) |
-| `REQ-QUIC-RFC9000-S7P3-0007` | Treat the absence of the initial_source_connection_id transport parameter from either endpoint or the absence of the original_destination_connection_id transport parameter from the server as a connection error of type TRANSPORT_PARAMETER_ERROR |
+| `RFC9000-S7-3-P3-S1-R01` | The values provided by a peer for these transport parameters MUST match the values that an endpoint used in the Destination and Source Connection ID fields of Initial packets that it sent (and received, for servers) |
+| `RFC9000-S7-3-P4-S1-R01` | Treat the absence of the initial_source_connection_id transport parameter from either endpoint or the absence of the original_destination_connection_id transport parameter from the server as a connection error of type TRANSPORT_PARAMETER_ERROR |
 | `REQ-QUIC-RFC9000-S7P3-0008` | Treat the following as a connection error of type TRANSPORT_PARAMETER_ERROR or PROTOCOL_VIOLATION: |
-| `REQ-QUIC-RFC9000-S7P4P1-0001` | The definition of a new transport parameter (Section 7 |
-| `REQ-QUIC-RFC9000-S7P4P1-0002` | Use remembered values for the following parameters: ack_delay_exponent, max_ack_delay, initial_source_connection_id, original_destination_connection_id, preferred_address, retry_source_connection_id, and stateless_reset_token |
-| `REQ-QUIC-RFC9000-S7P4P1-0005` | If 0-RTT data is accepted by the server, the server MUST NOT reduce any limits or alter any values that might be violated by the client with its 0-RTT data |
-| `REQ-QUIC-RFC9000-S7P4P1-0006` | In particular, a server that accepts 0-RTT data MUST NOT set values for the following parameters (Section 18 |
+| `RFC9000-S7-4-1-P3-S1-R01` | The definition of a new transport parameter (Section 7 |
+| `RFC9000-S7-4-1-P4-S1-R01` | Use remembered values for the following parameters: ack_delay_exponent, max_ack_delay, initial_source_connection_id, original_destination_connection_id, preferred_address, retry_source_connection_id, and stateless_reset_token |
+| `RFC9000-S7-4-1-P6-R01` | If 0-RTT data is accepted by the server, the server MUST NOT reduce any limits or alter any values that might be violated by the client with its 0-RTT data |
+| `RFC9000-S7-4-1-P6-S1-R01` | In particular, a server that accepts 0-RTT data MUST NOT set values for the following parameters (Section 18 |
 | `REQ-QUIC-RFC9000-S7P4P1-0010` | Do not use updated transport-parameter values in 0-RTT |
 | `REQ-QUIC-RFC9000-S7P4P1-0012` | Allow 0-RTT only with remembered transport parameters |
-| `REQ-QUIC-RFC9000-S7P5-0002` | Choose to allow more data to be buffered during the handshake |
+| `RFC9000-S7-5-P2-S2-R01` | Choose to allow more data to be buffered during the handshake |
 | `REQ-QUIC-RFC9000-S7P5-0004` | Once the handshake completes, if an endpoint is unable to buffer all data in a CRYPTO frame, it MAY discard that CRYPTO frame and all CRYPTO frames received in the future, or it MAY close the connection with a CRYPTO_BUFFER_EXCEEDED error code |
-| `REQ-QUIC-RFC9000-S7P5-0005` | Containing discarded CRYPTO frames MUST be acknowledged because the packet has been received and processed by the transport even though the CRYPTO frame was discarded |
-| `REQ-QUIC-RFC9000-S8-0001` | Limit sending to unvalidated addresses |
-| `REQ-QUIC-RFC9000-S8P1-0001` | Additionally, an endpoint MAY consider the peer address validated if the peer uses a connection ID chosen by the endpoint and the connection ID contains at least 64 bits of entropy |
-| `REQ-QUIC-RFC9000-S8P1-0002` | Prior to validating the client address, servers MUST NOT send more than three times as many bytes as the number of bytes they have received |
-| `REQ-QUIC-RFC9000-S8P1-0003` | For the purposes of avoiding amplification prior to address validation, servers MUST count all of the payload bytes received in datagrams that are uniquely attributed to a single connection |
-| `REQ-QUIC-RFC9000-S8P1-0005` | To prevent this deadlock, clients MUST send a packet on a Probe Timeout (PTO) |
+| `RFC9000-S7-5-P4-S2-R01` | Containing discarded CRYPTO frames MUST be acknowledged because the packet has been received and processed by the transport even though the CRYPTO frame was discarded |
+| `RFC9000-S8-P2-S2-R01` | Limit sending to unvalidated addresses |
+| `RFC9000-S8-1-P2-R01` | Additionally, an endpoint MAY consider the peer address validated if the peer uses a connection ID chosen by the endpoint and the connection ID contains at least 64 bits of entropy |
+| `RFC9000-S8-1-P4-R01` | Prior to validating the client address, servers MUST NOT send more than three times as many bytes as the number of bytes they have received |
+| `RFC9000-S8-1-P4-S2-R01` | For the purposes of avoiding amplification prior to address validation, servers MUST count all of the payload bytes received in datagrams that are uniquely attributed to a single connection |
+| `RFC9000-S8-1-P6-S3-R01` | To prevent this deadlock, clients MUST send a packet on a Probe Timeout (PTO) |
 | `REQ-QUIC-RFC9000-S8P1-0006` | Specifically, the client MUST send an Initial packet in a UDP datagram that contains at least 1200 bytes if it does not have Handshake keys, and otherwise send a Handshake packet |
-| `REQ-QUIC-RFC9000-S8P1-0007` | Probe on PTO to avoid handshake deadlock |
+| `RFC9000-S8-1-P6-S3-R01` | Probe on PTO to avoid handshake deadlock |
 | `REQ-QUIC-RFC9000-S8P1P2-0001` | This token MUST be repeated by the client in all Initial packets it sends for that connection after it receives the Retry packet |
 | `REQ-QUIC-RFC9000-S8P1P2-0002` | Instead, the server SHOULD immediately close (Section 10 |
 | `REQ-QUIC-RFC9000-S8P1P2-0003` | Validate Retry token returns |
 | `REQ-QUIC-RFC9000-S8P1P2-0004` | Close on invalid Retry tokens |
-| `REQ-QUIC-RFC9000-S8P1P3-0001` | Provide clients with an address validation token during one connection that can be used on a subsequent connection |
-| `REQ-QUIC-RFC9000-S8P1P3-0002` | Include the token in all Initial packets it sends, unless a Retry replaces the token with a newer one |
-| `REQ-QUIC-RFC9000-S8P1P3-0005` | Thus, a token SHOULD have an expiration time, which could be either an explicit expiration time or an issued timestamp that can be used to dynamically calculate the expiration time |
-| `REQ-QUIC-RFC9000-S8P1P3-0006` | Issued with NEW_TOKEN MUST NOT include information that would allow values to be linked by an observer to the connection on which it was issued |
-| `REQ-QUIC-RFC9000-S8P1P3-0007` | Ensure that every NEW_TOKEN frame it sends is unique across all clients, with the exception of those sent to repair losses of previously sent NEW_TOKEN frames |
-| `REQ-QUIC-RFC9000-S8P1P3-0008` | Information that allows the server to distinguish between tokens from Retry and NEW_TOKEN MAY be accessible to entities other than the server |
-| `REQ-QUIC-RFC9000-S8P1P3-0010` | Include a token that is not applicable to the server that it is connecting to, unless the client has the knowledge that the server that issued the token and the server the client is connecting to are jointly managing the tokens |
+| `RFC9000-S8-1-3-P1-S1-R01` | Provide clients with an address validation token during one connection that can be used on a subsequent connection |
+| `RFC9000-S8-1-3-P2-S3-R01` | Include the token in all Initial packets it sends, unless a Retry replaces the token with a newer one |
+| `RFC9000-S8-1-3-P3-S2-R01` | Thus, a token SHOULD have an expiration time, which could be either an explicit expiration time or an issued timestamp that can be used to dynamically calculate the expiration time |
+| `RFC9000-S8-1-3-P4-S1-R01` | Issued with NEW_TOKEN MUST NOT include information that would allow values to be linked by an observer to the connection on which it was issued |
+| `RFC9000-S8-1-3-P4-S3-R01` | Ensure that every NEW_TOKEN frame it sends is unique across all clients, with the exception of those sent to repair losses of previously sent NEW_TOKEN frames |
+| `RFC9000-S8-1-3-P4-S4-R01` | Information that allows the server to distinguish between tokens from Retry and NEW_TOKEN MAY be accessible to entities other than the server |
+| `RFC9000-S8-1-3-P6-S4-R01` | Include a token that is not applicable to the server that it is connecting to, unless the client has the knowledge that the server that issued the token and the server the client is connecting to are jointly managing the tokens |
 | `REQ-QUIC-RFC9000-S8P1P3-0012` | In comparison, a token obtained in a Retry packet MUST be used immediately during the connection attempt and cannot be used in subsequent connection attempts |
-| `REQ-QUIC-RFC9000-S8P1P3-0013` | Reuse a token from a NEW_TOKEN frame for different connection attempts |
-| `REQ-QUIC-RFC9000-S8P1P3-0014` | When a server receives an Initial packet with an address validation token, it MUST attempt to validate the token, unless it has already completed address validation |
-| `REQ-QUIC-RFC9000-S8P1P3-0015` | If the token is invalid, then the server SHOULD proceed as if the client did not have a validated address, including potentially sending a Retry packet |
+| `RFC9000-S8-1-3-P8-S1-R01` | Reuse a token from a NEW_TOKEN frame for different connection attempts |
+| `RFC9000-S8-1-3-P10-S1-R01` | When a server receives an Initial packet with an address validation token, it MUST attempt to validate the token, unless it has already completed address validation |
+| `RFC9000-S8-1-3-P10-S2-R01` | If the token is invalid, then the server SHOULD proceed as if the client did not have a validated address, including potentially sending a Retry packet |
 | `REQ-QUIC-RFC9000-S8P1P3-0017` | Clients MAY use tokens obtained on one connection for any connection attempt using the same version |
-| `REQ-QUIC-RFC9000-S8P1P4-0002` | For this design to work, the token MUST be covered by integrity protection against modification or falsification by clients |
+| `RFC9000-S8-1-4-P2-S2-R01` | For this design to work, the token MUST be covered by integrity protection against modification or falsification by clients |
 | `REQ-QUIC-RFC9000-S8P1P4-0005` | If the client IP address has changed, the server MUST adhere to the anti-amplification limit |
 | `REQ-QUIC-RFC9000-S8P1P4-0006` | To protect against such attacks, servers MUST ensure that replay of tokens is prevented or limited |
-| `REQ-QUIC-RFC9000-S8P1P4-0007` | Servers SHOULD ensure that tokens sent in Retry packets are only accepted for a short time, as they are returned immediately by clients |
+| `RFC9000-S8-1-4-P5-S3-R01` | Servers SHOULD ensure that tokens sent in Retry packets are only accepted for a short time, as they are returned immediately by clients |
 | `REQ-QUIC-RFC9000-S8P1P4-0008` | Tokens that are provided in NEW_TOKEN frames (Section 19 |
 | `REQ-QUIC-RFC9000-S8P1P4-0009` | Servers are encouraged to allow tokens to be used only once, if possible |
 | `REQ-QUIC-RFC9000-S8P1P4-0010` | Make address-validation tokens hard to guess and integrity protected |
 | `REQ-QUIC-RFC9000-S8P1P4-0012` | Protect against token replay |
-| `REQ-QUIC-RFC9000-S8P2P1-0001` | Send multiple PATH_CHALLENGE frames to guard against packet loss |
-| `REQ-QUIC-RFC9000-S8P2P1-0002` | However, an endpoint SHOULD NOT send multiple PATH_CHALLENGE frames in a single packet |
-| `REQ-QUIC-RFC9000-S8P2P1-0004` | Use unpredictable data in every PATH_CHALLENGE frame so that it can associate the peer's response with the corresponding PATH_CHALLENGE |
-| `REQ-QUIC-RFC9000-S8P2P1-0005` | Expand datagrams that contain a PATH_CHALLENGE frame to at least the smallest allowed maximum datagram size of 1200 bytes, unless the anti-amplification limit for the path does not permit sending a datagram of this size |
-| `REQ-QUIC-RFC9000-S8P2P1-0006` | To ensure that the path MTU is large enough, the endpoint MUST perform a second path validation by sending a PATH_CHALLENGE frame in a datagram of at least 1200 bytes |
-| `REQ-QUIC-RFC9000-S8P2P1-0007` | Unlike other cases where datagrams are expanded, endpoints MUST NOT discard datagrams that appear to be too small when they contain PATH_CHALLENGE or PATH_RESPONSE |
+| `RFC9000-S8-2-1-P2-S1-R01` | Send multiple PATH_CHALLENGE frames to guard against packet loss |
+| `RFC9000-S8-2-1-P2-S2-R01` | However, an endpoint SHOULD NOT send multiple PATH_CHALLENGE frames in a single packet |
+| `RFC9000-S8-2-1-P4-S1-R01` | Use unpredictable data in every PATH_CHALLENGE frame so that it can associate the peer's response with the corresponding PATH_CHALLENGE |
+| `RFC9000-S8-2-1-P5-S1-R01` | Expand datagrams that contain a PATH_CHALLENGE frame to at least the smallest allowed maximum datagram size of 1200 bytes, unless the anti-amplification limit for the path does not permit sending a datagram of this size |
+| `RFC9000-S8-2-1-P6-S1-R01` | To ensure that the path MTU is large enough, the endpoint MUST perform a second path validation by sending a PATH_CHALLENGE frame in a datagram of at least 1200 bytes |
+| `RFC9000-S8-2-1-P7-S1-R01` | Unlike other cases where datagrams are expanded, endpoints MUST NOT discard datagrams that appear to be too small when they contain PATH_CHALLENGE or PATH_RESPONSE |
 | `REQ-QUIC-RFC9000-S8P2P1-0008` | Use PATH_CHALLENGE to validate a path |
-| `REQ-QUIC-RFC9000-S8P2P2-0001` | On receiving a PATH_CHALLENGE frame, an endpoint MUST respond by echoing the data contained in the PATH_CHALLENGE frame in a PATH_RESPONSE frame |
-| `REQ-QUIC-RFC9000-S8P2P2-0002` | Delay transmission of a packet containing a PATH_RESPONSE frame unless constrained by congestion control |
-| `REQ-QUIC-RFC9000-S8P2P2-0004` | This requirement MUST NOT be enforced by the endpoint that initiates path validation, as that would enable an attack on migration |
-| `REQ-QUIC-RFC9000-S8P2P2-0005` | Expand datagrams that contain a PATH_RESPONSE frame to at least the smallest allowed maximum datagram size of 1200 bytes |
-| `REQ-QUIC-RFC9000-S8P2P2-0006` | However, an endpoint MUST NOT expand the datagram containing the PATH_RESPONSE if the resulting data exceeds the anti-amplification limit |
+| `RFC9000-S8-2-2-P1-S1-R01` | On receiving a PATH_CHALLENGE frame, an endpoint MUST respond by echoing the data contained in the PATH_CHALLENGE frame in a PATH_RESPONSE frame |
+| `RFC9000-S8-2-2-P1-S2-R01` | Delay transmission of a packet containing a PATH_RESPONSE frame unless constrained by congestion control |
+| `RFC9000-S8-2-2-P2-S3-R01` | This requirement MUST NOT be enforced by the endpoint that initiates path validation, as that would enable an attack on migration |
+| `RFC9000-S8-2-2-P3-S1-R01` | Expand datagrams that contain a PATH_RESPONSE frame to at least the smallest allowed maximum datagram size of 1200 bytes |
+| `RFC9000-S8-2-2-P3-S3-R01` | However, an endpoint MUST NOT expand the datagram containing the PATH_RESPONSE if the resulting data exceeds the anti-amplification limit |
 | `REQ-QUIC-RFC9000-S8P2P2-0007` | Send more than one PATH_RESPONSE frame in response to one PATH_CHALLENGE frame |
-| `REQ-QUIC-RFC9000-S8P2P3-0001` | However, the endpoint MUST initiate another path validation with an expanded datagram to verify that the path supports the required MTU |
+| `RFC9000-S8-2-3-P2-S3-R01` | However, the endpoint MUST initiate another path validation with an expanded datagram to verify that the path supports the required MTU |
 | `REQ-QUIC-RFC9000-S8P2P4-0002` | That has no valid network path to its peer MAY signal this using the NO_VIABLE_PATH connection error, noting that this is only possible if the network path exists but does not support the required MTU (Section 14) |
 | `REQ-QUIC-RFC9000-S8P2P4-0003` | Signal no viable path when appropriate |
 | `REQ-QUIC-RFC9000-S9-0002` | If the peer sent the disable_active_migration transport parameter, an endpoint also MUST NOT send packets (including probing packets |
@@ -1037,12 +1037,12 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S9P1-0002` | Probe New Local Addresses Before Migration |
 | `REQ-QUIC-RFC9000-S9P2-0003` | Reset Congestion State on Migration |
 | `REQ-QUIC-RFC9000-S9P2-0004` | Retain State for Port-Only Changes |
-| `REQ-QUIC-RFC9000-S9P2-0005` | Validate ECN Capability After Migration |
+| `RFC9000-S9-2-P5-S1-R01` | Validate ECN Capability After Migration |
 | `REQ-QUIC-RFC9000-S9P3-0001` | If the recipient permits the migration, it MUST send subsequent packets to the new peer address and MUST initiate path validation (Section 8 |
-| `REQ-QUIC-RFC9000-S9P3-0002` | Allow data on an unvalidated peer address |
+| `RFC9000-S9-3-P4-S1-R01` | Allow data on an unvalidated peer address |
 | `REQ-QUIC-RFC9000-S9P3-0003` | Protect unvalidated peer-address traffic |
-| `REQ-QUIC-RFC9000-S9P3-0004` | Skip validation of a peer address if that address has been seen recently |
-| `REQ-QUIC-RFC9000-S9P3-0005` | After verifying a new client address, the server SHOULD send new address validation tokens (Section 8) to the client |
+| `RFC9000-S9-3-P4-S2-R01` | Skip validation of a peer address if that address has been seen recently |
+| `RFC9000-S9-3-P7-S1-R01` | After verifying a new client address, the server SHOULD send new address validation tokens (Section 8) to the client |
 | `REQ-QUIC-RFC9000-S9P3-0007` | Initiate Path Validation After Permitting Migration |
 | `REQ-QUIC-RFC9000-S9P3-0009` | Protect Against Address-Spoofing Attacks |
 | `REQ-QUIC-RFC9000-S9P3-0010` | Allow Abandoning Other Path Validation |
@@ -1052,17 +1052,17 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S9P3P2-0004` | Revert to the Last Validated Peer Address |
 | `REQ-QUIC-RFC9000-S9P3P2-0005` | Allow Stateless Reset After Silent Close |
 | `REQ-QUIC-RFC9000-S9P3P3-0004` | Use Heuristics for Attack Detection |
-| `REQ-QUIC-RFC9000-S9P4-0001` | Sent on the old path MUST NOT contribute to congestion control or RTT estimation for the new path |
-| `REQ-QUIC-RFC9000-S9P4-0002` | Use updated congestion state only after confirming the peer address |
+| `RFC9000-S9-4-P1-S2-R01` | Sent on the old path MUST NOT contribute to congestion control or RTT estimation for the new path |
+| `RFC9000-S9-4-P2-S1-R01` | Use updated congestion state only after confirming the peer address |
 | `REQ-QUIC-RFC9000-S9P4-0003` | Retain congestion state for port-only changes |
 | `REQ-QUIC-RFC9000-S9P4-0004` | Keep ACK coverage across multiple paths |
 | `REQ-QUIC-RFC9000-S9P4-0005` | Retain State for Port-Only Peer Changes |
-| `REQ-QUIC-RFC9000-S9P4-0007` | Allow Probe-Packet Loss Exceptions |
-| `REQ-QUIC-RFC9000-S9P4-0008` | Allow a Separate PATH_CHALLENGE Timer |
-| `REQ-QUIC-RFC9000-S9P4-0009` | Allow Retrying PATH_CHALLENGE on Timeout |
-| `REQ-QUIC-RFC9000-S9P4-0011` | Do Not Make the PATH_CHALLENGE Timer More Aggressive |
-| `REQ-QUIC-RFC9000-S9P5-0001` | At any time, endpoints MAY change the Destination Connection ID they transmit with to a value that has not been used on another path |
-| `REQ-QUIC-RFC9000-S9P5-0003` | Prevent connection-id reuse across destination addresses |
+| `RFC9000-S9-4-P5-S1-R01` | Allow Probe-Packet Loss Exceptions |
+| `RFC9000-S9-4-P5-S2-R01` | Allow a Separate PATH_CHALLENGE Timer |
+| `RFC9000-S9-4-P5-S3-R01` | Allow Retrying PATH_CHALLENGE on Timeout |
+| `RFC9000-S9-4-P5-S4-R02` | Do Not Make the PATH_CHALLENGE Timer More Aggressive |
+| `RFC9000-S9-5-P2-R01` | At any time, endpoints MAY change the Destination Connection ID they transmit with to a value that has not been used on another path |
+| `RFC9000-S9-5-P4-R01` | Prevent connection-id reuse across destination addresses |
 | `REQ-QUIC-RFC9000-S9P5-0004` | Due to network changes outside the control of its peer, an endpoint might receive packets from a new source address with the same Destination Connection ID field value, in which case it MAY continue to use the current connection ID with the new remote address while still sending from the same local address |
 | `REQ-QUIC-RFC9000-S9P5-0005` | Limit use of the zero-length connection ID for migration |
 | `REQ-QUIC-RFC9000-S9P5-0006` | Keep address changes infrequent |
@@ -1075,7 +1075,7 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S9P6P1-0002` | Once the handshake is confirmed, the client SHOULD select one of the two addresses provided by the server and initiate path validation (see Section 8 |
 | `REQ-QUIC-RFC9000-S9P6P1-0003` | Begin sending packets to the new server address after successful validation |
 | `REQ-QUIC-RFC9000-S9P6P1-0004` | Discontinue use of the old server address after successful validation |
-| `REQ-QUIC-RFC9000-S9P6P1-0005` | Keep using the original server address after failed validation |
+| `RFC9000-S9-6-1-P4-S2-R01` | Keep using the original server address after failed validation |
 | `REQ-QUIC-RFC9000-S9P6P1-0006` | Convey a Preferred Address in the TLS Handshake |
 | `REQ-QUIC-RFC9000-S9P6P1-0007` | Allow Per-Family Preferred Addresses |
 | `REQ-QUIC-RFC9000-S9P6P1-0009` | Use an Unused Active Connection ID for Preferred-Address Migration |
@@ -1084,7 +1084,7 @@ Live IDs not present in staged remain for explicit review; they were not guessed
 | `REQ-QUIC-RFC9000-S9P6P2-0006` | Do not use preferred-address values for other connections |
 | `REQ-QUIC-RFC9000-S9P6P2-0007` | Use these for other connections, including connections that are resumed from the current connection |
 | `REQ-QUIC-RFC9000-S9P6P2-0009` | Respond to PATH_CHALLENGE with PATH_RESPONSE |
-| `REQ-QUIC-RFC9000-S9P6P2-0010` | Move Exclusively to the Preferred Address After Validation |
+| `RFC9000-S9-6-2-P2-S3-R01` | Move Exclusively to the Preferred Address After Validation |
 | `REQ-QUIC-RFC9000-S9P6P2-0011` | Restrict Preferred-Address Values to the Current Connection |
 | `REQ-QUIC-RFC9000-S9P6P3-0005` | Servers SHOULD initiate path validation to the client's new address upon receiving a probe packet from a different address |
 | `REQ-QUIC-RFC9000-S9P6P3-0007` | Keep preferred-address connection IDs path-agnostic |
@@ -2333,8 +2333,8 @@ Staged IDs not present in live are candidate new-only requirements or replacemen
 | `REQ-QUIC-RFC9000-21110001` | Terminate after routing changes |
 | `REQ-QUIC-RFC9000-21110002` | Prefer stateless reset over timeout |
 | `REQ-QUIC-RFC9000-21130001` | Limit instance targeting |
-| `REQ-QUIC-RFC9000-6321` | Allow reserved versions in ignored version fields |
-| `REQ-QUIC-RFC9000-6322` | Send reserved-version packets for discard testing |
+| `RFC9000-S6-3-P2-R01` | Allow reserved versions in ignored version fields |
+| `RFC9000-S6-3-P2-S2-R01` | Send reserved-version packets for discard testing |
 | `REQ-QUIC-RFC9000-70001` | Transmit handshake data in CRYPTO frames |
 | `REQ-QUIC-RFC9000-70002` | Identify QUIC version 0x00000001 |
 | `REQ-QUIC-RFC9000-70003` | Use TLS for the QUIC handshake |
