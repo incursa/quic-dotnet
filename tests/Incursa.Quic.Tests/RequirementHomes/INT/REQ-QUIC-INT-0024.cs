@@ -14,7 +14,7 @@ public sealed class REQ_QUIC_INT_0024
     [Trait("Category", "Positive")]
     public void MsquicMajorPeerFailuresStayClassifiedAsPeerSideBlockedEvidence()
     {
-        string currentStatus = ReadRepositoryFile("docs/current-status.md");
+        string statusArchive = ReadRepositoryFile("docs/repository-status-archive.md");
         string gapLedger = ReadRepositoryFile("specs/requirements/quic/REQUIREMENT-GAPS.md");
         string spec = ReadRepositoryFile("specs/requirements/quic/SPEC-QUIC-INT.json");
         string reportJson = ReadRepositoryFile("specs/generated/quic/interop-major-peer-matrix-evidence-25904716076.json");
@@ -27,8 +27,8 @@ public sealed class REQ_QUIC_INT_0024
         Assert.Contains("msquic major-peer failures", spec, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("peer-tls-alert-50", spec, StringComparison.Ordinal);
         Assert.Contains("peer-connection-terminated", spec, StringComparison.Ordinal);
-        Assert.Contains("REQ-QUIC-INT-0024", currentStatus, StringComparison.Ordinal);
-        Assert.Contains("peer-side blocked evidence", currentStatus, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("REQ-QUIC-INT-0024", statusArchive, StringComparison.Ordinal);
+        Assert.Contains("peer-side blocked evidence", statusArchive, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("interop-msquic-peer-blocked-evidence", gapLedger, StringComparison.Ordinal);
         Assert.Contains("msquic Peer-Blocked Evidence Classification Architecture", architecture, StringComparison.Ordinal);
         Assert.Contains("peer-side blocked evidence", architecture, StringComparison.OrdinalIgnoreCase);
@@ -56,13 +56,13 @@ public sealed class REQ_QUIC_INT_0024
     [Trait("Category", "Negative")]
     public void MsquicMajorPeerFailuresDoNotReplaceTheQuicGoLocalCandidate()
     {
-        string currentStatus = ReadRepositoryFile("docs/current-status.md");
+        string statusArchive = ReadRepositoryFile("docs/repository-status-archive.md");
         string architecture = ReadRepositoryFile("specs/architecture/quic/ARC-QUIC-INT-0018.json");
         string workItem = ReadRepositoryFile("specs/work-items/quic/WI-QUIC-INT-0018.json");
         string verification = ReadRepositoryFile("specs/verification/quic/VER-QUIC-INT-0018.json");
 
         string msquicSection = ExtractSection(
-            currentStatus,
+            statusArchive,
             "## 2026-05-16 INT Msquic Peer-Blocked Evidence Lane",
             "## 2026-05-14 RFC9000 S19P21 and S5 Trace Closure");
 

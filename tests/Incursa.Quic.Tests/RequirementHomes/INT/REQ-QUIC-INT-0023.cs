@@ -16,7 +16,7 @@ public sealed class REQ_QUIC_INT_0023
     {
         string spec = ReadRepositoryFile("specs/requirements/quic/SPEC-QUIC-INT.json");
         string gapLedger = ReadRepositoryFile("specs/requirements/quic/REQUIREMENT-GAPS.md");
-        string currentStatus = ReadRepositoryFile("docs/current-status.md");
+        string statusArchive = ReadRepositoryFile("docs/repository-status-archive.md");
         string architecture = ReadRepositoryFile("specs/architecture/quic/ARC-QUIC-INT-0017.json");
         string workItem = ReadRepositoryFile("specs/work-items/quic/WI-QUIC-INT-0017.json");
         string verification = ReadRepositoryFile("specs/verification/quic/VER-QUIC-INT-0017.json");
@@ -27,9 +27,9 @@ public sealed class REQ_QUIC_INT_0023
         Assert.Contains("WI-QUIC-INT-0017", spec, StringComparison.Ordinal);
         Assert.Contains("VER-QUIC-INT-0017", spec, StringComparison.Ordinal);
         Assert.DoesNotContain("interop-quic-go-client-download-liveness", gapLedger, StringComparison.Ordinal);
-        Assert.Contains("REQ-QUIC-INT-0023", currentStatus, StringComparison.Ordinal);
-        Assert.Contains("quic-go client `transfer`/`keyupdate` drain path", currentStatus, StringComparison.Ordinal);
-        Assert.Contains("known mounted source-length body", currentStatus, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("REQ-QUIC-INT-0023", statusArchive, StringComparison.Ordinal);
+        Assert.Contains("quic-go client `transfer`/`keyupdate` drain path", statusArchive, StringComparison.Ordinal);
+        Assert.Contains("known mounted source-length body", statusArchive, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("download completion on the mounted source-length body", architecture, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("downloads against the mounted source-length body", workItem, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("bounded source-length completion contract", verification, StringComparison.OrdinalIgnoreCase);

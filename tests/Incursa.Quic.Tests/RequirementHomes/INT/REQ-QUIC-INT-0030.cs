@@ -60,7 +60,7 @@ public sealed class REQ_QUIC_INT_0030
         string architecture = ReadRepositoryFile("specs/architecture/quic/ARC-QUIC-INT-0024.json");
         string workItem = ReadRepositoryFile("specs/work-items/quic/WI-QUIC-INT-0024.json");
         string verification = ReadRepositoryFile("specs/verification/quic/VER-QUIC-INT-0024.json");
-        string currentStatus = ReadRepositoryFile("docs/current-status.md");
+        string statusArchive = ReadRepositoryFile("docs/repository-status-archive.md");
 
         Assert.Contains("bounded adapter slice", spec, StringComparison.Ordinal);
         Assert.Contains("broader HTTP/3", spec, StringComparison.Ordinal);
@@ -68,7 +68,7 @@ public sealed class REQ_QUIC_INT_0030
         Assert.Contains("broad all-upstream HTTP/3 peer matrix promotion", workItem, StringComparison.Ordinal);
         Assert.Contains("the 2026-06-16 live local quic-go/quic-go `http3` runner cell", verification, StringComparison.Ordinal);
         Assert.Contains("does not promote broad HTTP/3 production hosting", verification, StringComparison.Ordinal);
-        Assert.Contains("broader HTTP/3 production hosting", currentStatus, StringComparison.Ordinal);
+        Assert.Contains("broader HTTP/3 production hosting", statusArchive, StringComparison.Ordinal);
         Assert.DoesNotContain("complete RFC 9114 support", spec, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("complete RFC 9204 support", spec, StringComparison.OrdinalIgnoreCase);
     }
