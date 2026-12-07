@@ -2,10 +2,20 @@
 param(
     [string] $ProtocolLabRoot = "C:\shared\src\incursa\protocol-lab",
 
+    [string] $ProtocolLabExecutionRoot,
+
+    [string] $ComponentPackageDirectory,
+
+    [string[]] $ComponentPackage = @(),
+
+    [string] $ComponentPackageMaterializationRoot,
+
     [string[]] $Suite = @("h3-local-v1-comparison"),
 
     [ValidateSet("Quick", "Regression", "Comparison")]
     [string] $WorkflowProfile = "Quick",
+
+    [string] $LoadProfileId,
 
     [string] $RunIdPrefix = "local-quic-dev-$((Get-Date).ToString('yyyyMMddHHmmss'))",
 
@@ -32,6 +42,18 @@ param(
     [int] $Connections,
 
     [int] $StreamsPerConnection,
+
+    [switch] $CaptureCounters,
+
+    [int] $CounterRefreshInterval = 1,
+
+    [switch] $CaptureTrace,
+
+    [string] $TraceProfile = "gc-verbose",
+
+    [string] $TraceProviders = "Microsoft-Windows-DotNETRuntime:0x8000:4",
+
+    [int] $TraceBufferMegabytes = 512,
 
     [string] $BaseUrl,
 
@@ -96,6 +118,8 @@ param(
 
     [switch] $FailOnError,
 
+    [switch] $AllowBenchmarkFailure,
+
     [switch] $DryRun,
 
     [string] $DotNetPath = "dotnet",
@@ -143,12 +167,63 @@ function Assert-PathUnderRoot {
     }
 }
 
+function Resolve-ProtocolLabExecutionRoot {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $ContractRoot,
+
+        [string] $RequestedExecutionRoot,
+
+        [Parameter(Mandatory = $true)]
+        [string] $BasePath
+    )
+
+    $candidates = New-Object System.Collections.Generic.List[string]
+
+    if (-not [string]::IsNullOrWhiteSpace($RequestedExecutionRoot)) {
+        $candidates.Add((Resolve-FullPath -Path $RequestedExecutionRoot -BasePath $BasePath)) | Out-Null
+    }
+
+    $environmentRoot = [Environment]::GetEnvironmentVariable("PROTOCOL_LAB_EXECUTION_ROOT")
+    if (-not [string]::IsNullOrWhiteSpace($environmentRoot)) {
+        $candidates.Add((Resolve-FullPath -Path $environmentRoot -BasePath $BasePath)) | Out-Null
+    }
+
+    $candidates.Add($ContractRoot) | Out-Null
+
+    $siblingInternalRoot = Join-Path (Split-Path -Parent $ContractRoot) "protocol-lab-internal"
+    $candidates.Add($siblingInternalRoot) | Out-Null
+
+    $checked = New-Object System.Collections.Generic.List[string]
+    foreach ($candidate in $candidates) {
+        if ([string]::IsNullOrWhiteSpace($candidate)) {
+            continue
+        }
+
+        $resolvedCandidate = [System.IO.Path]::GetFullPath($candidate)
+        if ($checked.Contains($resolvedCandidate)) {
+            continue
+        }
+
+        $checked.Add($resolvedCandidate) | Out-Null
+        $benchmarkScript = Join-Path $resolvedCandidate "scripts\benchmarking\Invoke-ProtocolLabBenchmarkSet.ps1"
+        $solutionPath = Join-Path $resolvedCandidate "Incursa.ProtocolLab.sln"
+        if ((Test-Path -LiteralPath $benchmarkScript -PathType Leaf) -and
+            (Test-Path -LiteralPath $solutionPath -PathType Leaf)) {
+            return $resolvedCandidate
+        }
+    }
+
+    throw "ProtocolLab benchmark execution root was not found. Checked: $($checked -join ', '). Expected scripts\benchmarking\Invoke-ProtocolLabBenchmarkSet.ps1 and Incursa.ProtocolLab.sln. Keep public contracts in -ProtocolLabRoot and pass -ProtocolLabExecutionRoot for the runnable internal checkout."
+}
+
 function Format-CommandLine {
     param(
         [Parameter(Mandatory = $true)]
         [string] $FileName,
 
         [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
         [string[]] $Arguments
     )
 
@@ -165,7 +240,7 @@ function Format-CommandLine {
 }
 
 function Format-PowerShellArgument {
-    param([Parameter(Mandatory = $true)][string] $Value)
+    param([AllowEmptyString()][string] $Value)
 
     if ($Value -match '^-[A-Za-z][A-Za-z0-9-]*$') {
         return $Value
@@ -180,6 +255,7 @@ function Format-PowerShellScriptInvocation {
         [string] $ScriptPath,
 
         [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
         [string[]] $Arguments
     )
 
@@ -281,6 +357,7 @@ function Invoke-LoggedPowerShellScript {
         [string] $ScriptPath,
 
         [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
         [string[]] $Arguments,
 
         [string] $WorkingDirectory
@@ -323,6 +400,7 @@ function Invoke-LoggedPowerShellScriptForExitCode {
         [string] $ScriptPath,
 
         [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
         [string[]] $Arguments,
 
         [string] $WorkingDirectory
@@ -342,20 +420,46 @@ function Get-ProtocolLabPackageVersion {
     param([Parameter(Mandatory = $true)][string] $ProtocolLabDirectory)
 
     $packagesPath = Join-Path $ProtocolLabDirectory "Directory.Packages.props"
-    if (-not (Test-Path -LiteralPath $packagesPath)) {
-        throw "ProtocolLab Directory.Packages.props was not found: $packagesPath"
+    if (Test-Path -LiteralPath $packagesPath) {
+        [xml] $packages = Get-Content -LiteralPath $packagesPath -Raw
+        $versionNode = $packages.Project.ItemGroup.PackageVersion |
+            Where-Object { $_.Include -eq "Incursa.Quic" } |
+            Select-Object -First 1
+
+        if ($null -ne $versionNode -and -not [string]::IsNullOrWhiteSpace($versionNode.Version)) {
+            return [string] $versionNode.Version
+        }
     }
 
-    [xml] $packages = Get-Content -LiteralPath $packagesPath -Raw
-    $versionNode = $packages.Project.ItemGroup.PackageVersion |
-        Where-Object { $_.Include -eq "Incursa.Quic" } |
-        Select-Object -First 1
+    $buildPropsPath = Join-Path $ProtocolLabDirectory "Directory.Build.props"
+    if (Test-Path -LiteralPath $buildPropsPath) {
+        [xml] $buildProps = Get-Content -LiteralPath $buildPropsPath -Raw
+        $propertyGroups = @($buildProps.Project.PropertyGroup)
+        $quicVersion = [string](
+            $propertyGroups |
+                ForEach-Object { $_.IncursaQuicVersion } |
+                Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } |
+                Select-Object -First 1)
 
-    if ($null -eq $versionNode -or [string]::IsNullOrWhiteSpace($versionNode.Version)) {
-        throw "Could not determine ProtocolLab's Incursa.Quic package version from $packagesPath."
+        if (-not [string]::IsNullOrWhiteSpace($quicVersion)) {
+            $siblingVersions = @(
+                $propertyGroups |
+                    ForEach-Object { $_.IncursaQpackVersion; $_.IncursaQuicHttp3Version } |
+                    Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } |
+                    ForEach-Object { [string]$_ }
+            )
+            $mismatchedSiblingVersion = $siblingVersions |
+                Where-Object { $_ -ne $quicVersion } |
+                Select-Object -First 1
+            if (-not [string]::IsNullOrWhiteSpace($mismatchedSiblingVersion)) {
+                throw "ProtocolLab pins Incursa package versions that do not match: Incursa.Quic=$quicVersion, sibling=$mismatchedSiblingVersion. Pass -PackageVersion explicitly or align package pins before using -UseLocalPackages."
+            }
+
+            return $quicVersion
+        }
     }
 
-    return [string] $versionNode.Version
+    throw "Could not determine ProtocolLab's Incursa.Quic package version. Checked $packagesPath and $buildPropsPath."
 }
 
 function Get-NormalizedSuites {
@@ -611,9 +715,10 @@ if (-not (Test-Path -LiteralPath $resolvedProtocolLabRoot)) {
     throw "ProtocolLab root was not found: $resolvedProtocolLabRoot"
 }
 
-$benchmarkScript = Join-Path $resolvedProtocolLabRoot "scripts\benchmarking\Invoke-ProtocolLabBenchmarkSet.ps1"
+$resolvedProtocolLabExecutionRoot = Resolve-ProtocolLabExecutionRoot -ContractRoot $resolvedProtocolLabRoot -RequestedExecutionRoot $ProtocolLabExecutionRoot -BasePath $repoRoot
+$benchmarkScript = Join-Path $resolvedProtocolLabExecutionRoot "scripts\benchmarking\Invoke-ProtocolLabBenchmarkSet.ps1"
 if (-not (Test-Path -LiteralPath $benchmarkScript)) {
-    throw "ProtocolLab benchmark set script was not found: $benchmarkScript"
+    throw "ProtocolLab benchmark set script was not found in execution root: $benchmarkScript"
 }
 
 if ($UseProjectReferences -and $UseLocalPackages) {
@@ -622,35 +727,35 @@ if ($UseProjectReferences -and $UseLocalPackages) {
 
 $useProjectReferenceMode = [bool]$UseProjectReferences
 $useLocalPackageMode = -not $useProjectReferenceMode
-$protocolLabArtifactsRoot = Join-Path $resolvedProtocolLabRoot ".artifacts"
+$protocolLabArtifactsRoot = Join-Path $resolvedProtocolLabExecutionRoot ".artifacts"
 $resolvedFeedRoot = $null
 $resolvedPackageCacheRoot = $null
 $resolvedNuGetConfigPath = $null
 
 if ($useLocalPackageMode) {
     if ([string]::IsNullOrWhiteSpace($PackageVersion)) {
-        $PackageVersion = Get-ProtocolLabPackageVersion -ProtocolLabDirectory $resolvedProtocolLabRoot
+        $PackageVersion = Get-ProtocolLabPackageVersion -ProtocolLabDirectory $resolvedProtocolLabExecutionRoot
     }
 
     $resolvedFeedRoot = if ([string]::IsNullOrWhiteSpace($LocalFeedRoot)) {
         Join-Path $protocolLabArtifactsRoot "local-quic-feed"
     }
     else {
-        Resolve-FullPath -Path $LocalFeedRoot -BasePath $resolvedProtocolLabRoot
+        Resolve-FullPath -Path $LocalFeedRoot -BasePath $resolvedProtocolLabExecutionRoot
     }
 
     $resolvedPackageCacheRoot = if ([string]::IsNullOrWhiteSpace($LocalPackageCacheRoot)) {
         Join-Path $protocolLabArtifactsRoot "nuget-packages-local-quic"
     }
     else {
-        Resolve-FullPath -Path $LocalPackageCacheRoot -BasePath $resolvedProtocolLabRoot
+        Resolve-FullPath -Path $LocalPackageCacheRoot -BasePath $resolvedProtocolLabExecutionRoot
     }
 
     $resolvedNuGetConfigPath = if ([string]::IsNullOrWhiteSpace($LocalNuGetConfigPath)) {
         Join-Path $protocolLabArtifactsRoot "local-quic.NuGet.config"
     }
     else {
-        Resolve-FullPath -Path $LocalNuGetConfigPath -BasePath $resolvedProtocolLabRoot
+        Resolve-FullPath -Path $LocalNuGetConfigPath -BasePath $resolvedProtocolLabExecutionRoot
     }
 
     Assert-PathUnderRoot -Path $resolvedFeedRoot -Root $protocolLabArtifactsRoot
@@ -676,7 +781,11 @@ foreach ($packageProject in $packageProjects) {
 
 Write-Host "ProtocolLab local Incursa.Quic benchmark loop" -ForegroundColor Cyan
 Write-Host "  quic-dotnet: $repoRoot"
-Write-Host "  protocol-lab: $resolvedProtocolLabRoot"
+Write-Host "  protocol-lab contracts: $resolvedProtocolLabRoot"
+Write-Host "  protocol-lab execution: $resolvedProtocolLabExecutionRoot"
+if (-not [string]::IsNullOrWhiteSpace($ComponentPackageDirectory)) {
+    Write-Host "  component package directory: $ComponentPackageDirectory"
+}
 Write-Host "  dependency mode: $(if ($useProjectReferenceMode) { 'project references' } else { 'local packages' })"
 if ($useLocalPackageMode) {
     Write-Host "  package version: $PackageVersion"
@@ -689,6 +798,9 @@ if (-not [string]::IsNullOrWhiteSpace($scenarioFilter)) {
     Write-Host "  scenario filter: $scenarioFilter"
 }
 Write-Host "  workflow profile: $WorkflowProfile"
+if (-not [string]::IsNullOrWhiteSpace($LoadProfileId)) {
+    Write-Host "  load profile: $LoadProfileId"
+}
 Write-Host "  run id prefix: $RunIdPrefix"
 if ($useLocalPackageMode) {
     Write-Host "  local feed: $resolvedFeedRoot"
@@ -758,7 +870,7 @@ if ($useLocalPackageMode) {
     }
 }
 
-$restoreArgs = @("restore", (Join-Path $resolvedProtocolLabRoot "Incursa.ProtocolLab.sln"))
+$restoreArgs = @("restore", (Join-Path $resolvedProtocolLabExecutionRoot "Incursa.ProtocolLab.sln"))
 if ($useLocalPackageMode) {
     $restoreArgs += @(
         "--configfile",
@@ -781,7 +893,7 @@ try {
     }
 
     if (-not $NoRestore) {
-        Invoke-LoggedCommand -FileName $DotNetPath -Arguments $restoreArgs -WorkingDirectory $resolvedProtocolLabRoot
+        Invoke-LoggedCommand -FileName $DotNetPath -Arguments $restoreArgs -WorkingDirectory $resolvedProtocolLabExecutionRoot
     }
     else {
         Write-Host ""
@@ -820,6 +932,10 @@ try {
 
     if ($NoRestore) {
         $benchmarkArgs += "-NoRestore"
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace($LoadProfileId)) {
+        $benchmarkArgs += @("-LoadProfileId", $LoadProfileId)
     }
 
     if (-not [string]::IsNullOrWhiteSpace($implementationFilter)) {
@@ -878,8 +994,37 @@ try {
         $benchmarkArgs += @("-StreamsPerConnection", $StreamsPerConnection.ToString([Globalization.CultureInfo]::InvariantCulture))
     }
 
+    if ($CaptureCounters) {
+        $benchmarkArgs += @(
+            "-CaptureCounters",
+            "-CounterRefreshInterval",
+            ([Math]::Max(1, $CounterRefreshInterval)).ToString([Globalization.CultureInfo]::InvariantCulture))
+    }
+    if ($CaptureTrace) {
+        $benchmarkArgs += @(
+            "-CaptureTrace",
+            "-TraceProfile",
+            $TraceProfile,
+            "-TraceProviders",
+            $TraceProviders,
+            "-TraceBufferMegabytes",
+            ([Math]::Max(64, $TraceBufferMegabytes)).ToString([Globalization.CultureInfo]::InvariantCulture))
+    }
+
     if ($PSBoundParameters.ContainsKey("BaseUrl") -and -not [string]::IsNullOrWhiteSpace($BaseUrl)) {
         $benchmarkArgs += @("-BaseUrl", $BaseUrl)
+    }
+
+    if ($PSBoundParameters.ContainsKey("ComponentPackageDirectory") -and -not [string]::IsNullOrWhiteSpace($ComponentPackageDirectory)) {
+        $benchmarkArgs += @("-ComponentPackageDirectory", $ComponentPackageDirectory)
+    }
+
+    if ($PSBoundParameters.ContainsKey("ComponentPackage") -and $ComponentPackage.Count -gt 0) {
+        $benchmarkArgs += @("-ComponentPackage", ($ComponentPackage -join ","))
+    }
+
+    if ($PSBoundParameters.ContainsKey("ComponentPackageMaterializationRoot") -and -not [string]::IsNullOrWhiteSpace($ComponentPackageMaterializationRoot)) {
+        $benchmarkArgs += @("-ComponentPackageMaterializationRoot", $ComponentPackageMaterializationRoot)
     }
 
     if ($FailOnError) {
@@ -890,16 +1035,16 @@ try {
         $benchmarkArgs += "-DryRun"
     }
 
-    $benchmarkExitCode = Invoke-LoggedPowerShellScriptForExitCode -PowerShellDisplayName $PowerShellPath -ScriptPath $benchmarkScript -Arguments $benchmarkArgs -WorkingDirectory $resolvedProtocolLabRoot
+    $benchmarkExitCode = Invoke-LoggedPowerShellScriptForExitCode -PowerShellDisplayName $PowerShellPath -ScriptPath $benchmarkScript -Arguments $benchmarkArgs -WorkingDirectory $resolvedProtocolLabExecutionRoot
     if ($benchmarkExitCode -ne 0) {
         Write-Warning "ProtocolLab benchmark command exited with code $benchmarkExitCode."
-        if (-not $UploadAfterRun) {
+        if (-not $UploadAfterRun -and -not $AllowBenchmarkFailure) {
             throw "Command failed with exit code $benchmarkExitCode."
         }
     }
 
     if ($UploadAfterRun) {
-        $uploadScript = Join-Path $resolvedProtocolLabRoot "scripts\publication\Upload-ProtocolLabReportBundle.ps1"
+        $uploadScript = Join-Path $resolvedProtocolLabExecutionRoot "scripts\publication\Upload-ProtocolLabReportBundle.ps1"
         if (-not (Test-Path -LiteralPath $uploadScript)) {
             throw "ProtocolLab R2 upload script was not found: $uploadScript"
         }
@@ -909,7 +1054,7 @@ try {
         }
 
         $runId = "$RunIdPrefix-$($selectedSuites[0])"
-        $bundleRoot = Resolve-FullPath -Path (Join-Path $PublicationOutputRoot $runId) -BasePath $resolvedProtocolLabRoot
+        $bundleRoot = Resolve-FullPath -Path (Join-Path $PublicationOutputRoot $runId) -BasePath $resolvedProtocolLabExecutionRoot
         if (-not $DryRun -and -not (Test-Path -LiteralPath $bundleRoot)) {
             throw "Publication bundle was not found after the run: $bundleRoot"
         }
@@ -941,7 +1086,7 @@ try {
             $uploadArgs += "-DryRun"
         }
 
-        Invoke-LoggedPowerShellScript -PowerShellDisplayName $PowerShellPath -ScriptPath $uploadScript -Arguments $uploadArgs -WorkingDirectory $resolvedProtocolLabRoot
+        Invoke-LoggedPowerShellScript -PowerShellDisplayName $PowerShellPath -ScriptPath $uploadScript -Arguments $uploadArgs -WorkingDirectory $resolvedProtocolLabExecutionRoot
 
         if ($benchmarkExitCode -ne 0) {
             throw "Benchmark command failed with exit code $benchmarkExitCode after the publication bundle upload completed."

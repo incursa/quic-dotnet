@@ -16,7 +16,10 @@
     "VER-QUIC-RFC9368-0001",
     "ARC-QUIC-RFC9368-0002",
     "WI-QUIC-RFC9368-0002",
-    "VER-QUIC-RFC9368-0002"
+    "VER-QUIC-RFC9368-0002",
+    "ARC-QUIC-RFC9368-0003",
+    "WI-QUIC-RFC9368-0003",
+    "VER-QUIC-RFC9368-0003"
   ],
   "requirements": [
     {
@@ -53,14 +56,14 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9368-S3-0002",
-      "title": "Reject malformed Version Information",
-      "statement": "An endpoint that receives Version Information MUST treat zero Chosen Version values, zero Available Version values, misaligned payload lengths, and a client-sent list that omits the Chosen Version as parsing failures.",
+      "id": "RFC9368-S4-P3-S1-R01",
+      "title": "Parse peer Version Information",
+      "statement": "Both endpoints MUST parse their peer's Version Information during the handshake.",
       "coverage": {
         "positive": "required",
-        "negative": "required",
-        "edge": "required",
-        "fuzz": "required"
+        "negative": "not_applicable",
+        "edge": "not_applicable",
+        "fuzz": "not_applicable"
       },
       "trace": {
         "satisfied_by": [
@@ -73,21 +76,105 @@
           "VER-QUIC-RFC9368-0001"
         ],
         "upstream_refs": [
-          "RFC 9368 §3",
-          "https://www.rfc-editor.org/rfc/rfc9368.html#section-3"
+          "RFC 9368 §4",
+          "https://www.rfc-editor.org/rfc/rfc9368.html#section-4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/REQ-QUIC-RFC9368-S3-0002.cs::TryParseTransportParameters_AcceptsAValidVersionInformationPayload",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/REQ-QUIC-RFC9368-S3-0002.cs::TryParseTransportParameters_RejectsVersionInformationWithZeroChosenVersion",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/REQ-QUIC-RFC9368-S3-0002.cs::TryParseTransportParameters_RejectsVersionInformationWithZeroAvailableVersion",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/REQ-QUIC-RFC9368-S3-0002.cs::TryParseTransportParameters_RejectsClientSentVersionInformationWithoutChosenVersionInAvailableVersions",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/REQ-QUIC-RFC9368-S3-0002.cs::TryParseTransportParameters_RejectsVersionInformationWithMisalignedLength",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/REQ-QUIC-RFC9368-S3-0002.cs::Fuzz_TryParseTransportParameters_RejectsMalformedVersionInformationAcrossRepresentativeShapes"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P3-S1-R01.cs::TryParseTransportParameters_AcceptsPeerVersionInformationPayload"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9368-S4-0001",
+      "id": "RFC9368-S4-P3-S2-R01",
+      "title": "Close on Version Information parsing failure",
+      "statement": "If parsing Version Information fails, such as when it is too short or its length is not divisible by four, the endpoint MUST close the connection.",
+      "coverage": {
+        "positive": "not_applicable",
+        "negative": "required",
+        "edge": "required",
+        "fuzz": "optional"
+      },
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9368-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9368-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9368-0003"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §4",
+          "https://www.rfc-editor.org/rfc/rfc9368.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P3-S2-R01.cs::MalformedPeerVersionInformation_ClosesConnectionWithTransportParameterError",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P3-S2-R01.cs::TooShortPeerVersionInformation_ClosesConnectionWithTransportParameterError"
+        ]
+      }
+    },
+    {
+      "id": "RFC9368-S4-P3-S3-R01",
+      "title": "Reject zero Version Information values",
+      "statement": "If an endpoint receives a Chosen Version equal to zero, or any Available Version equal to zero, it MUST treat it as a parsing failure.",
+      "coverage": {
+        "positive": "not_applicable",
+        "negative": "required",
+        "edge": "not_applicable",
+        "fuzz": "not_applicable"
+      },
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9368-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9368-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9368-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §4",
+          "https://www.rfc-editor.org/rfc/rfc9368.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P3-S3-R01.cs::TryParseTransportParameters_RejectsVersionInformationWithZeroChosenVersion",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P3-S3-R01.cs::TryParseTransportParameters_RejectsVersionInformationWithZeroAvailableVersion"
+        ]
+      }
+    },
+    {
+      "id": "RFC9368-S4-P3-S4-R01",
+      "title": "Reject missing client Chosen Version preference",
+      "statement": "If a server receives Version Information where the Chosen Version is not included in Available Versions, it MUST treat it as a parsing failure.",
+      "coverage": {
+        "positive": "not_applicable",
+        "negative": "required",
+        "edge": "not_applicable",
+        "fuzz": "not_applicable"
+      },
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9368-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9368-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9368-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §4",
+          "https://www.rfc-editor.org/rfc/rfc9368.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P3-S4-R01.cs::TryParseTransportParameters_RejectsClientSentVersionInformationWithoutChosenVersionInAvailableVersions"
+        ]
+      }
+    },
+    {
+      "id": "RFC9368-S4-P2-S1-R01",
       "title": "Select a compatible negotiated version",
       "statement": "When an endpoint can parse the client's first flight using the client's Chosen Version and the client's Version Information lists at least one mutually supported compatible version, the server MUST select one such version as the Negotiated Version, continue the handshake using that version, and preserve the client's Original Version long enough to authenticate the Version Information carried on that original first flight.",
       "coverage": {
@@ -113,15 +200,15 @@
           "https://www.rfc-editor.org/rfc/rfc9368.html#section-4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/REQ-QUIC-RFC9368-S4-0001.cs::ConnectAsync_NegotiatesVersion2WhenBothEndpointsOfferCompatibleVersionsAndPreservesOriginalAndNegotiatedInitialProtections",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/REQ-QUIC-RFC9368-S4-0001.cs::TrySelectCompatibleVersion_RejectsMissingOrIncompatibleVersionSets",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/REQ-QUIC-RFC9368-S4-0001.cs::TrySelectCompatibleVersion_FallsBackToTheOriginalVersionWhenItIsTheOnlyMutuallySupportedVersion",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/REQ-QUIC-RFC9368-S4-0001.cs::Fuzz_TrySelectCompatibleVersion_RespectsCompatibilityAndServerOrderingAcrossRepresentativeVersionSets"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P2-S1-R01.cs::ConnectAsync_NegotiatesVersion2WhenBothEndpointsOfferCompatibleVersionsAndPreservesOriginalAndNegotiatedInitialProtections",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P2-S1-R01.cs::TrySelectCompatibleVersion_RejectsMissingOrIncompatibleVersionSets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P2-S1-R01.cs::TrySelectCompatibleVersion_FallsBackToTheOriginalVersionWhenItIsTheOnlyMutuallySupportedVersion",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P2-S1-R01.cs::Fuzz_TrySelectCompatibleVersion_RespectsCompatibilityAndServerOrderingAcrossRepresentativeVersionSets"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9368-S4-0002",
+      "id": "RFC9368-S4-P2-S2-R01",
       "title": "Adopt and validate the negotiated version",
       "statement": "A client that learns the Negotiated Version from the server's handshake packets MUST validate that the server's Chosen Version matches the Negotiated Version and close the connection with a version negotiation error if they do not match. When the negotiated version is compatible with the client's Original Version, the client continues the connection using that negotiated version for subsequent packets.",
       "coverage": {
@@ -147,15 +234,19 @@
           "https://www.rfc-editor.org/rfc/rfc9368.html#section-4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/REQ-QUIC-RFC9368-S4-0002.cs::TryAdoptNegotiatedVersion_SwitchesTheClientRuntimeToTheNegotiatedVersionAndUpdatesIncomingInitialProtection",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/REQ-QUIC-RFC9368-S4-0002.cs::TryAdoptNegotiatedVersion_RejectsUnsupportedOrIncompatibleVersions",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/REQ-QUIC-RFC9368-S4-0002.cs::TryAdoptNegotiatedVersion_IsANoOpWhenTheNegotiatedVersionMatchesTheCurrentSelection",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/REQ-QUIC-RFC9368-S4-0002.cs::Fuzz_TryAdoptNegotiatedVersion_RekeysOnlyForCompatibleSupportedVersionSetsAcrossRepresentativeOrders"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P2-S2-R01.cs::TryAdoptNegotiatedVersion_SwitchesTheClientRuntimeToTheNegotiatedVersionAndUpdatesIncomingInitialProtection",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P2-S2-R01.cs::TryAdoptNegotiatedVersion_RejectsUnsupportedOrIncompatibleVersions",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P2-S2-R01.cs::TryAdoptNegotiatedVersion_IsANoOpWhenTheNegotiatedVersionMatchesTheCurrentSelection",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P2-S2-R01.cs::Fuzz_TryAdoptNegotiatedVersion_RekeysOnlyForCompatibleSupportedVersionSetsAcrossRepresentativeOrders"
         ]
       }
     }
   ],
   "supplemental_sections": [
+    {
+      "heading": "RFC 9368 Section 4.3 Split Mapping",
+      "content": "The retired local requirement REQ-QUIC-RFC9368-S3-0002 mixed several parser-failure obligations. It has been split across RFC9368-S4-P3-S1-R01, RFC9368-S4-P3-S2-R01, RFC9368-S4-P3-S3-R01, and RFC9368-S4-P3-S4-R01. RFC9368-S4-P3-S2-R01 is now covered by the runtime-close slice that classifies malformed peer Version Information as a QUIC transport-parameter parsing failure and closes the connection with TRANSPORT_PARAMETER_ERROR."
+    },
     {
       "heading": "Implementation Boundary",
       "content": "This slice owns the authenticated Version Information floor and the compatible-version runtime-selection flow. It keeps the original-version authentication path alive long enough to validate the client's Version Information, then switches the server and client runtime state to the negotiated version when compatible negotiation succeeds. Retry and 0-RTT compatibility follow-ons remain separate future work."

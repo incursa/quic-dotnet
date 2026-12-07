@@ -7,9 +7,9 @@ namespace Incursa.Quic.Tests;
 public sealed class REQ_QUIC_RFC9000_S13P4P1_0006
 {
     [Fact]
-    [Requirement("REQ-QUIC-RFC9000-S13P2P6-0001")]
-    [Requirement("REQ-QUIC-RFC9000-S13P2P6-0002")]
-    [Requirement("REQ-QUIC-RFC9002-S3-0004")]
+    [Requirement("RFC9000-S13-2-6-P1-S1-R01")]
+    [Requirement("RFC9000-S13-2-6-P1-S2-R01")]
+    [Requirement("RFC9002-S3-P1-S2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void PacketNumberSpaces_AreTrackedIndependently()

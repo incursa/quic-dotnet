@@ -7,7 +7,7 @@ namespace Incursa.Quic.Tests;
 public sealed class REQ_QUIC_RFC9000_S9P4_0005
 {
     [Fact]
-    [Requirement("REQ-QUIC-RFC9000-S9P4-0002")]
+    [Requirement("RFC9000-S9-4-P2-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void PortOnlyPathPromotionRetainsRttCongestionStateAndOutstandingPackets()
@@ -56,7 +56,7 @@ public sealed class REQ_QUIC_RFC9000_S9P4_0005
     [Requirement("REQ-QUIC-RFC9000-S9P5-0006")]
     [Requirement("REQ-QUIC-RFC9000-S9P2-0003")]
     [Requirement("REQ-QUIC-RFC9000-S9P2-0004")]
-    [Requirement("REQ-QUIC-RFC9000-S9P2-0005")]
+    [Requirement("RFC9000-S9-2-P5-S1-R01")]
     [Requirement("REQ-QUIC-RFC9000-S9P4-0003")]
     [Requirement("REQ-QUIC-RFC9000-S9P4-0005")]
     [CoverageType(RequirementCoverageType.Negative)]
@@ -72,7 +72,7 @@ public sealed class REQ_QUIC_RFC9000_S9P4_0005
     [Requirement("REQ-QUIC-RFC9000-S9P5-0006")]
     [Requirement("REQ-QUIC-RFC9000-S9P2-0003")]
     [Requirement("REQ-QUIC-RFC9000-S9P2-0004")]
-    [Requirement("REQ-QUIC-RFC9000-S9P2-0005")]
+    [Requirement("RFC9000-S9-2-P5-S1-R01")]
     [Requirement("REQ-QUIC-RFC9000-S9P4-0003")]
     [Requirement("REQ-QUIC-RFC9000-S9P4-0005")]
     [CoverageType(RequirementCoverageType.Edge)]

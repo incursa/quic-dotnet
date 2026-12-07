@@ -173,13 +173,17 @@ internal static class QuicConnectionAckHelpers
         }
 
         int computedPiggybackedPayloadLength = checked(ackPayloadLength + payload.Length);
-        QuicBufferLease piggybackedPayloadLease = QuicBufferPool.RentLease(computedPiggybackedPayloadLength);
+        QuicBufferLease piggybackedPayloadLease = QuicBufferPool.RentLease(
+            computedPiggybackedPayloadLength,
+            QuicBufferPoolOwner.Acknowledgment);
         try
         {
             Span<byte> buffer = piggybackedPayloadLease.Span;
             if (!TryFormatOutboundAckFramePayload(ackFrame, buffer.Slice(0, ackPayloadLength), out int formattedAckPayloadLength)
                 || formattedAckPayloadLength != ackPayloadLength)
             {
+                ackFrame.Dispose();
+                ackFrame = null!;
                 return false;
             }
 
@@ -212,13 +216,20 @@ internal static class QuicConnectionAckHelpers
             || !flowController.TryBuildAckFrame(
                 QuicPacketNumberSpace.ApplicationData,
                 nowMicros,
-                out ackFrame)
-            || !QuicFrameCodec.TryGetAckFramePayloadLength(ackFrame, out ackPayloadLength))
+                out ackFrame))
         {
             return false;
         }
 
-        return true;
+        if (QuicFrameCodec.TryGetAckFramePayloadLength(ackFrame, out ackPayloadLength))
+        {
+            return true;
+        }
+
+        ackFrame.Dispose();
+        ackFrame = null!;
+        ackPayloadLength = 0;
+        return false;
     }
 
     internal static bool TryBuildLongHeaderAckPiggybackFramePayload(
@@ -248,10 +259,14 @@ internal static class QuicConnectionAckHelpers
         Span<byte> framePayloadBuffer = stackalloc byte[MinimumAckPayloadBufferLength];
         if (!TryFormatOutboundAckFramePayload(ackFrame, framePayloadBuffer, out int frameBytesWritten))
         {
+            ackFrame.Dispose();
+            ackFrame = null!;
             return false;
         }
 
-        ackFramePayload = QuicBufferPool.RentLease(frameBytesWritten);
+        ackFramePayload = QuicBufferPool.RentLease(
+            frameBytesWritten,
+            QuicBufferPoolOwner.Acknowledgment);
         try
         {
             framePayloadBuffer.Slice(0, frameBytesWritten).CopyTo(ackFramePayload.Span);
@@ -261,6 +276,8 @@ internal static class QuicConnectionAckHelpers
         {
             ackFramePayload.Dispose();
             ackFramePayload = default;
+            ackFrame.Dispose();
+            ackFrame = null!;
             return false;
         }
 
@@ -295,7 +312,9 @@ internal static class QuicConnectionAckHelpers
         payload = default;
 
         int payloadBufferLength = Math.Max(minimumPayloadLength, MinimumAckPayloadBufferLength);
-        payload = QuicBufferPool.RentLease(payloadBufferLength);
+        payload = QuicBufferPool.RentLease(
+            payloadBufferLength,
+            QuicBufferPoolOwner.Acknowledgment);
         try
         {
             Span<byte> buffer = payload.Span;

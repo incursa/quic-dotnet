@@ -10,7 +10,7 @@ namespace Incursa.Quic.Tests;
 public sealed class DoqFoundationTests
 {
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0004")]
+    [Requirement("RFC9250-S4-1-P1-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void ApplicationProtocolUsesDoqAlpn()
@@ -58,6 +58,71 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0003")]
+    [Requirement("RFC9250-S4-1-P1-S1-R01")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_ClientAndListenerOptionsNegotiateDoqAlpnAcrossProtocolLists()
+    {
+        SslApplicationProtocol[][] acceptedProtocols =
+        [
+            [],
+            [DoqDefaults.ApplicationProtocol],
+            [SslApplicationProtocol.Http3, DoqDefaults.ApplicationProtocol],
+        ];
+
+        foreach (SslApplicationProtocol[] protocols in acceptedProtocols)
+        {
+            QuicClientConnectionOptions clientOptions = new()
+            {
+                ClientAuthenticationOptions = new SslClientAuthenticationOptions
+                {
+                    ApplicationProtocols = [.. protocols],
+                },
+                RemoteEndPoint = DoqDefaults.CreateClientEndPoint("resolver.example"),
+            };
+            QuicListenerOptions listenerOptions = new()
+            {
+                ApplicationProtocols = [.. protocols],
+                ListenEndPoint = DoqDefaults.CreateListenEndPoint(IPAddress.Loopback),
+                ConnectionOptionsCallback = (_, _, _) => throw new NotSupportedException(),
+            };
+
+            DoqDefaults.EnsureClientConnectionOptions(clientOptions);
+            DoqDefaults.EnsureListenerOptions(listenerOptions);
+
+            Assert.Contains(DoqDefaults.ApplicationProtocol, clientOptions.ClientAuthenticationOptions.ApplicationProtocols);
+            Assert.Contains(DoqDefaults.ApplicationProtocol, listenerOptions.ApplicationProtocols);
+        }
+
+        foreach (SslApplicationProtocol[] rejectedProtocols in new[]
+        {
+            new[] { SslApplicationProtocol.Http3 },
+            new[] { new SslApplicationProtocol("doq-h3") },
+            new[] { new SslApplicationProtocol("dot"), SslApplicationProtocol.Http3 },
+        })
+        {
+            QuicClientConnectionOptions clientOptions = new()
+            {
+                ClientAuthenticationOptions = new SslClientAuthenticationOptions
+                {
+                    ApplicationProtocols = [.. rejectedProtocols],
+                },
+                RemoteEndPoint = DoqDefaults.CreateClientEndPoint("resolver.example"),
+            };
+            QuicListenerOptions listenerOptions = new()
+            {
+                ApplicationProtocols = [.. rejectedProtocols],
+                ListenEndPoint = DoqDefaults.CreateListenEndPoint(IPAddress.Loopback),
+                ConnectionOptionsCallback = (_, _, _) => throw new NotSupportedException(),
+            };
+
+            Assert.Throws<ArgumentException>(() => DoqDefaults.EnsureClientConnectionOptions(clientOptions));
+            Assert.Throws<ArgumentException>(() => DoqDefaults.EnsureListenerOptions(listenerOptions));
+        }
+    }
+
+    [Fact]
     [Requirement("REQ-QUIC-RFC9250-0126")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
@@ -77,8 +142,28 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0005")]
-    [Requirement("REQ-QUIC-RFC9250-0006")]
+    [Requirement("REQ-QUIC-RFC9250-0126")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_DoqAlpnIdentificationSequenceMatchesOnlyDoqToken()
+    {
+        foreach ((string token, bool expectedMatch) in new[]
+        {
+            ("doq", true),
+            ("h3", false),
+            ("dot", false),
+            ("doq-h3", false),
+            ("DOQ", false),
+        })
+        {
+            Assert.Equal(expectedMatch, DoqDefaults.Alpn.SequenceEqual(System.Text.Encoding.ASCII.GetBytes(token)));
+            Assert.Equal(expectedMatch, DoqDefaults.ApplicationProtocol.Equals(new SslApplicationProtocol(token)));
+        }
+    }
+
+    [Fact]
+    [Requirement("RFC9250-S4-1-1-P1-R01")]
+    [Requirement("RFC9250-S4-1-1-P2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void EndpointHelpersUseDefaultDoqPort()
@@ -91,7 +176,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0007")]
+    [Requirement("RFC9250-S4-1-1-P3-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void EndpointHelpersAllowDoqPortsOtherThanUdp53()
@@ -109,7 +194,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0007")]
+    [Requirement("RFC9250-S4-1-1-P3-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void EndpointHelpersRejectUdpPort53()
@@ -122,7 +207,34 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0006")]
+    [Requirement("RFC9250-S4-1-1-P1-R01")]
+    [Requirement("RFC9250-S4-1-1-P2-R01")]
+    [Requirement("RFC9250-S4-1-1-P3-R01")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_EndpointHelpersApplyDoqPortPolicyAcrossRepresentativePorts()
+    {
+        foreach (int allowedPort in new[] { DoqDefaults.DefaultPort, 1, 52, 54, 4_853, IPEndPoint.MaxPort })
+        {
+            Assert.True(DoqDefaults.IsAllowedPort(allowedPort));
+
+            DnsEndPoint clientEndPoint = DoqDefaults.CreateClientEndPoint("resolver.example", allowedPort);
+            IPEndPoint listenEndPoint = DoqDefaults.CreateListenEndPoint(IPAddress.Loopback, allowedPort);
+
+            Assert.Equal(allowedPort, clientEndPoint.Port);
+            Assert.Equal(allowedPort, listenEndPoint.Port);
+        }
+
+        foreach (int rejectedPort in new[] { IPEndPoint.MinPort - 1, DoqDefaults.ProhibitedPlainDnsPort, IPEndPoint.MaxPort + 1 })
+        {
+            Assert.False(DoqDefaults.IsAllowedPort(rejectedPort));
+            Assert.Throws<ArgumentOutOfRangeException>(() => DoqDefaults.CreateClientEndPoint("resolver.example", rejectedPort));
+            Assert.Throws<ArgumentOutOfRangeException>(() => DoqDefaults.CreateListenEndPoint(IPAddress.Loopback, rejectedPort));
+        }
+    }
+
+    [Fact]
+    [Requirement("RFC9250-S4-1-1-P2-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void ClientOptionsAllowExplicitAlternateDoqPort()
@@ -141,7 +253,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0005")]
+    [Requirement("RFC9250-S4-1-1-P1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void ListenerOptionsAllowExplicitAlternateDoqPort()
@@ -159,8 +271,8 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0004")]
-    [Requirement("REQ-QUIC-RFC9250-0006")]
+    [Requirement("RFC9250-S4-1-P1-S1-R01")]
+    [Requirement("RFC9250-S4-1-1-P2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void ClientOptionsAddDoqAlpnWhenNoProtocolWasSpecified()
@@ -178,7 +290,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0004")]
+    [Requirement("RFC9250-S4-1-P1-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void ClientOptionsRejectExplicitNonDoqAlpn()
@@ -196,8 +308,8 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0004")]
-    [Requirement("REQ-QUIC-RFC9250-0005")]
+    [Requirement("RFC9250-S4-1-P1-S1-R01")]
+    [Requirement("RFC9250-S4-1-1-P1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void ListenerOptionsAddDoqAlpnWhenNoProtocolWasSpecified()
@@ -215,7 +327,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0010")]
+    [Requirement("RFC9250-S4-2-P4-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void MessageCodecEncodesTwoOctetLengthPrefix()
@@ -226,7 +338,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0010")]
+    [Requirement("RFC9250-S4-2-P4-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void MessageCodecDecodesOneMessageAndReportsConsumedBytes()
@@ -242,7 +354,7 @@ public sealed class DoqFoundationTests
     [Theory]
     [InlineData(new byte[] { 0x00 })]
     [InlineData(new byte[] { 0x00, 0x03, 0x01, 0x02 })]
-    [Requirement("REQ-QUIC-RFC9250-0010")]
+    [Requirement("RFC9250-S4-2-P4-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void MessageCodecReportsPartialFramesAsIncomplete(byte[] source)
@@ -253,7 +365,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0010")]
+    [Requirement("RFC9250-S4-2-P4-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void MessageCodecRejectsPayloadsLargerThanTwoOctetsCanRepresent()
@@ -284,6 +396,27 @@ public sealed class DoqFoundationTests
         Assert.True(DoqMessageCodec.TryDecode(encoded, out DoqMessage message, out int bytesConsumed));
         Assert.Equal(encoded.Length, bytesConsumed);
         Assert.Equal(payload, message.Payload.ToArray());
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0001")]
+    [Requirement("RFC9250-S4-2-P4-S1-R01")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_MessageCodecRoundTripsRepresentativePayloadSizesBeyondPathMtu()
+    {
+        foreach (int payloadLength in new[] { 0, 1, 2, 512, 1_232, 1_233, 2_048, 4_096, 16_384, DoqMessageCodec.MaxPayloadLength })
+        {
+            byte[] payload = CreateDnsFuzzPayload(payloadLength);
+
+            byte[] encoded = DoqMessageCodec.Encode(payload);
+
+            Assert.Equal(DoqMessageCodec.LengthPrefixSize + payloadLength, encoded.Length);
+            Assert.Equal(payloadLength, BinaryPrimitives.ReadUInt16BigEndian(encoded));
+            Assert.True(DoqMessageCodec.TryDecode(encoded, out DoqMessage decoded, out int bytesConsumed));
+            Assert.Equal(encoded.Length, bytesConsumed);
+            Assert.Equal(payload, decoded.Payload.ToArray());
+        }
     }
 
     [Fact]
@@ -487,6 +620,49 @@ public sealed class DoqFoundationTests
         Assert.Equal(dnsMessageWithSmallEdnsPayloadSize, message.Payload.ToArray());
     }
 
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0084")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_TryDecodeIgnoresEdnsUdpPayloadSizeAcrossRepresentativeValues()
+    {
+        foreach (int udpPayloadSize in new[] { 0, 16, 512, 1_232, 4_096, ushort.MaxValue })
+        {
+            byte[] dnsMessage = BuildDnsResponseWithEdnsUdpPayloadSize(udpPayloadSize);
+            byte[] encoded = DoqMessageCodec.Encode(dnsMessage);
+
+            Assert.True(DoqMessageCodec.TryDecode(encoded, out DoqMessage message, out int bytesConsumed));
+
+            Assert.Equal(encoded.Length, bytesConsumed);
+            Assert.Equal(dnsMessage, message.Payload.ToArray());
+        }
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0085")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_MessageCodecEnforcesPayloadLengthBoundary()
+    {
+        foreach (int acceptedLength in new[] { 0, 1, 1_232, DoqMessageCodec.MaxPayloadLength - 1, DoqMessageCodec.MaxPayloadLength })
+        {
+            byte[] payload = CreateDnsFuzzPayload(acceptedLength);
+            byte[] encoded = DoqMessageCodec.Encode(payload);
+
+            Assert.Equal(DoqMessageCodec.LengthPrefixSize + acceptedLength, encoded.Length);
+            Assert.True(DoqMessageCodec.TryDecode(encoded, out DoqMessage message, out int bytesConsumed));
+            Assert.Equal(encoded.Length, bytesConsumed);
+            Assert.Equal(payload, message.Payload.ToArray());
+        }
+
+        byte[] oversizedPayload = new byte[DoqMessageCodec.MaxPayloadLength + 1];
+        Span<byte> destination = stackalloc byte[DoqMessageCodec.LengthPrefixSize + 16];
+
+        Assert.False(DoqMessageCodec.TryEncode(oversizedPayload, destination, out int bytesWritten));
+        Assert.Equal(0, bytesWritten);
+        Assert.Throws<ArgumentOutOfRangeException>(() => DoqMessageCodec.Encode(oversizedPayload));
+    }
+
     private static byte[] BuildFramedMessage(int payloadLength)
     {
         byte[] source = new byte[DoqMessageCodec.LengthPrefixSize + payloadLength];
@@ -546,7 +722,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0025")]
+    [Requirement("RFC9250-S4-2-1-P3-S2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void NormalizeToDoq_SetsMessageIdToZero()
@@ -561,7 +737,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0025")]
+    [Requirement("RFC9250-S4-2-1-P3-S2-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void NormalizeToDoq_ThrowsOnShortInput()
@@ -571,7 +747,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0024")]
+    [Requirement("RFC9250-S4-2-1-P3-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void GenerateMessageId_WritesSpecifiedId()
@@ -586,7 +762,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0024")]
+    [Requirement("RFC9250-S4-2-1-P3-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void GenerateMessageId_PreservesOriginalInput()
@@ -602,7 +778,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0024")]
+    [Requirement("RFC9250-S4-2-1-P3-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void GenerateMessageId_ThrowsOnShortInput()
@@ -612,8 +788,8 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0024")]
-    [Requirement("REQ-QUIC-RFC9250-0025")]
+    [Requirement("RFC9250-S4-2-1-P3-S1-R01")]
+    [Requirement("RFC9250-S4-2-1-P3-S2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void NormalizeToDoqAndGenerateMessageId_RoundTrip()
@@ -630,7 +806,31 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0078")]
+    [Requirement("RFC9250-S4-2-1-P3-S1-R01")]
+    [Requirement("RFC9250-S4-2-1-P3-S2-R01")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_MessageIdNormalizationAndGenerationPreservePayloadAcrossRepresentativeIds()
+    {
+        byte[] source = [0xaa, 0xbb, 0x01, 0x02, 0x03, 0x04];
+
+        foreach (ushort messageId in new ushort[] { 0, 1, 0x1234, 0xabcd, ushort.MaxValue })
+        {
+            byte[] forDoq = DoqMessage.NormalizeToDoq(source);
+            byte[] forwarded = DoqMessage.GenerateMessageId(forDoq, messageId);
+
+            Assert.Equal(0, forDoq[0]);
+            Assert.Equal(0, forDoq[1]);
+            Assert.Equal((byte)(messageId >> 8), forwarded[0]);
+            Assert.Equal((byte)messageId, forwarded[1]);
+            Assert.Equal(source[2..], forwarded[2..]);
+        }
+
+        Assert.Equal([0xaa, 0xbb, 0x01, 0x02, 0x03, 0x04], source);
+    }
+
+    [Fact]
+    [Requirement("RFC9250-S4-5-P2-S2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void IsReplayableOpcode_QueryIsReplayable()
@@ -639,7 +839,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0078")]
+    [Requirement("RFC9250-S4-5-P2-S2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void IsReplayableOpcode_NotifyIsReplayable()
@@ -648,7 +848,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0078")]
+    [Requirement("RFC9250-S4-5-P2-S2-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void IsReplayableOpcode_OtherOpcodesAreNotReplayable()
@@ -663,7 +863,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0078")]
+    [Requirement("RFC9250-S4-5-P2-S2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void IsReplayableQuery_DetectsQueryOpcodeFromPayload()
@@ -674,7 +874,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0078")]
+    [Requirement("RFC9250-S4-5-P2-S2-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void IsReplayableQuery_DetectsNonQueryOpcode()
@@ -682,6 +882,26 @@ public sealed class DoqFoundationTests
         byte[] statusQuery = [0x00, 0x00, 0x10, 0x00, 0x00, 0x01];
 
         Assert.False(DoqDefaults.IsReplayableQuery(statusQuery));
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0124")]
+    [Requirement("REQ-QUIC-RFC9250-0141")]
+    [Requirement("RFC9250-S4-5-P2-S2-R01")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_ReplayableOpcodeClassificationAllowsOnlyQueryAndNotify()
+    {
+        foreach (int opcode in Enumerable.Range(0, 16))
+        {
+            bool expectedReplayable = opcode is 0 or 4;
+            byte[] query = [0x00, 0x00, (byte)(opcode << 3), 0x00, 0x00, 0x01];
+
+            Assert.Equal(expectedReplayable, DoqDefaults.IsReplayableOpcode(opcode));
+            Assert.Equal(expectedReplayable, DoqDefaults.IsReplayableQuery(query));
+        }
+
+        Assert.False(DoqDefaults.IsReplayableQuery([0x00]));
     }
 
     [Fact]
@@ -714,6 +934,44 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0081")]
+    [Requirement("REQ-QUIC-RFC9250-0093")]
+    [Requirement("REQ-QUIC-RFC9250-0094")]
+    [Requirement("RFC9250-S5-5-3-P5-S1-R01")]
+    [Requirement("RFC9250-S5-5-3-P5-S2-R01")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_DoqServerPolicyDefaultsAndOverridesPreserveResumptionRetryAndValidationControls()
+    {
+        DoqServerOptions defaults = new();
+
+        Assert.True(defaults.ResumptionTicketLifetime > TimeSpan.Zero);
+        Assert.True(defaults.EnableAntiReplay);
+        Assert.Equal(0, defaults.MaxQueuedZeroRttTransactions);
+        Assert.True(defaults.EnforceAmplificationLimit);
+        Assert.True(defaults.UseRetryPackets);
+        Assert.True(defaults.UseAddressValidationForFutureConnections);
+
+        DoqServerOptions configured = new()
+        {
+            EnableAntiReplay = false,
+            EnforceAmplificationLimit = false,
+            MaxQueuedZeroRttTransactions = 3,
+            ResumptionTicketLifetime = TimeSpan.FromHours(12),
+            UseAddressValidationForFutureConnections = false,
+            UseRetryPackets = false,
+        };
+
+        Assert.False(configured.EnableAntiReplay);
+        Assert.False(configured.EnforceAmplificationLimit);
+        Assert.Equal(3, configured.MaxQueuedZeroRttTransactions);
+        Assert.Equal(TimeSpan.FromHours(12), configured.ResumptionTicketLifetime);
+        Assert.False(configured.UseAddressValidationForFutureConnections);
+        Assert.False(configured.UseRetryPackets);
+        Assert.Throws<ArgumentOutOfRangeException>(() => configured.ResumptionTicketLifetime = TimeSpan.Zero);
+    }
+
+    [Fact]
     [Requirement("REQ-QUIC-RFC9250-0026")]
     [Requirement("REQ-QUIC-RFC9250-0027")]
     [Requirement("REQ-QUIC-RFC9250-0028")]
@@ -743,7 +1001,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0107")]
+    [Requirement("RFC9250-S5-5-3-P5-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void ResumptionTicketLifetimeDefaultIsSixHours()
@@ -754,7 +1012,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0107")]
+    [Requirement("RFC9250-S5-5-3-P5-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void ResumptionTicketLifetimeRejectsNonPositiveValues()
@@ -766,7 +1024,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0108")]
+    [Requirement("RFC9250-S5-5-3-P5-S2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void AntiReplayEnabledByDefault()
@@ -910,7 +1168,41 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0086")]
+    [Requirement("REQ-QUIC-RFC9250-0089")]
+    [Requirement("REQ-QUIC-RFC9250-0090")]
+    [Requirement("REQ-QUIC-RFC9250-0091")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_FallbackCacheTracksEndpointSpecificBackoffAndAllowsExplicitRetry()
+    {
+        DoqFallbackCache cache = new(TimeSpan.FromMinutes(5));
+
+        foreach (string endpoint in new[] { "resolver.example:853", "resolver.example:8853", "other.example:853" })
+        {
+            Assert.False(cache.IsBackedOff(endpoint));
+            Assert.Equal(TimeSpan.Zero, cache.GetRemainingBackoff(endpoint));
+        }
+
+        cache.RecordFailure("resolver.example:853");
+        cache.RecordFailure("resolver.example:8853");
+
+        Assert.True(cache.IsBackedOff("resolver.example:853"));
+        Assert.True(cache.GetRemainingBackoff("resolver.example:853") > TimeSpan.Zero);
+        Assert.True(cache.IsBackedOff("resolver.example:8853"));
+        Assert.False(cache.IsBackedOff("other.example:853"));
+
+        cache.BackoffPeriod = TimeSpan.FromMinutes(1);
+        Assert.True(cache.GetRemainingBackoff("resolver.example:853") <= TimeSpan.FromMinutes(1));
+
+        cache.ClearFailure("resolver.example:853");
+        Assert.False(cache.IsBackedOff("resolver.example:853"));
+
+        cache.ClearAll();
+        Assert.False(cache.IsBackedOff("resolver.example:8853"));
+    }
+
+    [Fact]
+    [Requirement("RFC9250-S5-1-P1-S2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void StrictProfileDefaultsToNoFallback()
@@ -919,8 +1211,8 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0086")]
-    [Requirement("REQ-QUIC-RFC9250-0087")]
+    [Requirement("RFC9250-S5-1-P1-S2-R01")]
+    [Requirement("RFC9250-S5-2-P1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void StrictProfileDoesNotSelectFallbackTransport()
@@ -934,7 +1226,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0087")]
+    [Requirement("RFC9250-S5-2-P1-R01")]
     [Requirement("REQ-QUIC-RFC9250-0092")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
@@ -963,7 +1255,7 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0087")]
+    [Requirement("RFC9250-S5-2-P1-R01")]
     [Requirement("REQ-QUIC-RFC9250-0092")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
@@ -990,6 +1282,33 @@ public sealed class DoqFoundationTests
             endpointKeyPinned: true);
 
         Assert.Equal(DoqFallbackTransport.None, transport);
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0092")]
+    [Requirement("RFC9250-S5-1-P1-S2-R01")]
+    [Requirement("RFC9250-S5-2-P1-R01")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_FallbackPolicyKeepsStrictProfilePinnedEndpointsAndCleartextPermissionConservative()
+    {
+        foreach ((DoqClientProfile profile, bool dotAvailable, bool cleartextAllowed, bool keyPinned, DoqFallbackTransport expected) in new[]
+        {
+            (DoqClientProfile.Strict, true, true, false, DoqFallbackTransport.None),
+            (DoqClientProfile.Strict, false, true, false, DoqFallbackTransport.None),
+            (DoqClientProfile.Opportunistic, true, true, false, DoqFallbackTransport.DnsOverTls),
+            (DoqClientProfile.Opportunistic, true, false, true, DoqFallbackTransport.DnsOverTls),
+            (DoqClientProfile.Opportunistic, false, true, false, DoqFallbackTransport.CleartextDns),
+            (DoqClientProfile.Opportunistic, false, false, false, DoqFallbackTransport.None),
+            (DoqClientProfile.Opportunistic, false, true, true, DoqFallbackTransport.None),
+        })
+        {
+            Assert.Equal(expected, DoqFallbackPolicy.SelectTransportAfterDoqFailure(
+                profile,
+                dotAvailable,
+                cleartextAllowed,
+                keyPinned));
+        }
     }
 
     [Fact]
@@ -1151,7 +1470,10 @@ public sealed class DoqFoundationTests
     }
 
     [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0095")]
+    [Requirement("REQ-QUIC-RFC9250-0096")]
     [Requirement("REQ-QUIC-RFC9250-0097")]
+    [Requirement("REQ-QUIC-RFC9250-0125")]
     [CoverageType(RequirementCoverageType.Fuzz)]
     [Trait("Category", "Fuzz")]
     public void Fuzz_PadMessage_RepresentativeLengthsStayWithinDoqMessageLimit()

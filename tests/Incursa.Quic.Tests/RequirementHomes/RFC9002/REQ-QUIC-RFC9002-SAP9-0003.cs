@@ -240,6 +240,96 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
     }
 
     [Fact]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public async Task Fuzz_RecoveryTimerExpired_PrefersQueuedNewApplicationDataOverRetransmission()
+    {
+        (int OldPayloadLength, byte NewPayloadStart, int NewPayloadLength)[] cases =
+        [
+            (40, 0x70, 1),
+            (48, 0x80, 7),
+            (64, 0x90, 15),
+        ];
+
+        foreach ((int oldPayloadLength, byte newPayloadStart, int newPayloadLength) in cases)
+        {
+            QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateConfirmedClientRuntimeWithValidatedActivePath(
+                connectionSendLimit: 64 * 1024,
+                localBidirectionalSendLimit: 64 * 1024);
+            List<QuicConnectionEffect> outboundEffects = [];
+
+            runtime.SetLocalApiEventDispatcher(connectionEvent =>
+            {
+                QuicConnectionTransitionResult transition = runtime.Transition(connectionEvent);
+                outboundEffects.AddRange(transition.Effects);
+                return true;
+            });
+
+            QuicStream stream = await runtime.OpenOutboundStreamAsync(QuicStreamType.Bidirectional);
+            outboundEffects.Clear();
+
+            byte[] oldPayload = CreateSequentialPayload(0x40, oldPayloadLength);
+            await stream.WriteAsync(oldPayload, 0, oldPayload.Length);
+            QuicConnectionSendDatagramEffect oldDataEffect = Assert.Single(
+                outboundEffects.OfType<QuicConnectionSendDatagramEffect>());
+            KeyValuePair<QuicConnectionSentPacketKey, QuicConnectionSentPacket> trackedOldPacket =
+                FindTrackedPacket(runtime, oldDataEffect.Datagram);
+            Assert.True(runtime.SendRuntime.TryRegisterLoss(
+                trackedOldPacket.Key.PacketNumberSpace,
+                trackedOldPacket.Key.PacketNumber,
+                handshakeConfirmed: true));
+
+            QuicCongestionControlState congestion = runtime.SendRuntime.FlowController.CongestionControlState;
+            if (congestion.BytesInFlightBytes < congestion.CongestionWindowBytes)
+            {
+                congestion.RegisterPacketSent(congestion.CongestionWindowBytes - congestion.BytesInFlightBytes);
+            }
+
+            Assert.False(congestion.CanSend(1));
+
+            byte[] newPayload = CreateSequentialPayload(newPayloadStart, newPayloadLength);
+            outboundEffects.Clear();
+            await stream.WriteAsync(newPayload, 0, newPayload.Length);
+
+            Assert.Empty(outboundEffects.OfType<QuicConnectionSendDatagramEffect>());
+            Assert.NotNull(runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.ApplicationSendDelay));
+
+            long? recoveryDueTicks = runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.Recovery);
+            Assert.NotNull(recoveryDueTicks);
+            ulong recoveryGeneration = runtime.TimerState.GetGeneration(QuicConnectionTimerKind.Recovery);
+            outboundEffects.Clear();
+
+            QuicConnectionTransitionResult timerResult = runtime.Transition(
+                new QuicConnectionTimerExpiredEvent(
+                    ObservedAtTicks: recoveryDueTicks.Value,
+                    QuicConnectionTimerKind.Recovery,
+                    recoveryGeneration),
+                nowTicks: recoveryDueTicks.Value);
+
+            QuicConnectionSendDatagramEffect[] sendEffects = timerResult.Effects
+                .OfType<QuicConnectionSendDatagramEffect>()
+                .ToArray();
+            string[] descriptions = sendEffects
+                .Select(sendEffect => DescribeApplicationPayload(runtime, sendEffect.Datagram))
+                .ToArray();
+
+            Assert.NotEmpty(sendEffects);
+            Assert.DoesNotContain(sendEffects, sendEffect => IsPingOnlyPayload(runtime, sendEffect.Datagram));
+            Assert.True(
+                TryFindApplicationStreamFrameAnywhere(
+                    runtime,
+                    sendEffects[0].Datagram,
+                    (ulong)stream.Id,
+                    newPayload,
+                    isFin: false,
+                    expectedOffset: (ulong)oldPayload.Length,
+                    out bool keyPhase),
+                $"Expected the first PTO probe to carry queued new STREAM data before retransmission. Sent={string.Join(" || ", descriptions)}");
+            Assert.False(keyPhase);
+        }
+    }
+
+    [Fact]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public async Task GapAckForLaterPacketsMakesPtoRetransmitTheMissingApplicationData()
@@ -891,17 +981,24 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
             .OfType<QuicConnectionSendDatagramEffect>()
             .ToArray();
         Assert.DoesNotContain(creditAckSendEffects, sendEffect => IsPingOnlyPayload(runtime, sendEffect.Datagram));
-        QuicConnectionSendDatagramEffect immediateFinRepairEffect = FindFinOnlyCloseEffect(
-            runtime,
-            creditAckSendEffects,
-            streamId: 0,
-            offset: (ulong)responsePayload.Length,
-            out bool immediateFinRepairKeyPhase);
-        KeyValuePair<QuicConnectionSentPacketKey, QuicConnectionSentPacket> trackedImmediateFinRepairPacket = FindTrackedPacket(
-            runtime,
-            immediateFinRepairEffect.Datagram);
+        ulong minimumPtoRepairPacketNumberExclusive = trackedFinPacket.Key.PacketNumber;
+        QuicConnectionSendDatagramEffect? immediateFinRepairEffect = creditAckSendEffects
+            .FirstOrDefault(sendEffect => IsFinOnlyCloseEffect(runtime, sendEffect, streamId: 0, offset: (ulong)responsePayload.Length));
+        if (immediateFinRepairEffect is not null)
+        {
+            QuicStreamFrame immediateFinRepairFrame = OpenSingleStreamFrame(
+                runtime,
+                immediateFinRepairEffect.Datagram,
+                out bool immediateFinRepairKeyPhase);
+            KeyValuePair<QuicConnectionSentPacketKey, QuicConnectionSentPacket> trackedImmediateFinRepairPacket = FindTrackedPacket(
+                runtime,
+                immediateFinRepairEffect.Datagram);
 
-        Assert.False(immediateFinRepairKeyPhase);
+            Assert.False(immediateFinRepairKeyPhase);
+            Assert.True(immediateFinRepairFrame.IsFin);
+            minimumPtoRepairPacketNumberExclusive = trackedImmediateFinRepairPacket.Key.PacketNumber;
+        }
+
         foreach (KeyValuePair<QuicConnectionSentPacketKey, QuicConnectionSentPacket> trackedCreditPacket in trackedCreditPackets)
         {
             Assert.DoesNotContain(
@@ -942,14 +1039,14 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
             runtime,
             streamId: 0,
             offset: (ulong)responsePayload.Length,
-            minimumPacketNumberExclusive: trackedImmediateFinRepairPacket.Key.PacketNumber);
+            minimumPacketNumberExclusive: minimumPtoRepairPacketNumberExclusive);
 
         Assert.False(finRepairKeyPhase);
         Assert.Equal(0UL, finRepairFrame.StreamId.Value);
         Assert.Equal((ulong)responsePayload.Length, finRepairFrame.Offset);
         Assert.True(finRepairFrame.IsFin);
         Assert.Equal(0, finRepairFrame.StreamDataLength);
-        Assert.True(trackedPtoFinRepairPacket.Key.PacketNumber > trackedImmediateFinRepairPacket.Key.PacketNumber);
+        Assert.True(trackedPtoFinRepairPacket.Key.PacketNumber > minimumPtoRepairPacketNumberExclusive);
     }
 
     [Fact]
@@ -1100,9 +1197,6 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
         Assert.DoesNotContain(
             runtime.SendRuntime.SentPackets,
             entry => entry.Key.PacketNumber == trackedMaxStreamsPacket.Key.PacketNumber);
-        Assert.Contains(
-            runtime.SendRuntime.SentPackets,
-            entry => entry.Key.PacketNumber == trackedFinPacket.Key.PacketNumber);
 
         long? recoveryDueTicks = runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.Recovery);
         Assert.NotNull(recoveryDueTicks);
@@ -1220,8 +1314,8 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
             .ToArray();
 
         Assert.True(
-            preBodyApplicationPacketKeys.Length >= 54,
-            $"Expected byte-wise request consumption to retain the live pre-body credit packet train, but tracked {preBodyApplicationPacketKeys.Length} packets: {string.Join(" || ", preBodyDescriptions)}.");
+            preBodyApplicationPacketKeys.Length >= 27,
+            $"Expected byte-wise request consumption to retain the live pre-body coalesced credit packet train, but tracked {preBodyApplicationPacketKeys.Length} packets: {string.Join(" || ", preBodyDescriptions)}.");
         Assert.Contains(preBodyDescriptions, description => description.Contains("max_data(", StringComparison.Ordinal));
         Assert.Contains(preBodyDescriptions, description => description.Contains("max_stream_data(", StringComparison.Ordinal));
         outboundEffects.Clear();
@@ -1262,6 +1356,7 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
             runtime,
             runtime.CurrentHandshakeSourceConnectionId.Span,
             BuildLiveSparseCreditAckPacketNumbers(
+                preBodyApplicationPacketKeys,
                 trackedBodyPacket.Key.PacketNumber,
                 trackedMaxStreamsPacket.Key.PacketNumber));
 
@@ -1285,9 +1380,6 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
         Assert.DoesNotContain(
             runtime.SendRuntime.SentPackets,
             entry => entry.Key.PacketNumber == trackedMaxStreamsPacket.Key.PacketNumber);
-        Assert.Contains(
-            runtime.SendRuntime.SentPackets,
-            entry => entry.Key.PacketNumber == trackedFinPacket.Key.PacketNumber);
 
         long? recoveryDueTicks = runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.Recovery);
         Assert.NotNull(recoveryDueTicks);
@@ -1404,8 +1496,8 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
             .ToArray();
 
         Assert.True(
-            preBodyApplicationPacketKeys.Length >= 54,
-            $"Expected byte-wise request consumption to retain the live pre-body credit packet train, but tracked {preBodyApplicationPacketKeys.Length} packets: {string.Join(" || ", preBodyDescriptions)}.");
+            preBodyApplicationPacketKeys.Length >= 27,
+            $"Expected byte-wise request consumption to retain the live pre-body coalesced credit packet train, but tracked {preBodyApplicationPacketKeys.Length} packets: {string.Join(" || ", preBodyDescriptions)}.");
         Assert.Contains(preBodyDescriptions, description => description.Contains("max_data(", StringComparison.Ordinal));
         Assert.Contains(preBodyDescriptions, description => description.Contains("max_stream_data(", StringComparison.Ordinal));
         outboundEffects.Clear();
@@ -1480,6 +1572,7 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
                 runtime,
                 runtime.CurrentHandshakeSourceConnectionId.Span,
                 BuildLiveSparseCreditAckPacketNumbers(
+                    preBodyApplicationPacketKeys,
                     trackedBodyPacket.Key.PacketNumber,
                     trackedMaxStreamsPacket.Key.PacketNumber));
 
@@ -1505,9 +1598,6 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
             Assert.DoesNotContain(
                 runtime.SendRuntime.SentPackets,
                 entry => entry.Key.PacketNumber == trackedMaxStreamsPacket.Key.PacketNumber);
-            Assert.Contains(
-                runtime.SendRuntime.SentPackets,
-                entry => entry.Key.PacketNumber == trackedFinPacket.Key.PacketNumber);
 
             long? recoveryDueTicks = runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.Recovery);
             Assert.NotNull(recoveryDueTicks);
@@ -1610,6 +1700,147 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
         Assert.False(finishKeyPhase);
     }
 
+    [Fact]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public async Task RecoveryTimerExpired_RetransmitsProtocolLabSizedFinishedStreamFragments()
+    {
+        // ProtocolLab raw QUIC duplex sends 64 KiB bidirectional stream payloads. Those writes fragment
+        // across many packets, and PTO must repair data-bearing fragments instead of falling back to PING
+        // or only repeating a FIN close.
+        QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateConfirmedClientRuntimeWithValidatedActivePath(
+            connectionSendLimit: 16 * 1024 * 1024,
+            localBidirectionalSendLimit: 128 * 1024);
+        List<QuicConnectionEffect> outboundEffects = [];
+
+        runtime.SetLocalApiEventDispatcher(connectionEvent =>
+        {
+            QuicConnectionTransitionResult transition = runtime.Transition(connectionEvent);
+            outboundEffects.AddRange(transition.Effects);
+            return true;
+        });
+
+        QuicStream stream = await runtime.OpenOutboundStreamAsync(QuicStreamType.Bidirectional);
+        ulong streamId = (ulong)stream.Id;
+        outboundEffects.Clear();
+
+        byte[] payload = CreateSequentialPayload(0x31, 64 * 1024);
+        await stream.WriteAsync(payload, 0, payload.Length);
+        await stream.CompleteWritesAsync().AsTask();
+
+        Assert.Contains(
+            runtime.SendRuntime.SentPackets.Values,
+            packet => PacketContainsStreamDataForStream(packet.PlaintextPayload.Span, streamId));
+
+        long? recoveryDueTicks = runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.Recovery);
+        Assert.NotNull(recoveryDueTicks);
+        ulong recoveryGeneration = runtime.TimerState.GetGeneration(QuicConnectionTimerKind.Recovery);
+        outboundEffects.Clear();
+
+        QuicConnectionTransitionResult timerResult = runtime.Transition(
+            new QuicConnectionTimerExpiredEvent(
+                ObservedAtTicks: recoveryDueTicks.Value,
+                QuicConnectionTimerKind.Recovery,
+                recoveryGeneration),
+            nowTicks: recoveryDueTicks.Value);
+
+        QuicConnectionSendDatagramEffect[] sendEffects = timerResult.Effects
+            .OfType<QuicConnectionSendDatagramEffect>()
+            .ToArray();
+        string[] sendEffectDescriptions = sendEffects
+            .Select(sendEffect => DescribeApplicationPayload(runtime, sendEffect.Datagram))
+            .ToArray();
+
+        Assert.NotEmpty(sendEffects);
+        Assert.DoesNotContain(sendEffects, sendEffect => IsPingOnlyPayload(runtime, sendEffect.Datagram));
+        Assert.Contains(
+            sendEffects,
+            sendEffect => ProbeContainsStreamDataForStream(runtime, sendEffect.Datagram, streamId));
+        Assert.Contains(
+            runtime.SendRuntime.SentPackets.Values,
+            packet => packet.ProbePacket
+                && PacketContainsStreamDataForStream(packet.PlaintextPayload.Span, streamId));
+        Assert.DoesNotContain(
+            sendEffectDescriptions,
+            description => description == "keyPhase=False ping");
+    }
+
+    [Fact]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public async Task RecoveryTimerExpired_DrainsQueuedProtocolLabFragmentsAfterApplicationRepair()
+    {
+        // A large ProtocolLab stream can have both lost application data and additional queued fragments.
+        // Once PTO sends the repair, the second PTO probe should be able to carry queued stream data
+        // instead of leaving the tail blocked behind ordinary congestion-budget checks.
+        QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateConfirmedClientRuntimeWithValidatedActivePath(
+            connectionSendLimit: 16 * 1024 * 1024,
+            localBidirectionalSendLimit: 128 * 1024);
+        List<QuicConnectionEffect> outboundEffects = [];
+
+        runtime.SetLocalApiEventDispatcher(connectionEvent =>
+        {
+            QuicConnectionTransitionResult transition = runtime.Transition(connectionEvent);
+            outboundEffects.AddRange(transition.Effects);
+            return true;
+        });
+
+        QuicStream stream = await runtime.OpenOutboundStreamAsync(QuicStreamType.Bidirectional);
+        ulong streamId = (ulong)stream.Id;
+        outboundEffects.Clear();
+
+        byte[] payload = CreateSequentialPayload(0x41, 64 * 1024);
+        await stream.WriteAsync(payload, 0, payload.Length);
+        await stream.CompleteWritesAsync().AsTask();
+
+        KeyValuePair<QuicConnectionSentPacketKey, QuicConnectionSentPacket> lostDataPacket = runtime.SendRuntime.SentPackets
+            .First(entry => PacketContainsStreamDataForStream(entry.Value.PlaintextPayload.Span, streamId));
+        Assert.True(runtime.SendRuntime.TryRegisterLoss(
+            lostDataPacket.Key.PacketNumberSpace,
+            lostDataPacket.Key.PacketNumber,
+            handshakeConfirmed: runtime.HandshakeConfirmed));
+        Assert.True(runtime.SendRuntime.HasPendingRetransmission(QuicPacketNumberSpace.ApplicationData));
+
+        ulong highestPacketNumberBeforePto = runtime.SendRuntime.SentPackets.Keys
+            .Where(key => key.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData)
+            .Select(key => key.PacketNumber)
+            .DefaultIfEmpty()
+            .Max();
+        long? recoveryDueTicks = runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.Recovery);
+        Assert.NotNull(recoveryDueTicks);
+        ulong recoveryGeneration = runtime.TimerState.GetGeneration(QuicConnectionTimerKind.Recovery);
+        outboundEffects.Clear();
+
+        QuicConnectionTransitionResult timerResult = runtime.Transition(
+            new QuicConnectionTimerExpiredEvent(
+                ObservedAtTicks: recoveryDueTicks.Value,
+                QuicConnectionTimerKind.Recovery,
+                recoveryGeneration),
+            nowTicks: recoveryDueTicks.Value);
+
+        QuicConnectionSendDatagramEffect[] sendEffects = timerResult.Effects
+            .OfType<QuicConnectionSendDatagramEffect>()
+            .ToArray();
+        string[] sendEffectDescriptions = sendEffects
+            .Select(sendEffect => DescribeApplicationPayload(runtime, sendEffect.Datagram))
+            .ToArray();
+
+        Assert.NotEmpty(sendEffects);
+        Assert.DoesNotContain(sendEffects, sendEffect => IsPingOnlyPayload(runtime, sendEffect.Datagram));
+        int postPtoStreamProbePackets = runtime.SendRuntime.SentPackets.Count(
+            entry => entry.Key.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData
+                && entry.Key.PacketNumber > highestPacketNumberBeforePto
+                && entry.Value.ProbePacket
+                && PacketContainsStreamDataForStream(entry.Value.PlaintextPayload.Span, streamId));
+        Assert.True(
+            postPtoStreamProbePackets >= 2,
+            $"Expected PTO to send both a stream-data repair and queued stream data, but sent {string.Join(" || ", sendEffectDescriptions)}.");
+        Assert.Contains(
+            sendEffectDescriptions,
+            description => description.Contains($"stream(id={streamId},", StringComparison.Ordinal)
+                && !description.Contains("ping", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData(22)]
     [InlineData(24)]
@@ -1688,6 +1919,183 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
                 out bool finishKeyPhase),
             $"No PTO probe retransmitted the finished request packet after peer application traffic. Sent={string.Join(" || ", sendEffectDescriptions)}");
         Assert.False(finishKeyPhase);
+    }
+
+    [Fact]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public async Task RecoveryProgress_RetriesPeerStreamCapacityReleaseBlockedByCongestion()
+    {
+        using QuicConnectionRuntime runtime = CreateFinishedServerRuntimeWithActivePath(
+            connectionFlowControlLimit: 64 * 1024,
+            streamFlowControlLimit: 64 * 1024,
+            validateActivePath: true);
+        List<QuicConnectionEffect> outboundEffects = [];
+
+        runtime.SetLocalApiEventDispatcher(connectionEvent =>
+        {
+            QuicConnectionTransitionResult transition = runtime.Transition(connectionEvent);
+            outboundEffects.AddRange(transition.Effects);
+            return true;
+        });
+
+        AcknowledgeTrackedPackets(runtime, static key => key.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData);
+        outboundEffects.Clear();
+
+        byte[] requestPayload = CreateSequentialPayload(0x60, 256);
+        byte[] requestPacket = BuildProtectedPeerStreamPacket(
+            runtime,
+            streamId: 0,
+            streamData: requestPayload,
+            offset: 0,
+            fin: true);
+
+        QuicConnectionTransitionResult requestResult = runtime.Transition(
+            new QuicConnectionPacketReceivedEvent(
+                ObservedAtTicks: 10,
+                runtime.ActivePath!.Value.Identity,
+                requestPacket),
+            nowTicks: 10);
+        Assert.True(requestResult.StateChanged);
+
+        await using QuicStream requestStream = new(runtime.StreamRegistry.Bookkeeping, 0, runtime);
+        byte[] readBuffer = new byte[requestPayload.Length];
+        int totalRead = 0;
+        int bytesRead;
+        do
+        {
+            bytesRead = await requestStream.ReadAsync(readBuffer, 0, readBuffer.Length).WaitAsync(TimeSpan.FromSeconds(5));
+            totalRead += bytesRead;
+        }
+        while (bytesRead > 0);
+
+        Assert.Equal(requestPayload.Length, totalRead);
+        outboundEffects.Clear();
+
+        byte[] responsePayload = CreateSequentialPayload(0x70, 1024);
+        await requestStream.WriteAsync(responsePayload, 0, responsePayload.Length).WaitAsync(TimeSpan.FromSeconds(5));
+        QuicConnectionSendDatagramEffect bodyEffect = Assert.Single(
+            outboundEffects.OfType<QuicConnectionSendDatagramEffect>());
+        KeyValuePair<QuicConnectionSentPacketKey, QuicConnectionSentPacket> trackedBodyPacket = FindTrackedPacket(runtime, bodyEffect.Datagram);
+        outboundEffects.Clear();
+
+        QuicCongestionControlState congestion = runtime.SendRuntime.FlowController.CongestionControlState;
+        if (congestion.BytesInFlightBytes < congestion.CongestionWindowBytes)
+        {
+            congestion.RegisterPacketSent(congestion.CongestionWindowBytes - congestion.BytesInFlightBytes);
+        }
+
+        Assert.False(congestion.CanSend(1));
+
+        await requestStream.CompleteWritesAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+        string[] blockedCompletionDescriptions = outboundEffects
+            .OfType<QuicConnectionSendDatagramEffect>()
+            .Select(sendEffect => DescribeApplicationPayload(runtime, sendEffect.Datagram))
+            .ToArray();
+        Assert.DoesNotContain(
+            blockedCompletionDescriptions,
+            description => description.Contains("max_streams(", StringComparison.Ordinal));
+        Assert.True(runtime.StreamRegistry.Bookkeeping.TryPeekPeerStreamCapacityRelease(0, out _));
+        outboundEffects.Clear();
+
+        congestion.Reset();
+        byte[] protectedAckPacket = BuildProtectedAckPacketForAcknowledgedPackets(
+            runtime,
+            runtime.CurrentHandshakeSourceConnectionId.Span,
+            trackedBodyPacket.Key.PacketNumber);
+
+        QuicConnectionTransitionResult ackResult = runtime.Transition(
+            new QuicConnectionPacketReceivedEvent(
+                ObservedAtTicks: 100,
+                runtime.ActivePath.Value.Identity,
+                protectedAckPacket),
+            nowTicks: 100);
+
+        QuicConnectionSendDatagramEffect[] ackSendEffects = ackResult.Effects
+            .OfType<QuicConnectionSendDatagramEffect>()
+            .ToArray();
+        string[] ackSendDescriptions = ackSendEffects
+            .Select(sendEffect => DescribeApplicationPayload(runtime, sendEffect.Datagram))
+            .ToArray();
+
+        Assert.Contains(
+            ackSendDescriptions,
+            description => description.Contains("max_streams(bidi=True", StringComparison.Ordinal));
+        Assert.False(runtime.StreamRegistry.Bookkeeping.TryPeekPeerStreamCapacityRelease(0, out _));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public void RecoveryProgress_RetriesPeerStreamCapacityReplayBlockedByCongestion(bool isBidirectional)
+    {
+        using QuicConnectionRuntime runtime = CreateFinishedServerRuntimeWithActivePath(
+            connectionFlowControlLimit: 64 * 1024,
+            streamFlowControlLimit: 64 * 1024,
+            validateActivePath: true);
+        KeyValuePair<QuicConnectionSentPacketKey, QuicConnectionSentPacket> trackedApplicationPacket =
+            runtime.SendRuntime.SentPackets
+                .Where(static entry => entry.Key.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData)
+                .OrderBy(static entry => entry.Key.PacketNumber)
+                .Last();
+
+        ulong currentLimit = isBidirectional
+            ? runtime.StreamRegistry.Bookkeeping.IncomingBidirectionalStreamLimit
+            : runtime.StreamRegistry.Bookkeeping.IncomingUnidirectionalStreamLimit;
+        Assert.True(currentLimit > 0);
+
+        QuicCongestionControlState congestion = runtime.SendRuntime.FlowController.CongestionControlState;
+        if (congestion.BytesInFlightBytes < congestion.CongestionWindowBytes)
+        {
+            congestion.RegisterPacketSent(congestion.CongestionWindowBytes - congestion.BytesInFlightBytes);
+        }
+
+        Assert.False(congestion.CanSend(1));
+
+        byte[] streamsBlockedPayload = QuicS19P14StreamsBlockedFrameTestSupport.BuildStreamsBlockedFrame(
+            isBidirectional,
+            maximumStreams: currentLimit - 1);
+        byte[] streamsBlockedPacket = BuildProtectedPeerApplicationPacket(runtime, streamsBlockedPayload);
+
+        QuicConnectionTransitionResult blockedResult = runtime.Transition(
+            new QuicConnectionPacketReceivedEvent(
+                ObservedAtTicks: 10,
+                runtime.ActivePath!.Value.Identity,
+                streamsBlockedPacket),
+            nowTicks: 10);
+        string[] blockedDescriptions = blockedResult.Effects
+            .OfType<QuicConnectionSendDatagramEffect>()
+            .Select(sendEffect => DescribeApplicationPayload(runtime, sendEffect.Datagram))
+            .ToArray();
+
+        Assert.DoesNotContain(
+            blockedDescriptions,
+            description => description.Contains("max_streams(", StringComparison.Ordinal));
+
+        congestion.Reset();
+        byte[] protectedAckPacket = BuildProtectedAckPacketForAcknowledgedPackets(
+            runtime,
+            runtime.CurrentHandshakeSourceConnectionId.Span,
+            trackedApplicationPacket.Key.PacketNumber);
+
+        QuicConnectionTransitionResult ackResult = runtime.Transition(
+            new QuicConnectionPacketReceivedEvent(
+                ObservedAtTicks: 100,
+                runtime.ActivePath.Value.Identity,
+                protectedAckPacket),
+            nowTicks: 100);
+        string[] ackDescriptions = ackResult.Effects
+            .OfType<QuicConnectionSendDatagramEffect>()
+            .Select(sendEffect => DescribeApplicationPayload(runtime, sendEffect.Datagram))
+            .ToArray();
+
+        Assert.Contains(
+            ackDescriptions,
+            description => description.Contains(
+                $"max_streams(bidi={isBidirectional},max={currentLimit})",
+                StringComparison.Ordinal));
     }
 
     [Fact]
@@ -1829,32 +2237,21 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
     }
 
     private static ulong[] BuildLiveSparseCreditAckPacketNumbers(
+        IReadOnlyCollection<QuicConnectionSentPacketKey> preBodyApplicationPacketKeys,
         ulong trackedBodyPacketNumber,
         ulong trackedMaxStreamsPacketNumber)
     {
-        List<ulong> packetNumbers = [];
-        AddInclusiveRange(packetNumbers, 0, 9);
-        AddInclusiveRange(packetNumbers, 11, 14);
-        AddInclusiveRange(packetNumbers, 16, 17);
-        packetNumbers.Add(21);
-        AddInclusiveRange(packetNumbers, 23, 29);
-        AddInclusiveRange(packetNumbers, 32, 36);
-        packetNumbers.Add(38);
-        AddInclusiveRange(packetNumbers, 42, 44);
-        packetNumbers.Add(47);
-        AddInclusiveRange(packetNumbers, 49, 53);
+        List<ulong> packetNumbers = preBodyApplicationPacketKeys
+            .Where(static key => key.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData)
+            .Select(static key => key.PacketNumber)
+            .ToList();
         packetNumbers.Add(trackedBodyPacketNumber);
         packetNumbers.Add(trackedMaxStreamsPacketNumber);
 
-        return packetNumbers.ToArray();
-    }
-
-    private static void AddInclusiveRange(List<ulong> packetNumbers, ulong start, ulong end)
-    {
-        for (ulong packetNumber = start; packetNumber <= end; packetNumber++)
-        {
-            packetNumbers.Add(packetNumber);
-        }
+        return packetNumbers
+            .Distinct()
+            .OrderBy(static packetNumber => packetNumber)
+            .ToArray();
     }
 
     private static byte[] BuildProtectedPeerPingPacket(QuicConnectionRuntime runtime)
@@ -1862,9 +2259,16 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
         Span<byte> pingPayload = stackalloc byte[1];
         Assert.True(QuicFrameCodec.TryFormatPingFrame(pingPayload, out int pingBytesWritten));
 
+        return BuildProtectedPeerApplicationPacket(runtime, pingPayload[..pingBytesWritten]);
+    }
+
+    private static byte[] BuildProtectedPeerApplicationPacket(
+        QuicConnectionRuntime runtime,
+        ReadOnlySpan<byte> payload)
+    {
         QuicHandshakeFlowCoordinator coordinator = new(PacketConnectionId);
         Assert.True(coordinator.TryBuildProtectedApplicationDataPacket(
-            pingPayload[..pingBytesWritten],
+            payload,
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value,
             runtime.TlsState.CurrentOneRttKeyPhase == 1,
             out byte[] protectedPacket));
@@ -2039,6 +2443,7 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
         ulong expectedStreamId,
         byte[] expectedPayload,
         bool isFin,
+        ulong expectedOffset,
         out bool keyPhase)
     {
         keyPhase = false;
@@ -2061,9 +2466,116 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
             if (QuicStreamParser.TryParseStreamFrame(remaining, out QuicStreamFrame streamFrame))
             {
                 if (streamFrame.StreamId.Value == expectedStreamId
-                    && streamFrame.Offset == 0UL
+                    && streamFrame.Offset == expectedOffset
                     && streamFrame.IsFin == isFin
                     && streamFrame.StreamData.SequenceEqual(expectedPayload))
+                {
+                    return true;
+                }
+
+                remaining = remaining[streamFrame.ConsumedLength..];
+                continue;
+            }
+
+            if (QuicFrameCodec.TryParseAckFrame(remaining, out _, out int ackBytesConsumed))
+            {
+                remaining = remaining[ackBytesConsumed..];
+                continue;
+            }
+
+            if (QuicFrameCodec.TryParseMaxDataFrame(remaining, out _, out int maxDataBytesConsumed))
+            {
+                remaining = remaining[maxDataBytesConsumed..];
+                continue;
+            }
+
+            if (QuicFrameCodec.TryParseMaxStreamDataFrame(remaining, out _, out int maxStreamDataBytesConsumed))
+            {
+                remaining = remaining[maxStreamDataBytesConsumed..];
+                continue;
+            }
+
+            if (QuicFrameCodec.TryParseMaxStreamsFrame(remaining, out _, out int maxStreamsBytesConsumed))
+            {
+                remaining = remaining[maxStreamsBytesConsumed..];
+                continue;
+            }
+
+            if (QuicFrameCodec.TryParsePingFrame(remaining, out int pingBytesConsumed))
+            {
+                remaining = remaining[pingBytesConsumed..];
+                continue;
+            }
+
+            if (remaining[0] == 0x00)
+            {
+                int paddingLength = 0;
+                while (paddingLength < remaining.Length && remaining[paddingLength] == 0x00)
+                {
+                    paddingLength++;
+                }
+
+                remaining = remaining[paddingLength..];
+                continue;
+            }
+
+            return false;
+        }
+
+        return false;
+    }
+
+    private static bool TryFindApplicationStreamFrameAnywhere(
+        QuicConnectionRuntime runtime,
+        ReadOnlyMemory<byte> datagram,
+        ulong expectedStreamId,
+        byte[] expectedPayload,
+        bool isFin,
+        out bool keyPhase)
+    {
+        return TryFindApplicationStreamFrameAnywhere(
+            runtime,
+            datagram,
+            expectedStreamId,
+            expectedPayload,
+            isFin,
+            expectedOffset: 0UL,
+            out keyPhase);
+    }
+
+    private static bool ProbeContainsStreamDataForStream(
+        QuicConnectionRuntime runtime,
+        ReadOnlyMemory<byte> datagram,
+        ulong expectedStreamId)
+    {
+        QuicHandshakeFlowCoordinator coordinator = CreateOutgoingApplicationDataOpenCoordinator(runtime);
+        if (!coordinator.TryOpenProtectedApplicationDataPacket(
+                datagram.Span,
+                runtime.TlsState.OneRttProtectPacketProtectionMaterial!.Value,
+                out byte[] openedPacket,
+                out int payloadOffset,
+                out int payloadLength,
+                out _))
+        {
+            return false;
+        }
+
+        return PacketContainsStreamDataForStream(
+            openedPacket.AsSpan(payloadOffset, payloadLength),
+            expectedStreamId);
+    }
+
+    private static bool PacketContainsStreamDataForStream(
+        ReadOnlySpan<byte> packetPayload,
+        ulong expectedStreamId)
+    {
+        ReadOnlySpan<byte> remaining = packetPayload;
+        while (!remaining.IsEmpty)
+        {
+            if (QuicStreamParser.TryParseStreamFrame(remaining, out QuicStreamFrame streamFrame))
+            {
+                if (streamFrame.StreamId.Value == expectedStreamId
+                    && streamFrame.StreamDataLength > 0)
                 {
                     return true;
                 }

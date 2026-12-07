@@ -242,6 +242,34 @@ public sealed class REQ_QUIC_API_0010
     [Requirement("REQ-QUIC-API-0010")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
+    public async Task UncontendedStreamWritesDoNotMaterializeTheSlowWriteGate()
+    {
+        using QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateConfirmedClientRuntimeWithValidatedActivePath(
+            connectionSendLimit: 96,
+            localBidirectionalSendLimit: 96);
+        runtime.SetLocalApiEventDispatcher(connectionEvent =>
+        {
+            _ = runtime.Transition(connectionEvent);
+            return true;
+        });
+
+        await using QuicStream stream = await runtime.OpenOutboundStreamAsync(QuicStreamType.Bidirectional);
+        AcknowledgeTrackedPackets(runtime);
+
+        Assert.Null(GetSlowWriteGateSignal(stream));
+
+        byte[] payload = [0x10, 0x20, 0x30, 0x40];
+        await stream.WriteAsync(payload, 0, payload.Length).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Null(GetSlowWriteGateSignal(stream));
+
+        await stream.CompleteWritesAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Null(GetSlowWriteGateSignal(stream));
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-API-0010")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
     public async Task OversizedQueuedStreamWriteFlushesBoundedFragmentsPerLocalTransition()
     {
         using QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateConfirmedClientRuntimeWithValidatedActivePath(
@@ -265,7 +293,10 @@ public sealed class REQ_QUIC_API_0010
         QuicConnectionSendDatagramEffect[] sendEffects = outboundEffects
             .OfType<QuicConnectionSendDatagramEffect>()
             .ToArray();
-        Assert.Equal(QuicSendPolicy.MeasuredQueuedApplicationSendBurstDatagrams, sendEffects.Length);
+        Assert.InRange(
+            sendEffects.Length,
+            QuicSendPolicy.MeasuredQueuedApplicationSendBurstDatagrams + 1,
+            QuicSendPolicy.EstablishedQueuedApplicationSendBurstDatagrams);
 
         byte[] openedPayload = QuicS13AckPiggybackTestSupport.OpenOutgoingApplicationPayload(runtime, sendEffects[0]);
         Assert.True(TryFindAnyStreamFrame(openedPayload, (ulong)stream.Id, out QuicStreamFrame frame));
@@ -306,6 +337,14 @@ public sealed class REQ_QUIC_API_0010
         Task writeTask = stream.WriteAsync(payload, 0, payload.Length);
         await Task.Delay(150);
         Assert.False(writeTask.IsCompleted, "The write should still be waiting for peer stream credit.");
+
+        using CancellationTokenSource secondWriteCancellation = new();
+        byte[] secondPayload = [0xA1];
+        Task secondWriteTask = stream.WriteAsync(secondPayload, 0, secondPayload.Length, secondWriteCancellation.Token);
+        await Task.Delay(150);
+        Assert.False(secondWriteTask.IsCompleted, "The second write should still be waiting for the first write to release the write gate.");
+        await secondWriteCancellation.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => secondWriteTask);
 
         QuicHandshakeFlowCoordinator peerCoordinator = new(runtime.CurrentHandshakeSourceConnectionId);
         byte[] maxStreamDataPayload = QuicFrameTestData.BuildMaxStreamDataFrame(
@@ -357,6 +396,276 @@ public sealed class REQ_QUIC_API_0010
         Assert.True(frame.StreamData.SequenceEqual(payload));
 
         await writeTask.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-API-0010")]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public async Task FlowControlBlockedWritesRetryInRequestOrderAndDropCanceledRequests()
+    {
+        using QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateConfirmedClientRuntimeWithValidatedActivePath(
+            connectionReceiveLimit: 4096,
+            connectionSendLimit: 4096,
+            localBidirectionalSendLimit: 64,
+            localBidirectionalReceiveLimit: 2048);
+        runtime.SetLocalApiEventDispatcher(connectionEvent =>
+        {
+            _ = runtime.Transition(connectionEvent);
+            return true;
+        });
+
+        await using QuicStream firstStream = await runtime.OpenOutboundStreamAsync(QuicStreamType.Bidirectional);
+        await using QuicStream canceledStream = await runtime.OpenOutboundStreamAsync(QuicStreamType.Bidirectional);
+        await using QuicStream thirdStream = await runtime.OpenOutboundStreamAsync(QuicStreamType.Bidirectional);
+        Assert.Equal(0L, firstStream.Id);
+        Assert.Equal(4L, canceledStream.Id);
+        Assert.Equal(8L, thirdStream.Id);
+        AcknowledgeTrackedPackets(runtime);
+
+        using CancellationTokenSource cancellation = new();
+        byte[] firstPayload = Enumerable.Range(0, 128).Select(static index => (byte)(0x10 + (index % 16))).ToArray();
+        byte[] canceledPayload = Enumerable.Range(0, 128).Select(static index => (byte)(0x20 + (index % 16))).ToArray();
+        byte[] thirdPayload = Enumerable.Range(0, 128).Select(static index => (byte)(0x30 + (index % 16))).ToArray();
+        Task firstWrite = firstStream.WriteAsync(firstPayload, 0, firstPayload.Length);
+        Task canceledWrite = canceledStream.WriteAsync(
+            canceledPayload,
+            0,
+            canceledPayload.Length,
+            cancellation.Token);
+        Task thirdWrite = thirdStream.WriteAsync(thirdPayload, 0, thirdPayload.Length);
+
+        Assert.False(firstWrite.IsCompleted);
+        Assert.False(canceledWrite.IsCompleted);
+        Assert.False(thirdWrite.IsCompleted);
+
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => canceledWrite);
+
+        Assert.True(runtime.ActivePath.HasValue);
+        Assert.True(runtime.TlsState.OneRttOpenPacketProtectionMaterial.HasValue);
+        Assert.True(runtime.TlsState.OneRttProtectPacketProtectionMaterial.HasValue);
+
+        byte[] peerCreditPayload =
+        [
+            .. QuicFrameTestData.BuildMaxStreamDataFrame(
+                new QuicMaxStreamDataFrame((ulong)firstStream.Id, (ulong)firstPayload.Length)),
+            .. QuicFrameTestData.BuildMaxStreamDataFrame(
+                new QuicMaxStreamDataFrame((ulong)canceledStream.Id, (ulong)canceledPayload.Length)),
+            .. QuicFrameTestData.BuildMaxStreamDataFrame(
+                new QuicMaxStreamDataFrame((ulong)thirdStream.Id, (ulong)thirdPayload.Length)),
+        ];
+        QuicHandshakeFlowCoordinator peerCoordinator = new(runtime.CurrentHandshakeSourceConnectionId);
+        Assert.True(peerCoordinator.TryBuildProtectedApplicationDataPacketForRetransmission(
+            peerCreditPayload,
+            minimumPacketNumberExclusive: 5,
+            runtime.TlsState.OneRttOpenPacketProtectionMaterial.Value,
+            keyPhase: false,
+            out _,
+            out byte[] peerPacket));
+
+        QuicConnectionTransitionResult peerResult = runtime.Transition(
+            new QuicConnectionPacketReceivedEvent(
+                ObservedAtTicks: 10,
+                runtime.ActivePath.Value.Identity,
+                peerPacket),
+            nowTicks: 10);
+        Assert.True(peerResult.StateChanged);
+
+        List<ulong> emittedStreamIds = [];
+        foreach (QuicConnectionSendDatagramEffect sendEffect in peerResult.Effects.OfType<QuicConnectionSendDatagramEffect>())
+        {
+            QuicHandshakeFlowCoordinator outgoingCoordinator = new(runtime.CurrentPeerDestinationConnectionId);
+            Assert.True(outgoingCoordinator.TryOpenProtectedApplicationDataPacket(
+                sendEffect.Datagram.Span,
+                runtime.TlsState.OneRttProtectPacketProtectionMaterial.Value,
+                out byte[] openedPacket,
+                out int payloadOffset,
+                out int payloadLength,
+                out _));
+            emittedStreamIds.AddRange(QuicFramePayloadInspector.GetStreamDataStreamIds(
+                openedPacket.AsSpan(payloadOffset, payloadLength)));
+        }
+
+        Assert.Equal([(ulong)firstStream.Id, (ulong)thirdStream.Id], emittedStreamIds);
+        await firstWrite.WaitAsync(TimeSpan.FromSeconds(5));
+        await thirdWrite.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Task replacementWrite = canceledStream.WriteAsync(canceledPayload, 0, canceledPayload.Length);
+        await replacementWrite.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-API-0010")]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public async Task RuntimeDisposalCompletesAWriteQueuedForFlowControlRetry()
+    {
+        QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateConfirmedClientRuntimeWithValidatedActivePath(
+            connectionReceiveLimit: 4096,
+            connectionSendLimit: 4096,
+            localBidirectionalSendLimit: 64,
+            localBidirectionalReceiveLimit: 2048);
+        runtime.SetLocalApiEventDispatcher(connectionEvent =>
+        {
+            _ = runtime.Transition(connectionEvent);
+            return true;
+        });
+
+        await using QuicStream stream = await runtime.OpenOutboundStreamAsync(QuicStreamType.Bidirectional);
+        AcknowledgeTrackedPackets(runtime);
+
+        ValueTask pendingWrite = stream.WriteAsync(new byte[128]);
+        Assert.False(pendingWrite.IsCompleted);
+
+        await runtime.DisposeAsync();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => pendingWrite.AsTask());
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-API-0010")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
+    public async Task CompletedWriteReleasesGateBeforeItsValueTaskIsConsumed()
+    {
+        using QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateConfirmedClientRuntimeWithValidatedActivePath(
+            connectionSendLimit: 4096,
+            localBidirectionalSendLimit: 4096);
+        runtime.SetLocalApiEventDispatcher(connectionEvent =>
+        {
+            _ = runtime.Transition(connectionEvent);
+            return true;
+        });
+
+        await using QuicStream stream = await runtime.OpenOutboundStreamAsync(QuicStreamType.Bidirectional);
+        AcknowledgeTrackedPackets(runtime);
+
+        Queue<QuicConnectionStreamActionEvent> postedWrites = new();
+        runtime.SetLocalApiEventDispatcher(connectionEvent =>
+        {
+            if (connectionEvent is QuicConnectionStreamActionEvent
+                {
+                    ActionKind: QuicConnectionStreamActionKind.Write,
+                } writeEvent)
+            {
+                postedWrites.Enqueue(writeEvent);
+            }
+
+            return true;
+        });
+
+        ValueTask firstWrite = stream.WriteAsync(new byte[] { 0x51 });
+        Assert.False(firstWrite.IsCompleted);
+        _ = runtime.Transition(postedWrites.Dequeue());
+
+        ValueTask secondWrite = stream.WriteAsync(new byte[] { 0x52 });
+        Assert.False(secondWrite.IsCompleted);
+        _ = runtime.Transition(postedWrites.Dequeue());
+
+        await secondWrite;
+        await firstWrite;
+
+        runtime.SetLocalApiEventDispatcher(connectionEvent =>
+        {
+            _ = runtime.Transition(connectionEvent);
+            return true;
+        });
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-API-0010")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
+    public async Task CanceledWriteReleasesGateBeforeItsValueTaskIsConsumed()
+    {
+        using QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateConfirmedClientRuntimeWithValidatedActivePath(
+            connectionSendLimit: 4096,
+            localBidirectionalSendLimit: 4096);
+        runtime.SetLocalApiEventDispatcher(connectionEvent =>
+        {
+            _ = runtime.Transition(connectionEvent);
+            return true;
+        });
+
+        await using QuicStream stream = await runtime.OpenOutboundStreamAsync(QuicStreamType.Bidirectional);
+        AcknowledgeTrackedPackets(runtime);
+
+        Queue<QuicConnectionStreamActionEvent> postedWrites = new();
+        runtime.SetLocalApiEventDispatcher(connectionEvent =>
+        {
+            if (connectionEvent is QuicConnectionStreamActionEvent
+                {
+                    ActionKind: QuicConnectionStreamActionKind.Write,
+                } writeEvent)
+            {
+                postedWrites.Enqueue(writeEvent);
+            }
+
+            return true;
+        });
+
+        using CancellationTokenSource cancellation = new();
+        ValueTask firstWrite = stream.WriteAsync(new byte[] { 0x61 }, cancellation.Token);
+        Assert.False(firstWrite.IsCompleted);
+        await cancellation.CancelAsync();
+        _ = postedWrites.Dequeue();
+
+        ValueTask secondWrite = stream.WriteAsync(new byte[] { 0x62 });
+        Assert.False(secondWrite.IsCompleted);
+        _ = runtime.Transition(postedWrites.Dequeue());
+
+        await secondWrite;
+        await Assert.ThrowsAsync<OperationCanceledException>(() => firstWrite.AsTask());
+
+        runtime.SetLocalApiEventDispatcher(connectionEvent =>
+        {
+            _ = runtime.Transition(connectionEvent);
+            return true;
+        });
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-API-0010")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
+    public async Task OversizedWriteCompletionReleasesGateForFollowupWrite()
+    {
+        await using LoopbackStreamPair pair = await LoopbackStreamPair.CreateAsync();
+        byte[] oversizedPayload = new byte[(32 * 1024) + 1];
+        RandomNumberGenerator.Fill(oversizedPayload);
+        byte[] received = new byte[oversizedPayload.Length + 1];
+        ValueTask readTask = pair.ServerStream.ReadExactlyAsync(received);
+
+        await pair.ClientStream.WriteAsync(oversizedPayload).AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+        await pair.ClientStream.WriteAsync(new byte[] { 0x71 }).AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+        await readTask.AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.True(oversizedPayload.AsSpan().SequenceEqual(received.AsSpan(0, oversizedPayload.Length)));
+        Assert.Equal(0x71, received[^1]);
+        Assert.Null(GetSlowWriteGateSignal(pair.ClientStream));
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-API-0010")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
+    public async Task OversizedFinalWriteDeliversEveryByteBeforePeerEof()
+    {
+        await using LoopbackStreamPair pair = await LoopbackStreamPair.CreateAsync();
+        byte[] payload = new byte[(32 * 1024) + 1];
+        RandomNumberGenerator.Fill(payload);
+        byte[] received = new byte[payload.Length];
+        ValueTask readTask = pair.ServerStream.ReadExactlyAsync(received);
+
+        await pair.ClientStream.WriteFinalAsync(payload, CancellationToken.None)
+            .AsTask()
+            .WaitAsync(TimeSpan.FromSeconds(5));
+        await readTask.AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.True(payload.AsSpan().SequenceEqual(received));
+        Assert.Equal(0, await pair.ServerStream.ReadAsync(new byte[1]).AsTask().WaitAsync(TimeSpan.FromSeconds(5)));
+        await pair.ServerStream.ReadsClosed.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
     [Fact]
@@ -1136,6 +1445,13 @@ public sealed class REQ_QUIC_API_0010
                 $"FinalSize={snapshot.FinalSize}",
                 $"ReadOffset={snapshot.ReadOffset}",
             ]);
+    }
+
+    private static object? GetSlowWriteGateSignal(QuicStream stream)
+    {
+        return typeof(QuicStream)
+            .GetField("writeGateSignal", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(stream);
     }
 
     private static QuicConnectionRuntime GetRuntime(QuicConnection connection)

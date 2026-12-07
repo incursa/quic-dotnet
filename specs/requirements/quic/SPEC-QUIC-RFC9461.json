@@ -7,6 +7,29 @@
   "status": "draft",
   "owner": "protocol-team",
   "purpose": "Capture QUIC RFC 9461 requirements.",
+  "related_artifacts": [
+    "ARC-QUIC-RFC9461-0001",
+    "WI-QUIC-RFC9461-0001",
+    "VER-QUIC-RFC9461-0001",
+    "ARC-QUIC-RFC9461-0002",
+    "WI-QUIC-RFC9461-0002",
+    "VER-QUIC-RFC9461-0002",
+    "ARC-QUIC-RFC9461-0003",
+    "VER-QUIC-RFC9461-0003",
+    "WI-QUIC-RFC9461-0003",
+    "ARC-QUIC-RFC9461-0004",
+    "WI-QUIC-RFC9461-0004",
+    "VER-QUIC-RFC9461-0004",
+    "ARC-QUIC-RFC9461-0005",
+    "WI-QUIC-RFC9461-0005",
+    "VER-QUIC-RFC9461-0005",
+    "ARC-QUIC-RFC9461-0006",
+    "WI-QUIC-RFC9461-0006",
+    "VER-QUIC-RFC9461-0006",
+    "ARC-QUIC-RFC9461-0007",
+    "WI-QUIC-RFC9461-0007",
+    "VER-QUIC-RFC9461-0007"
+  ],
   "requirements": [
     {
       "id": "REQ-QUIC-RFC9461-0001",
@@ -22,6 +45,11 @@
         "upstream_refs": [
           "RFC 9461 section 3 RFC9461-S3-B1-P1-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::CreateServiceNameCombinesPortPrefixAndAuthenticationHostname",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::CreateServiceNamePreservesAbsoluteHostnameForm",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::CreateServiceNameRejectsInvalidAuthenticationHostnames"
         ]
       }
     },
@@ -39,6 +67,10 @@
         "upstream_refs": [
           "RFC 9461 section 3 RFC9461-S3-B4-P4-S2",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::AuthenticationNameAcceptsDnsHostnamesAndLiteralIpAddresses",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::AuthenticationNameRejectsInvalidNames"
         ]
       }
     },
@@ -56,6 +88,10 @@
         "upstream_refs": [
           "RFC 9461 3.1 RFC9461-S3P1-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::GetDefaultPortReturnsPerTransportDefaults",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::GetDefaultPortRejectsUnknownTransport"
         ]
       }
     },
@@ -73,6 +109,11 @@
         "upstream_refs": [
           "RFC 9461 3.1 RFC9461-S3P1-B2-P2-S3",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::CreateServicePrefixUsesPortPrefixNaming",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::CreateServiceNameCombinesPortPrefixAndAuthenticationHostname",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::CreateServicePrefixRejectsInvalidPorts"
         ]
       }
     },
@@ -90,6 +131,10 @@
         "upstream_refs": [
           "RFC9461-S4-B2-P2-S3",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::SelectEndpointsTreatsRecordsWithoutAlpnAsIncompatible",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::SelectEndpointsUsesSupportedAlpnProtocols"
         ]
       }
     },
@@ -107,6 +152,10 @@
         "upstream_refs": [
           "RFC9461-S4-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::HttpAlpnRequiresDohPathAndSelectsDoHEndpoint",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::HttpAlpnWithoutDohPathIsNotSelected"
         ]
       }
     },
@@ -124,6 +173,10 @@
         "upstream_refs": [
           "RFC9461-S4-B3-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::HttpsSvcParamsApplyToSelectedHttpConnection",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::HttpsSvcParamsDoNotApplyToNonHttpConnections"
         ]
       }
     },
@@ -141,6 +194,10 @@
         "upstream_refs": [
           "RFC9461-S4-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::SelectionDoesNotCollapseDifferentDefaultPortsWhenPortIsOmitted",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::SelectionSeparatesProtocolsByDefaultPortWhenPortIsOmitted"
         ]
       }
     },
@@ -158,6 +215,12 @@
         "upstream_refs": [
           "RFC9461-S4-B6-P6-S2",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::CreateServiceNameCombinesPortPrefixAndAuthenticationHostname",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::GetDefaultPortRejectsUnknownTransport",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::GetDefaultPortReturnsPerTransportDefaults",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::SelectionSeparatesProtocolsByDefaultPortWhenPortIsOmitted"
         ]
       }
     },
@@ -175,11 +238,15 @@
         "upstream_refs": [
           "RFC9461-S4-B7-P7-S2",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::PortKeyCausesRecordToBeIgnoredWhenClientDoesNotRespectPortKey",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::PortKeyIsUsedWhenClientRespectsPortKey"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9461-0011",
+      "id": "RFC9461-S5-P1-R01",
       "title": "Define dohpath as a single-valued UTF-8 relative URI template",
       "statement": "The single-valued `dohpath` SvcParamKey MUST have a value that is a relative URI Template encoded in UTF-8.",
       "coverage": {
@@ -192,6 +259,10 @@
         "upstream_refs": [
           "RFC9461-S5-B1-P1-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::DohPathIsRelativeTemplateWithDnsVariable",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::DohPathRejectsAbsoluteOrVariableLessTemplates"
         ]
       },
       "notes": [
@@ -199,7 +270,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9461-0012",
+      "id": "RFC9461-S5-P1-S1-R01",
       "title": "Require dohpath when ALPN indicates HTTP",
       "statement": "If the `alpn` SvcParam indicates HTTP support, `dohpath` MUST be present.",
       "coverage": {
@@ -212,6 +283,10 @@
         "upstream_refs": [
           "RFC9461-S5-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::HttpAlpnRequiresDohPathAndSelectsDoHEndpoint",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::HttpAlpnWithoutDohPathIsNotSelected"
         ]
       },
       "notes": [
@@ -219,7 +294,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9461-0013",
+      "id": "RFC9461-S5-P1-S2-R01",
       "title": "Require a dns variable in the URI Template",
       "statement": "The URI Template MUST contain a `dns` variable.",
       "coverage": {
@@ -232,11 +307,15 @@
         "upstream_refs": [
           "RFC9461-S5-B1-P1-S3",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::DohPathIsRelativeTemplateWithDnsVariable",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::DohPathRejectsAbsoluteOrVariableLessTemplates"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9461-0014",
+      "id": "RFC9461-S5-P1-S2-R02",
       "title": "Require valid :path expansion",
       "statement": "The URI Template MUST expand to a valid and functional `:path` value.",
       "coverage": {
@@ -249,11 +328,15 @@
         "upstream_refs": [
           "RFC9461-S5-B1-P1-S3",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::DohPathExpansionProducesValidPathValue",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::DohPathExpansionRejectsEmptyDnsMessages"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9461-0015",
+      "id": "RFC9461-S5-P2-S1-R01",
       "title": "Send DoH requests to the HTTPS origin from the SVCB record",
       "statement": "When using this SVCB record, the client MUST send DoH requests to the HTTPS origin identified by the `https` scheme, the authentication name, and the port from the `port` SvcParam if present.",
       "coverage": {
@@ -266,6 +349,10 @@
         "upstream_refs": [
           "RFC9461-S5-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::DohEndpointRejectsInvalidPortOrigin",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::DohEndpointUsesHttpsOriginAuthenticationNameAndPort"
         ]
       },
       "notes": [
@@ -273,7 +360,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9461-0016",
+      "id": "RFC9461-S5-P2-S2-R01",
       "title": "Direct HTTP requests to the dohpath expansion resource",
       "statement": "HTTP requests MUST be directed to the resource produced by expanding the `dohpath` URI Template.",
       "coverage": {
@@ -286,6 +373,10 @@
         "upstream_refs": [
           "RFC9461-S5-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::DohPathExpansionProducesValidPathValue",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::DohPathExpansionRejectsEmptyDnsMessages"
         ]
       },
       "notes": [
@@ -293,7 +384,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9461-0017",
+      "id": "RFC9461-S5-P3-S1-R01",
       "title": "Avoid querying HTTPS RRs when using dohpath",
       "statement": "Clients SHOULD NOT query HTTPS RRs when using `dohpath`.",
       "coverage": {
@@ -306,6 +397,10 @@
         "upstream_refs": [
           "RFC9461-S5-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::DohPathEndpointDoesNotQueryHttpsRecords",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::EndpointWithoutDohPathCanQueryHttpsRecords"
         ]
       },
       "notes": [
@@ -313,7 +408,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9461-0018",
+      "id": "RFC9461-S5-P3-S2-R01",
       "title": "Use the SVCB SvcParams and address records for HTTPS connections",
       "statement": "The SvcParams and address records associated with this SVCB record SHOULD be used for the HTTPS connection.",
       "coverage": {
@@ -326,6 +421,10 @@
         "upstream_refs": [
           "RFC9461-S5-B3-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::HttpsSvcParamsApplyToSelectedHttpConnection",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::HttpsSvcParamsDoNotApplyToNonHttpConnections"
         ]
       },
       "notes": [
@@ -333,7 +432,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9461-0019",
+      "id": "RFC9461-S5-P3-S3-R01",
       "title": "Publish an equivalent HTTPS RR",
       "statement": "Service operators SHOULD publish an equivalent HTTPS RR.",
       "coverage": {
@@ -346,6 +445,10 @@
         "upstream_refs": [
           "RFC9461-S5-B3-P3-S3",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::OperatorGuidanceDoesNotRepeatSatisfiedHttpsOrFastResolutionGuidance",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::OperatorGuidancePublishesHttpsAndAvoidsAliasModeForFastResolution"
         ]
       },
       "notes": [
@@ -366,6 +469,10 @@
         "upstream_refs": [
           "RFC9461 section 6, source unit RFC9461-S6-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::OperatorGuidanceDoesNotRepeatSatisfiedHttpsOrFastResolutionGuidance",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::OperatorGuidancePublishesHttpsAndAvoidsAliasModeForFastResolution"
         ]
       }
     },
@@ -383,11 +490,15 @@
         "upstream_refs": [
           "RFC9461 section 6, source unit RFC9461-S6-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::OperatorGuidanceDoesNotRepeatSatisfiedHttpsOrFastResolutionGuidance",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::OperatorGuidancePublishesHttpsAndAvoidsAliasModeForFastResolution"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9461-0022",
+      "id": "RFC9461-S8-1-P2-R01",
       "title": "Authenticate to the server's authentication name",
       "statement": "During secure transport establishment, clients MUST authenticate the server to its authentication name.",
       "coverage": {
@@ -400,6 +511,10 @@
         "upstream_refs": [
           "RFC 9461 8.1 RFC9461-S8P1-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-8.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::KnownSafeEndpointCanAllowDnsQueryClientIdentity",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::SecurePlanAuthenticatesServerNameAndSuppressesDnsQueryIdentity"
         ]
       },
       "notes": [
@@ -407,7 +522,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9461-0023",
+      "id": "RFC9461-S8-1-2-P3-R01",
       "title": "Do not identify or authenticate during DNS queries",
       "statement": "A client of this SVCB mapping MUST NOT identify or authenticate itself when performing DNS queries, except to servers that it specifically knows are not vulnerable to such attacks.",
       "coverage": {
@@ -420,11 +535,15 @@
         "upstream_refs": [
           "RFC 9461 8.1.2 RFC9461-S8P1P2-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-8.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::KnownSafeEndpointCanAllowDnsQueryClientIdentity",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::SecurePlanAuthenticatesServerNameAndSuppressesDnsQueryIdentity"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9461-0024",
+      "id": "RFC9461-S8-1-2-P3-S1-R01",
       "title": "Avoid further queries after an invalid response",
       "statement": "If an endpoint sends an invalid response to a DNS query, the client SHOULD NOT send more queries to that endpoint.",
       "coverage": {
@@ -437,11 +556,15 @@
         "upstream_refs": [
           "RFC 9461 8.1.2 RFC9461-S8P1P2-B3-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-8.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::EndpointWithoutInvalidResponseCanContinueWithoutErrorLog",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::InvalidResponseStopsFurtherQueriesAndMayBeLogged"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9461-0025",
+      "id": "RFC9461-S8-1-2-P3-S1-R02",
       "title": "Optionally log invalid DNS query responses",
       "statement": "If an endpoint sends an invalid response to a DNS query, the client MAY log this error.",
       "coverage": {
@@ -454,11 +577,15 @@
         "upstream_refs": [
           "RFC 9461 8.1.2 RFC9461-S8P1P2-B3-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-8.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::EndpointWithoutInvalidResponseCanContinueWithoutErrorLog",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::InvalidResponseStopsFurtherQueriesAndMayBeLogged"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9461-0026",
+      "id": "RFC9461-S8-2-P2-S3-R01",
       "title": "Prefer SVCB-reliant behavior after successful resolution",
       "statement": "If use of this specification is optional, clients SHOULD switch to SVCB-reliant behavior when SVCB resolution succeeds.",
       "coverage": {
@@ -471,6 +598,10 @@
         "upstream_refs": [
           "RFC9461 section 8.2, source_unit_id RFC9461-S8P2-B2-P2-S3",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-8.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::DependentSpecificationCanAdjustFallbackBehavior",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::SuccessfulSvcbResolutionUsesSvcbBehaviorAndDiscouragesCleartextFallback"
         ]
       },
       "notes": [
@@ -478,7 +609,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9461-0027",
+      "id": "RFC9461-S8-2-P2-S4-R01",
       "title": "Allow dependent specifications to adjust fallback behavior",
       "statement": "Specifications making use of this mapping MAY adjust this fallback behavior to suit their requirements.",
       "coverage": {
@@ -491,6 +622,10 @@
         "upstream_refs": [
           "RFC9461 section 8.2, source_unit_id RFC9461-S8P2-B2-P2-S4",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-8.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::DependentSpecificationCanAdjustFallbackBehavior",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::SuccessfulSvcbResolutionUsesSvcbBehaviorAndDiscouragesCleartextFallback"
         ]
       },
       "notes": [
@@ -511,6 +646,10 @@
         "upstream_refs": [
           "RFC 9461 9 RFC9461-S9-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-9"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::RegistryConstantsDoNotUseUnknownOrCleartextValues",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::RegistryConstantsExposeDohpathSvcbAndMandatoryPort"
         ]
       },
       "notes": [
@@ -532,6 +671,10 @@
         "upstream_refs": [
           "RFC 9461 9 RFC9461-S9-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#section-9"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::CreateServicePrefixUsesPortPrefixNaming",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::CreateServicePrefixRejectsInvalidPorts"
         ]
       },
       "notes": [
@@ -552,6 +695,10 @@
         "upstream_refs": [
           "RFC 9461 Appendix A RFC9461-SA-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#appendix-A"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::RegistryConstantsDoNotUseUnknownOrCleartextValues",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::RegistryConstantsExposeDohpathSvcbAndMandatoryPort"
         ]
       }
     },
@@ -569,6 +716,10 @@
         "upstream_refs": [
           "RFC 9461 Appendix A RFC9461-SA-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#appendix-A"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::DependentSpecificationCanAdjustFallbackBehavior",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::SuccessfulSvcbResolutionUsesSvcbBehaviorAndDiscouragesCleartextFallback"
         ]
       }
     },
@@ -586,6 +737,10 @@
         "upstream_refs": [
           "RFC 9461 Appendix A RFC9461-SA-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#appendix-A"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::RegistryConstantsDoNotUseUnknownOrCleartextValues",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingClientPolicyTests.cs::RegistryConstantsExposeDohpathSvcbAndMandatoryPort"
         ]
       }
     },
@@ -603,6 +758,10 @@
         "upstream_refs": [
           "RFC 9461 Appendix A RFC9461-SA-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#appendix-A"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::SchemeIsDns",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::SchemeDoesNotUseTransportSpecificAliases"
         ]
       }
     },
@@ -620,6 +779,10 @@
         "upstream_refs": [
           "RFC 9461 Appendix A RFC9461-SA-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#appendix-A"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::DohEndpointRejectsInvalidPortOrigin",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::DohEndpointUsesHttpsOriginAuthenticationNameAndPort"
         ]
       }
     },
@@ -637,6 +800,10 @@
         "upstream_refs": [
           "RFC 9461 Appendix A RFC9461-SA-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#appendix-A"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::SelectEndpointsTreatsRecordsWithoutAlpnAsIncompatible",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::SelectEndpointsUsesSupportedAlpnProtocols"
         ]
       }
     },
@@ -654,6 +821,11 @@
         "upstream_refs": [
           "RFC 9461 Appendix A RFC9461-SA-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#appendix-A"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::CreateServicePrefixUsesPortPrefixNaming",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::CreateServiceNameCombinesPortPrefixAndAuthenticationHostname",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::CreateServicePrefixRejectsInvalidPorts"
         ]
       }
     },
@@ -671,6 +843,10 @@
         "upstream_refs": [
           "RFC 9461 Appendix A RFC9461-SA-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#appendix-A"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::HttpsSvcParamsApplyToSelectedHttpConnection",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::HttpsSvcParamsDoNotApplyToNonHttpConnections"
         ]
       }
     },
@@ -688,8 +864,211 @@
         "upstream_refs": [
           "RFC 9461 Appendix A RFC9461-SA-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9461.html#appendix-A"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::CreateServiceNameCombinesPortPrefixAndAuthenticationHostname",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::GetDefaultPortRejectsUnknownTransport",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingDefaultsTests.cs::GetDefaultPortReturnsPerTransportDefaults",
+          "tests/Incursa.Quic.Tests/DnsServiceBindingSelectionTests.cs::SelectionSeparatesProtocolsByDefaultPortWhenPortIsOmitted"
         ]
       }
+    },
+    {
+      "id": "REQ-QUIC-RFC9461-0039",
+      "title": "Parse ServiceMode DNS SVCB RDATA wire values",
+      "statement": "The DNS service binding parser MUST parse ServiceMode SVCB RDATA as SvcPriority, uncompressed fully qualified TargetName, and strictly increasing SvcParams, decoding `alpn`, `port`, and `dohpath` SvcParamValues into RFC 9461 scalar endpoint-selection values while rejecting AliasMode, compressed names, malformed SvcParam ordering, truncated fields, invalid ALPN values, invalid port values, and invalid dohpath values.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "required",
+        "fuzz": "required"
+      },
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9461-0004"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9461-0004"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9461-0004"
+        ],
+        "upstream_refs": [
+          "RFC 9461 Appendix A",
+          "RFC 9460 section 2.2",
+          "RFC 9460 section 7.1.1",
+          "RFC 9460 section 7.2",
+          "https://www.rfc-editor.org/rfc/rfc9461.html#appendix-A",
+          "https://www.rfc-editor.org/rfc/rfc9460.html#section-2.2",
+          "https://www.rfc-editor.org/rfc/rfc9460.html#section-7.1.1",
+          "https://www.rfc-editor.org/rfc/rfc9460.html#section-7.2"
+        ],
+        "x_code_refs": [
+          "benchmarks/DnsServiceBindingWireRecordBenchmarks.cs",
+          "src/Incursa.Quic.Dns/DnsServiceBindingServiceParameter.cs",
+          "src/Incursa.Quic.Dns/DnsServiceBindingWireRecord.cs",
+          "src/Incursa.Quic.Dns/DnsServiceBindingRecord.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9461/REQ-QUIC-RFC9461-0039.cs::ParseServiceModeRData_DecodesPriorityTargetNameAndRegisteredSvcParams",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9461/REQ-QUIC-RFC9461-0039.cs::ParseServiceModeRData_RejectsMalformedAliasCompressedAndUnsortedWireData",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9461/REQ-QUIC-RFC9461-0039.cs::ParseServiceModeRData_PreservesUnknownSortedSvcParamsAsHttpsServiceParameters",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9461/REQ-QUIC-RFC9461-0039.cs::Fuzz_ParseServiceModeRData_RepresentativeTruncationsAndMutationsAreDeterministic"
+        ]
+      },
+      "notes": [
+        "This requirement covers ServiceMode RDATA parsing only. AliasMode resolution, DNS message querying, Additional-section address processing, DNSSEC, and operator publication automation remain outside this slice.",
+        "The parser reuses existing RFC 9461 scalar validation after decoding wire-format SvcParams."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9461-0040",
+      "title": "Resolve AliasMode DNS SVCB chains to ServiceMode records",
+      "statement": "The DNS service binding resolver MUST parse AliasMode SVCB RDATA as priority zero plus an uncompressed TargetName with no SvcParams, follow AliasMode owner-to-target chains to ServiceMode SVCB records, and report loops, missing targets, malformed AliasMode RDATA, compressed target names, non-zero priorities, and AliasMode records carrying SvcParams without performing DNS message parsing, Additional-section address processing, DNSSEC validation, operator publication, host resolver installation, or encrypted DNS session establishment.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "required",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9461-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9461-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9461-0005"
+        ],
+        "upstream_refs": [
+          "RFC 9461 Appendix A",
+          "RFC 9460 section 2.4.2",
+          "RFC 9460 section 7.1.1",
+          "https://www.rfc-editor.org/rfc/rfc9461.html#appendix-A",
+          "https://www.rfc-editor.org/rfc/rfc9460.html#section-2.4.2",
+          "https://www.rfc-editor.org/rfc/rfc9460.html#section-7.1.1"
+        ],
+        "x_code_refs": [
+          "src/Incursa.Quic.Dns/DnsServiceBindingAliasRecord.cs",
+          "src/Incursa.Quic.Dns/DnsServiceBindingAliasResolver.cs",
+          "src/Incursa.Quic.Dns/DnsServiceBindingAliasResolution.cs",
+          "src/Incursa.Quic.Dns/DnsServiceBindingNamedRecord.cs",
+          "src/Incursa.Quic.Dns/DnsServiceBindingWireRecord.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9461/REQ-QUIC-RFC9461-0040.cs::ResolveAliasModeChain_ReturnsServiceModeRecordsAtTheFinalTarget",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9461/REQ-QUIC-RFC9461-0040.cs::ResolveAliasModeChain_DetectsLoopsAndMissingTargets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9461/REQ-QUIC-RFC9461-0040.cs::ParseAliasModeRData_RejectsMalformedServiceModeCompressedAndParamBearingData"
+        ]
+      },
+      "notes": [
+        "This requirement covers local AliasMode chain resolution over already available SVCB records only.",
+        "Full DNS response parsing, Additional-section A/AAAA processing, DNSSEC validation, and platform/session integration remain outside this slice."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9461-0041",
+      "title": "Parse DNS service binding responses and Additional addresses",
+      "statement": "The DNS service binding response parser MUST parse DNS response headers, questions, answer records, authority records, and Additional records; decode SVCB answer records into AliasMode and ServiceMode records; extract Internet-class Additional-section A and AAAA address records; skip unsupported record types and non-Internet address records; and reject truncated messages, cyclic or invalid compressed names, malformed SVCB RDATA, malformed A or AAAA RDATA, and trailing bytes without performing DNSSEC validation, operator publication, host resolver installation, or encrypted DNS session establishment.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "required",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9461-0006"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9461-0006"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9461-0006"
+        ],
+        "upstream_refs": [
+          "RFC 9461 Appendix A",
+          "RFC 9460 section 2.4.3",
+          "RFC 1035 section 4.1.1",
+          "RFC 1035 section 4.1.2",
+          "RFC 1035 section 4.1.3",
+          "RFC 1035 section 4.1.4",
+          "https://www.rfc-editor.org/rfc/rfc9461.html#appendix-A",
+          "https://www.rfc-editor.org/rfc/rfc9460.html#section-2.4.3",
+          "https://www.rfc-editor.org/rfc/rfc1035.html#section-4.1.1",
+          "https://www.rfc-editor.org/rfc/rfc1035.html#section-4.1.2",
+          "https://www.rfc-editor.org/rfc/rfc1035.html#section-4.1.3",
+          "https://www.rfc-editor.org/rfc/rfc1035.html#section-4.1.4"
+        ],
+        "x_code_refs": [
+          "src/Incursa.Quic.Dns/DnsServiceBindingResponseMessage.cs",
+          "src/Incursa.Quic.Dns/DnsServiceBindingAdditionalAddress.cs",
+          "src/Incursa.Quic.Dns/DnsServiceBindingQuestion.cs",
+          "src/Incursa.Quic.Dns/DnsServiceBindingAliasRecord.cs",
+          "src/Incursa.Quic.Dns/DnsServiceBindingWireRecord.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9461/REQ-QUIC-RFC9461-0041.cs::ParseResponseMessage_DecodesSvcbAnswersAndAdditionalAddresses",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9461/REQ-QUIC-RFC9461-0041.cs::ParseResponseMessage_RejectsMalformedTruncatedLoopingAndInvalidAddressData",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9461/REQ-QUIC-RFC9461-0041.cs::ParseResponseMessage_SkipsUnsupportedRecordsAndNonInternetAdditionalAddresses"
+        ]
+      },
+      "notes": [
+        "This requirement covers DNS response parsing only for service binding records and Additional-section address hints already present in a received DNS message.",
+        "DNSSEC validation, resolver publication automation, host resolver installation, and encrypted DNS transport establishment remain outside this slice."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9461-0042",
+      "title": "Generate deterministic DNS service binding publication records",
+      "statement": "The DNS service binding publication planner MUST generate deterministic presentation-format SVCB records from validated DNS service binding values, include an equivalent HTTPS record when operator guidance recommends one and the service binding advertises HTTP protocols, avoid AliasMode in fast-resolution publication plans, preserve RFC 9461 `alpn`, `port`, `dohpath`, and HTTPS service-parameter values, and reject invalid TargetName and TTL inputs without performing live DNS provider publication, DNSSEC signing, host resolver installation, or encrypted DNS session establishment.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "required",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9461-0007"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9461-0007"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9461-0007"
+        ],
+        "upstream_refs": [
+          "RFC 9461 section 5",
+          "RFC 9461 section 6",
+          "RFC 9461 Appendix A",
+          "RFC 9460 section 2.4.2",
+          "https://www.rfc-editor.org/rfc/rfc9461.html#section-5",
+          "https://www.rfc-editor.org/rfc/rfc9461.html#section-6",
+          "https://www.rfc-editor.org/rfc/rfc9461.html#appendix-A",
+          "https://www.rfc-editor.org/rfc/rfc9460.html#section-2.4.2"
+        ],
+        "x_code_refs": [
+          "src/Incursa.Quic.Dns/DnsServiceBindingPublicationPlan.cs",
+          "src/Incursa.Quic.Dns/DnsServiceBindingPublicationExecutor.cs",
+          "src/Incursa.Quic.Dns/IDnsServiceBindingPublicationAdapter.cs",
+          "src/Incursa.Quic.Dns/DnsServiceBindingPublicationAdapterRequest.cs",
+          "src/Incursa.Quic.Dns/DnsServiceBindingOperatorGuidance.cs",
+          "src/Incursa.Quic.Dns/DnsServiceBindingDefaults.cs",
+          "src/Incursa.Quic.Dns/DnsServiceBindingRecord.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9461/REQ-QUIC-RFC9461-0042.cs::CreatePublicationPlan_RendersSvcbAndEquivalentHttpsRecords",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9461/REQ-QUIC-RFC9461-0042.cs::CreatePublicationPlan_RejectsInvalidTargetNamesAndTtls",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9461/REQ-QUIC-RFC9461-0042.cs::CreatePublicationPlan_OmitsEquivalentHttpsRecordWhenNoHttpProtocolIsPresent",
+          "tests/Incursa.Quic.Tests/EncryptedDnsIntegrationAdapterTests.cs::PublicationExecutorPassesSignedRecordPlanToProviderAdapter"
+        ]
+      },
+      "notes": [
+        "This requirement covers local deterministic publication-record generation only.",
+        "DNS provider writes, DNSSEC signing, host resolver installation, and encrypted DNS session establishment remain outside this slice."
+      ]
     }
   ]
 }

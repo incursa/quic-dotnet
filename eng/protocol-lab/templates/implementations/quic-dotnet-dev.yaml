@@ -1,5 +1,5 @@
 id: quic-dotnet-dev
-name: QUIC.NET Development HTTP/3
+name: Incursa.Quic HTTP/3
 description: Package-carried Incursa QUIC.NET HTTP/3 sample built from the developer working tree.
 image: ""
 targetKind: process
@@ -25,8 +25,12 @@ supportedProtocols:
 supportedWorkloadFamilies:
   - http.application
 supportedScenarios:
+  - http3.core.plaintext
+  - http3.core.json
+  - http3.payload.bytes.1kb
   - http3.payload.bytes.64kb
   - http3.payload.bytes.1mb
+  - http3.payload.stream.100x16kb
 ports:
   - name: https-h3
     containerPort: 5444
@@ -51,9 +55,10 @@ capabilities:
   - httpPlaintext
   - httpJson
   - httpBytes
+  - httpStreaming
 artifactExports:
   - server.stdout.txt
   - server.stderr.txt
 qlogSupport: false
 sslKeyLogSupport: false
-notes: Trusted lab package execution only. This package uses the TechEmpower-shaped HTTP/3 sample and supports core plus deterministic large-body HTTP application scenarios.
+notes: Trusted lab package execution only. This package uses the TechEmpower-shaped HTTP/3 sample and supports deterministic small-body, large-body, and streaming HTTP application scenarios.

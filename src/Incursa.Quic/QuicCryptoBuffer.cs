@@ -36,7 +36,9 @@ internal enum QuicCryptoBufferResult
     // that arrive before transcript advancement, so it avoids repeated early growth on the hot path.
     // SEE: QuicHandshakeFlowCoordinator
     private const int MinimumCapacity = 4096;
+    private const int ScratchCapacityGrowthFactor = 2;
     private readonly List<Entry> entries = new(8);
+    private readonly List<Entry> insertScratch = new(8);
     private int bufferedBytes;
     private ulong nextReadOffset;
     private bool discardFutureFrames;
@@ -121,6 +123,7 @@ internal enum QuicCryptoBufferResult
     {
         discardFutureFrames = true;
         entries.Clear();
+        insertScratch.Clear();
         bufferedBytes = 0;
     }
 
@@ -138,6 +141,7 @@ internal enum QuicCryptoBufferResult
     internal void Reset()
     {
         entries.Clear();
+        insertScratch.Clear();
         bufferedBytes = 0;
         nextReadOffset = 0;
         discardFutureFrames = false;
@@ -158,31 +162,32 @@ internal enum QuicCryptoBufferResult
             return true;
         }
 
-        byte[] data = frame.CryptoData.ToArray();
-        if (data.Length == 0)
+        ReadOnlySpan<byte> data = frame.CryptoData;
+        if (data.IsEmpty)
         {
             return true;
         }
 
-        if (frame.Offset > QuicVariableLengthInteger.MaxValue - (ulong)data.Length)
+        ulong frameOffset = frame.Offset;
+        if (frameOffset > QuicVariableLengthInteger.MaxValue - (ulong)data.Length)
         {
             result = QuicCryptoBufferResult.BufferExceeded;
             return false;
         }
 
-        if (frame.Offset < nextReadOffset)
+        if (frameOffset < nextReadOffset)
         {
-            int trim = (int)(nextReadOffset - frame.Offset);
+            int trim = (int)(nextReadOffset - frameOffset);
             if (trim >= data.Length)
             {
                 return true;
             }
 
             data = data[trim..];
-            frame = new QuicCryptoFrame(nextReadOffset, data);
+            frameOffset = nextReadOffset;
         }
 
-        if (!TryInsertFrameData(frame.Offset, data, out int newBufferedBytes))
+        if (!TryInsertFrameData(frameOffset, data, out int newBufferedBytes))
         {
             if (HandshakeComplete && DiscardOverflowFramesAfterHandshakeComplete)
             {
@@ -242,7 +247,7 @@ internal enum QuicCryptoBufferResult
         int destinationIndex = 0;
         int currentIndex = 0;
         int remainingBufferedBytes = bufferedBytes;
-        List<Entry>? retainedEntries = consume ? new List<Entry>(entries.Count) : null;
+        List<Entry>? retainedEntries = null;
 
         while (currentIndex < entries.Count && destinationIndex < destination.Length)
         {
@@ -250,11 +255,12 @@ internal enum QuicCryptoBufferResult
 
             if (entry.Offset > expectedOffset)
             {
-                if (consume)
+                if (consume && destinationIndex > 0)
                 {
+                    retainedEntries = new List<Entry>(entries.Count - currentIndex);
                     for (int i = currentIndex; i < entries.Count; i++)
                     {
-                        retainedEntries!.Add(entries[i]);
+                        retainedEntries.Add(entries[i]);
                     }
 
                     currentIndex = entries.Count;
@@ -299,7 +305,10 @@ internal enum QuicCryptoBufferResult
                 continue;
             }
 
-            retainedEntries!.Add(new Entry(entry.Offset + (ulong)bytesToCopy, entry.Data[bytesToCopy..]));
+            retainedEntries = new List<Entry>(entries.Count - currentIndex + 1)
+            {
+                new(entry.Offset + (ulong)bytesToCopy, entry.Data[bytesToCopy..]),
+            };
             currentIndex++;
 
             for (int i = currentIndex; i < entries.Count; i++)
@@ -318,16 +327,28 @@ internal enum QuicCryptoBufferResult
 
         if (consume)
         {
-            if (currentIndex < entries.Count)
+            if (retainedEntries is not null)
             {
-                for (int i = currentIndex; i < entries.Count; i++)
+                if (currentIndex < entries.Count)
                 {
-                    retainedEntries!.Add(entries[i]);
+                    for (int i = currentIndex; i < entries.Count; i++)
+                    {
+                        retainedEntries.Add(entries[i]);
+                    }
                 }
+
+                entries.Clear();
+                entries.AddRange(retainedEntries);
+            }
+            else if (currentIndex >= entries.Count)
+            {
+                entries.Clear();
+            }
+            else
+            {
+                entries.RemoveRange(0, currentIndex);
             }
 
-            entries.Clear();
-            entries.AddRange(retainedEntries!);
             bufferedBytes = remainingBufferedBytes;
             nextReadOffset = expectedOffset;
         }
@@ -336,9 +357,16 @@ internal enum QuicCryptoBufferResult
         return true;
     }
 
-    private bool TryInsertFrameData(ulong offset, byte[] data, out int newBufferedBytes)
+    private bool TryInsertFrameData(ulong offset, ReadOnlySpan<byte> data, out int newBufferedBytes)
     {
-        List<Entry> updated = new(entries.Count + 2);
+        List<Entry> updated = insertScratch;
+        updated.Clear();
+        int expectedUpdatedCapacity = entries.Count + 2;
+        if (updated.Capacity < expectedUpdatedCapacity)
+        {
+            updated.Capacity = Math.Max(expectedUpdatedCapacity, updated.Capacity * ScratchCapacityGrowthFactor);
+        }
+
         int currentIndex = 0;
         ulong currentOffset = offset;
         ulong endOffset = offset + (ulong)data.Length;
@@ -359,7 +387,7 @@ internal enum QuicCryptoBufferResult
                 int gapLength = (int)(gapEnd - currentOffset);
                 if (gapLength > 0)
                 {
-                    updated.Add(new Entry(currentOffset, data[dataIndex..(dataIndex + gapLength)]));
+                    updated.Add(new Entry(currentOffset, data.Slice(dataIndex, gapLength).ToArray()));
                     dataIndex += gapLength;
                     currentOffset += (ulong)gapLength;
                 }
@@ -384,7 +412,7 @@ internal enum QuicCryptoBufferResult
         if (currentOffset < endOffset)
         {
             int tailLength = (int)(endOffset - currentOffset);
-            updated.Add(new Entry(currentOffset, data[dataIndex..(dataIndex + tailLength)]));
+            updated.Add(new Entry(currentOffset, data.Slice(dataIndex, tailLength).ToArray()));
         }
 
         while (currentIndex < entries.Count)
@@ -400,11 +428,13 @@ internal enum QuicCryptoBufferResult
 
         if (newBufferedBytes > Capacity)
         {
+            updated.Clear();
             return false;
         }
 
         entries.Clear();
         entries.AddRange(updated);
+        updated.Clear();
         return true;
     }
 
