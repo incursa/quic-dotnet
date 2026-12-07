@@ -18,7 +18,7 @@
 - Silent gaps: `0`
 - Stale or wrong requirement IDs in scope: none found
 
-The helper-backed ceiling now includes `REQ-QUIC-RFC9001-S6-0004` as closed by requirement-home proof and `REQ-QUIC-RFC9001-S6-0005` as partial; the remaining S6/S7/S8/S9 items stay blocked or deferred until handshake-confirmation, key-update, and TLS-authentication support exists.
+The helper-backed ceiling now includes `REQ-QUIC-RFC9001-S6-0004` as closed by requirement-home proof and `RFC9001-S6-P3-S1-R01` as partial; the remaining S6/S7/S8/S9 items stay blocked or deferred until handshake-confirmation, key-update, and TLS-authentication support exists.
 
 ## In-Scope Requirements
 
@@ -49,26 +49,26 @@ The helper-backed ceiling now includes `REQ-QUIC-RFC9001-S6-0004` as closed by r
   - Direct refs: that test carries `REQ-QUIC-RFC9001-S10-0003`
 
 ### Partially Implemented
-- `REQ-QUIC-RFC9001-S6-0005` `Let Key Phase detect key changes`
+- `RFC9001-S6-P3-S1-R01` `Let Key Phase detect key changes`
   - Code evidence: requirement-home test coverage only.
-  - Test evidence: `tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0005.cs::TryOpenProtectedApplicationDataPacket_DetectsTheChangedKeyPhaseWithoutTheTriggeringPacket`, `tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0005.cs::TryOpenProtectedApplicationDataPacket_DoesNotReportAKeyPhaseChangeForPhaseZeroPackets`
-  - Direct refs: both tests above carry `REQ-QUIC-RFC9001-S6-0005`
+  - Test evidence: `tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P3-S1-R01.cs::TryOpenProtectedApplicationDataPacket_DetectsTheChangedKeyPhaseWithoutTheTriggeringPacket`, `tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P3-S1-R01.cs::TryOpenProtectedApplicationDataPacket_DoesNotReportAKeyPhaseChangeForPhaseZeroPackets`
+  - Direct refs: both tests above carry `RFC9001-S6-P3-S1-R01`
   - Status: partial because the edge boundary is still missing.
 
 ### Blocked
-- `REQ-QUIC-RFC9001-S6-0001` `Allow key update after handshake confirmation`
+- `RFC9001-S6-P1-S1-R01` `Allow key update after handshake confirmation`
   - Remaining gap: the repo still lacks handshake-confirmation state and the 1-RTT key-update subsystem needed to initiate a safe key update.
 - `REQ-QUIC-RFC9001-S6-0003` `Initialize Key Phase to zero`
   - Remaining gap: the repo does not yet format 1-RTT packets with a key-update state machine, so the initial Key Phase value is not a live implementation concern yet.
-- `REQ-QUIC-RFC9001-S6-0006` `Update keys when Key Phase changes`
+- `RFC9001-S6-P3-S2-R01` `Update keys when Key Phase changes`
   - Remaining gap: the repo does not yet have key-update logic that can swap packet-protection keys when the Key Phase bit changes.
 - `REQ-QUIC-RFC9001-S6-0007` `Decrypt the packet with the changed Key Phase`
   - Remaining gap: the repo does not yet implement packet decryption or the changed-Key-Phase recovery path needed by this clause.
 - `REQ-QUIC-RFC9001-S6-0008` `Update both endpoints on key update`
   - Remaining gap: the repo does not yet model bilateral key-update propagation between endpoints.
-- `REQ-QUIC-RFC9001-S6-0009` `Prohibit TLS KeyUpdate messages`
+- `RFC9001-S6-P5-S2-R01` `Prohibit TLS KeyUpdate messages`
   - Remaining gap: the repo does not yet have a TLS message-processing surface where outbound KeyUpdate messages could be prohibited.
-- `REQ-QUIC-RFC9001-S6-0010` `Treat TLS KeyUpdate as a connection error`
+- `RFC9001-S6-P5-S3-R01` `Treat TLS KeyUpdate as a connection error`
   - Remaining gap: the repo does not yet have TLS alert handling or connection-error orchestration for received KeyUpdate messages.
 - `REQ-QUIC-RFC9001-S7-0002` `Fail on Handshake tampering`
   - Remaining gap: the repo still lacks a TLS handshake implementation, so handshake tampering cannot be exercised or detected here.
@@ -76,7 +76,7 @@ The helper-backed ceiling now includes `REQ-QUIC-RFC9001-S6-0004` as closed by r
   - Remaining gap: the repo still lacks TLS transcript and authentication plumbing, so transport-parameter authentication cannot be proven cryptographically yet.
 
 ### Deferred
-- `REQ-QUIC-RFC9001-S7-0001` `Use caution with unauthenticated Initial data`
+- `RFC9001-S7-P2-S3-R01` `Use caution with unauthenticated Initial data`
   - Remaining gap: this is policy guidance about unauthenticated Initial data, not a clean executable invariant in the current helper-only surfaces.
 - `REQ-QUIC-RFC9001-S9-0001` `Apply TLS security considerations to QUIC`
   - Remaining gap: this is a document-level security-scope rule rather than an executable helper behavior in the current repo.
@@ -84,8 +84,8 @@ The helper-backed ceiling now includes `REQ-QUIC-RFC9001-S6-0004` as closed by r
 ## Reference Audit
 - Source files checked for in-scope requirement IDs: [QuicShortHeaderPacket.cs](C:/src/incursa/quic-dotnet/src/Incursa.Quic/QuicShortHeaderPacket.cs), [QuicPacketParser.cs](C:/src/incursa/quic-dotnet/src/Incursa.Quic/QuicPacketParser.cs), [QuicTransportParametersCodec.cs](C:/src/incursa/quic-dotnet/src/Incursa.Quic/QuicTransportParametersCodec.cs), [QuicTransportParameters.cs](C:/src/incursa/quic-dotnet/src/Incursa.Quic/QuicTransportParameters.cs), [PublicAPI.Unshipped.txt](C:/src/incursa/quic-dotnet/src/Incursa.Quic/PublicAPI.Unshipped.txt)
 - Source requirement refs found: none
-- Test files with requirement traits: [QuicShortHeaderPacketTests.cs](C:/src/incursa/quic-dotnet/tests/Incursa.Quic.Tests/QuicShortHeaderPacketTests.cs), [QuicPacketParserTests.cs](C:/src/incursa/quic-dotnet/tests/Incursa.Quic.Tests/QuicPacketParserTests.cs), [QuicHeaderPropertyTests.cs](C:/src/incursa/quic-dotnet/tests/Incursa.Quic.Tests/QuicHeaderPropertyTests.cs), [QuicHeaderFuzzTests.cs](C:/src/incursa/quic-dotnet/tests/Incursa.Quic.Tests/QuicHeaderFuzzTests.cs), [REQ-QUIC-RFC9001-S6-0004.cs](C:/src/incursa/quic-dotnet/tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0004.cs), [REQ-QUIC-RFC9001-S6-0005.cs](C:/src/incursa/quic-dotnet/tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0005.cs), [QuicTransportParametersTests.cs](C:/src/incursa/quic-dotnet/tests/Incursa.Quic.Tests/QuicTransportParametersTests.cs), [QuicTransportParametersFuzzTests.cs](C:/src/incursa/quic-dotnet/tests/Incursa.Quic.Tests/QuicTransportParametersFuzzTests.cs)
-- Test requirement refs found: `REQ-QUIC-RFC9001-S6-0002`, `REQ-QUIC-RFC9001-S6-0004`, `REQ-QUIC-RFC9001-S6-0005`, `REQ-QUIC-RFC9001-S8-0001`, `REQ-QUIC-RFC9001-S10-0001`, `REQ-QUIC-RFC9001-S10-0002`, `REQ-QUIC-RFC9001-S10-0003`
+- Test files with requirement traits: [QuicShortHeaderPacketTests.cs](C:/src/incursa/quic-dotnet/tests/Incursa.Quic.Tests/QuicShortHeaderPacketTests.cs), [QuicPacketParserTests.cs](C:/src/incursa/quic-dotnet/tests/Incursa.Quic.Tests/QuicPacketParserTests.cs), [QuicHeaderPropertyTests.cs](C:/src/incursa/quic-dotnet/tests/Incursa.Quic.Tests/QuicHeaderPropertyTests.cs), [QuicHeaderFuzzTests.cs](C:/src/incursa/quic-dotnet/tests/Incursa.Quic.Tests/QuicHeaderFuzzTests.cs), [REQ-QUIC-RFC9001-S6-0004.cs](C:/src/incursa/quic-dotnet/tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0004.cs), [RFC9001-S6-P3-S1-R01.cs](C:/src/incursa/quic-dotnet/tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P3-S1-R01.cs), [QuicTransportParametersTests.cs](C:/src/incursa/quic-dotnet/tests/Incursa.Quic.Tests/QuicTransportParametersTests.cs), [QuicTransportParametersFuzzTests.cs](C:/src/incursa/quic-dotnet/tests/Incursa.Quic.Tests/QuicTransportParametersFuzzTests.cs)
+- Test requirement refs found: `REQ-QUIC-RFC9001-S6-0002`, `REQ-QUIC-RFC9001-S6-0004`, `RFC9001-S6-P3-S1-R01`, `REQ-QUIC-RFC9001-S8-0001`, `REQ-QUIC-RFC9001-S10-0001`, `REQ-QUIC-RFC9001-S10-0002`, `REQ-QUIC-RFC9001-S10-0003`
 - Stale or wrong refs found: none
 
 ## Verification

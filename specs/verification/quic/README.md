@@ -123,6 +123,7 @@ Each canonical artifact is authored in `.json`.
 - [`VER-QUIC-RFC9312-0001.json`](VER-QUIC-RFC9312-0001.json): canonical RFC 9312 manageability diagnostics verification source
 - [`VER-QUIC-RFC9368-0001.json`](VER-QUIC-RFC9368-0001.json): canonical RFC 9368 compatible-version floor verification source
 - [`VER-QUIC-RFC9368-0002.json`](VER-QUIC-RFC9368-0002.json): canonical RFC 9368 compatible-version runtime-selection verification source
+- [`VER-QUIC-RFC9368-0003.json`](VER-QUIC-RFC9368-0003.json): canonical RFC 9368 Version Information parse-failure close verification source
 - [`VER-QUIC-RFC9369-0001.json`](VER-QUIC-RFC9369-0001.json): canonical RFC 9369 QUIC v2 static floor verification source
 - [`VER-QUIC-RFC9001-0002.json`](VER-QUIC-RFC9001-0002.json): canonical RFC 9001 TLS KeyUpdate prohibition verification source
 - [`VER-QUIC-RFC9001-0003.json`](VER-QUIC-RFC9001-0003.json): canonical RFC 9001 1-RTT Key Update lifecycle verification source
@@ -159,6 +160,7 @@ Each canonical artifact is authored in `.json`.
 - [`VER-QUIC-API-0004.json`](VER-QUIC-API-0004.json): canonical hostname-based peer identity and trust-anchor verification source
 - [`VER-QUIC-API-0005.json`](VER-QUIC-API-0005.json): canonical pending outbound stream open verification source
 - [`VER-QUIC-API-0006.json`](VER-QUIC-API-0006.json): canonical public loopback performance-comparison verification source
+- [`VER-QUIC-API-0008.json`](VER-QUIC-API-0008.json): canonical public resumption-only transport API verification source
 - [`VER-QUIC-CRT-0025.json`](VER-QUIC-CRT-0025.json): canonical CRT resumption-ticket ownership and early-data gate verification source
 - [`VER-QUIC-CRT-0026.json`](VER-QUIC-CRT-0026.json): canonical CRT post-handshake ticket-bearing TLS update seam verification source
 - [`VER-QUIC-CRT-0027.json`](VER-QUIC-CRT-0027.json): canonical CRT client-side 1-RTT post-handshake ticket ingress verification source
@@ -186,6 +188,15 @@ Each canonical artifact is authored in `.json`.
 - [`VER-QUIC-CRT-0050.json`](VER-QUIC-CRT-0050.json): canonical CRT server-side 0-RTT admission anti-replay gate verification source
 - [`VER-QUIC-CRT-0052.json`](VER-QUIC-CRT-0052.json): canonical CRT server first-flight x25519 compatibility verification source
 - [`VER-QUIC-CRT-0053.json`](VER-QUIC-CRT-0053.json): canonical CRT QUIC and HTTP/3 metrics verification source
+- [`VER-QUIC-CRT-0055.json`](VER-QUIC-CRT-0055.json): canonical bounded runtime-shard metrics verification source
+- [`VER-QUIC-CRT-0056.json`](VER-QUIC-CRT-0056.json): canonical queued application-send residence diagnostics verification source
+- [`VER-QUIC-CRT-0057.json`](VER-QUIC-CRT-0057.json): canonical terminal stream receive capacity verification source
+- [`VER-QUIC-CRT-0061.json`](VER-QUIC-CRT-0061.json): canonical CRT adaptive runtime receive-credit shadow foundation verification source
+- [`VER-QUIC-CRT-0064.json`](VER-QUIC-CRT-0064.json): canonical CRT adaptive runtime policy catalog, phase-transition schedule, and provenance verification source
+- [`VER-QUIC-CRT-0066.json`](VER-QUIC-CRT-0066.json): canonical application-send turn campaign provenance verification source
+- [`VER-QUIC-CRT-0067.json`](VER-QUIC-CRT-0067.json): canonical application-send turn shadow policy verification source
+- [`VER-QUIC-CRT-0068.json`](VER-QUIC-CRT-0068.json): canonical four-axis Stage 1 adaptive send-path policy verification source
+- [`VER-QUIC-CRT-0069.json`](VER-QUIC-CRT-0069.json): canonical Stage 2 actor-service observation verification source
 
 ## Notes
 

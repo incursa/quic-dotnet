@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Incursa LLC.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+
 namespace Incursa.Quic.Http3;
 
 /// <summary>
@@ -14,9 +17,11 @@ public sealed class Http3StreamDispatcher
     private const ulong UnidirectionalBit = 0x02;
     private const ulong ReservedStreamTypeOffset = 0x21;
     private const ulong ReservedStreamTypeModulus = 0x1F;
+    private const int InitialStreamCapacity = 32;
+    private const int InitialControlStreamCapacity = 2;
 
-    private readonly Dictionary<ulong, StreamState> streams = [];
-    private readonly Dictionary<Http3StreamInitiator, ulong> controlStreamsByInitiator = [];
+    private readonly Dictionary<ulong, StreamState> streams = new(InitialStreamCapacity);
+    private readonly Dictionary<Http3StreamInitiator, ulong> controlStreamsByInitiator = new(InitialControlStreamCapacity);
     private readonly bool allowServerInitiatedBidirectionalStreams;
 
     /// <summary>
@@ -47,6 +52,19 @@ public sealed class Http3StreamDispatcher
     /// </summary>
     public Http3StreamInfo RegisterBidirectionalStream(ulong streamId)
     {
+        StreamState state = CreateBidirectionalStreamState(streamId);
+        Http3StreamInfo info = state.GetInfo();
+        streams[streamId] = state;
+        return info;
+    }
+
+    internal void RegisterBidirectionalStreamState(ulong streamId)
+    {
+        streams[streamId] = CreateBidirectionalStreamState(streamId);
+    }
+
+    private StreamState CreateBidirectionalStreamState(ulong streamId)
+    {
         ValidateDirection(streamId, Http3StreamDirection.Bidirectional);
         Http3StreamInitiator initiator = GetInitiator(streamId);
         if (initiator == Http3StreamInitiator.Server && !allowServerInitiatedBidirectionalStreams)
@@ -54,9 +72,7 @@ public sealed class Http3StreamDispatcher
             throw new Http3Exception(Http3ErrorCode.StreamCreationError, "Server-initiated bidirectional HTTP/3 streams are not allowed.");
         }
 
-        Http3StreamInfo info = new(streamId, initiator, Http3StreamDirection.Bidirectional, Http3StreamKind.Request, streamType: null);
-        streams[streamId] = new StreamState(info);
-        return info;
+        return new StreamState(streamId, initiator, Http3StreamDirection.Bidirectional, Http3StreamKind.Request, streamType: null);
     }
 
     /// <summary>
@@ -64,15 +80,26 @@ public sealed class Http3StreamDispatcher
     /// </summary>
     public Http3StreamInfo RegisterUnidirectionalStream(ulong streamId)
     {
+        StreamState state = CreateUnidirectionalStreamState(streamId);
+        Http3StreamInfo info = state.GetInfo();
+        streams[streamId] = state;
+        return info;
+    }
+
+    internal void RegisterUnidirectionalStreamState(ulong streamId)
+    {
+        streams[streamId] = CreateUnidirectionalStreamState(streamId);
+    }
+
+    private StreamState CreateUnidirectionalStreamState(ulong streamId)
+    {
         ValidateDirection(streamId, Http3StreamDirection.Unidirectional);
-        Http3StreamInfo info = new(
+        return new StreamState(
             streamId,
             GetInitiator(streamId),
             Http3StreamDirection.Unidirectional,
             Http3StreamKind.Unknown,
             streamType: null);
-        streams[streamId] = new StreamState(info);
-        return info;
     }
 
     /// <summary>
@@ -80,38 +107,70 @@ public sealed class Http3StreamDispatcher
     /// </summary>
     public Http3StreamInfo ReceiveUnidirectionalStreamTypeBytes(ulong streamId, ReadOnlySpan<byte> bytes, bool endOfStream = false)
     {
-        StreamState state = GetExisting(streamId);
-        if (state.Info.Direction != Http3StreamDirection.Unidirectional)
+        ref StreamState state = ref GetExisting(streamId);
+        if (state.StreamType.HasValue)
         {
-            throw new Http3Exception(Http3ErrorCode.StreamCreationError, "Bidirectional streams do not carry an HTTP/3 unidirectional stream type.");
+            return state.GetInfo();
         }
 
-        if (state.Info.StreamType.HasValue)
+        if (!TryReceiveUnidirectionalStreamTypeBytes(
+            streamId,
+            bytes,
+            out Http3StreamInfo info,
+            out int bytesConsumed,
+            endOfStream))
         {
-            return state.Info;
+            return info;
         }
 
-        state.PendingStreamTypeBytes = Append(state.PendingStreamTypeBytes, bytes);
-        if (!Http3VariableLengthInteger.TryParse(state.PendingStreamTypeBytes, out ulong streamType, out int bytesConsumed))
-        {
-            if (endOfStream)
-            {
-                throw new Http3Exception(Http3ErrorCode.StreamCreationError, "The HTTP/3 unidirectional stream ended before its stream type.");
-            }
-
-            return state.Info;
-        }
-
-        if (bytesConsumed != state.PendingStreamTypeBytes.Length)
+        if (bytesConsumed != bytes.Length)
         {
             throw new Http3Exception(
                 Http3ErrorCode.StreamCreationError,
                 "HTTP/3 stream type parsing must be completed before processing stream payload bytes.");
         }
 
+        return info;
+    }
+
+    /// <summary>
+    /// Feeds bytes from the beginning of a unidirectional stream and reports the bytes consumed by the stream type.
+    /// </summary>
+    public bool TryReceiveUnidirectionalStreamTypeBytes(
+        ulong streamId,
+        ReadOnlySpan<byte> bytes,
+        out Http3StreamInfo info,
+        out int bytesConsumed,
+        bool endOfStream = false)
+    {
+        ref StreamState state = ref GetExisting(streamId);
+        info = state.GetInfo();
+        bytesConsumed = 0;
+        if (state.Direction != Http3StreamDirection.Unidirectional)
+        {
+            throw new Http3Exception(Http3ErrorCode.StreamCreationError, "Bidirectional streams do not carry an HTTP/3 unidirectional stream type.");
+        }
+
+        if (state.StreamType.HasValue)
+        {
+            return true;
+        }
+
+        int pendingLength = state.PendingStreamTypeBytes.Length;
+        state.PendingStreamTypeBytes = Append(state.PendingStreamTypeBytes, bytes);
+        if (!Http3VariableLengthInteger.TryParse(state.PendingStreamTypeBytes, out ulong streamType, out int parsedBytesConsumed))
+        {
+            if (endOfStream)
+            {
+                throw new Http3Exception(Http3ErrorCode.StreamCreationError, "The HTTP/3 unidirectional stream ended before its stream type.");
+            }
+
+            return false;
+        }
+
         Http3StreamKind kind = MapStreamKind(streamType);
-        ValidateUniqueStreamType(streamId, state.Info.Initiator, kind);
-        if (kind == Http3StreamKind.Push && state.Info.Initiator != Http3StreamInitiator.Server)
+        ValidateUniqueStreamType(streamId, state.Initiator, kind);
+        if (kind == Http3StreamKind.Push && state.Initiator != Http3StreamInitiator.Server)
         {
             throw new Http3Exception(Http3ErrorCode.StreamCreationError, "HTTP/3 push streams can only be server initiated.");
         }
@@ -121,14 +180,11 @@ public sealed class Http3StreamDispatcher
             throw new Http3Exception(Http3ErrorCode.IdError, "HTTP/3 push streams are disabled.");
         }
 
-        state.Info = new Http3StreamInfo(
-            streamId,
-            state.Info.Initiator,
-            Http3StreamDirection.Unidirectional,
-            kind,
-            streamType);
+        state.SetKind(kind, streamType);
         state.PendingStreamTypeBytes = [];
-        return state.Info;
+        info = state.GetInfo();
+        bytesConsumed = Math.Max(0, parsedBytesConsumed - pendingLength);
+        return true;
     }
 
     /// <summary>
@@ -137,13 +193,13 @@ public sealed class Http3StreamDispatcher
     public void ReceiveFrame(ulong streamId, Http3Frame frame)
     {
         ArgumentNullException.ThrowIfNull(frame);
-        StreamState state = GetExisting(streamId);
-        if (state.Info.Direction == Http3StreamDirection.Unidirectional && !state.Info.StreamType.HasValue)
+        ref StreamState state = ref GetExisting(streamId);
+        if (state.Direction == Http3StreamDirection.Unidirectional && !state.StreamType.HasValue)
         {
             throw new Http3Exception(Http3ErrorCode.StreamCreationError, "The HTTP/3 unidirectional stream type is not known.");
         }
 
-        switch (state.Info.Kind)
+        switch (state.Kind)
         {
             case Http3StreamKind.Request:
                 ValidateRequestStreamFrame(frame);
@@ -171,7 +227,23 @@ public sealed class Http3StreamDispatcher
     /// </summary>
     public Http3StreamInfo GetStreamInfo(ulong streamId)
     {
-        return GetExisting(streamId).Info;
+        ref StreamState state = ref GetExisting(streamId);
+        return state.GetInfo();
+    }
+
+    /// <summary>
+    /// Removes a completed bidirectional request stream from dispatcher tracking.
+    /// </summary>
+    internal bool TryCompleteRequestStream(ulong streamId)
+    {
+        if (!streams.TryGetValue(streamId, out StreamState state)
+            || state.Direction != Http3StreamDirection.Bidirectional
+            || state.Kind != Http3StreamKind.Request)
+        {
+            return false;
+        }
+
+        return streams.Remove(streamId);
     }
 
     /// <summary>
@@ -181,7 +253,7 @@ public sealed class Http3StreamDispatcher
     {
         settings = null;
         if (!controlStreamsByInitiator.TryGetValue(initiator, out ulong streamId)
-            || !streams.TryGetValue(streamId, out StreamState? state)
+            || !streams.TryGetValue(streamId, out StreamState state)
             || state.ControlState?.PeerSettings is null)
         {
             return false;
@@ -295,27 +367,63 @@ public sealed class Http3StreamDispatcher
         controlStreamsByInitiator.Add(initiator, streamId);
     }
 
-    private StreamState GetExisting(ulong streamId)
+    private ref StreamState GetExisting(ulong streamId)
     {
-        if (!streams.TryGetValue(streamId, out StreamState? state))
+        ref StreamState state = ref CollectionsMarshal.GetValueRefOrNullRef(streams, streamId);
+        if (Unsafe.IsNullRef(ref state))
         {
             throw new Http3Exception(Http3ErrorCode.StreamCreationError, "The HTTP/3 stream has not been registered.");
         }
 
-        return state;
+        return ref state;
     }
 
-    private sealed class StreamState
+    private struct StreamState
     {
-        internal StreamState(Http3StreamInfo info)
+        internal StreamState(
+            ulong streamId,
+            Http3StreamInitiator initiator,
+            Http3StreamDirection direction,
+            Http3StreamKind kind,
+            ulong? streamType)
         {
-            Info = info;
+            StreamId = streamId;
+            Initiator = initiator;
+            Direction = direction;
+            Kind = kind;
+            StreamType = streamType;
+            cachedInfo = null;
+            PendingStreamTypeBytes = [];
+            ControlState = null;
         }
 
-        internal Http3StreamInfo Info { get; set; }
+        internal ulong StreamId { get; }
 
-        internal byte[] PendingStreamTypeBytes { get; set; } = [];
+        internal Http3StreamInitiator Initiator { get; }
+
+        internal Http3StreamDirection Direction { get; }
+
+        internal Http3StreamKind Kind { get; private set; }
+
+        internal ulong? StreamType { get; private set; }
+
+        private Http3StreamInfo? cachedInfo;
+
+        internal byte[] PendingStreamTypeBytes { get; set; }
 
         internal Http3ControlStreamState? ControlState { get; set; }
+
+        internal Http3StreamInfo GetInfo()
+        {
+            cachedInfo ??= new Http3StreamInfo(StreamId, Initiator, Direction, Kind, StreamType);
+            return cachedInfo;
+        }
+
+        internal void SetKind(Http3StreamKind kind, ulong? streamType)
+        {
+            Kind = kind;
+            StreamType = streamType;
+            cachedInfo = null;
+        }
     }
 }

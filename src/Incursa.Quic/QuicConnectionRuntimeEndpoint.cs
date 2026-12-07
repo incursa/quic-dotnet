@@ -29,7 +29,12 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
     public QuicConnectionRuntimeEndpoint(
         int shardCount,
         IMonotonicClock? clock = null,
-        int maximumStatelessResetEmissionsPerRemoteAddress = 1)
+        int maximumStatelessResetEmissionsPerRemoteAddress = 1,
+        bool suppressHostedTimerEffectObjects = false,
+        QuicConnectionShardPlacementObservationMode
+            placementObservationMode =
+                QuicConnectionShardPlacementObservationMode.Disabled,
+        QuicConnectionShardPlacementPolicyValue? forcedPlacementValue = null)
     {
         if (shardCount <= 0)
         {
@@ -42,7 +47,12 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
         }
 
         this.clock = clock ?? new MonotonicClock();
-        host = new QuicConnectionRuntimeHost(shardCount, this.clock);
+        host = new QuicConnectionRuntimeHost(
+            shardCount,
+            this.clock,
+            suppressHostedTimerEffectObjects,
+            placementObservationMode,
+            forcedPlacementValue);
         this.maximumStatelessResetEmissionsPerRemoteAddress = maximumStatelessResetEmissionsPerRemoteAddress;
     }
 
@@ -511,7 +521,7 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
                 null);
         }
 
-        if (!QuicPacketParser.TryParseLongHeader(packet, out QuicLongHeaderPacket longHeader))
+        if (!QuicPacketParser.TryParseLongHeader(packet, allowClearedFixedBit: true, out QuicLongHeaderPacket longHeader))
         {
             if (TryDispatchStatelessReset(datagram, pathIdentity, out QuicConnectionIngressResult parseFailureResetResult))
             {
@@ -539,6 +549,14 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
                 out QuicLongPacketType packetType)
             && packetType == QuicLongPacketType.Retry)
         {
+            if (!longHeader.FixedBit)
+            {
+                return new QuicConnectionIngressResult(
+                    QuicConnectionIngressDisposition.Malformed,
+                    QuicConnectionEndpointHandlingKind.None,
+                    null);
+            }
+
             return new QuicConnectionIngressResult(
                 QuicConnectionIngressDisposition.EndpointHandling,
                 QuicConnectionEndpointHandlingKind.Retry,
@@ -611,7 +629,9 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
     public Task RunAsync(
         Action<QuicConnectionHandle, int, QuicConnectionTransitionResult>? transitionObserver = null,
         Action<QuicConnectionHandle, int, QuicConnectionEffect>? effectObserver = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Action<QuicConnectionHandle, int, QuicConnectionSendDatagramUpdate>? sendDatagramObserver = null,
+        QuicConnectionRuntimeSendDatagramBatchObserver? sendDatagramBatchObserver = null)
     {
         return host.RunAsync(
             transitionObserver,
@@ -620,7 +640,9 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
                 TryApplyEffect(handle, effect);
                 effectObserver?.Invoke(handle, shardIndex, effect);
             },
-            cancellationToken);
+            cancellationToken,
+            sendDatagramObserver,
+            sendDatagramBatchObserver);
     }
 
     public bool TryApplyEffect(QuicConnectionHandle handle, QuicConnectionEffect effect)
@@ -959,14 +981,14 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
         byte[]? ownedDatagramBuffer = null,
         QuicReceiveBufferOwnership ownedDatagramBufferOwnership = default)
     {
-        return host.TryPostEvent(handle, new QuicConnectionPacketReceivedEvent(
+        return host.TryPostPacketReceived(handle, new QuicConnectionPacketReceivedContext(
             clock.Ticks,
             pathIdentity,
             datagram,
             routedLocallyIssuedConnectionId,
-            ecnCounts,
+            ecnCounts),
             ownedDatagramBuffer,
-            ownedDatagramBufferOwnership));
+            ownedDatagramBufferOwnership);
     }
 
     private bool TryDispatchStatelessReset(

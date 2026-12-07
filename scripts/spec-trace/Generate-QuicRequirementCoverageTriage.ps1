@@ -24,6 +24,8 @@ function Get-RelativeRepoPath {
     return [System.IO.Path]::GetRelativePath($RepoRoot, $Path).Replace("\", "/")
 }
 
+$RequirementIdPattern = '(?:REQ-[A-Z0-9]+(?:-[A-Z0-9]+)*-\d{4,}|RFC\d{4,}-S\d+(?:-\d+)*(?:-P\d+(?:-\d+)*(?:-S\d+)?)?-R\d{2,})'
+
 function Get-RequirementSectionPrefix {
     param(
         [string]$RequirementId,
@@ -188,7 +190,7 @@ function Get-RequirementsFromAttributes {
             continue
         }
 
-        foreach ($match in [regex]::Matches($attribute.Text, 'REQ-QUIC-RFC\d+-(?:S[A-Z0-9P]+-)?\d{4,}'))
+        foreach ($match in [regex]::Matches($attribute.Text, $script:RequirementIdPattern))
         {
             $ids.Add($match.Value)
         }
@@ -381,7 +383,7 @@ function Get-RequirementGapMappings {
             Summary            = 'Close and draining lifecycle requirements remain blocked without connection close orchestration.'
             RequirementPrefixes = @('S10', 'S10P2', 'S10P2P1', 'S10P2P2', 'S10P2P3')
             RequirementIds     = @(
-                'REQ-QUIC-RFC9000-0560'
+                'RFC9000-S10-1-2-P3-S1-R01'
             )
         },
         [pscustomobject]@{
@@ -389,6 +391,14 @@ function Get-RequirementGapMappings {
             Summary            = 'Stateful stateless-reset acceptance and lifecycle requirements remain blocked without connection orchestration.'
             RequirementPrefixes = @('S10P3', 'S10P3P1', 'S10P3P2', 'S10P3P3')
             RequirementIds     = @()
+        },
+        [pscustomobject]@{
+            Slug               = 'rfc9368-version-information-parse-failure-close'
+            Summary            = 'RFC 9368 Version Information parser failures remain blocked without focused endpoint close and QUIC v1 TRANSPORT_PARAMETER_ERROR proof.'
+            RequirementPrefixes = @()
+            RequirementIds     = @(
+                'RFC9368-S4-P3-S2-R01'
+            )
         },
         [pscustomobject]@{
             Slug               = '9000-02-stream-creation-by-sending-data'
@@ -420,7 +430,7 @@ function Get-RequirementGapMappings {
             Summary            = 'Path-validation abandonment and NO_VIABLE_PATH signaling remain blocked without terminal path-validation state and runtime error emission.'
             RequirementPrefixes = @()
             RequirementIds     = @(
-                'REQ-QUIC-RFC9000-0454',
+                'RFC9000-S8-2-4-P2-R01',
                 'REQ-QUIC-RFC9000-S8P2P4-0002',
                 'REQ-QUIC-RFC9000-S8P2P4-0003'
             )
@@ -439,7 +449,7 @@ function Get-RequirementGapMappings {
             Summary            = 'Delayed old-address packet processing remains blocked without source-address tracking and path-probe orchestration.'
             RequirementPrefixes = @()
             RequirementIds     = @(
-                'REQ-QUIC-RFC9000-0535'
+                'RFC9000-S9-6-2-P4-S3-R01'
             )
         },
         [pscustomobject]@{
@@ -458,7 +468,7 @@ function Get-RequirementGapMappings {
             Summary            = 'Optional server abort behavior for detected packet-number reset remains blocked without a source-level packet-number reset detection seam.'
             RequirementPrefixes = @()
             RequirementIds     = @(
-                'REQ-QUIC-RFC9000-1055'
+                'RFC9000-S17-2-5-3-P4-S6-R01'
             )
         },
         [pscustomobject]@{
@@ -469,9 +479,9 @@ function Get-RequirementGapMappings {
                 'REQ-QUIC-RFC9000-1376',
                 'REQ-QUIC-RFC9000-1377',
                 'REQ-QUIC-RFC9000-1378',
-                'REQ-QUIC-RFC9000-1379',
-                'REQ-QUIC-RFC9000-1380',
-                'REQ-QUIC-RFC9000-1381',
+                'RFC9000-S19-21-P3-S1-R01',
+                'RFC9000-S19-21-P4-S1-R01',
+                'RFC9000-S19-21-P4-S1-R02',
                 'REQ-QUIC-RFC9000-1383',
                 'REQ-QUIC-RFC9000-S19P21-0011'
             )
@@ -487,20 +497,20 @@ function Get-RequirementGapMappings {
             Summary            = 'Section 21 security and deployment-policy requirements remain blocked without deployment-policy and runner-oriented proof surfaces.'
             RequirementPrefixes = @()
             RequirementIds     = @(
-                'REQ-QUIC-RFC9000-S21P4-0001',
+                'RFC9000-S21-4-P1-S2-R01',
                 'REQ-QUIC-RFC9000-S21P5-0001',
-                'REQ-QUIC-RFC9000-S21P5-0002',
-                'REQ-QUIC-RFC9000-1454',
-                'REQ-QUIC-RFC9000-1469',
-                'REQ-QUIC-RFC9000-1470',
-                'REQ-QUIC-RFC9000-S21P5P6-0005',
-                'REQ-QUIC-RFC9000-1473',
-                'REQ-QUIC-RFC9000-S21P6-0001',
-                'REQ-QUIC-RFC9000-1476',
-                'REQ-QUIC-RFC9000-S21P9-0001',
-                'REQ-QUIC-RFC9000-S21P9-0002',
-                'REQ-QUIC-RFC9000-S21P11-0001',
-                'REQ-QUIC-RFC9000-S21P11-0002'
+                'RFC9000-S21-5-P7-S2-R01',
+                'RFC9000-S21-5-P8-S2-R01',
+                'RFC9000-S21-5-6-P2-S2-R01',
+                'RFC9000-S21-5-6-P3-S3-R01',
+                'RFC9000-S21-5-6-P5-S3-R01',
+                'RFC9000-S21-5-6-P5-S4-R01',
+                'RFC9000-S21-6-P2-R01',
+                'RFC9000-S21-7-P4-R01',
+                'RFC9000-S21-9-P4-R01',
+                'RFC9000-S21-9-P4-R02',
+                'RFC9000-S21-11-P2-R01',
+                'RFC9000-S21-11-P3-R01'
             )
         },
         [pscustomobject]@{
@@ -508,13 +518,13 @@ function Get-RequirementGapMappings {
             Summary            = 'Section 22.1.2 registry-selection requirements remain blocked without a codepoint allocation workflow surface.'
             RequirementPrefixes = @()
             RequirementIds     = @(
-                'REQ-QUIC-RFC9000-S22P1P2-0001',
-                'REQ-QUIC-RFC9000-1491',
+                'RFC9000-S22-1-2-P1-R01',
+                'RFC9000-S22-1-2-P1-S1-R01',
                 'REQ-QUIC-RFC9000-S22P1P2-0003',
                 'REQ-QUIC-RFC9000-S22P1P2-0004',
-                'REQ-QUIC-RFC9000-S22P1P2-0005',
-                'REQ-QUIC-RFC9000-1494',
-                'REQ-QUIC-RFC9000-S22P1P2-0007'
+                'RFC9000-S22-1-2-P3-R01',
+                'RFC9000-S22-1-2-P4-S1-R01',
+                'RFC9000-S22-1-2-P4-S2-R01'
             )
         },
         [pscustomobject]@{
@@ -522,10 +532,10 @@ function Get-RequirementGapMappings {
             Summary            = 'Section 22.1.3 codepoint-review requirements remain blocked without a codepoint maintenance workflow surface.'
             RequirementPrefixes = @()
             RequirementIds     = @(
-                'REQ-QUIC-RFC9000-1498',
-                'REQ-QUIC-RFC9000-1499',
-                'REQ-QUIC-RFC9000-1500',
-                'REQ-QUIC-RFC9000-1501'
+                'RFC9000-S22-1-3-P2-S1-R01',
+                'RFC9000-S22-1-3-P2-S2-R01',
+                'RFC9000-S22-1-3-P3-S1-R01',
+                'RFC9000-S22-1-3-P4-S1-R01'
             )
         },
         [pscustomobject]@{
@@ -536,9 +546,9 @@ function Get-RequirementGapMappings {
                 'REQ-QUIC-RFC9000-S22P1P4-0001',
                 'REQ-QUIC-RFC9000-S22P1P4-0002',
                 'REQ-QUIC-RFC9000-S22P1P4-0003',
-                'REQ-QUIC-RFC9000-S22P1P4-0004',
+                'RFC9000-S22-1-4-P2-R01',
                 'REQ-QUIC-RFC9000-S22P1P4-0005',
-                'REQ-QUIC-RFC9000-1507',
+                'RFC9000-S22-1-4-P4-R01',
                 'REQ-QUIC-RFC9000-S22P1P4-0007',
                 'REQ-QUIC-RFC9000-S22P1P4-0008'
             )
@@ -549,7 +559,7 @@ function Get-RequirementGapMappings {
             RequirementPrefixes = @()
             RequirementIds     = @(
                 'REQ-QUIC-RFC9000-S22P3-0001',
-                'REQ-QUIC-RFC9000-S22P3-0002'
+                'RFC9000-S22-3-P2-R02'
             )
         },
         [pscustomobject]@{
@@ -569,18 +579,6 @@ function Get-RequirementGapMappings {
             RequirementIds     = @(New-RequirementIdRange -Rfc 'RFC9220' -Start 1 -End 8)
         },
         [pscustomobject]@{
-            Slug               = 'http-datagrams-and-capsules'
-            Summary            = 'RFC 9297 HTTP Datagram and Capsule Protocol requirements remain blocked by the recorded planning-only scope until HTTP Datagram/Capsule support is explicitly committed.'
-            RequirementPrefixes = @()
-            RequirementIds     = @(New-RequirementIdRange -Rfc 'RFC9297' -Start 1 -End 84)
-        },
-        [pscustomobject]@{
-            Slug               = 'connect-udp'
-            Summary            = 'RFC 9298 CONNECT-UDP requirements remain blocked by the recorded planning-only scope until CONNECT-UDP support is explicitly committed.'
-            RequirementPrefixes = @()
-            RequirementIds     = @(New-RequirementIdRange -Rfc 'RFC9298' -Start 1 -End 117)
-        },
-        [pscustomobject]@{
             Slug               = 'encrypted-dns-discovery-and-provisioning'
             Summary            = 'RFC 9461/9463/9464 encrypted DNS discovery and provisioning requirements remain blocked by the recorded planning-only scope until discovery/provisioning support is explicitly committed.'
             RequirementPrefixes = @()
@@ -592,16 +590,16 @@ function Get-RequirementGapMappings {
         },
         [pscustomobject]@{
             Slug               = 'connect-ip-masque'
-            Summary            = 'RFC 9484 CONNECT-IP/MASQUE requirements remain blocked by the recorded planning-only scope until MASQUE support is explicitly committed.'
+            Summary            = 'RFC 9484 CONNECT-IP/MASQUE requirements are trace-owned after the implemented foundation, URI Template, request-policy, tunnel setup, HTTP/1.1 upgrade, HTTP/2/HTTP/3 Extended CONNECT, target/ipproto scope, ADDRESS_ASSIGN, ADDRESS_REQUEST, ROUTE_ADVERTISEMENT, HTTP Datagram Context ID, forwarding/MTU, operational, security, and registry policy slices.'
             RequirementPrefixes = @()
-            RequirementIds     = @(New-RequirementIdRange -Rfc 'RFC9484' -Start 1 -End 213)
+            RequirementIds     = @()
         },
         [pscustomobject]@{
             Slug               = '9002-06-key-discard-lifecycle'
             Summary            = 'RFC 9002 0-RTT rejection and secret-discard timing clauses remain blocked without TLS handshake orchestration and key-lifecycle state.'
             RequirementPrefixes = @()
             RequirementIds     = @(
-                'REQ-QUIC-RFC9002-S6P4-0003',
+                'RFC9002-S6-4-P3-S1-R01',
                 'REQ-QUIC-RFC9002-S6P4-0004'
             )
         }
@@ -1074,10 +1072,13 @@ foreach ($tag in 'clean', 'coverage_contract_needed', 'metadata_only', 'restruct
 [void]$markdown.AppendLine()
 [void]$markdown.AppendLine('## Queue')
 [void]$markdown.AppendLine()
+$metadataQueueCount = if ($summary.by_work_queue_tag.Contains('metadata_only')) { $summary.by_work_queue_tag['metadata_only'] } else { 0 }
+$restructureQueueCount = if ($summary.by_work_queue_tag.Contains('restructure_needed')) { $summary.by_work_queue_tag['restructure_needed'] } else { 0 }
+$newTestsQueueCount = if ($summary.by_work_queue_tag.Contains('new_tests_needed')) { $summary.by_work_queue_tag['new_tests_needed'] } else { 0 }
 [void]$markdown.AppendLine("- Missing coverage contracts: $coverageContractQueueCount requirements. Examples: $([string]::Join(', ', $coverageContractExamples)).")
-[void]$markdown.AppendLine("- Metadata-only fixes: $($summary.by_work_queue_tag['metadata_only']) requirements. Examples: $([string]::Join(', ', $metadataExamples)).")
-[void]$markdown.AppendLine("- Restructure-needed proof: $($summary.by_work_queue_tag['restructure_needed']) requirements. Examples: $([string]::Join(', ', $restructureExamples)).")
-[void]$markdown.AppendLine("- New proof or implementation work: $($summary.by_work_queue_tag['new_tests_needed']) requirements. Examples: $([string]::Join(', ', $newTestExamples)).")
+[void]$markdown.AppendLine("- Metadata-only fixes: $metadataQueueCount requirements. Examples: $([string]::Join(', ', $metadataExamples)).")
+[void]$markdown.AppendLine("- Restructure-needed proof: $restructureQueueCount requirements. Examples: $([string]::Join(', ', $restructureExamples)).")
+[void]$markdown.AppendLine("- New proof or implementation work: $newTestsQueueCount requirements. Examples: $([string]::Join(', ', $newTestExamples)).")
 [void]$markdown.AppendLine("- Blocked by recorded gap families: $blockedQueueCount requirements. Examples: $([string]::Join(', ', $blockedExamples)).")
 [void]$markdown.AppendLine()
 [void]$markdown.AppendLine('## RFC Breakdown')

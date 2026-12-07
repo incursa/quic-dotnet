@@ -13,8 +13,11 @@ namespace Incursa.Quic.Http3;
 public sealed class Http3Client : IAsyncDisposable
 {
     private const int RequiredPeerUnidirectionalStreamCount = 3;
+    private const int MinimumSuccessfulStatusCode = 200;
+    private const int MaximumSuccessfulStatusCode = 299;
     private const ulong ClientInitiatedBidirectionalStreamIdMask = 0x03UL;
     private const ulong ClientInitiatedBidirectionalStreamIdStride = 4;
+    private const string MethodConnect = "CONNECT";
     private const string MethodGet = "GET";
     private readonly QuicConnection connection;
     private readonly Http3Settings localSettings;
@@ -23,6 +26,7 @@ public sealed class Http3Client : IAsyncDisposable
     private readonly IHttp3DiagnosticsSink? diagnosticsSink;
     private readonly Http3StreamDispatcher peerStreamDispatcher = new(Http3EndpointRole.Client);
     private readonly object peerStreamDispatcherGate = new();
+    private readonly ConnectionQPackState qpackState;
     private readonly CancellationTokenSource peerStreamObserverCancellation = new();
     private QuicStream? controlStream;
     private QuicStream? qpackEncoderStream;
@@ -42,6 +46,7 @@ public sealed class Http3Client : IAsyncDisposable
             ? options.ReadBufferSize
             : throw new ArgumentOutOfRangeException(nameof(options), "The HTTP/3 read buffer size must be positive.");
         diagnosticsSink = options.DiagnosticsSink;
+        qpackState = new ConnectionQPackState(localSettings);
         Emit(new Http3DiagnosticEvent(Http3DiagnosticKind.ConnectionStarted)
         {
             Role = "client",
@@ -181,6 +186,106 @@ public sealed class Http3Client : IAsyncDisposable
             if (requestStarted)
             {
                 Http3Metrics.RecordRequestFailed("client", Http3Metrics.NormalizeFailureReason(ex), requestStartedTimestamp);
+            }
+
+            EmitError(ex);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Opens an RFC 9220 WebSocket Extended CONNECT tunnel without ending the request stream.
+    /// </summary>
+    public async ValueTask<Http3WebSocketClientTunnelContext> OpenWebSocketAsync(
+        Uri requestUri,
+        CancellationToken cancellationToken = default)
+    {
+        return await OpenWebSocketAsync(requestUri, additionalHeaders: null, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Opens an RFC 9220 WebSocket Extended CONNECT tunnel with additional non-pseudo request headers.
+    /// </summary>
+    public async ValueTask<Http3WebSocketClientTunnelContext> OpenWebSocketAsync(
+        Uri requestUri,
+        IEnumerable<QPackFieldLine>? additionalHeaders,
+        CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
+        ArgumentNullException.ThrowIfNull(requestUri);
+        if (!requestUri.IsAbsoluteUri)
+        {
+            throw new ArgumentException("The HTTP/3 WebSocket request URI must be absolute.", nameof(requestUri));
+        }
+
+        if (localSettings.EnableConnectProtocol != 1)
+        {
+            throw new Http3Exception(
+                Http3ErrorCode.SettingsError,
+                "HTTP/3 WebSocket Extended CONNECT requires local SETTINGS_ENABLE_CONNECT_PROTOCOL to be 1 before opening the tunnel.");
+        }
+
+        ThrowIfPeerGoAwayRejectsNextRequest();
+
+        long requestStartedTimestamp = 0;
+        bool requestStarted = false;
+        QuicStream? requestStream = null;
+        try
+        {
+            requestStartedTimestamp = Http3Metrics.GetTimestamp();
+            requestStarted = true;
+            Http3Metrics.RecordRequestStarted("client");
+            Emit(new Http3DiagnosticEvent(Http3DiagnosticKind.RequestStarted)
+            {
+                Role = "client",
+                Method = MethodConnect,
+                Path = BuildPath(requestUri),
+            });
+
+            requestStream = await connection
+                .OpenOutboundStreamAsync(QuicStreamType.Bidirectional, cancellationToken)
+                .ConfigureAwait(false);
+            RecordOpenedClientRequestStream(checked((ulong)requestStream.Id));
+
+            Emit(new Http3DiagnosticEvent(Http3DiagnosticKind.StreamOpened)
+            {
+                Role = "client",
+                StreamId = requestStream.Id,
+                StreamKind = Http3StreamKind.Request,
+            });
+
+            byte[] requestHeaders = QPackEncoder.EncodeFieldSection(
+                BuildWebSocketConnectRequestHeaders(requestUri, additionalHeaders));
+            byte[] headersFrame = Http3FrameWriter.WriteHeaders(requestHeaders);
+            await requestStream.WriteAsync(headersFrame, 0, headersFrame.Length, cancellationToken).ConfigureAwait(false);
+            EmitFrame(Http3DiagnosticKind.FrameSent, requestStream.Id, Http3FrameType.Headers, requestHeaders.Length);
+
+            Http3WebSocketClientTunnelContext tunnel = await ReadWebSocketConnectResponseAsync(
+                requestStream,
+                cancellationToken).ConfigureAwait(false);
+            requestStream = null;
+
+            Emit(new Http3DiagnosticEvent(Http3DiagnosticKind.RequestCompleted)
+            {
+                Role = "client",
+                StreamId = tunnel.Stream.Id,
+                Method = MethodConnect,
+                Path = BuildPath(requestUri),
+                StatusCode = tunnel.StatusCode,
+            });
+            Http3Metrics.RecordRequestCompleted("client", tunnel.StatusCode, requestStartedTimestamp);
+            return tunnel;
+        }
+        catch (Exception ex)
+        {
+            if (requestStarted)
+            {
+                Http3Metrics.RecordRequestFailed("client", Http3Metrics.NormalizeFailureReason(ex), requestStartedTimestamp);
+            }
+
+            if (requestStream is not null)
+            {
+                await requestStream.DisposeAsync().ConfigureAwait(false);
             }
 
             EmitError(ex);
@@ -333,10 +438,10 @@ public sealed class Http3Client : IAsyncDisposable
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            QuicStream stream;
+            QuicStream? stream;
             try
             {
-                stream = await connection.AcceptInboundStreamAsync(cancellationToken).ConfigureAwait(false);
+                stream = await connection.TryAcceptInboundStreamAsync(cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
             {
@@ -351,6 +456,11 @@ public sealed class Http3Client : IAsyncDisposable
             catch (QuicException exception)
             {
                 SuppressExpectedException(exception);
+                break;
+            }
+
+            if (stream is null)
+            {
                 break;
             }
 
@@ -372,7 +482,7 @@ public sealed class Http3Client : IAsyncDisposable
             {
                 lock (peerStreamDispatcherGate)
                 {
-                    peerStreamDispatcher.RegisterBidirectionalStream(checked((ulong)stream.Id));
+                    peerStreamDispatcher.RegisterBidirectionalStreamState(checked((ulong)stream.Id));
                 }
             }
             catch (Http3Exception exception)
@@ -388,19 +498,19 @@ public sealed class Http3Client : IAsyncDisposable
     {
         await using (stream.ConfigureAwait(false))
         {
-            byte[] buffer = new byte[readBufferSize];
+            byte[] buffer = QuicBufferPool.RentBytes(readBufferSize);
             byte[] pendingStreamType = [];
             Http3StreamKind streamKind = Http3StreamKind.Unknown;
             try
             {
                 lock (peerStreamDispatcherGate)
                 {
-                    peerStreamDispatcher.RegisterUnidirectionalStream(checked((ulong)stream.Id));
+                    peerStreamDispatcher.RegisterUnidirectionalStreamState(checked((ulong)stream.Id));
                 }
 
                 while (true)
                 {
-                    int bytesRead = await stream.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false);
+                    int bytesRead = await stream.TryReadTerminalAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false);
                     if (bytesRead == 0)
                     {
                         lock (peerStreamDispatcherGate)
@@ -471,6 +581,7 @@ public sealed class Http3Client : IAsyncDisposable
                     StreamId = stream.Id,
                     StreamKind = streamKind,
                 });
+                QuicBufferPool.ReturnBytes(buffer);
             }
         }
     }
@@ -517,7 +628,7 @@ public sealed class Http3Client : IAsyncDisposable
 
         while (true)
         {
-            int bytesRead = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false);
+            int bytesRead = await stream.TryReadTerminalAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false);
             if (bytesRead == 0)
             {
                 ProcessPeerControlFrames(frameReader.Complete(), stream.Id);
@@ -536,15 +647,24 @@ public sealed class Http3Client : IAsyncDisposable
         CancellationToken cancellationToken)
     {
         EmitQPackBytesReceived(stream.Id, streamKind, initialPayload.Length);
+        if (streamKind == Http3StreamKind.QPackEncoder)
+        {
+            qpackState.ProcessPeerEncoderStreamBytes(initialPayload);
+        }
+
         while (true)
         {
-            int bytesRead = await stream.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false);
+            int bytesRead = await stream.TryReadTerminalAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false);
             if (bytesRead == 0)
             {
                 return;
             }
 
             EmitQPackBytesReceived(stream.Id, streamKind, bytesRead);
+            if (streamKind == Http3StreamKind.QPackEncoder)
+            {
+                qpackState.ProcessPeerEncoderStreamBytes(buffer.AsSpan(0, bytesRead));
+            }
         }
     }
 
@@ -555,7 +675,7 @@ public sealed class Http3Client : IAsyncDisposable
     {
         while (true)
         {
-            int bytesRead = await stream.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false);
+            int bytesRead = await stream.TryReadTerminalAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false);
             if (bytesRead == 0)
             {
                 return;
@@ -639,6 +759,132 @@ public sealed class Http3Client : IAsyncDisposable
         return headers;
     }
 
+    private IReadOnlyList<QPackFieldLine> BuildWebSocketConnectRequestHeaders(
+        Uri requestUri,
+        IEnumerable<QPackFieldLine>? additionalHeaders)
+    {
+        List<QPackFieldLine> headers =
+        [
+            new(":method", MethodConnect),
+            new(":protocol", Http3ExtendedConnect.WebSocketProtocol),
+            new(":scheme", requestUri.Scheme),
+            new(":authority", BuildAuthority(requestUri)),
+            new(":path", BuildPath(requestUri)),
+        ];
+
+        if (!string.IsNullOrWhiteSpace(userAgent))
+        {
+            headers.Add(new QPackFieldLine("user-agent", userAgent));
+        }
+
+        if (additionalHeaders is not null)
+        {
+            foreach (QPackFieldLine header in additionalHeaders)
+            {
+                if (header.Name.StartsWith(':'))
+                {
+                    throw new ArgumentException("Additional HTTP/3 WebSocket request headers cannot include pseudo-fields.", nameof(additionalHeaders));
+                }
+
+                headers.Add(header);
+            }
+        }
+
+        return headers;
+    }
+
+    private async ValueTask<Http3WebSocketClientTunnelContext> ReadWebSocketConnectResponseAsync(
+        QuicStream requestStream,
+        CancellationToken cancellationToken)
+    {
+        Http3FrameReader frameReader = new();
+        Http3ResponseSequenceValidator validator = new();
+        byte[] buffer = new byte[1];
+
+        while (true)
+        {
+            int bytesRead = await requestStream.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false);
+            if (bytesRead == 0)
+            {
+                foreach (Http3Frame frame in frameReader.Complete())
+                {
+                    await ProcessWebSocketConnectResponseFrameAsync(
+                        frame,
+                        validator,
+                        requestStream.Id,
+                        cancellationToken).ConfigureAwait(false);
+                    if (validator.FinalResponseSeen)
+                    {
+                        return CreateWebSocketTunnelOrThrow(requestStream, validator);
+                    }
+                }
+
+                throw new Http3Exception(Http3ErrorCode.MessageError, "The HTTP/3 WebSocket Extended CONNECT response ended before final response headers.");
+            }
+
+            foreach (Http3Frame frame in frameReader.Read(buffer.AsSpan(0, bytesRead)))
+            {
+                await ProcessWebSocketConnectResponseFrameAsync(
+                    frame,
+                    validator,
+                    requestStream.Id,
+                    cancellationToken).ConfigureAwait(false);
+                if (validator.FinalResponseSeen)
+                {
+                    return CreateWebSocketTunnelOrThrow(requestStream, validator);
+                }
+            }
+        }
+    }
+
+    private Http3WebSocketClientTunnelContext CreateWebSocketTunnelOrThrow(
+        QuicStream requestStream,
+        Http3ResponseSequenceValidator validator)
+    {
+        IReadOnlyList<QPackFieldLine> headers = validator.FinalResponseHeaders
+            ?? throw new Http3Exception(Http3ErrorCode.MessageError, "The HTTP/3 WebSocket Extended CONNECT response did not contain final response headers.");
+        int statusCode = validator.FinalStatusCode!.Value;
+        if (statusCode is < MinimumSuccessfulStatusCode or > MaximumSuccessfulStatusCode)
+        {
+            throw new Http3Exception(
+                Http3ErrorCode.RequestRejected,
+                "The HTTP/3 WebSocket Extended CONNECT response was not successful.");
+        }
+
+        Emit(new Http3DiagnosticEvent(Http3DiagnosticKind.ResponseStarted)
+        {
+            Role = "client",
+            StreamId = requestStream.Id,
+        });
+        return new Http3WebSocketClientTunnelContext(requestStream, statusCode, headers, readBufferSize);
+    }
+
+    private async ValueTask ProcessWebSocketConnectResponseFrameAsync(
+        Http3Frame frame,
+        Http3ResponseSequenceValidator validator,
+        long streamId,
+        CancellationToken cancellationToken)
+    {
+        EmitFrame(Http3DiagnosticKind.FrameReceived, streamId, frame);
+        switch (frame)
+        {
+            case Http3HeadersFrame headersFrame:
+                IReadOnlyList<QPackFieldLine> fieldSection = await qpackState.DecodeResponseHeadersAsync(
+                        checked((ulong)streamId),
+                        headersFrame.EncodedFieldSection,
+                        cancellationToken).ConfigureAwait(false);
+                validator.ReceiveOwnedHeaders(fieldSection);
+                break;
+            case Http3DataFrame dataFrame:
+                validator.ReceiveData(checked((ulong)dataFrame.Data.Length));
+                break;
+            case Http3UnknownFrame:
+                break;
+            default:
+                throw new Http3Exception(Http3ErrorCode.FrameUnexpected, "The HTTP/3 response stream contained an invalid frame type.");
+        }
+    }
+
     private async ValueTask<Http3Response> ReadResponseAsync(QuicStream requestStream, CancellationToken cancellationToken)
     {
         Http3FrameReader frameReader = new();
@@ -655,7 +901,7 @@ public sealed class Http3Client : IAsyncDisposable
                 streamCompleted = true;
                 foreach (Http3Frame frame in frameReader.Complete())
                 {
-                    ProcessResponseFrame(frame, validator, body, requestStream.Id);
+                    await ProcessResponseFrameAsync(frame, validator, body, requestStream.Id, cancellationToken).ConfigureAwait(false);
                 }
 
                 break;
@@ -663,7 +909,7 @@ public sealed class Http3Client : IAsyncDisposable
 
             foreach (Http3Frame frame in frameReader.Read(buffer.AsSpan(0, bytesRead)))
             {
-                ProcessResponseFrame(frame, validator, body, requestStream.Id);
+                await ProcessResponseFrameAsync(frame, validator, body, requestStream.Id, cancellationToken).ConfigureAwait(false);
             }
 
             ValidateContentLengthNotExceeded(validator, body.WrittenCount);
@@ -732,11 +978,12 @@ public sealed class Http3Client : IAsyncDisposable
         return false;
     }
 
-    private void ProcessResponseFrame(
+    private async ValueTask ProcessResponseFrameAsync(
         Http3Frame frame,
         Http3ResponseSequenceValidator validator,
         IBufferWriter<byte> body,
-        long streamId)
+        long streamId,
+        CancellationToken cancellationToken)
     {
         EmitFrame(Http3DiagnosticKind.FrameReceived, streamId, frame);
         switch (frame)
@@ -747,7 +994,11 @@ public sealed class Http3Client : IAsyncDisposable
                     Role = "client",
                     StreamId = streamId,
                 });
-                validator.ReceiveHeaders(QPackDecoder.DecodeFieldSection(headersFrame.EncodedFieldSection));
+                IReadOnlyList<QPackFieldLine> fieldSection = await qpackState.DecodeResponseHeadersAsync(
+                        checked((ulong)streamId),
+                        headersFrame.EncodedFieldSection,
+                        cancellationToken).ConfigureAwait(false);
+                validator.ReceiveOwnedHeaders(fieldSection);
                 break;
             case Http3DataFrame dataFrame:
                 validator.ReceiveData(checked((ulong)dataFrame.Data.Length));
@@ -757,6 +1008,75 @@ public sealed class Http3Client : IAsyncDisposable
                 break;
             default:
                 throw new Http3Exception(Http3ErrorCode.FrameUnexpected, "The HTTP/3 response stream contained an invalid frame type.");
+        }
+    }
+
+    private sealed class ConnectionQPackState
+    {
+        private readonly object gate = new();
+        private readonly Dictionary<ulong, TaskCompletionSource<QPackFieldLine[]>> blockedResponses = [];
+        private readonly QPackDecoder decoder;
+
+        public ConnectionQPackState(Http3Settings localSettings)
+        {
+            ArgumentNullException.ThrowIfNull(localSettings);
+
+            decoder = new QPackDecoder(
+                checked((int)localSettings.QPackMaxTableCapacity),
+                checked((int)localSettings.QPackBlockedStreams));
+        }
+
+        public ValueTask<IReadOnlyList<QPackFieldLine>> DecodeResponseHeadersAsync(
+            ulong streamId,
+            ReadOnlyMemory<byte> encodedFieldSection,
+            CancellationToken cancellationToken)
+        {
+            TaskCompletionSource<QPackFieldLine[]>? blockedCompletion = null;
+            Http3FieldLineBuffer fieldLines = new();
+            lock (gate)
+            {
+                QPackFieldSectionDecodeStatus decoded = decoder.DecodeFieldSection(streamId, encodedFieldSection, fieldLines);
+                if (!decoded.IsBlocked)
+                {
+                    return new ValueTask<IReadOnlyList<QPackFieldLine>>(fieldLines.CommitToReadOnlyList());
+                }
+
+                blockedCompletion = new TaskCompletionSource<QPackFieldLine[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+                blockedResponses[streamId] = blockedCompletion;
+            }
+
+            return AwaitBlockedFieldLinesAsync(blockedCompletion, cancellationToken);
+        }
+
+        private static async ValueTask<IReadOnlyList<QPackFieldLine>> AwaitBlockedFieldLinesAsync(
+            TaskCompletionSource<QPackFieldLine[]> blockedCompletion,
+            CancellationToken cancellationToken)
+        {
+            return await blockedCompletion.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        public void ProcessPeerEncoderStreamBytes(ReadOnlySpan<byte> bytes)
+        {
+            if (bytes.IsEmpty)
+            {
+                return;
+            }
+
+            lock (gate)
+            {
+                CompleteUnblockedResponses(decoder.DecodeEncoderStream(bytes));
+            }
+        }
+
+        private void CompleteUnblockedResponses(QPackFieldSectionDecodeResult[] results)
+        {
+            foreach (QPackFieldSectionDecodeResult result in results)
+            {
+                if (blockedResponses.Remove(result.StreamId, out TaskCompletionSource<QPackFieldLine[]>? completion))
+                {
+                    completion.TrySetResult(result.FieldLines);
+                }
+            }
         }
     }
 

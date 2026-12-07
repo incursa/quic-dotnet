@@ -113,6 +113,25 @@ internal static class QuicS13AckPiggybackTestSupport
         return openedPacket.AsSpan(payloadOffset, payloadLength).ToArray();
     }
 
+    internal static ulong ReadOutgoingApplicationPacketNumber(
+        QuicConnectionRuntime runtime,
+        QuicConnectionSendDatagramEffect sendEffect)
+    {
+        Assert.False(runtime.CurrentPeerDestinationConnectionId.IsEmpty);
+        QuicHandshakeFlowCoordinator coordinator = new(runtime.CurrentPeerDestinationConnectionId);
+        Assert.True(coordinator.TryOpenProtectedApplicationDataPacket(
+            sendEffect.Datagram.Span,
+            runtime.TlsState.OneRttProtectPacketProtectionMaterial!.Value,
+            out byte[] openedPacket,
+            out int payloadOffset,
+            out _,
+            out _));
+
+        int packetNumberLength = (openedPacket[0] & 0x03) + 1;
+        return QuicS17P1TestSupport.ReadPacketNumber(
+            openedPacket.AsSpan(payloadOffset - packetNumberLength, packetNumberLength));
+    }
+
     internal static QuicConnectionSendDatagramEffect FindNewTokenSendEffect(
         QuicConnectionRuntime runtime,
         IEnumerable<QuicConnectionSendDatagramEffect> sendEffects)
@@ -232,19 +251,24 @@ internal static class QuicS13AckPiggybackTestSupport
     internal static QuicConnectionTransitionResult ReceiveOneRttPing(
         QuicConnectionRuntime runtime,
         long observedAtTicks,
-        ulong packetNumber = 1)
+        ulong packetNumber = 1,
+        bool deferApplicationAckFinalization = false)
     {
         byte[] protectedPacket = BuildProtectedOneRttPacket(
             runtime,
             QuicS12P3TestSupport.CreatePingPayload(),
             packetNumber);
 
-        return runtime.Transition(
-            new QuicConnectionPacketReceivedEvent(
-                ObservedAtTicks: observedAtTicks,
-                runtime.ActivePath!.Value.Identity,
-                protectedPacket),
-            nowTicks: observedAtTicks);
+        QuicConnectionPacketReceivedEvent packetReceived = new(
+            ObservedAtTicks: observedAtTicks,
+            runtime.ActivePath!.Value.Identity,
+            protectedPacket);
+        return deferApplicationAckFinalization
+            ? runtime.TransitionPacketReceived(
+                new QuicConnectionPacketReceivedContext(packetReceived),
+                observedAtTicks,
+                deferApplicationAckFinalization: true)
+            : runtime.Transition(packetReceived, nowTicks: observedAtTicks);
     }
 
     internal static QuicConnectionTransitionResult ReceiveOneRttAckOnly(

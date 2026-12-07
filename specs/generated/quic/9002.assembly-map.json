@@ -124,7 +124,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S3-0002",
+      "requirement_id": "RFC9002-S3-P1-S1-R01",
       "title": "Indicate encryption level in packet headers",
       "source_batches": [
         "1-4"
@@ -147,7 +147,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S3-0003",
+      "requirement_id": "RFC9002-S3-P1-S1-R02",
       "title": "Carry packet numbers in packet headers",
       "source_batches": [
         "1-4"
@@ -170,7 +170,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S3-0004",
+      "requirement_id": "RFC9002-S3-P1-S2-R01",
       "title": "Map encryption level to packet number space",
       "source_batches": [
         "1-4"
@@ -239,7 +239,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S3-0007",
+      "requirement_id": "RFC9002-S3-P1-S4-R02",
       "title": "Allow intentional packet number gaps",
       "source_batches": [
         "1-4"
@@ -636,7 +636,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S5P2-0001",
+      "requirement_id": "RFC9002-S5-2-P2-S1-R01",
       "title": "Initialize min_rtt from the first sample",
       "source_batches": [
         "5-8"
@@ -659,7 +659,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S5P2-0002",
+      "requirement_id": "RFC9002-S5-2-P2-S2-R01",
       "title": "Update min_rtt on later samples",
       "source_batches": [
         "5-8"
@@ -728,7 +728,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S5P2-0005",
+      "requirement_id": "RFC9002-S5-2-P5-S1-R01",
       "title": "Refresh min_rtt after persistent congestion",
       "source_batches": [
         "5-8"
@@ -751,7 +751,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S5P2-0006",
+      "requirement_id": "RFC9002-S5-2-P6-S1-R01",
       "title": "Allow opportunistic min_rtt reestablishment",
       "source_batches": [
         "5-8"
@@ -774,7 +774,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S5P2-0007",
+      "requirement_id": "RFC9002-S5-2-P6-S2-R01",
       "title": "Avoid over-refreshing min_rtt",
       "source_batches": [
         "5-8"
@@ -820,7 +820,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S5P3-0002",
+      "requirement_id": "RFC9002-S5-3-P3-S2-R01",
       "title": "Ignore max_ack_delay before handshake confirmation",
       "source_batches": [
         "5-8"
@@ -847,7 +847,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S5P3-0003",
+      "requirement_id": "RFC9002-S5-3-P4-S2-R01",
       "title": "Allow dropping some adjusted samples",
       "source_batches": [
         "5-8"
@@ -941,8 +941,8 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S5P3-0007",
-      "title": "Initialize smoothed RTT and variation",
+      "requirement_id": "RFC9002-S5-3-P12-S1-R01",
+      "title": "Initialize smoothed RTT to the initial RTT",
       "source_batches": [
         "5-8"
       ],
@@ -950,12 +950,10 @@
         "5.3"
       ],
       "source_sentence_ids": [
-        "RFC9002-S5.3-B15-P10-S1",
-        "RFC9002-S5.3-B16-P0-S1"
+        "RFC9002-S5-3-P12-S1"
       ],
       "source_refs": [
-        "RFC 9002 §5.3 RFC9002-S5.3-B15-P10-S1",
-        "RFC 9002 §5.3 RFC9002-S5.3-B16-P0-S1",
+        "RFC 9002 §5.3 RFC9002-S5-3-P12-S1",
         "https://www.rfc-editor.org/rfc/rfc9002.html#section-5.3"
       ],
       "merged_from_draft_ids": [
@@ -963,11 +961,13 @@
       ],
       "rejected_draft_ids": [],
       "overlap_candidates": [],
-      "notes": []
+      "notes": [
+        "Split from the legacy combined RTT initialization requirement."
+      ]
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S5P3-0008",
-      "title": "Reset the estimator on the first post-init sample",
+      "requirement_id": "RFC9002-S5-3-P12-S2-R01",
+      "title": "Initialize RTT variation to half the initial RTT",
       "source_batches": [
         "5-8"
       ],
@@ -975,12 +975,35 @@
         "5.3"
       ],
       "source_sentence_ids": [
-        "RFC9002-S5.3-B18-P12-S1",
-        "RFC9002-S5.3-B19-P0-S1"
+        "RFC9002-S5-3-P12-S2"
       ],
       "source_refs": [
-        "RFC 9002 §5.3 RFC9002-S5.3-B18-P12-S1",
-        "RFC 9002 §5.3 RFC9002-S5.3-B19-P0-S1",
+        "RFC 9002 §5.3 RFC9002-S5-3-P12-S2",
+        "https://www.rfc-editor.org/rfc/rfc9002.html#section-5.3"
+      ],
+      "merged_from_draft_ids": [
+        "TMP-9002-041"
+      ],
+      "rejected_draft_ids": [],
+      "overlap_candidates": [],
+      "notes": [
+        "Split from the legacy combined RTT initialization requirement."
+      ]
+    },
+    {
+      "requirement_id": "RFC9002-S5-3-P15-S1-R01",
+      "title": "Seed smoothed RTT from the first RTT sample",
+      "source_batches": [
+        "5-8"
+      ],
+      "source_sections": [
+        "5.3"
+      ],
+      "source_sentence_ids": [
+        "RFC9002-S5-3-P15-S1"
+      ],
+      "source_refs": [
+        "RFC 9002 §5.3 RFC9002-S5-3-P15-S1",
         "https://www.rfc-editor.org/rfc/rfc9002.html#section-5.3"
       ],
       "merged_from_draft_ids": [
@@ -988,7 +1011,34 @@
       ],
       "rejected_draft_ids": [],
       "overlap_candidates": [],
-      "notes": []
+      "notes": [
+        "Split from the legacy combined first-sample seeding requirement."
+      ]
+    },
+    {
+      "requirement_id": "RFC9002-S5-3-P15-S2-R01",
+      "title": "Seed RTT variation from the first RTT sample",
+      "source_batches": [
+        "5-8"
+      ],
+      "source_sections": [
+        "5.3"
+      ],
+      "source_sentence_ids": [
+        "RFC9002-S5-3-P15-S2"
+      ],
+      "source_refs": [
+        "RFC 9002 §5.3 RFC9002-S5-3-P15-S2",
+        "https://www.rfc-editor.org/rfc/rfc9002.html#section-5.3"
+      ],
+      "merged_from_draft_ids": [
+        "TMP-9002-042"
+      ],
+      "rejected_draft_ids": [],
+      "overlap_candidates": [],
+      "notes": [
+        "Split from the legacy combined first-sample seeding requirement."
+      ]
     },
     {
       "requirement_id": "REQ-QUIC-RFC9002-S5P3-0009",
@@ -1014,7 +1064,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S5P3-0010",
+      "requirement_id": "RFC9002-S5-3-P13-S1-R01",
       "title": "Update RTT estimates on subsequent samples",
       "source_batches": [
         "5-8"
@@ -1225,7 +1275,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P1P2-0002",
+      "requirement_id": "RFC9002-S6-1-2-P1-S2-R01",
       "title": "Bound the time threshold by timer granularity",
       "source_batches": [
         "5-8"
@@ -1413,7 +1463,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2-0003",
+      "requirement_id": "RFC9002-S6-2-P3-S1-R01",
       "title": "Do not infer loss from PTO expiration",
       "source_batches": [
         "5-8"
@@ -1484,7 +1534,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P1-0003",
+      "requirement_id": "RFC9002-S6-2-1-P5-S1-R01",
       "title": "Keep PTO above granularity",
       "source_batches": [
         "5-8"
@@ -1507,7 +1557,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P1-0004",
+      "requirement_id": "RFC9002-S6-2-1-P6-S1-R01",
       "title": "Use the earlier PTO across Initial and Handshake spaces",
       "source_batches": [
         "5-8"
@@ -1530,7 +1580,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P1-0005",
+      "requirement_id": "RFC9002-S6-2-1-P7-S1-R01",
       "title": "Defer application-data PTO until handshake confirmation",
       "source_batches": [
         "5-8"
@@ -1553,7 +1603,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P1-0006",
+      "requirement_id": "RFC9002-S6-2-1-P8-S1-R01",
       "title": "Restart PTO on send, acknowledgment, or key discard",
       "source_batches": [
         "5-8"
@@ -1670,7 +1720,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P2-0001",
+      "requirement_id": "RFC9002-S6-2-2-P1-S1-R01",
       "title": "Reuse prior-smoothed RTT on resumed connections",
       "source_batches": [
         "5-8"
@@ -1693,7 +1743,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P2-0002",
+      "requirement_id": "RFC9002-S6-2-2-P1-S2-R01",
       "title": "Default initial RTT to 333 milliseconds",
       "source_batches": [
         "5-8"
@@ -1716,7 +1766,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P2-0003",
+      "requirement_id": "RFC9002-S6-2-2-P2-S1-R01",
       "title": "Use PATH_CHALLENGE and PATH_RESPONSE timing for initial RTT",
       "source_batches": [
         "5-8"
@@ -1739,7 +1789,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P2-0004",
+      "requirement_id": "RFC9002-S6-2-2-P2-S1-R02",
       "title": "Do not treat PATH_CHALLENGE/PATH_RESPONSE delay as an RTT sample",
       "source_batches": [
         "5-8"
@@ -1762,7 +1812,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P2-0005",
+      "requirement_id": "RFC9002-S6-2-2-P3-S2-R01",
       "title": "Reset timers when keys are discarded",
       "source_batches": [
         "5-8"
@@ -1785,7 +1835,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P2P1-0001",
+      "requirement_id": "RFC9002-S6-2-2-1-P1-S2-R01",
       "title": "Delay server PTO until address validation traffic arrives",
       "source_batches": [
         "5-8"
@@ -1854,7 +1904,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P2P1-0004",
+      "requirement_id": "RFC9002-S6-2-2-1-P3-S2-R01",
       "title": "Arm the client PTO before handshake confirmation",
       "source_batches": [
         "5-8"
@@ -1877,7 +1927,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P2P1-0005",
+      "requirement_id": "RFC9002-S6-2-2-1-P3-S3-R01",
       "title": "Send Handshake probes when keys are available",
       "source_batches": [
         "5-8"
@@ -1900,7 +1950,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P2P1-0006",
+      "requirement_id": "RFC9002-S6-2-2-1-P3-S3-R02",
       "title": "Send Initial probes otherwise",
       "source_batches": [
         "5-8"
@@ -1923,7 +1973,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P3-0001",
+      "requirement_id": "RFC9002-S6-2-3-P2-S1-R01",
       "title": "Permit early CRYPTO probes for handshake speedup",
       "source_batches": [
         "5-8"
@@ -1946,7 +1996,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P4-0001",
+      "requirement_id": "RFC9002-S6-2-4-P1-R01",
       "title": "Probe with at least one ack-eliciting packet",
       "source_batches": [
         "5-8"
@@ -1969,7 +2019,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P4-0002",
+      "requirement_id": "RFC9002-S6-2-4-P1-S1-R01",
       "title": "Allow two full-sized PTO datagrams",
       "source_batches": [
         "5-8"
@@ -1992,7 +2042,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P4-0003",
+      "requirement_id": "RFC9002-S6-2-4-P1-S2-R01",
       "title": "Keep PTO probe packets ack-eliciting",
       "source_batches": [
         "5-8"
@@ -2015,7 +2065,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P4-0004",
+      "requirement_id": "RFC9002-S6-2-4-P2-R01",
       "title": "Use other packet number spaces for PTO probes",
       "source_batches": [
         "5-8"
@@ -2038,7 +2088,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P4-0005",
+      "requirement_id": "RFC9002-S6-2-4-P4-R01",
       "title": "Include new data in PTO probes",
       "source_batches": [
         "5-8"
@@ -2061,7 +2111,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P4-0006",
+      "requirement_id": "RFC9002-S6-2-4-P4-S1-R01",
       "title": "Allow previously sent data in PTO probes",
       "source_batches": [
         "5-8"
@@ -2084,7 +2134,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P4-0007",
+      "requirement_id": "RFC9002-S6-2-4-P4-S2-R01",
       "title": "Allow alternative probe-content strategies",
       "source_batches": [
         "5-8"
@@ -2107,7 +2157,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P4-0008",
+      "requirement_id": "RFC9002-S6-2-4-P5-S2-R01",
       "title": "Send a PING when no probe data exists",
       "source_batches": [
         "5-8"
@@ -2130,7 +2180,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P2P4-0009",
+      "requirement_id": "RFC9002-S6-2-4-P6-R01",
       "title": "Allow declaring in-flight packets lost instead of probing",
       "source_batches": [
         "5-8"
@@ -2222,7 +2272,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P3-0004",
+      "requirement_id": "RFC9002-S6-3-P3-S1-R01",
       "title": "Permit RTT estimation from Retry timing",
       "source_batches": [
         "5-8"
@@ -2245,7 +2295,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P3-0005",
+      "requirement_id": "RFC9002-S6-3-P3-S2-R01",
       "title": "Allow using Retry-derived RTT as the initial RTT",
       "source_batches": [
         "5-8"
@@ -2268,7 +2318,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P4-0001",
+      "requirement_id": "RFC9002-S6-4-P1-S1-R01",
       "title": "Discard recovery state when protection keys go away",
       "source_batches": [
         "5-8"
@@ -2291,7 +2341,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S6P4-0002",
+      "requirement_id": "RFC9002-S6-4-P1-S1-R02",
       "title": "Remove discarded packets from bytes in flight",
       "source_batches": [
         "5-8"
@@ -2360,7 +2410,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7-0001",
+      "requirement_id": "RFC9002-S7-P3-R01",
       "title": "Require alternate controllers to obey RFC 8085",
       "source_batches": [
         "5-8"
@@ -2475,7 +2525,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7-0006",
+      "requirement_id": "RFC9002-S7-P7-S1-R01",
       "title": "Respect the bytes-in-flight ceiling",
       "source_batches": [
         "5-8"
@@ -2567,7 +2617,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P2-0003",
+      "requirement_id": "RFC9002-S7-2-P2-S1-R01",
       "title": "Recompute the initial window when datagram size changes",
       "source_batches": [
         "5-8"
@@ -2590,7 +2640,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P2-0004",
+      "requirement_id": "RFC9002-S7-2-P2-S2-R01",
       "title": "Reset the initial window after handshake-driven MTU reduction",
       "source_batches": [
         "5-8"
@@ -2613,7 +2663,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P2-0005",
+      "requirement_id": "RFC9002-S7-2-P4-S2-R01",
       "title": "Recommend a two-packet minimum congestion window",
       "source_batches": [
         "5-8"
@@ -2636,7 +2686,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P3P1-0001",
+      "requirement_id": "RFC9002-S7-3-1-P3-S1-R01",
       "title": "Enter recovery on loss or ECN-CE increase",
       "source_batches": [
         "5-8"
@@ -2759,7 +2809,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P3P2-0003",
+      "requirement_id": "RFC9002-S7-3-2-P2-S1-R01",
       "title": "Cut the slow start threshold on recovery entry",
       "source_batches": [
         "5-8"
@@ -2782,7 +2832,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P3P2-0004",
+      "requirement_id": "RFC9002-S7-3-2-P2-S2-R01",
       "title": "Restore congestion window before leaving recovery",
       "source_batches": [
         "5-8"
@@ -2805,7 +2855,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P3P2-0005",
+      "requirement_id": "RFC9002-S7-3-2-P3-S1-R01",
       "title": "Permit gentler recovery-window reduction",
       "source_batches": [
         "5-8"
@@ -2897,7 +2947,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P3P3-0002",
+      "requirement_id": "RFC9002-S7-3-3-P2-S1-R01",
       "title": "Limit congestion-avoidance growth to one datagram per acknowledged window",
       "source_batches": [
         "5-8"
@@ -2920,7 +2970,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P4-0001",
+      "requirement_id": "RFC9002-S7-4-P1-S3-R01",
       "title": "Ignore undecryptable packet loss before keys are available",
       "source_batches": [
         "5-8"
@@ -2943,7 +2993,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P4-0002",
+      "requirement_id": "RFC9002-S7-4-P1-S4-R01",
       "title": "Do not ignore later packet loss",
       "source_batches": [
         "5-8"
@@ -2966,7 +3016,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P5-0001",
+      "requirement_id": "RFC9002-S7-5-P1-S1-R01",
       "title": "Do not block probe packets with congestion control",
       "source_batches": [
         "5-8"
@@ -2989,7 +3039,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P5-0002",
+      "requirement_id": "RFC9002-S7-5-P1-S2-R01",
       "title": "Count probe packets as additional flight",
       "source_batches": [
         "5-8"
@@ -3158,7 +3208,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P6P2-0003",
+      "requirement_id": "RFC9002-S7-6-2-P4-R01",
       "title": "Delay persistent congestion until at least one RTT sample exists",
       "source_batches": [
         "5-8"
@@ -3227,7 +3277,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P6P2-0006",
+      "requirement_id": "RFC9002-S7-6-2-P6-R01",
       "title": "Reset cwnd to the minimum on persistent congestion",
       "source_batches": [
         "5-8"
@@ -3250,7 +3300,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P7-0001",
+      "requirement_id": "RFC9002-S7-7-P1-S1-R01",
       "title": "Pace all in-flight packets",
       "source_batches": [
         "5-8"
@@ -3273,7 +3323,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P7-0002",
+      "requirement_id": "RFC9002-S7-7-P2-S2-R01",
       "title": "Either pace or cap bursts",
       "source_batches": [
         "5-8"
@@ -3296,7 +3346,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P7-0003",
+      "requirement_id": "RFC9002-S7-7-P2-S3-R01",
       "title": "Limit bursts to the initial congestion window",
       "source_batches": [
         "5-8"
@@ -3319,7 +3369,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P7-0004",
+      "requirement_id": "RFC9002-S7-7-P2-S4-R01",
       "title": "Allow larger bursts when the path can absorb them",
       "source_batches": [
         "5-8"
@@ -3342,7 +3392,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P7-0005",
+      "requirement_id": "RFC9002-S7-7-P4-S2-R01",
       "title": "Do not pace pure ACK packets",
       "source_batches": [
         "5-8"
@@ -3388,7 +3438,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P8-0002",
+      "requirement_id": "RFC9002-S7-8-P2-S2-R01",
       "title": "Do not call yourself application-limited because of pacing delay",
       "source_batches": [
         "5-8"
@@ -3411,7 +3461,7 @@
       "notes": []
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9002-S7P8-0003",
+      "requirement_id": "RFC9002-S7-8-P3-S1-R01",
       "title": "Allow alternate cwnd-updating mechanisms after underutilization",
       "source_batches": [
         "5-8"

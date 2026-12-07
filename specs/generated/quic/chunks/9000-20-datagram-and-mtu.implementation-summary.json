@@ -162,7 +162,7 @@
       "notes": "Validation failure now disables ECN until re-enabled explicitly."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S13P4P2P1-0001",
+      "requirement_id": "RFC9000-S13-4-2-1-P1-S2-R01",
       "completion_status": "implemented_and_tested",
       "files_changed": [
         "src/Incursa.Quic/QuicEcnMarking.cs",
@@ -178,11 +178,11 @@
         "QuicFrameCodecTests"
       ],
       "direct_refs_added_or_updated": [
-        "REQ-QUIC-RFC9000-S13P4P2P1-0001",
+        "RFC9000-S13-4-2-1-P1-S2-R01",
         "REQ-QUIC-RFC9000-S13P4P2P1-0002",
         "REQ-QUIC-RFC9000-S13P4P2P1-0004",
         "REQ-QUIC-RFC9000-S13P4P2P1-0005",
-        "REQ-QUIC-RFC9000-0845",
+        "RFC9000-S13-4-2-1-P5-S2-R01",
         "REQ-QUIC-RFC9000-S13P4P2P1-0007",
         "REQ-QUIC-RFC9000-S13P4P2P1-0008"
       ],
@@ -206,11 +206,11 @@
         "QuicFrameCodecTests"
       ],
       "direct_refs_added_or_updated": [
-        "REQ-QUIC-RFC9000-S13P4P2P1-0001",
+        "RFC9000-S13-4-2-1-P1-S2-R01",
         "REQ-QUIC-RFC9000-S13P4P2P1-0002",
         "REQ-QUIC-RFC9000-S13P4P2P1-0004",
         "REQ-QUIC-RFC9000-S13P4P2P1-0005",
-        "REQ-QUIC-RFC9000-0845",
+        "RFC9000-S13-4-2-1-P5-S2-R01",
         "REQ-QUIC-RFC9000-S13P4P2P1-0007",
         "REQ-QUIC-RFC9000-S13P4P2P1-0008"
       ],
@@ -256,11 +256,11 @@
         "QuicFrameCodecTests"
       ],
       "direct_refs_added_or_updated": [
-        "REQ-QUIC-RFC9000-S13P4P2P1-0001",
+        "RFC9000-S13-4-2-1-P1-S2-R01",
         "REQ-QUIC-RFC9000-S13P4P2P1-0002",
         "REQ-QUIC-RFC9000-S13P4P2P1-0004",
         "REQ-QUIC-RFC9000-S13P4P2P1-0005",
-        "REQ-QUIC-RFC9000-0845",
+        "RFC9000-S13-4-2-1-P5-S2-R01",
         "REQ-QUIC-RFC9000-S13P4P2P1-0007",
         "REQ-QUIC-RFC9000-S13P4P2P1-0008"
       ],
@@ -284,11 +284,11 @@
         "QuicFrameCodecTests"
       ],
       "direct_refs_added_or_updated": [
-        "REQ-QUIC-RFC9000-S13P4P2P1-0001",
+        "RFC9000-S13-4-2-1-P1-S2-R01",
         "REQ-QUIC-RFC9000-S13P4P2P1-0002",
         "REQ-QUIC-RFC9000-S13P4P2P1-0004",
         "REQ-QUIC-RFC9000-S13P4P2P1-0005",
-        "REQ-QUIC-RFC9000-0845",
+        "RFC9000-S13-4-2-1-P5-S2-R01",
         "REQ-QUIC-RFC9000-S13P4P2P1-0007",
         "REQ-QUIC-RFC9000-S13P4P2P1-0008"
       ],
@@ -296,7 +296,7 @@
       "notes": "ACK ECN updates are stable across repeated validation."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-0845",
+      "requirement_id": "RFC9000-S13-4-2-1-P5-S2-R01",
       "completion_status": "implemented_and_tested",
       "files_changed": [
         "src/Incursa.Quic/QuicEcnMarking.cs",
@@ -312,11 +312,11 @@
         "QuicFrameCodecTests"
       ],
       "direct_refs_added_or_updated": [
-        "REQ-QUIC-RFC9000-S13P4P2P1-0001",
+        "RFC9000-S13-4-2-1-P1-S2-R01",
         "REQ-QUIC-RFC9000-S13P4P2P1-0002",
         "REQ-QUIC-RFC9000-S13P4P2P1-0004",
         "REQ-QUIC-RFC9000-S13P4P2P1-0005",
-        "REQ-QUIC-RFC9000-0845",
+        "RFC9000-S13-4-2-1-P5-S2-R01",
         "REQ-QUIC-RFC9000-S13P4P2P1-0007",
         "REQ-QUIC-RFC9000-S13P4P2P1-0008"
       ],
@@ -340,11 +340,11 @@
         "QuicFrameCodecTests"
       ],
       "direct_refs_added_or_updated": [
-        "REQ-QUIC-RFC9000-S13P4P2P1-0001",
+        "RFC9000-S13-4-2-1-P1-S2-R01",
         "REQ-QUIC-RFC9000-S13P4P2P1-0002",
         "REQ-QUIC-RFC9000-S13P4P2P1-0004",
         "REQ-QUIC-RFC9000-S13P4P2P1-0005",
-        "REQ-QUIC-RFC9000-0845",
+        "RFC9000-S13-4-2-1-P5-S2-R01",
         "REQ-QUIC-RFC9000-S13P4P2P1-0007",
         "REQ-QUIC-RFC9000-S13P4P2P1-0008"
       ],
@@ -368,11 +368,11 @@
         "QuicFrameCodecTests"
       ],
       "direct_refs_added_or_updated": [
-        "REQ-QUIC-RFC9000-S13P4P2P1-0001",
+        "RFC9000-S13-4-2-1-P1-S2-R01",
         "REQ-QUIC-RFC9000-S13P4P2P1-0002",
         "REQ-QUIC-RFC9000-S13P4P2P1-0004",
         "REQ-QUIC-RFC9000-S13P4P2P1-0005",
-        "REQ-QUIC-RFC9000-0845",
+        "RFC9000-S13-4-2-1-P5-S2-R01",
         "REQ-QUIC-RFC9000-S13P4P2P1-0007",
         "REQ-QUIC-RFC9000-S13P4P2P1-0008"
       ],
@@ -397,15 +397,15 @@
       ],
       "direct_refs_added_or_updated": [
         "REQ-QUIC-RFC9000-S13P4P2P2-0001",
-        "REQ-QUIC-RFC9000-S13P4P2P2-0003",
-        "REQ-QUIC-RFC9000-S13P4P2P2-0004",
-        "REQ-QUIC-RFC9000-S13P4P2P2-0005"
+        "RFC9000-S13-4-2-2-P2-S1-R01",
+        "RFC9000-S13-4-2-2-P3-S1-R01",
+        "RFC9000-S13-4-2-2-P3-S2-R01"
       ],
       "remaining_gap": null,
       "notes": "ECN validation failure path now has explicit test coverage."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S13P4P2P2-0003",
+      "requirement_id": "RFC9000-S13-4-2-2-P2-S1-R01",
       "completion_status": "implemented_and_tested",
       "files_changed": [
         "src/Incursa.Quic/QuicEcnMarking.cs",
@@ -422,15 +422,15 @@
       ],
       "direct_refs_added_or_updated": [
         "REQ-QUIC-RFC9000-S13P4P2P2-0001",
-        "REQ-QUIC-RFC9000-S13P4P2P2-0003",
-        "REQ-QUIC-RFC9000-S13P4P2P2-0004",
-        "REQ-QUIC-RFC9000-S13P4P2P2-0005"
+        "RFC9000-S13-4-2-2-P2-S1-R01",
+        "RFC9000-S13-4-2-2-P3-S1-R01",
+        "RFC9000-S13-4-2-2-P3-S2-R01"
       ],
       "remaining_gap": null,
       "notes": "Packet-number-space accounting and disable/re-enable paths are covered."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S13P4P2P2-0004",
+      "requirement_id": "RFC9000-S13-4-2-2-P3-S1-R01",
       "completion_status": "implemented_and_tested",
       "files_changed": [
         "src/Incursa.Quic/QuicEcnMarking.cs",
@@ -447,15 +447,15 @@
       ],
       "direct_refs_added_or_updated": [
         "REQ-QUIC-RFC9000-S13P4P2P2-0001",
-        "REQ-QUIC-RFC9000-S13P4P2P2-0003",
-        "REQ-QUIC-RFC9000-S13P4P2P2-0004",
-        "REQ-QUIC-RFC9000-S13P4P2P2-0005"
+        "RFC9000-S13-4-2-2-P2-S1-R01",
+        "RFC9000-S13-4-2-2-P3-S1-R01",
+        "RFC9000-S13-4-2-2-P3-S2-R01"
       ],
       "remaining_gap": null,
       "notes": "The helper rejects impossible counter combinations."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S13P4P2P2-0005",
+      "requirement_id": "RFC9000-S13-4-2-2-P3-S2-R01",
       "completion_status": "implemented_and_tested",
       "files_changed": [
         "src/Incursa.Quic/QuicEcnMarking.cs",
@@ -472,9 +472,9 @@
       ],
       "direct_refs_added_or_updated": [
         "REQ-QUIC-RFC9000-S13P4P2P2-0001",
-        "REQ-QUIC-RFC9000-S13P4P2P2-0003",
-        "REQ-QUIC-RFC9000-S13P4P2P2-0004",
-        "REQ-QUIC-RFC9000-S13P4P2P2-0005"
+        "RFC9000-S13-4-2-2-P2-S1-R01",
+        "RFC9000-S13-4-2-2-P3-S1-R01",
+        "RFC9000-S13-4-2-2-P3-S2-R01"
       ],
       "remaining_gap": null,
       "notes": "ECN disable/re-enable behavior now has direct tests."
@@ -516,7 +516,7 @@
       "notes": "Minimum Initial payload rules are covered by the version negotiation helper tests."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S14P1-0001",
+      "requirement_id": "RFC9000-S14-1-P1-S1-R01",
       "completion_status": "implemented_and_tested",
       "files_changed": [
         "tests/Incursa.Quic.Tests/QuicAddressValidationTests.cs",
@@ -528,15 +528,15 @@
         "QuicAntiAmplificationBudgetTests"
       ],
       "direct_refs_added_or_updated": [
-        "REQ-QUIC-RFC9000-S14P1-0001",
-        "REQ-QUIC-RFC9000-S14P1-0003",
-        "REQ-QUIC-RFC9000-S14P1-0008"
+        "RFC9000-S14-1-P1-S1-R01",
+        "RFC9000-S14-1-P1-S3-R01",
+        "RFC9000-S14-1-P5-S1-R01"
       ],
       "remaining_gap": null,
       "notes": "Initial datagram padding and related anti-amplification checks are tagged."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S14P1-0003",
+      "requirement_id": "RFC9000-S14-1-P1-S3-R01",
       "completion_status": "implemented_and_tested",
       "files_changed": [
         "tests/Incursa.Quic.Tests/QuicAddressValidationTests.cs",
@@ -548,15 +548,15 @@
         "QuicAntiAmplificationBudgetTests"
       ],
       "direct_refs_added_or_updated": [
-        "REQ-QUIC-RFC9000-S14P1-0001",
-        "REQ-QUIC-RFC9000-S14P1-0003",
-        "REQ-QUIC-RFC9000-S14P1-0008"
+        "RFC9000-S14-1-P1-S1-R01",
+        "RFC9000-S14-1-P1-S3-R01",
+        "RFC9000-S14-1-P5-S1-R01"
       ],
       "remaining_gap": null,
       "notes": "The selected Initial-path validation rules are exercised in helper tests."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S14P1-0008",
+      "requirement_id": "RFC9000-S14-1-P5-S1-R01",
       "completion_status": "implemented_and_tested",
       "files_changed": [
         "tests/Incursa.Quic.Tests/QuicAddressValidationTests.cs",
@@ -568,9 +568,9 @@
         "QuicAntiAmplificationBudgetTests"
       ],
       "direct_refs_added_or_updated": [
-        "REQ-QUIC-RFC9000-S14P1-0001",
-        "REQ-QUIC-RFC9000-S14P1-0003",
-        "REQ-QUIC-RFC9000-S14P1-0008"
+        "RFC9000-S14-1-P1-S1-R01",
+        "RFC9000-S14-1-P1-S3-R01",
+        "RFC9000-S14-1-P5-S1-R01"
       ],
       "remaining_gap": null,
       "notes": "Anti-amplification budget coverage now references the selected requirements directly."
@@ -592,7 +592,7 @@
       "notes": "The requirement-home proof and canonical x_test_refs now close the ack-eliciting PMTU probe floor."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S14P4-0002",
+      "requirement_id": "RFC9000-S14-4-P2-S2-R01",
       "completion_status": "implemented_and_tested",
       "files_changed": [
         "src/Incursa.Quic/QuicCongestionControlState.cs",
@@ -602,7 +602,7 @@
         "QuicCongestionControlStateTests"
       ],
       "direct_refs_added_or_updated": [
-        "REQ-QUIC-RFC9000-S14P4-0002"
+        "RFC9000-S14-4-P2-S2-R01"
       ],
       "remaining_gap": null,
       "notes": "Probe loss now unwinds bytes in flight without forcing congestion recovery."
@@ -672,9 +672,9 @@
       "requirement_ids": [
         "REQ-QUIC-RFC9000-S14P1-0002",
         "REQ-QUIC-RFC9000-S14P1-0004",
-        "REQ-QUIC-RFC9000-S14P1-0005",
-        "REQ-QUIC-RFC9000-S14P1-0006",
-        "REQ-QUIC-RFC9000-S14P1-0007"
+        "RFC9000-S14-1-P3-S1-R01",
+        "RFC9000-S14-1-P4-S1-R01",
+        "RFC9000-S14-1-P4-S2-R01"
       ],
       "reason": "Requires the remaining address-validation and anti-amplification behaviors beyond the covered helpers."
     },
@@ -683,27 +683,27 @@
       "requirement_ids": [
         "REQ-QUIC-RFC9000-S14P2-0001",
         "REQ-QUIC-RFC9000-S14P2-0002",
-        "REQ-QUIC-RFC9000-S14P2-0003",
-        "REQ-QUIC-RFC9000-S14P2-0004",
+        "RFC9000-S14-2-P2-S1-R01",
+        "RFC9000-S14-2-P2-S2-R01",
         "REQ-QUIC-RFC9000-S14P2-0005",
         "REQ-QUIC-RFC9000-S14P2-0006",
-        "REQ-QUIC-RFC9000-S14P2-0007",
-        "REQ-QUIC-RFC9000-0872",
-        "REQ-QUIC-RFC9000-S14P2-0009",
-        "REQ-QUIC-RFC9000-S14P2-0010"
+        "RFC9000-S14-2-P4-S1-R01",
+        "RFC9000-S14-2-P4-S2-R01",
+        "RFC9000-S14-2-P5-S2-R01",
+        "RFC9000-S14-2-P6-S1-R01"
       ],
       "reason": "Packetization and coalescing logic are still absent."
     },
     {
       "section_token": "S14P2P1",
       "requirement_ids": [
-        "REQ-QUIC-RFC9000-1421",
-        "REQ-QUIC-RFC9000-1422",
-        "REQ-QUIC-RFC9000-S14P2P1-0003",
-        "REQ-QUIC-RFC9000-S14P2P1-0004",
-        "REQ-QUIC-RFC9000-1426",
-        "REQ-QUIC-RFC9000-S14P2P1-0006",
-        "REQ-QUIC-RFC9000-1428"
+        "RFC9000-S14-2-1-P2-S1-R01",
+        "RFC9000-S14-2-1-P4-S1-R01",
+        "RFC9000-S14-2-1-P4-S2-R01",
+        "RFC9000-S14-2-1-P4-S3-R01",
+        "RFC9000-S14-2-1-P4-S4-R01",
+        "RFC9000-S14-2-1-P5-S1-R01",
+        "RFC9000-S14-2-1-P5-S2-R01"
       ],
       "reason": "Needs the coalesced datagram encoder and its boundary checks."
     },
@@ -712,7 +712,7 @@
       "requirement_ids": [
         "REQ-QUIC-RFC9000-S14P3-0001",
         "REQ-QUIC-RFC9000-S14P3-0002",
-        "REQ-QUIC-RFC9000-0877",
+        "RFC9000-S14-3-P2-S1-R01",
         "REQ-QUIC-RFC9000-S14P3-0004"
       ],
       "reason": "ICMP-based PMTU validation remains blocked by missing probe and path surfaces."

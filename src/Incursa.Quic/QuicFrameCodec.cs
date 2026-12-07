@@ -270,14 +270,12 @@ internal static class QuicFrameCodec
             ecnCounts = new QuicEcnCounts(ect0Count, ect1Count, ecnCeCount);
         }
 
-        frame = new QuicAckFrame
-        {
-            FrameType = (byte)frameTypeValue,
-            LargestAcknowledged = largestAcknowledged,
-            AckDelay = ackDelay,
-            FirstAckRange = firstAckRange,
-            EcnCounts = ecnCounts,
-        };
+        frame = QuicAckFrame.Rent();
+        frame.FrameType = (byte)frameTypeValue;
+        frame.LargestAcknowledged = largestAcknowledged;
+        frame.AckDelay = ackDelay;
+        frame.FirstAckRange = firstAckRange;
+        frame.EcnCounts = ecnCounts;
         if (additionalRangeCount > 0)
         {
             frame.SetOwnedAdditionalRanges(additionalRanges, additionalRangeCount);
@@ -800,6 +798,23 @@ internal static class QuicFrameCodec
         ReadOnlySpan<byte> streamData,
         Span<byte> destination,
         out int bytesWritten)
+        => TryFormatStreamFrame(
+            frameType,
+            streamId,
+            offset,
+            streamData,
+            ReadOnlySpan<byte>.Empty,
+            destination,
+            out bytesWritten);
+
+    internal static bool TryFormatStreamFrame(
+        byte frameType,
+        ulong streamId,
+        ulong offset,
+        ReadOnlySpan<byte> streamData,
+        ReadOnlySpan<byte> streamDataSuffix,
+        Span<byte> destination,
+        out int bytesWritten)
     {
         bytesWritten = default;
 
@@ -816,7 +831,8 @@ internal static class QuicFrameCodec
             return false;
         }
 
-        if (offset > QuicVariableLengthInteger.MaxValue - (ulong)streamData.Length)
+        int streamDataLength = checked(streamData.Length + streamDataSuffix.Length);
+        if (offset > QuicVariableLengthInteger.MaxValue - (ulong)streamDataLength)
         {
             return false;
         }
@@ -833,18 +849,19 @@ internal static class QuicFrameCodec
             return false;
         }
 
-        if (hasLength && !TryWriteVarint((ulong)streamData.Length, destination, ref index))
+        if (hasLength && !TryWriteVarint((ulong)streamDataLength, destination, ref index))
         {
             return false;
         }
 
-        if (destination.Length < index + streamData.Length)
+        if (destination.Length < index + streamDataLength)
         {
             return false;
         }
 
         streamData.CopyTo(destination[index..]);
-        bytesWritten = index + streamData.Length;
+        streamDataSuffix.CopyTo(destination[(index + streamData.Length)..]);
+        bytesWritten = index + streamDataLength;
         return true;
     }
 

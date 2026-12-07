@@ -27,13 +27,13 @@
 - `REQ-QUIC-RFC9000-S19P2-0001` - not implemented
 - `REQ-QUIC-RFC9000-S19P2-0002` - not implemented
 - `REQ-QUIC-RFC9000-S19P2-0003` - not implemented
-- `REQ-QUIC-RFC9000-S19P2-0004` - not implemented
+- `RFC9000-S19-2-P4-R01` - not implemented
 
 ### S19P3 (20 requirements)
 - `REQ-QUIC-RFC9000-S19P3-0001` - not implemented
 - `REQ-QUIC-RFC9000-S19P3-0002` - not implemented
 - `REQ-QUIC-RFC9000-S19P3-0003` - not implemented
-- `REQ-QUIC-RFC9000-S19P3-0004` - not implemented
+- `RFC9000-S19-3-P1-S1-R02` - not implemented
 - `REQ-QUIC-RFC9000-S19P3-0005` - not implemented
 - `REQ-QUIC-RFC9000-S19P3-0006` - not implemented
 - `REQ-QUIC-RFC9000-1177` - not implemented
@@ -74,8 +74,8 @@
 
 ### S19P4 (11 requirements)
 - `REQ-QUIC-RFC9000-1205` - not implemented
-- `REQ-QUIC-RFC9000-S19P4-0002` - not implemented
-- `REQ-QUIC-RFC9000-1208` - not implemented
+- `RFC9000-S19-4-P2-S2-R01` - not implemented
+- `RFC9000-S19-4-P3-S1-R01` - not implemented
 - `REQ-QUIC-RFC9000-S19P4-0004` - not implemented
 - `REQ-QUIC-RFC9000-S19P4-0005` - not implemented
 - `REQ-QUIC-RFC9000-S19P4-0006` - not implemented
@@ -88,8 +88,8 @@
 ### S19P5 (10 requirements)
 - `REQ-QUIC-RFC9000-S19P5-0001` - not implemented
 - `REQ-QUIC-RFC9000-S19P5-0002` - not implemented
-- `REQ-QUIC-RFC9000-1216` - not implemented
-- `REQ-QUIC-RFC9000-1217` - not implemented
+- `RFC9000-S19-5-P2-R01` - not implemented
+- `RFC9000-S19-5-P2-R02` - not implemented
 - `REQ-QUIC-RFC9000-S19P5-0005` - not implemented
 - `REQ-QUIC-RFC9000-S19P5-0006` - not implemented
 - `REQ-QUIC-RFC9000-S19P5-0007` - not implemented

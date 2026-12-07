@@ -64,6 +64,10 @@
     {
       "heading": "Migration-Core Decomposition Boundary",
       "content": "The `9000-11-migration-core` gap decomposes first through the connection-runtime path-state owner rather than by minting new RFC 9000 artifact families. `ARC/WI/VER-QUIC-CRT-0005` owns the runtime prerequisites under `REQ-QUIC-CRT-0059` through `REQ-QUIC-CRT-0070`: explicit path identity, last-validated remote address state, bounded recently validated paths, complete per-path validation/amplification/recovery/RTT/ECN state, address-change classification, handshake-gated promotion, validation requirements, per-path anti-amplification, challenge state, promotion gates, and path-local reset/restore semantics.\n\nExisting RFC 9000 leaf owners remain the execution proof homes for already isolated behavior: `ARC/WI/VER-QUIC-RFC9000-0002` for server `NEW_TOKEN` emission after new-address validation, `ARC/WI/VER-QUIC-RFC9000-0005` for new-local-address probing and migration recovery reset, `ARC/WI/VER-QUIC-RFC9000-0010` for `PATH_CHALLENGE` retry and `PATH_RESPONSE` behavior, and `ARC/WI/VER-QUIC-RFC9000-0011` for sender-side ECN ACK-count validation. New RFC 9000 artifact IDs should be introduced only when a concrete matrix cell cannot be executed under these existing owners, such as a separately decided recently-validated-cache eviction policy or close-versus-reset policy."
+    },
+    {
+      "heading": "Congestion Controller Selection",
+      "content": "The transport core now needs an internal, construction-time congestion-controller selector on each path. The selector is immutable after path creation, defaults to NewReno, may use an internal CUBIC implementation only while the RFC 9002 and RFC 8085 invariants remain satisfied, and stays below the public API boundary. The RFC 9002 NewReno requirement homes remain the default proof home; CUBIC is only a private implementation choice above those same invariants."
     }
   ],
   "requirements": [
@@ -976,7 +980,8 @@
         ]
       },
       "notes": [
-        "Allowed tag keys are limited to role, direction, initiator, packet_type, close_reason, failure_reason, and status_class.",
+        "Allowed tag keys are limited to role, direction, initiator, packet_type, close_reason, failure_reason, status_class, size_bucket, requested_size_bucket, shard_index, work_item_kind, action, outcome, flush_kind, and queue_cause. The shard_index key is reserved for a bounded zero-based runtime-shard index. The work_item_kind key is reserved for the bounded values event, packet_received, stream_capacity_release, flow_control_credit_update, stream_open, stream_write, and deadline_wake. The action key is reserved for write and finish. The outcome key is reserved for succeeded, failed, terminal, and canceled. The flush_kind key is reserved for application_send, flow_control, and stream_capacity.",
+        "The queue_cause key is reserved for the bounded values pending_retransmission, oversized_write, small_write_delay, and direct_send_blocked.",
         "The metrics surface must not tag by connection ID, stream ID, endpoint, peer address, URL path, exception message, or raw error text.",
         "The metrics surface uses stable meter names, bounded low-cardinality tags, and disabled-listener guards on packet, datagram, byte, and recovery hot paths.",
         "The core transport remains qlog-free; qlog mapping and serialization stay in the sibling adapter boundary.",
@@ -1793,8 +1798,8 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0122.cs::ClientRetryReplayRetainsTheInitialClientHelloAndRetryMetadataExactlyOnce",
           "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0122.cs::RecoveryProbeAfterRetryRetainsTheRetrySelectedInitialKeysAndToken",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0763.cs::RetrySelectedInitialProbeReplay_IncludesPendingInitialAckFrame",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0763.cs::RetrySelectedInitialReplay_DoesNotInventAckFrameWhenNoAckIsPending"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S13-2-1-P5-S1-R01.cs::RetrySelectedInitialProbeReplay_IncludesPendingInitialAckFrame",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S13-2-1-P5-S1-R01.cs::RetrySelectedInitialReplay_DoesNotInventAckFrameWhenNoAckIsPending"
         ]
       },
       "notes": [
@@ -2487,6 +2492,365 @@
         "The reset boundary is narrower than Retry ownership in REQ-QUIC-CRT-0122, is explicitly opt-in, and does not widen into a general multi-attempt handshake engine.",
         "The discriminant is the combination of a changed peer Initial source connection ID and a changed offset-zero Initial CRYPTO prefix; source-connection-ID drift alone can still be a same-attempt retransmission.",
         "The slice only covers the client-side pre-transcript reset and rederive path when enabled by internal test or harness configuration; default RFC 9000 Section 7.2 behavior discards conflicting server Source Connection IDs. Server-role behavior, broader interop claims, and public API widening remain out of scope."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0156",
+      "title": "Choose one immutable congestion controller per path at construction time",
+      "statement": "Each path MUST choose exactly one congestion controller at construction time, MUST keep that choice immutable for the life of the path, MUST default to NewReno, and MUST keep the choice internal rather than exposing it as a public API, caller-selectable option, or support promise.",
+      "trace": {
+        "upstream_refs": [
+          "REQ-QUIC-RFC9002-S7-0005",
+          "REQ-QUIC-RFC9002-S7P3P1-0002",
+          "REQ-QUIC-RFC9002-S7P3P3-0001",
+          "REQ-QUIC-RFC9002-S7P6-0001",
+          "REQ-QUIC-RFC9002-S7P6P1-0001",
+          "REQ-QUIC-RFC9002-S7P6P2-0001",
+          "RFC 8085 Section 3.1",
+          "src/Incursa.Quic/QuicConnectionPathState.cs",
+          "src/Incursa.Quic/QuicCongestionControlState.cs"
+        ]
+      },
+      "notes": [
+        "The selector is a construction-time policy gate, not a runtime API surface.",
+        "Default NewReno remains the behavioral baseline for the current RFC 9002 proof homes.",
+        "The internal selector may choose CUBIC only as a private implementation detail."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0157",
+      "title": "Keep default NewReno behavior equivalent to the existing RFC 9002 NewReno homes",
+      "statement": "When the selected controller is the default NewReno controller, the runtime MUST behave equivalently to the existing RFC 9002 NewReno requirement homes for the same per-path inputs, including slow start, congestion avoidance, recovery entry, ECN, and persistent-congestion decisions.",
+      "trace": {
+        "upstream_refs": [
+          "REQ-QUIC-RFC9002-S7P3P1-0002",
+          "REQ-QUIC-RFC9002-S7P3P3-0001",
+          "REQ-QUIC-RFC9002-SBP7-0001",
+          "REQ-QUIC-RFC9002-SBP7-0002",
+          "REQ-QUIC-RFC9002-S7P6-0001",
+          "REQ-QUIC-RFC9002-S7P6P1-0001",
+          "REQ-QUIC-RFC9002-S7P6P2-0001",
+          "REQ-QUIC-RFC9002-SBP5-0003",
+          "REQ-QUIC-RFC9002-SBP5-0004"
+        ]
+      },
+      "notes": [
+        "This requirement preserves the current NewReno proof homes instead of introducing a new default controller behavior class.",
+        "The selector must not change the meaning of the existing RFC 9002 NewReno requirements.",
+        "Default NewReno equivalence is the baseline that CUBIC must not weaken."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0158",
+      "title": "Allow internal CUBIC only while RFC 9002 and RFC 8085 invariants remain satisfied",
+      "statement": "If a path is constructed with the internal CUBIC controller, the runtime MUST keep that controller path-local and immutable, MUST continue to satisfy the existing RFC 9002 congestion-control and loss-recovery invariants, and MUST allow that controller only while the RFC 8085 Section 3.1 congestion-control guidelines remain satisfied.",
+      "trace": {
+        "upstream_refs": [
+          "REQ-QUIC-RFC9002-S7-0005",
+          "REQ-QUIC-RFC9002-SBP5-0003",
+          "REQ-QUIC-RFC9002-SBP5-0004",
+          "REQ-QUIC-RFC9002-SBP7-0001",
+          "REQ-QUIC-RFC9002-SBP7-0002",
+          "REQ-QUIC-RFC9002-S7P6-0001",
+          "REQ-QUIC-RFC9002-S7P6P1-0001",
+          "REQ-QUIC-RFC9002-S7P6P2-0001",
+          "RFC 8085 Section 3.1",
+          "src/Incursa.Quic/QuicCongestionControlState.cs",
+          "src/Incursa.Quic/QuicSenderRecoveryRuntime.cs"
+        ]
+      },
+      "notes": [
+        "CUBIC is a private implementation choice and does not widen the public API or support promise.",
+        "The CUBIC path must not bypass the existing RFC 9002 recovery and congestion invariants.",
+        "The selector remains internal even when the CUBIC path is active."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0159",
+      "title": "Keep controller state per path and advance it with deterministic monotonic time",
+      "statement": "Each path controller MUST own its own congestion-control and recovery state, MUST initialize that state when the path is created, MUST reset or restore that state only under the existing path-promotion and migration semantics, and MUST use a deterministic monotonic clock for all elapsed-time decisions.",
+      "trace": {
+        "upstream_refs": [
+          "REQ-QUIC-CRT-0062",
+          "REQ-QUIC-CRT-0070",
+          "REQ-QUIC-RFC9002-SAP4-0001",
+          "src/Incursa.Quic/IMonotonicClock.cs",
+          "src/Incursa.Quic/MonotonicClock.cs",
+          "src/Incursa.Quic/QuicConnectionPathState.cs",
+          "src/Incursa.Quic/QuicRecoveryTiming.cs"
+        ]
+      },
+      "notes": [
+        "The controller's elapsed-time comparisons must not depend on wall-clock time.",
+        "Path promotion may reset or restore controller state only as part of the existing path semantics.",
+        "Per-path state separation keeps one path's history from contaminating another path's controller."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0160",
+      "title": "Keep ACK, loss, ECN, and persistent congestion behavior path-local and RFC 9002 conformant",
+      "statement": "Every path controller MUST process ACK, loss, ECN, and persistent-congestion inputs using the existing RFC 9002 rules for that path, and packets on one path MUST NOT change another path's controller state.",
+      "trace": {
+        "upstream_refs": [
+          "REQ-QUIC-RFC9002-S7-0005",
+          "REQ-QUIC-RFC9002-SBP5-0003",
+          "REQ-QUIC-RFC9002-SBP5-0004",
+          "REQ-QUIC-RFC9002-SBP7-0001",
+          "REQ-QUIC-RFC9002-SBP7-0002",
+          "REQ-QUIC-RFC9002-S7P6-0001",
+          "REQ-QUIC-RFC9002-S7P6P1-0001",
+          "REQ-QUIC-RFC9002-S7P6P2-0001",
+          "REQ-QUIC-RFC9002-SBP8-0003",
+          "REQ-QUIC-RFC9002-SBP8-0004",
+          "REQ-QUIC-RFC9002-SBP8-0005"
+        ]
+      },
+      "notes": [
+        "This requirement preserves the current ACK, loss, ECN, and persistent-congestion behavior floor under either controller choice.",
+        "Per-path controller state is the only allowed scope for congestion response.",
+        "A controller switch is not a reason to relax RFC 9002 reaction rules."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0161",
+      "title": "Normalize congestion math from path MTU and suppress growth when application or flow control is limiting",
+      "statement": "The controller MUST normalize its congestion-window math from the current per-path maximum datagram size and any derived MSS or PMTU limit, and MUST suppress growth when the path is application-limited or flow-control-limited.",
+      "trace": {
+        "upstream_refs": [
+          "REQ-QUIC-RFC9002-S7P2-0002",
+          "RFC9002-S7-2-P2-S1-R01",
+          "RFC9002-S7-2-P2-S2-R01",
+          "REQ-QUIC-RFC9002-SBP2-0001",
+          "REQ-QUIC-RFC9002-SBP5-0003",
+          "REQ-QUIC-RFC9002-S7P3P1-0002",
+          "REQ-QUIC-RFC9002-S7P3P3-0001",
+          "RFC9002-S7-3-3-P2-S1-R01"
+        ]
+      },
+      "notes": [
+        "The controller must use the path's normalized datagram size rather than raw transport overhead.",
+        "Application-limited and flow-control-limited periods do not authorize artificial window growth.",
+        "PMTU or MSS changes must feed the same normalized math for both NewReno and CUBIC."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0162",
+      "title": "Adapt client application-datagram batching only from sustained connection-local pressure",
+      "statement": "The built-in client endpoint MAY use contiguous application-datagram batching and platform UDP segmentation while connection-local application-send pressure remains sparse, but any adaptive policy MUST derive promotion from repeated bounded runtime pressure rather than benchmark scenario names, payload-size constants, or caller-visible concurrency values; MUST make promotion one-way for the connection lifetime unless a separately verified drain barrier and hysteresis policy exists; MUST leave packet-number allocation, packet protection, path selection, ACK generation, congestion control, flow control, loss recovery, stream ordering, cancellation, disposal, and sent-packet accounting authoritative in the existing connection runtime; and MUST preserve the ordinary one-datagram fallback for unsupported platforms, path-specific packet-information sends, non-contiguous packets, partial packets, ACK-bearing packets, ECN or path boundaries, and promoted high-pressure connections.",
+      "trace": {
+        "upstream_refs": [
+          "RFC9000-S13-P2-S3-R01",
+          "REQ-QUIC-CRT-0098",
+          "REQ-QUIC-CRT-0155",
+          "ARC-QUIC-CRT-0056",
+          "docs/performance-improvement-wishlist.md",
+          "src/Incursa.Quic/QuicConnectionRuntime.Streams.cs",
+          "src/Incursa.Quic/QuicConnectionEndpointHost.cs",
+          "src/Incursa.Quic/QuicSocketUdpSegmentation.cs"
+        ]
+      },
+      "notes": [
+        "The first policy counts distinct queued stream identifiers only up to the existing bounded batch-capacity boundary, tolerates one transient pressure turn, and then promotes one way after a second consecutive pressured turn.",
+        "This requirement does not authorize a generic delayed sender queue, packet accounting before platform submission, parallel mutation of connection-wide state, or post-authentication stream execution fan-out.",
+        "The listener/server segmented-burst path remains a separate accepted behavior and is not changed by this client policy."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0163",
+      "title": "Classify application-send pressure without changing scheduling behavior",
+      "statement": "A diagnostic application-send pressure classifier MUST derive sparse, cooperative, and saturated modes only from bounded connection-local runtime measurements; MUST use hysteresis so transient samples cannot oscillate the mode; MUST NOT inspect benchmark scenario names, payload-size constants, or caller-visible concurrency values; MUST NOT allocate per observation; and, while operating in shadow mode, MUST NOT change queued-write selection, packet construction, send budgets, packet numbering, recovery, congestion control, flow control, stream ordering, cancellation, disposal, or ownership behavior.",
+      "trace": {
+        "upstream_refs": [
+          "REQ-QUIC-CRT-0162",
+          "ARC-QUIC-CRT-0056",
+          "docs/performance-improvement-wishlist.md",
+          "src/Incursa.Quic/QuicApplicationSendTurnPlanner.cs",
+          "src/Incursa.Quic/QuicConnectionRuntimeShard.cs",
+          "src/Incursa.Quic/QuicMetrics.cs"
+        ]
+      },
+      "notes": [
+        "The first shadow classifier uses stream-write queue-delay EWMA, bounded distinct queued stream count, and burst-limit outcomes.",
+        "Diagnostic timestamps and classification are enabled only when the shadow metrics are observed, preserving the normal null-planner fast path.",
+        "A later active scheduler policy requires separate matched evidence and a requirement update; this requirement authorizes observation only."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0164",
+      "title": "Keep controller observations bounded and connection-local",
+      "statement": "Each controller observation MUST be connection-local, epoch-bounded, and explicitly versioned; disabled observation MUST NOT change runtime behavior; and steady-state observation MUST NOT allocate per observation, acquire a global lock, evaluate per packet, or perform unbounded stream enumeration.",
+      "trace": {
+        "upstream_refs": [
+          "docs/design/adaptive-runtime-policy-controller-state-machine.md",
+          "docs/protocol-lab/adaptive-runtime-policy-dataset-provenance-contract.md",
+          "docs/testing/adaptive-runtime-policy-shadow-verification.md"
+        ]
+      },
+      "notes": [
+        "This requirement covers the observation seam only, not active policy selection.",
+        "Observation content remains reviewable only when it stays within the canonical per-epoch contract.",
+        "A separately reviewed bounded counter may update at an existing operation boundary; the controller still evaluates only at actor-safe epoch boundaries."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0165",
+      "title": "Expose internal forced receive-credit modes behind correctness guards",
+      "statement": "The runtime MUST expose `legacy_current`, `immediate`, and frozen `read_dominant_batch` as distinct internal forced receive-credit modes, and each mode MUST remain subject to the same correctness, progress, cancellation, disposal, FIN, reset, shutdown, recovery, and saturation guards as the normal selector.",
+      "trace": {
+        "upstream_refs": [
+          "docs/protocol-lab/adaptive-runtime-policy-local-campaign.md",
+          "docs/testing/adaptive-runtime-policy-acceptance-rollback.md",
+          "docs/testing/adaptive-runtime-policy-shadow-verification.md"
+        ]
+      },
+      "notes": [
+        "These forced modes are test and evidence controls only.",
+        "Correctness and progress guards stay authoritative even when a forced mode is selected."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0166",
+      "title": "Reproduce the frozen receive-credit selector in shadow mode",
+      "statement": "In shadow mode, the receive-credit selector MUST deterministically reproduce the frozen `legacy_current` decision path while `legacy_current` remains applied, and MUST not apply controller output to runtime behavior.",
+      "trace": {
+        "upstream_refs": [
+          "docs/design/adaptive-runtime-policy-controller-state-machine.md",
+          "docs/testing/adaptive-runtime-policy-shadow-verification.md",
+          "docs/testing/adaptive-runtime-policy-acceptance-rollback.md"
+        ]
+      },
+      "notes": [
+        "This is the semantic-neutral migration boundary.",
+        "The controller may record proposals, but it does not become authoritative here."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0167",
+      "title": "Publish actor-safe snapshots, reasons, fallback, and latching",
+      "statement": "The controller MUST publish a compact immutable snapshot and bounded reason at each actor-safe boundary, MUST choose fallback deterministically when required inputs are missing, stale, contradictory, or out of domain, and MUST latch admitted-operation policy axes so in-flight work cannot be retroactively reclassified.",
+      "trace": {
+        "upstream_refs": [
+          "docs/design/adaptive-runtime-policy-controller-state-machine.md",
+          "docs/testing/adaptive-runtime-policy-shadow-verification.md"
+        ]
+      },
+      "notes": [
+        "The snapshot contract covers transition reason and policy state together.",
+        "Latching preserves in-flight ownership and completion behavior across later snapshot changes."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0168",
+      "title": "Keep controller analysis offline only",
+      "statement": "The controller and its evidence pipeline MUST treat benchmark labels, workload scenario identifiers, payload constants, caller-visible concurrency values, and online-learning outputs as offline analysis data only, and MUST not consume them as runtime controller inputs.",
+      "trace": {
+        "upstream_refs": [
+          "docs/protocol-lab/adaptive-runtime-policy-dataset-provenance-contract.md",
+          "docs/testing/adaptive-runtime-policy-acceptance-rollback.md",
+          "docs/adaptive-runtime-policy-planning.md"
+        ]
+      },
+      "notes": [
+        "Offline analysis may use those fields for exploration and split governance.",
+        "No production runtime decision may depend on benchmark labeling or online adaptation."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0169",
+      "title": "Require versioned provenance-rich evidence contracts",
+      "statement": "The campaign and dataset contracts MUST be versioned and MUST carry immutable identities and checksums sufficient to trace each result row back to its repository state, binary hashes, requested and effective workload shape, forced, applied, and shadow policy values, source artifacts, and every versioned transformation used to derive the row.",
+      "trace": {
+        "upstream_refs": [
+          "docs/protocol-lab/adaptive-runtime-policy-local-campaign.md",
+          "docs/protocol-lab/adaptive-runtime-policy-dataset-provenance-contract.md",
+          "docs/testing/adaptive-runtime-policy-shadow-verification.md"
+        ]
+      },
+      "notes": [
+        "Negative, noisy, and rejected rows remain addressable by ID and checksum.",
+        "The evidence contract is designed for offline replay and review, not online exploration."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0170",
+      "title": "Keep the adaptive-runtime policy catalog measurement-only",
+      "statement": "The runtime and evidence pipeline MUST maintain any adaptive-runtime policy catalog as measurement-only metadata for safe seams, MUST keep catalog entries versioned and seam-local, MUST NOT apply catalog entries to production behavior, and MUST NOT activate, widen, or reclassify a controller axis solely because it appears in the catalog.",
+      "trace": {
+        "upstream_refs": [
+          "docs/design/adaptive-runtime-policy-seam-inventory.md",
+          "docs/design/adaptive-runtime-policy-observation-schema.md",
+          "docs/adaptive-runtime-policy-planning.md"
+        ]
+      },
+      "notes": [
+        "This requirement covers safe-seam inventory and internal candidate cataloging only.",
+        "Catalog entries are review metadata, not a second runtime scheduler."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0171",
+      "title": "Use deterministic phase-transition schedules as trace-owned measurement artifacts",
+      "statement": "Local adaptive-runtime campaigns MUST define deterministic phase-transition schedules and workload shapes, including controlled few-to-many-to-few and other regime-shift sequences, MUST retain those schedules as trace-owned measurement artifacts with stable identifiers and exact command lineage, and MUST keep schedule labels and scenario names out of runtime controller inputs.",
+      "trace": {
+        "upstream_refs": [
+          "docs/protocol-lab/adaptive-runtime-policy-local-campaign.md",
+          "docs/testing/adaptive-runtime-policy-shadow-verification.md",
+          "docs/testing/adaptive-runtime-policy-acceptance-rollback.md"
+        ]
+      },
+      "notes": [
+        "Phase transitions and regime shifts are campaign artifacts, not runtime policy inputs.",
+        "The schedule contract supports replay and counterfactual comparison only."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0172",
+      "title": "Keep the adaptive-runtime dataset pipeline append-only with explicit join semantics",
+      "statement": "The offline adaptive-runtime dataset pipeline MUST define explicit missingness and join semantics, MUST preserve the raw, normalized, curated, and split layers as append-only transformations, MUST retain excluded or rejected rows with reason codes, and MUST carry immutable provenance linking each row back to its repository state, binary hashes, workload shape, policy values, source artifacts, and transformation version.",
+      "trace": {
+        "upstream_refs": [
+          "docs/protocol-lab/adaptive-runtime-policy-dataset-provenance-contract.md",
+          "docs/protocol-lab/adaptive-runtime-policy-local-campaign.md",
+          "docs/design/adaptive-runtime-policy-observation-schema.md"
+        ]
+      },
+      "notes": [
+        "Missing or unmatched joins stay addressable and keep their exclusion reasons.",
+        "The append-only transform chain preserves raw negatives and superseded rows."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0173",
+      "title": "Force and identify application-send turn policy campaigns without active selection",
+        "statement": "The runtime MUST expose an internal, connection-construction-time forced-mode contract for the closed application-send turn policy set that retains legacy_current as the default and rollback path, represents conservative as a distinct campaign identity while preserving the current legal planner behavior, configures the mode once before traffic, rejects replacement of an explicitly injected planner and non-legacy forced modes during shadow operation, and preserves queue ordering, congestion, pacing, anti-amplification, flow-control, packet, ownership, cancellation, disposal, recovery, and terminal-state guards.",
+      "trace": {
+        "upstream_refs": [
+          "docs/design/adaptive-runtime-policy-axis-roadmap.md",
+          "docs/design/adaptive-runtime-policy-seam-inventory.md",
+          "ARC-QUIC-CRT-0063"
+        ]
+      },
+      "notes": [
+        "This is a measurement-only force seam; it does not authorize active selection or a new planner algorithm.",
+        "Campaign result and epoch provenance integration remains a subsequent bounded slice."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0174",
+      "title": "Record application-send turn campaign provenance without reusing receive-credit evidence",
+        "statement": "The permanent campaign contract for application_send_turn_planning MUST record a canonical application-send provenance bundle containing the closed legacy_current and conservative policy identities, forced and applied identity, a versioned connection-construction record, immutable source-artifact and binary identities, host-reported identity confirmation, explicit invalid_contract or retained-exclusion treatment for missing, contradictory, or mismatched identity evidence, receive-credit epochs attributable only to receive_credit_publication, and no production-controller input derived from workload shape, scenario names, payload constants, requested concurrency, peer identity, URLs, or application identity.",
+      "trace": {
+        "upstream_refs": [
+          "docs/design/adaptive-runtime-policy-axis-roadmap.md",
+          "docs/design/adaptive-runtime-policy-observation-schema.md",
+          "docs/protocol-lab/adaptive-runtime-policy-local-campaign.md",
+          "docs/protocol-lab/adaptive-runtime-policy-dataset-provenance-contract.md",
+          "ARC-QUIC-CRT-0064"
+        ]
+      },
+      "notes": [
+        "This requirement authorizes provenance and campaign plumbing only; it does not authorize active selection, a new planner implementation, or shadow recommendation logic.",
+        "A receive-credit epoch record must never be relabeled as application-send turn evidence merely because both identities were present in one process."
       ]
     }
   ]

@@ -7,6 +7,59 @@
   "status": "draft",
   "owner": "protocol-team",
   "purpose": "Capture QUIC RFC 9220 requirements.",
+  "related_artifacts": [
+    "ARC-QUIC-RFC9220-0001",
+    "ARC-QUIC-RFC9220-0002",
+    "ARC-QUIC-RFC9220-0003",
+    "ARC-QUIC-RFC9220-0004",
+    "ARC-QUIC-RFC9220-0005",
+    "ARC-QUIC-RFC9220-0006",
+    "ARC-QUIC-RFC9220-0007",
+    "ARC-QUIC-RFC9220-0008",
+    "ARC-QUIC-RFC9220-0009",
+    "ARC-QUIC-RFC9220-0010",
+    "ARC-QUIC-RFC9220-0011",
+    "ARC-QUIC-RFC9220-0012",
+    "ARC-QUIC-RFC9220-0013",
+    "ARC-QUIC-RFC9220-0014",
+    "ARC-QUIC-RFC9220-0015",
+    "ARC-QUIC-RFC9220-0016",
+    "ARC-QUIC-RFC9220-0017",
+    "WI-QUIC-RFC9220-0001",
+    "WI-QUIC-RFC9220-0002",
+    "WI-QUIC-RFC9220-0003",
+    "WI-QUIC-RFC9220-0004",
+    "WI-QUIC-RFC9220-0005",
+    "WI-QUIC-RFC9220-0006",
+    "WI-QUIC-RFC9220-0007",
+    "WI-QUIC-RFC9220-0008",
+    "WI-QUIC-RFC9220-0009",
+    "WI-QUIC-RFC9220-0010",
+    "WI-QUIC-RFC9220-0011",
+    "WI-QUIC-RFC9220-0012",
+    "WI-QUIC-RFC9220-0013",
+    "WI-QUIC-RFC9220-0014",
+    "WI-QUIC-RFC9220-0015",
+    "WI-QUIC-RFC9220-0016",
+    "WI-QUIC-RFC9220-0017",
+    "VER-QUIC-RFC9220-0001",
+    "VER-QUIC-RFC9220-0002",
+    "VER-QUIC-RFC9220-0003",
+    "VER-QUIC-RFC9220-0004",
+    "VER-QUIC-RFC9220-0005",
+    "VER-QUIC-RFC9220-0006",
+    "VER-QUIC-RFC9220-0007",
+    "VER-QUIC-RFC9220-0008",
+    "VER-QUIC-RFC9220-0009",
+    "VER-QUIC-RFC9220-0010",
+    "VER-QUIC-RFC9220-0011",
+    "VER-QUIC-RFC9220-0012",
+    "VER-QUIC-RFC9220-0013",
+    "VER-QUIC-RFC9220-0014",
+    "VER-QUIC-RFC9220-0015",
+    "VER-QUIC-RFC9220-0016",
+    "VER-QUIC-RFC9220-0017"
+  ],
   "requirements": [
     {
       "id": "REQ-QUIC-RFC9220-0001",
@@ -22,6 +75,10 @@
         "upstream_refs": [
           "RFC9220-S3-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9220.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::HeaderValidator_ExtendedConnectWebSocket_PreservesRfc8441PseudoHeaders",
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::HeaderValidator_MalformedExtendedConnect_ThrowsMessageError"
         ]
       },
       "notes": [
@@ -42,6 +99,11 @@
         "upstream_refs": [
           "RFC9220-S3-B2-P2-S3",
           "https://www.rfc-editor.org/rfc/rfc9220.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::SettingsIdentifier_UsesRegisteredEnableConnectProtocolValue",
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::SettingsWriter_And_Parser_RoundTripEnableConnectProtocol",
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::SettingsParser_RejectsDuplicateEnableConnectProtocol"
         ]
       },
       "notes": [
@@ -49,7 +111,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9220-0003",
+      "id": "RFC9220-S3-P3-R01",
       "title": "Respond to unsupported Extended CONNECT protocols",
       "statement": "If a server advertises support for Extended CONNECT but receives an Extended CONNECT request with an unknown or unsupported \":protocol\" value, the server SHOULD respond with a 501 (Not Implemented) status code.",
       "coverage": {
@@ -62,6 +124,10 @@
         "upstream_refs": [
           "RFC9220-S3-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9220.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::UnsupportedProtocolResponse_UsesRecommendedNotImplementedStatus",
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::SupportedWebSocketProtocol_DoesNotRequireUnsupportedResponse"
         ]
       },
       "notes": [
@@ -69,7 +135,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9220-0004",
+      "id": "RFC9220-S3-P3-S1-R01",
       "title": "Provide optional problem-details information",
       "statement": "A server MAY provide more information via a \"problem details\" response.",
       "coverage": {
@@ -82,6 +148,9 @@
         "upstream_refs": [
           "RFC9220-S3-B3-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9220.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::UnsupportedProtocolResponse_CanIncludeProblemDetails"
         ]
       },
       "notes": [
@@ -102,6 +171,10 @@
         "upstream_refs": [
           "RFC9220-S3-B4-P4-S2",
           "https://www.rfc-editor.org/rfc/rfc9220.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::ClosureMapping_OrderlyClosure_UsesFin",
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::ClosureMapping_OrderlyClosure_DoesNotUseReset"
         ]
       },
       "notes": [
@@ -122,6 +195,10 @@
         "upstream_refs": [
           "RFC9220-S3-B4-P4-S3",
           "https://www.rfc-editor.org/rfc/rfc9220.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::ClosureMapping_ResetException_UsesRequestCancelled",
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::ClosureMapping_ResetException_DoesNotUseFin"
         ]
       },
       "notes": [
@@ -142,6 +219,11 @@
         "upstream_refs": [
           "RFC 9220 section 5 RFC9220-S5-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9220.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::SettingsIdentifier_UsesRegisteredEnableConnectProtocolValue",
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::SettingsWriter_And_Parser_RoundTripEnableConnectProtocol",
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::SettingsParser_RejectsDuplicateEnableConnectProtocol"
         ]
       },
       "notes": [
@@ -162,10 +244,636 @@
         "upstream_refs": [
           "RFC 9220 section 5 RFC9220-S5-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9220.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::SettingsModel_DefaultsEnableConnectProtocolToZero",
+          "tests/Incursa.Quic.Tests/Http3ExtendedConnectTests.cs::SettingsParser_RejectsDuplicateEnableConnectProtocol"
         ]
       },
       "notes": [
         "Default selection is independently testable from the registry value."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0009",
+      "title": "Parse WebSocket tunnel messages",
+      "statement": "The HTTP/3 WebSocket tunnel parser MUST expose complete unmasked text, binary, and control messages from WebSocket frames carried on an RFC9220 Extended CONNECT stream.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "optional",
+        "fuzz": "required"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.2",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ServerReader_UnmasksMaskedClientTextMessage",
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ClientReader_AcceptsUnmaskedServerBinaryMessage"
+        ]
+      },
+      "notes": [
+        "This parser is the first reusable WebSocket-over-HTTP/3 tunnel component and does not dispatch application handlers."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0010",
+      "title": "Reject unmasked client WebSocket frames",
+      "statement": "The server-side HTTP/3 WebSocket tunnel parser MUST reject unmasked client frames.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "optional",
+        "fuzz": "required"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.1",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ServerReader_UnmasksMaskedClientTextMessage",
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ServerReader_RejectsUnmaskedClientFrame"
+        ]
+      },
+      "notes": [
+        "Masking enforcement is endpoint-role dependent; this requirement covers the server receiving client bytes."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0011",
+      "title": "Reject masked server WebSocket frames",
+      "statement": "The client-side HTTP/3 WebSocket tunnel parser MUST reject masked server frames.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "optional",
+        "fuzz": "required"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.1",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ClientReader_AcceptsUnmaskedServerBinaryMessage",
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ClientReader_RejectsMaskedServerFrame"
+        ]
+      },
+      "notes": [
+        "Masking enforcement is endpoint-role dependent; this requirement covers the client receiving server bytes."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0012",
+      "title": "Reassemble fragmented WebSocket data messages",
+      "statement": "The HTTP/3 WebSocket tunnel parser MUST reassemble fragmented text and binary messages across continuation frames before surfacing them to callers.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "optional",
+        "fuzz": "required"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.4",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ServerReader_ReassemblesFragmentedClientBinaryMessage",
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ServerReader_BuffersFrameSplitAcrossReads"
+        ]
+      },
+      "notes": [
+        "Frame split buffering and message fragmentation are both covered because HTTP/3 stream reads can split either boundary."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0013",
+      "title": "Reject invalid WebSocket continuation state",
+      "statement": "The HTTP/3 WebSocket tunnel parser MUST reject invalid continuation state, including orphan continuations and incomplete fragmented messages at stream end.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "optional",
+        "fuzz": "required"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.4",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ServerReader_RejectsContinuationWithoutOpenMessage",
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ServerReader_RejectsIncompleteFragmentedMessageAtEndOfStream"
+        ]
+      },
+      "notes": [
+        "The parser maps invalid WebSocket message sequencing to HTTP/3 message errors for the tunnel stream."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0014",
+      "title": "Validate WebSocket control-frame constraints",
+      "statement": "The HTTP/3 WebSocket tunnel parser MUST enforce control-frame finality and payload-size constraints while permitting control messages between fragmented data frames.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "optional",
+        "fuzz": "required"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.5",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ServerReader_AllowsControlFrameBetweenFragments",
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::FrameWriter_RejectsFragmentedControlFrame"
+        ]
+      },
+      "notes": [
+        "This requirement keeps control-frame validation in the tunnel parser rather than the QUIC transport runtime."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0015",
+      "title": "Validate WebSocket text message UTF-8",
+      "statement": "The HTTP/3 WebSocket tunnel parser MUST reject complete text messages that are not valid UTF-8.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "optional",
+        "fuzz": "required"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 8.1",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-8.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ServerReader_AcceptsValidUtf8TextMessage",
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ServerReader_RejectsInvalidUtf8TextMessage"
+        ]
+      },
+      "notes": [
+        "UTF-8 validation runs when a complete text message is surfaced, including fragmented messages after reassembly."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0016",
+      "title": "Parse WebSocket close status payloads",
+      "statement": "The HTTP/3 WebSocket tunnel close parser MUST validate transmitted close status codes and UTF-8 close reasons.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "optional",
+        "fuzz": "required"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.5.1",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::CloseFrameParser_ParsesStatusCodeAndReason",
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::CloseFrameParser_RejectsInvalidClosePayload"
+        ]
+      },
+      "notes": [
+        "This slice parses close payloads for standalone validation and for the handler close echo helper."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0017",
+      "title": "Dispatch accepted WebSocket tunnels to application handlers",
+      "statement": "The HTTP/3 server MUST dispatch validated RFC9220 WebSocket Extended CONNECT request streams to an application WebSocket tunnel handler after sending a successful tunnel response without ending the stream.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "optional",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 1.7",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-1.7"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_DispatchesTunnelHandlerAndEchoesMessage",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::UnsupportedExtendedConnect_WithWebSocketHandler_Returns501WithoutDispatch"
+        ]
+      },
+      "notes": [
+        "This slice connects the validated Extended CONNECT request path to an application handler that owns the tunnel stream. It does not implement TCP socket forwarding or live external-peer proof."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0018",
+      "title": "Echo WebSocket close frames on accepted tunnels",
+      "statement": "The HTTP/3 server WebSocket tunnel context MUST let application handlers read client WebSocket messages, write unmasked server WebSocket messages, and echo a received close frame before completing the writable side of the stream with FIN.",
+      "coverage": {
+        "positive": "required",
+        "negative": "optional",
+        "edge": "optional",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.5.1",
+          "RFC 6455 section 7.1.2",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.1",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-7.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_CloseFrame_EchoesCloseAndCompletesWrites",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_DispatchesTunnelHandlerAndEchoesMessage"
+        ]
+      },
+      "notes": [
+        "This slice covers the accepted server tunnel helper path for close echo and orderly write completion. Broader application close-code selection and external WebSocket-over-H3 peer proof remain separate work."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0019",
+      "title": "Echo WebSocket ping frames as pong frames",
+      "statement": "The HTTP/3 server WebSocket tunnel context MUST let application handlers reply to received ping control messages with unmasked pong control messages carrying the same payload while preserving the tunnel for subsequent messages.",
+      "coverage": {
+        "positive": "required",
+        "negative": "optional",
+        "edge": "optional",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.5.2",
+          "RFC 6455 section 5.5.3",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.2",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_PingFrame_EchoesPongAndContinuesTunnel",
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ServerReader_AllowsControlFrameBetweenFragments"
+        ]
+      },
+      "notes": [
+        "This slice covers the accepted server tunnel helper path for ping-to-pong responses and continued tunnel use. Automatic keepalive scheduling and external WebSocket-over-H3 peer proof remain separate work."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0020",
+      "title": "Write application-selected WebSocket close frames on accepted tunnels",
+      "statement": "The HTTP/3 server WebSocket tunnel context MUST let application handlers write an unmasked close control frame with an application-selected valid close status and optional UTF-8 reason before completing the writable side of the stream with FIN.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "optional",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.5.1",
+          "RFC 6455 section 7.4",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.1",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-7.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_ApplicationClose_WritesCloseAndCompletesWrites",
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::CloseFrameParser_FormatsStatusCodeAndReason",
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::CloseFrameParser_RejectsReasonWithoutStatusCode",
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::CloseFrameParser_RejectsInvalidFormattedStatusCode"
+        ]
+      },
+      "notes": [
+        "This slice covers the accepted server tunnel helper path for explicit application close frames and orderly write completion. Automatic close-code mapping for handler exceptions, TCP socket forwarding, keepalive scheduling, and external WebSocket-over-H3 peer proof remain separate work."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0021",
+      "title": "Map malformed WebSocket tunnel frames to protocol-error close frames",
+      "statement": "The HTTP/3 server WebSocket tunnel context MUST let application handlers opt into reading the next client message such that WebSocket parser `MESSAGE_ERROR` failures write an unmasked close frame with status code 1002 before completing the writable side of the stream with FIN and rethrowing the parser failure.",
+      "coverage": {
+        "positive": "optional",
+        "negative": "required",
+        "edge": "optional",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.5.1",
+          "RFC 6455 section 7.4.1",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.1",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-7.4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_MalformedFrame_WritesProtocolErrorClose",
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ServerReader_RejectsUnmaskedClientFrame"
+        ]
+      },
+      "notes": [
+        "This slice covers an explicit handler opt-in helper for malformed WebSocket frame handling after the tunnel is accepted. Automatic close-code mapping for arbitrary handler exceptions, TCP socket forwarding, keepalive scheduling, and external WebSocket-over-H3 peer proof remain separate work."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0022",
+      "title": "Send server WebSocket ping frames on accepted tunnels",
+      "statement": "The HTTP/3 server WebSocket tunnel context MUST let application handlers write an unmasked ping control frame with a caller-supplied payload while preserving the accepted tunnel for a later pong response and subsequent data messages.",
+      "coverage": {
+        "positive": "required",
+        "negative": "optional",
+        "edge": "optional",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.5.2",
+          "RFC 6455 section 5.5.3",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.2",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_ServerPing_PreservesTunnelAfterPong",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_PingFrame_EchoesPongAndContinuesTunnel"
+        ]
+      },
+      "notes": [
+        "This slice covers an explicit server ping helper for accepted tunnels and continued tunnel use after a pong and later data message. Automatic keepalive scheduling, TCP socket forwarding, and external WebSocket-over-H3 peer proof remain separate work."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0023",
+      "title": "Map WebSocket handler exceptions to internal-error close frames",
+      "statement": "The HTTP/3 server MUST map unexpected application handler exceptions on an accepted RFC 9220 WebSocket tunnel to an unmasked close control frame with status code 1011 before completing the writable side of the stream.",
+      "coverage": {
+        "positive": "optional",
+        "negative": "required",
+        "edge": "optional",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.5.1",
+          "RFC 6455 section 7.4.1",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.1",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-7.4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_HandlerException_WritesInternalErrorClose",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_ApplicationClose_WritesCloseAndCompletesWrites"
+        ]
+      },
+      "notes": [
+        "This slice covers default framework-level mapping for unexpected application handler exceptions after the WebSocket tunnel has already been accepted. Configurable exception close policy, TCP socket forwarding, automatic keepalive scheduling, and external WebSocket-over-H3 peer proof remain separate work."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0024",
+      "title": "Send configured WebSocket keepalive pings on accepted tunnels",
+      "statement": "The HTTP/3 server MUST send automatic unmasked WebSocket ping control frames on accepted RFC 9220 tunnels when a positive keepalive interval is configured, without blocking subsequent application tunnel data.",
+      "coverage": {
+        "positive": "required",
+        "negative": "optional",
+        "edge": "optional",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.5.2",
+          "RFC 6455 section 5.5.3",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.2",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_ConfiguredKeepAlive_PingsWithoutBlockingTunnelData",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_ServerPing_PreservesTunnelAfterPong"
+        ]
+      },
+      "notes": [
+        "This slice covers the opt-in server keepalive scheduler for accepted tunnels. TCP socket forwarding, external WebSocket-over-H3 peer proof, and richer application-specific keepalive payload policy remain separate work."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0025",
+      "title": "Forward WebSocket binary tunnels through TCP streams",
+      "statement": "The HTTP/3 server MUST let application handlers forward accepted RFC 9220 WebSocket tunnel binary messages to a connected TCP stream and return TCP response bytes as unmasked binary WebSocket messages while preserving WebSocket close handling.",
+      "coverage": {
+        "positive": "required",
+        "negative": "optional",
+        "edge": "optional",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 1.7",
+          "RFC 6455 section 5.6",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-1.7",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_TcpForwarder_ForwardsBinaryPayloadThroughTcpEcho"
+        ]
+      },
+      "notes": [
+        "This slice covers basic TCP stream forwarding through the accepted server tunnel helper. TCP target policy, forwarding stress, external WebSocket-over-H3 peer proof, and richer application-specific close-code or keepalive policy remain separate work."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0026",
+      "title": "Send configured WebSocket keepalive ping payloads",
+      "statement": "The HTTP/3 server MUST send the configured WebSocket keepalive payload in automatic unmasked ping control frames on accepted RFC 9220 tunnels while preserving subsequent tunnel data.",
+      "coverage": {
+        "positive": "required",
+        "negative": "optional",
+        "edge": "optional",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.5.2",
+          "RFC 6455 section 5.5.3",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.2",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_ConfiguredKeepAlive_UsesConfiguredPingPayload",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_ConfiguredKeepAlive_PingsWithoutBlockingTunnelData"
+        ]
+      },
+      "notes": [
+        "This slice covers static keepalive ping payload policy for accepted tunnels. Dynamic per-ping payload selection, external WebSocket-over-H3 peer proof, and application-specific exception-to-close-code policy remain separate work."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0027",
+      "title": "Configure WebSocket handler exception close policy",
+      "statement": "The HTTP/3 server MUST let application owners configure the WebSocket close status code and reason used for unexpected accepted RFC 9220 tunnel handler exceptions while preserving orderly tunnel write completion.",
+      "coverage": {
+        "positive": "required",
+        "negative": "optional",
+        "edge": "optional",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.5.1",
+          "RFC 6455 section 7.4",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.1",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-7.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_HandlerException_UsesConfiguredClosePolicy",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_HandlerException_WritesInternalErrorClose"
+        ]
+      },
+      "notes": [
+        "This slice covers static server-level close status and reason policy for unexpected accepted tunnel handler exceptions. Dynamic per-exception close-code mapping is covered by `REQ-QUIC-RFC9220-0028`; external WebSocket-over-H3 peer proof and TCP proxy stress/backpressure remain separate work."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0028",
+      "title": "Map WebSocket handler exceptions to dynamic close policies",
+      "statement": "The HTTP/3 server MUST let application owners map unexpected accepted RFC 9220 tunnel handler exceptions to WebSocket close status code and reason policies while preserving static fallback policy and orderly tunnel write completion.",
+      "coverage": {
+        "positive": "required",
+        "negative": "optional",
+        "edge": "optional",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.5.1",
+          "RFC 6455 section 7.4",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.1",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-7.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_HandlerException_UsesDynamicClosePolicy",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_HandlerException_UsesConfiguredClosePolicy",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_HandlerException_WritesInternalErrorClose"
+        ]
+      },
+      "notes": [
+        "This slice covers dynamic exception-aware close status and reason selection for unexpected accepted tunnel handler exceptions. External WebSocket-over-H3 peer proof and TCP proxy stress/backpressure remain separate work."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0029",
+      "title": "Bound TCP response chunks for WebSocket TCP forwarding",
+      "statement": "The HTTP/3 WebSocket TCP forwarder MUST let application handlers configure a positive TCP read buffer size and return TCP response bytes as unmasked binary WebSocket messages no larger than that configured buffer while preserving orderly WebSocket close handling.",
+      "coverage": {
+        "positive": "required",
+        "negative": "optional",
+        "edge": "optional",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.6",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_TcpForwarder_BoundsTcpResponseChunks",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_TcpForwarder_ForwardsBinaryPayloadThroughTcpEcho"
+        ]
+      },
+      "notes": [
+        "This slice covers bounded local TCP response chunk forwarding and backpressure-sensitive write sequencing. TCP target policy and external WebSocket-over-H3 peer proof remain separate work."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0030",
+      "title": "Open client-side WebSocket Extended CONNECT tunnels",
+      "statement": "The HTTP/3 client WebSocket helper MUST send RFC 9220 Extended CONNECT request headers with `:protocol` `websocket`, require local SETTINGS_ENABLE_CONNECT_PROTOCOL advertisement before opening the tunnel, mask client-to-server WebSocket frames, read unmasked server-to-client WebSocket messages, and expose the successful tunnel response headers without waiting for stream FIN.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "optional",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 5.1",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_Http3Client_OpensClientTunnelAndEchoesMessage",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_Http3Client_RequiresEnableConnectSetting"
+        ]
+      },
+      "notes": [
+        "This slice covers a local HTTP/3 client helper that opens an accepted RFC 9220 WebSocket tunnel and then exposes WebSocket message IO on the live request stream. External peer proof and production proxy policy remain separate work."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9220-0031",
+      "title": "Carry WebSocket tunnel negotiation headers",
+      "statement": "The HTTP/3 WebSocket tunnel helpers MUST let callers send additional non-pseudo request headers on RFC 9220 Extended CONNECT requests and let applications add response headers to accepted WebSocket tunnel responses before WebSocket bytes are exchanged.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "optional",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9220 section 3",
+          "RFC 6455 section 1.9",
+          "https://www.rfc-editor.org/rfc/rfc9220.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc6455.html#section-1.9"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_Http3Client_CarriesSubprotocolRequestAndAcceptResponseHeaders",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_Http3Client_RejectsAdditionalPseudoHeaders"
+        ]
+      },
+      "notes": [
+        "This slice covers subprotocol-style request and accepted-response metadata over the repository HTTP/3 WebSocket tunnel helpers. The helper still owns all Extended CONNECT pseudo-fields."
       ]
     }
   ]

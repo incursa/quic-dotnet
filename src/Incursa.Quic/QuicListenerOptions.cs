@@ -43,6 +43,26 @@ public sealed class QuicListenerOptions
     /// </summary>
     public Func<QuicConnection, SslClientHelloInfo, CancellationToken, ValueTask<QuicServerConnectionOptions>> ConnectionOptionsCallback { get; set; } = null!;
 
+    // CONTEXT: Internal-only Stage 4 connection-start policy controls. The
+    // selected shard remains immutable for the connection lifetime.
+    internal QuicConnectionShardPlacementObservationMode
+        ConnectionShardPlacementObservationMode { get; set; }
+
+    internal QuicConnectionShardPlacementPolicyValue?
+        ForcedConnectionShardPlacementPolicyValue { get; set; }
+
+    internal QuicApplicationDatagramBatchTransportObservationMode
+        ApplicationDatagramBatchTransportObservationMode { get; set; }
+
+    internal QuicApplicationDatagramBatchTransportPolicyValue?
+        ForcedApplicationDatagramBatchTransportPolicyValue { get; set; }
+
+    internal QuicCongestionPacingProfileObservationMode
+        CongestionPacingProfileObservationMode { get; set; }
+
+    internal QuicCongestionPacingProfilePolicyValue?
+        ForcedCongestionPacingProfilePolicyValue { get; set; }
+
     internal void Validate(string argumentName)
     {
         if (ListenEndPoint is null)
@@ -73,6 +93,30 @@ public sealed class QuicListenerOptions
         if (ListenBacklog == 0)
         {
             ListenBacklog = DefaultListenBacklog;
+        }
+
+        QuicConnectionShardPlacementPolicy.ValidateObservationMode(
+            ConnectionShardPlacementObservationMode);
+        if (ForcedConnectionShardPlacementPolicyValue is { } forced)
+        {
+            QuicConnectionShardPlacementPolicy.ValidateValue(forced);
+        }
+
+        QuicApplicationDatagramBatchTransportPolicy
+            .ValidateObservationMode(
+                ApplicationDatagramBatchTransportObservationMode);
+        if (ForcedApplicationDatagramBatchTransportPolicyValue
+            is { } forcedBatchTransport)
+        {
+            QuicApplicationDatagramBatchTransportPolicy.ValidateValue(
+                forcedBatchTransport);
+        }
+
+        QuicCongestionPacingProfilePolicy.ValidateObservationMode(
+            CongestionPacingProfileObservationMode);
+        if (ForcedCongestionPacingProfilePolicyValue is { } forcedProfile)
+        {
+            QuicCongestionPacingProfilePolicy.ValidateValue(forcedProfile);
         }
     }
 }

@@ -9,8 +9,12 @@ namespace Incursa.Quic.Http3;
 /// <summary>
 /// Serves GET requests from an in-memory route table.
 /// </summary>
-public sealed class Http3InMemoryRouteHandler : IHttp3RequestHandler
+public sealed class Http3InMemoryRouteHandler : IHttp3RequestHandler, IHttp3HeadersOnlyRequestHandler
 {
+    private const int StatusOk = 200;
+    private const int StatusNotFound = 404;
+    private const int StatusMethodNotAllowed = 405;
+
     private readonly Dictionary<string, Http3ServerResponse> routes = new(StringComparer.Ordinal);
 
     /// <summary>
@@ -25,13 +29,17 @@ public sealed class Http3InMemoryRouteHandler : IHttp3RequestHandler
             throw new ArgumentException("HTTP/3 route paths must begin with '/'.", nameof(path));
         }
 
-        routes[path] = new Http3ServerResponse(
-            200,
-            body,
-            [
-                new QPackFieldLine("content-type", contentType),
-                new QPackFieldLine("content-length", body.Length.ToString()),
-            ]);
+        byte[] routeBody = body.ToArray();
+        QPackFieldLine[] routeHeaders =
+        [
+            new QPackFieldLine("content-type", contentType),
+            new QPackFieldLine("content-length", routeBody.Length.ToString()),
+        ];
+
+        routes[path] = Http3ServerResponse.CreateFromImmutableBodyAndHeaders(
+            StatusOk,
+            routeBody,
+            routeHeaders);
         return this;
     }
 
@@ -50,12 +58,27 @@ public sealed class Http3InMemoryRouteHandler : IHttp3RequestHandler
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (request.Method != "GET")
+        return ValueTask.FromResult(Handle(request.Method, request.Path));
+    }
+
+    /// <inheritdoc />
+    public ValueTask<Http3ServerResponse> HandleHeadersOnlyAsync(
+        Http3HeadersOnlyRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return ValueTask.FromResult(Handle(request.Method, request.Path));
+    }
+
+    private Http3ServerResponse Handle(string method, string path)
+    {
+        if (method != "GET")
         {
-            return ValueTask.FromResult(new Http3ServerResponse(405, ReadOnlyMemory<byte>.Empty));
+            return new Http3ServerResponse(StatusMethodNotAllowed, ReadOnlyMemory<byte>.Empty);
         }
 
-        string routePath = request.Path;
+        string routePath = path;
         int queryStart = routePath.IndexOf('?', StringComparison.Ordinal);
         if (queryStart >= 0)
         {
@@ -64,15 +87,15 @@ public sealed class Http3InMemoryRouteHandler : IHttp3RequestHandler
 
         if (routes.TryGetValue(routePath, out Http3ServerResponse? response))
         {
-            return ValueTask.FromResult(response);
+            return response;
         }
 
-        return ValueTask.FromResult(new Http3ServerResponse(
-            404,
+        return new Http3ServerResponse(
+            StatusNotFound,
             Encoding.UTF8.GetBytes("Not Found"),
             [
                 new QPackFieldLine("content-type", "text/plain; charset=utf-8"),
                 new QPackFieldLine("content-length", "9"),
-            ]));
+            ]);
     }
 }

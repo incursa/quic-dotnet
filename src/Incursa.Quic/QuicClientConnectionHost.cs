@@ -76,11 +76,28 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
             remoteEndPoint.Port,
             localEndPoint.Port);
 
-        endpoint = new QuicConnectionRuntimeEndpoint(1);
+        endpoint = new QuicConnectionRuntimeEndpoint(
+            1,
+            suppressHostedTimerEffectObjects: true,
+            placementObservationMode:
+                settings.Options.ConnectionShardPlacementObservationMode,
+            forcedPlacementValue:
+                settings.Options.ForcedConnectionShardPlacementPolicyValue);
         IQuicDiagnosticsSink? diagnosticsSink = diagnosticsSinkFactory?.Invoke();
+        QuicAdaptiveApplicationDatagramBatchPolicy
+            applicationDatagramBatchPolicy = new(
+                settings.Options
+                    .ApplicationDatagramBatchTransportObservationMode,
+                settings.Options
+                    .ForcedApplicationDatagramBatchTransportPolicyValue);
         runtime = tlsKeyLogSecretObserver is null
-            ? CreateRuntime(settings, diagnosticsSink)
-            : CreateRuntime(settings, diagnosticsSink, tlsKeyLogSecretObserver);
+            ? CreateRuntime(settings, diagnosticsSink, applicationDatagramBatchPolicy: applicationDatagramBatchPolicy)
+            : CreateRuntime(
+                settings,
+                diagnosticsSink,
+                tlsKeyLogSecretObserver,
+                applicationDatagramBatchPolicy);
+        runtime.ConfigureAdaptiveRuntimePolicy(settings.Options);
         connection = new QuicConnection(runtime, settings.Options, this);
         handle = endpoint.AllocateConnectionHandle();
 
@@ -99,6 +116,10 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
         }
 
         runtime.SetLocalApiEventDispatcher(connectionEvent => endpoint.Host.TryPostEvent(handle, connectionEvent));
+        runtime.SetStreamCapacityReleaseDispatcher(() => endpoint.Host.TryPostStreamCapacityRelease(handle));
+        runtime.SetFlowControlCreditUpdateDispatcher(() => endpoint.Host.TryPostFlowControlCreditUpdate(handle));
+        runtime.SetStreamOpenDispatcher((requestId, streamType) => endpoint.Host.TryPostStreamOpen(handle, requestId, streamType));
+        runtime.SetStreamWriteDispatcher((requestId, actionKind, streamId, streamData, streamDataSuffix) => endpoint.Host.TryPostStreamWrite(handle, requestId, actionKind, streamId, streamData, streamDataSuffix));
 
         endpointHost = new QuicConnectionEndpointHost(
             endpoint,
@@ -106,7 +127,9 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
             pathIdentity,
             transitionObserver: ObserveTransition,
             ingressDatagramObserver: ObserveIngressDatagram,
-            diagnosticsSink: diagnosticsSink);
+            observeRoutedDatagrams: false,
+            diagnosticsSink: diagnosticsSink,
+            applicationDatagramBatchPolicy: applicationDatagramBatchPolicy);
     }
 
     public ValueTask<QuicConnection> ConnectAsync(CancellationToken cancellationToken = default)
@@ -236,9 +259,21 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
         if (transition.CurrentPhase == QuicConnectionPhase.Active
             && runtime.PeerHandshakeTranscriptCompleted)
         {
+            UpdateResumptionOutcome();
             Interlocked.Exchange(ref transitionHistoryClosed, 1);
             establishedConnection.TrySetResult(connection);
         }
+    }
+
+    private void UpdateResumptionOutcome()
+    {
+        if (settings.ResumptionTicketProvided && settings.DetachedResumptionTicketSnapshot is null)
+        {
+            connection.SetResumptionOutcome(QuicResumptionOutcome.InvalidTicket);
+            return;
+        }
+
+        connection.SetResumptionOutcome(QuicConnection.MapResumptionOutcome(runtime.ResumptionAttemptDisposition));
     }
 
     private void ObserveIngressDatagram(ReadOnlyMemory<byte> datagram, QuicConnectionIngressResult ingressResult)
@@ -355,13 +390,19 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
 
     internal static QuicConnectionRuntime CreateRuntime(
         QuicClientConnectionSettings settings,
-        IQuicDiagnosticsSink? diagnosticsSink = null)
-        => CreateRuntime(settings, diagnosticsSink, tlsKeyLogSecretObserver: null);
+        IQuicDiagnosticsSink? diagnosticsSink = null,
+        IQuicApplicationDatagramBatchPolicy? applicationDatagramBatchPolicy = null)
+        => CreateRuntime(
+            settings,
+            diagnosticsSink,
+            tlsKeyLogSecretObserver: null,
+            applicationDatagramBatchPolicy);
 
     internal static QuicConnectionRuntime CreateRuntime(
         QuicClientConnectionSettings settings,
         IQuicDiagnosticsSink? diagnosticsSink,
-        Action<QuicTlsKeyLogSecret>? tlsKeyLogSecretObserver)
+        Action<QuicTlsKeyLogSecret>? tlsKeyLogSecretObserver,
+        IQuicApplicationDatagramBatchPolicy? applicationDatagramBatchPolicy = null)
     {
         QuicClientConnectionOptions options = settings.Options;
         QuicReceiveWindowSizes receiveWindowSizes = options.InitialReceiveWindowSizes;
@@ -395,7 +436,12 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
             allowClientPeerInitialReplacementBeforeTranscript: settings.AllowClientPeerInitialReplacementBeforeTranscript,
             selectedCipherSuite: settings.SelectedCipherSuite,
             tlsKeyLogSecretObserver: tlsKeyLogSecretObserver,
-            maximumInboundDatagramQueueSize: GetEffectiveInboundDatagramQueueSize(options));
+            maximumInboundDatagramQueueSize: GetEffectiveInboundDatagramQueueSize(options),
+            applicationDatagramBatchPolicy: applicationDatagramBatchPolicy,
+            congestionPacingProfileObservationMode:
+                options.CongestionPacingProfileObservationMode,
+            forcedCongestionPacingProfilePolicyValue:
+                options.ForcedCongestionPacingProfilePolicyValue);
     }
 
     private static int GetEffectiveInboundDatagramQueueSize(QuicConnectionOptions options)
