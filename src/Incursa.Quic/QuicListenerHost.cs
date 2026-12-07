@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Runtime.ExceptionServices;
+using System.Runtime.InteropServices;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Threading.Channels;
@@ -33,30 +34,49 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
     private const int RetryBootstrapReplayValidationFailureTokenValidation = 10;
     private const int RetryBootstrapReplayValidationFailurePacketNumberReset = 11;
     private const int ReceiveBufferBytes = 4096;
+    internal const int DesiredSocketReceiveBufferBytes = 4 * 1024 * 1024;
     private const int MaximumBufferedZeroRttDatagramsPerConnection = 2;
     private static readonly TimeSpan RetryBootstrapTokenLifetime = TimeSpan.FromMinutes(1);
 
     private readonly Socket socket;
+    private readonly IPEndPoint boundSocketEndPoint;
     private readonly CancellationTokenSource shutdown = new();
     private readonly Channel<object> acceptQueue;
     private readonly List<SslApplicationProtocol> applicationProtocols;
     private readonly Func<QuicConnection, SslClientHelloInfo, CancellationToken, ValueTask<QuicServerConnectionOptions>> connectionOptionsCallback;
     private readonly Func<IQuicDiagnosticsSink>? diagnosticsSinkFactory;
+    private readonly Func<ReadOnlyMemory<byte>, SocketAddress, int>? datagramSender;
     private readonly IQuicDiagnosticsSink listenerDiagnosticsSink;
     private readonly Action<QuicTlsKeyLogSecret>? tlsKeyLogSecretObserver;
+    private readonly Func<IQuicApplicationSendTurnPlanner>? applicationSendTurnPlannerFactory;
     private readonly QuicConnectionRuntimeEndpoint endpoint;
-    private readonly QuicReceiveBufferPool receiveBufferPool = new(ReceiveBufferBytes, ownerName: nameof(QuicListenerHost));
+    private readonly QuicReceiveBufferPool receiveBufferPool = new(
+        ReceiveBufferBytes,
+        ownerName: nameof(QuicListenerHost),
+        preallocateRingBuffers: true);
     private readonly QuicListenerZeroRttPreInitialBuffer zeroRttPreInitialBuffer = new(MaximumBufferedZeroRttDatagramsPerConnection);
     private readonly QuicServerResumptionTicketStore serverResumptionTicketStore = new();
     private readonly ConcurrentDictionary<QuicConnectionHandle, PendingConnectionState> connections = new();
     private readonly ConcurrentDictionary<string, int> versionNegotiationResponseCountsByRemoteAddress = new(StringComparer.Ordinal);
     private readonly int maximumVersionNegotiationResponsesPerRemoteAddress;
     private readonly bool retryBootstrapEnabled;
+    private readonly QuicApplicationDatagramBatchTransportObservationMode
+        applicationDatagramBatchTransportObservationMode;
+    private readonly QuicApplicationDatagramBatchTransportPolicyValue?
+        forcedApplicationDatagramBatchTransportPolicyValue;
+    private readonly QuicApplicationDatagramBatchTransportCapabilityStatus
+        applicationDatagramBatchTransportCapabilityStatus;
+    private readonly QuicCongestionPacingProfileObservationMode
+        congestionPacingProfileObservationMode;
+    private readonly QuicCongestionPacingProfilePolicyValue?
+        forcedCongestionPacingProfilePolicyValue;
     private readonly QuicAddressValidationTokenProtector addressValidationTokenProtector;
     private readonly QuicAddressValidationTokenReplayCache addressValidationTokenReplayCache = new();
     private readonly uint flowLabelSeed = unchecked((uint)RandomNumberGenerator.GetInt32(1, int.MaxValue));
+    private readonly bool windowsUdpSegmentationEnabled;
 
     private CancellationTokenSource? listenerCancellationSource;
+    private CancellationTokenRegistration receiveLoopCancellationRegistration;
     private Task? runningTask;
     private int started;
     private int disposed;
@@ -87,7 +107,26 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
         Func<IQuicDiagnosticsSink>? diagnosticsSinkFactory = null,
         Action<QuicTlsKeyLogSecret>? tlsKeyLogSecretObserver = null,
         QuicAddressValidationTokenProtector? addressValidationTokenProtector = null,
-        int maximumVersionNegotiationResponsesPerRemoteAddress = int.MaxValue)
+        int maximumVersionNegotiationResponsesPerRemoteAddress = int.MaxValue,
+        int runtimeShardCount = 1,
+        Func<ReadOnlyMemory<byte>, SocketAddress, int>? datagramSender = null,
+        Func<IQuicApplicationSendTurnPlanner>? applicationSendTurnPlannerFactory = null,
+        QuicConnectionShardPlacementObservationMode
+            connectionShardPlacementObservationMode =
+                QuicConnectionShardPlacementObservationMode.Disabled,
+        QuicConnectionShardPlacementPolicyValue?
+            forcedConnectionShardPlacementPolicyValue = null,
+        QuicApplicationDatagramBatchTransportObservationMode
+            applicationDatagramBatchTransportObservationMode =
+                QuicApplicationDatagramBatchTransportObservationMode
+                    .Disabled,
+        QuicApplicationDatagramBatchTransportPolicyValue?
+            forcedApplicationDatagramBatchTransportPolicyValue = null,
+        QuicCongestionPacingProfileObservationMode
+            congestionPacingProfileObservationMode =
+                QuicCongestionPacingProfileObservationMode.Disabled,
+        QuicCongestionPacingProfilePolicyValue?
+            forcedCongestionPacingProfilePolicyValue = null)
     {
         ArgumentNullException.ThrowIfNull(listenEndPoint);
         ArgumentNullException.ThrowIfNull(applicationProtocols);
@@ -103,15 +142,52 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
             throw new ArgumentOutOfRangeException(nameof(maximumVersionNegotiationResponsesPerRemoteAddress));
         }
 
+        if (runtimeShardCount <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(runtimeShardCount));
+        }
+
+        QuicApplicationDatagramBatchTransportPolicy
+            .ValidateObservationMode(
+                applicationDatagramBatchTransportObservationMode);
+        if (forcedApplicationDatagramBatchTransportPolicyValue
+            is { } forcedBatchTransport)
+        {
+            QuicApplicationDatagramBatchTransportPolicy.ValidateValue(
+                forcedBatchTransport);
+        }
+        QuicCongestionPacingProfilePolicy.ValidateObservationMode(
+            congestionPacingProfileObservationMode);
+        if (forcedCongestionPacingProfilePolicyValue is { } forcedProfile)
+        {
+            QuicCongestionPacingProfilePolicy.ValidateValue(forcedProfile);
+        }
+
         this.applicationProtocols = [.. applicationProtocols];
         this.connectionOptionsCallback = connectionOptionsCallback;
         this.retryBootstrapEnabled = retryBootstrapEnabled;
         this.diagnosticsSinkFactory = diagnosticsSinkFactory;
+        this.datagramSender = datagramSender;
+        this.applicationSendTurnPlannerFactory = applicationSendTurnPlannerFactory;
+        this.applicationDatagramBatchTransportObservationMode =
+            applicationDatagramBatchTransportObservationMode;
+        this.forcedApplicationDatagramBatchTransportPolicyValue =
+            forcedApplicationDatagramBatchTransportPolicyValue;
+        this.congestionPacingProfileObservationMode =
+            congestionPacingProfileObservationMode;
+        this.forcedCongestionPacingProfilePolicyValue =
+            forcedCongestionPacingProfilePolicyValue;
         listenerDiagnosticsSink = QuicDiagnostics.ResolveConnectionSink(diagnosticsSinkFactory?.Invoke());
         this.tlsKeyLogSecretObserver = tlsKeyLogSecretObserver;
         this.addressValidationTokenProtector = addressValidationTokenProtector ?? QuicAddressValidationTokenProtector.CreateEphemeral();
         this.maximumVersionNegotiationResponsesPerRemoteAddress = maximumVersionNegotiationResponsesPerRemoteAddress;
-        endpoint = new QuicConnectionRuntimeEndpoint(1);
+        endpoint = new QuicConnectionRuntimeEndpoint(
+            runtimeShardCount,
+            suppressHostedTimerEffectObjects: true,
+            placementObservationMode:
+                connectionShardPlacementObservationMode,
+            forcedPlacementValue:
+                forcedConnectionShardPlacementPolicyValue);
         acceptQueue = Channel.CreateBounded<object>(new BoundedChannelOptions(listenBacklog)
         {
             SingleReader = false,
@@ -128,9 +204,20 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
         }
         QuicSocketFragmentationControl.TryEnableDontFragmentIfPossible(socket);
         QuicSocketPacketInformationControl.TryEnablePacketInformationIfPossible(socket);
+        QuicSocketIcmpErrorControl.TryDisablePortUnreachableReporting(socket);
 
         socket.Bind(boundEndPoint);
+        boundSocketEndPoint = (IPEndPoint)socket.LocalEndPoint!;
+        windowsUdpSegmentationEnabled = datagramSender is null
+            && QuicSocketUdpSegmentation.TryEnable(socket);
+        applicationDatagramBatchTransportCapabilityStatus =
+            QuicSocketUdpSegmentation.ClassifyCapability(
+                socket,
+                windowsUdpSegmentationEnabled,
+                disabledByCustomSender: datagramSender is not null);
     }
+
+    internal int RuntimeShardCount => endpoint.ShardCount;
 
     internal bool RetryBootstrapIssued => Volatile.Read(ref retryBootstrapIssued) != 0;
 
@@ -153,6 +240,21 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
     internal string? NewTokenValidationTokenHex => newTokenValidationTokenHex;
 
     internal Socket Socket => socket;
+
+    private static void TryIncreaseSocketReceiveBuffer(Socket targetSocket)
+    {
+        try
+        {
+            if (targetSocket.ReceiveBufferSize < DesiredSocketReceiveBufferBytes)
+            {
+                targetSocket.ReceiveBufferSize = DesiredSocketReceiveBufferBytes;
+            }
+        }
+        catch (SocketException)
+        {
+            // The platform default remains functional when an OS policy caps or rejects the request.
+        }
+    }
 
     internal QuicReceiveBufferPoolSnapshot ReceiveBufferPoolSnapshot => receiveBufferPool.Snapshot;
 
@@ -245,15 +347,39 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
 
         listenerCancellationSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, shutdown.Token);
         CancellationToken hostCancellation = listenerCancellationSource.Token;
+        receiveLoopCancellationRegistration = hostCancellation.UnsafeRegister(
+            static state => ((QuicListenerHost)state!).WakeReceiveLoop(),
+            this);
 
         Task endpointTask = endpoint.RunAsync(
             ObserveTransition,
             ObserveEffect,
-            hostCancellation);
+            hostCancellation,
+            ObserveSendDatagram,
+            windowsUdpSegmentationEnabled ? ObserveSendDatagrams : null);
 
         Task receiveTask = ReceiveLoopAsync(hostCancellation);
+        ObserveBackgroundTaskFault(endpointTask);
+        ObserveBackgroundTaskFault(receiveTask);
         runningTask = Task.WhenAll(endpointTask, receiveTask);
         return runningTask;
+    }
+
+    private void ObserveBackgroundTaskFault(Task task)
+    {
+        _ = task.ContinueWith(
+            static (faultedTask, state) =>
+            {
+                QuicListenerHost host = (QuicListenerHost)state!;
+                Exception exception = faultedTask.Exception?.GetBaseException()
+                    ?? new InvalidOperationException("A QUIC listener background task failed without an exception.");
+                host.acceptQueue.Writer.TryComplete(exception);
+                host.shutdown.Cancel();
+            },
+            this,
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously | TaskContinuationOptions.OnlyOnFaulted,
+            TaskScheduler.Default);
     }
 
     public async ValueTask<QuicConnection> AcceptConnectionAsync(CancellationToken cancellationToken = default)
@@ -289,15 +415,6 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
         if (cancellationSource is not null)
         {
             await cancellationSource.CancelAsync().ConfigureAwait(false);
-        }
-
-        try
-        {
-            socket.Dispose();
-        }
-        catch
-        {
-            // Best-effort shutdown only.
         }
 
         acceptQueue.Writer.TryComplete(ExceptionDispatchInfo.SetCurrentStackTrace(new ObjectDisposedException(nameof(QuicListenerHost))));
@@ -353,6 +470,16 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
 
         versionNegotiationResponseCountsByRemoteAddress.Clear();
         serverResumptionTicketStore.Clear();
+        await receiveLoopCancellationRegistration.DisposeAsync().ConfigureAwait(false);
+        try
+        {
+            socket.Dispose();
+        }
+        catch
+        {
+            // Best-effort shutdown only.
+        }
+
         cancellationSource?.Dispose();
         receiveBufferPool.Dispose();
         shutdown.Dispose();
@@ -365,23 +492,41 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
 
     private async Task ReceiveLoopAsync(CancellationToken cancellationToken)
     {
-        EndPoint remoteEndPoint = socket.AddressFamily == AddressFamily.InterNetworkV6
-            ? new IPEndPoint(IPAddress.IPv6Any, 0)
-            : new IPEndPoint(IPAddress.Any, 0);
+        QuicReusableReceiveEndPoint remoteEndPoint = new(socket.AddressFamily);
+        QuicSocketPacketInformationControl.LocalEndPointCache localEndPointCache = new();
+        bool requiresPacketInformation =
+            QuicSocketPacketInformationControl.RequiresPacketInformation(boundSocketEndPoint);
 
         while (!cancellationToken.IsCancellationRequested)
         {
             QuicReceiveBufferLease datagramLease = receiveBufferPool.Rent();
             try
             {
-                SocketReceiveMessageFromResult receiveResult;
+                SocketReceiveMessageFromResult receiveMessageResult = default;
+                EndPoint receivedRemoteEndPoint;
+                int receivedBytes;
                 try
                 {
-                    receiveResult = await socket.ReceiveMessageFromAsync(
-                        datagramLease.Memory,
-                        SocketFlags.None,
-                        remoteEndPoint,
-                        cancellationToken).ConfigureAwait(false);
+                    remoteEndPoint.PrepareForReceive();
+                    if (requiresPacketInformation)
+                    {
+                        receiveMessageResult = await socket.ReceiveMessageFromAsync(
+                            datagramLease.Memory,
+                            SocketFlags.None,
+                            remoteEndPoint,
+                            CancellationToken.None).ConfigureAwait(false);
+                        receivedBytes = receiveMessageResult.ReceivedBytes;
+                        receivedRemoteEndPoint = receiveMessageResult.RemoteEndPoint;
+                    }
+                    else
+                    {
+                        receivedBytes = await socket.ReceiveFromAsync(
+                            datagramLease.Memory,
+                            SocketFlags.None,
+                            remoteEndPoint.ReceiveAddress,
+                            CancellationToken.None).ConfigureAwait(false);
+                        receivedRemoteEndPoint = remoteEndPoint.ResolveReceivedEndPoint();
+                    }
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
@@ -399,22 +544,30 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
                 {
                     // Windows can surface ICMP errors from a prior UDP peer on the shared listener socket.
                     // Treat them as per-datagram noise so one closed peer does not stop unrelated connections.
+                    QuicMetrics.RecordUdpError(QuicTlsRole.Server, "receive", ex.SocketErrorCode);
                     continue;
                 }
 
-                if (receiveResult.ReceivedBytes <= 0)
+                if (cancellationToken.IsCancellationRequested || Volatile.Read(ref disposed) != 0)
+                {
+                    break;
+                }
+
+                if (receivedBytes <= 0)
                 {
                     continue;
                 }
 
-                QuicMetrics.RecordDatagramReceived(QuicTlsRole.Server, receiveResult.ReceivedBytes);
-                IPEndPoint receivedFrom = (IPEndPoint)receiveResult.RemoteEndPoint;
+                QuicMetrics.RecordDatagramReceived(QuicTlsRole.Server, receivedBytes);
+                IPEndPoint receivedFrom = (IPEndPoint)receivedRemoteEndPoint;
                 QuicConnectionPathIdentity pathIdentity;
                 try
                 {
-                    IPEndPoint localEndPoint = QuicSocketPacketInformationControl.ResolveLocalEndPoint(
-                        (IPEndPoint)socket.LocalEndPoint!,
-                        receiveResult.PacketInformation.Address);
+                    IPEndPoint localEndPoint = requiresPacketInformation
+                        ? localEndPointCache.Resolve(
+                            boundSocketEndPoint,
+                            receiveMessageResult.PacketInformation.Address)
+                        : boundSocketEndPoint;
                     pathIdentity = CreatePathIdentity(receivedFrom, localEndPoint);
                 }
                 catch (ObjectDisposedException) when (shutdown.IsCancellationRequested)
@@ -422,12 +575,19 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
                     break;
                 }
 
-                EmitSocketDatagramReceived(pathIdentity, receiveResult.ReceivedBytes);
+                EmitSocketDatagramReceived(pathIdentity, receivedBytes);
                 byte[] datagramBuffer = datagramLease.Buffer;
-                ReadOnlyMemory<byte> datagram = datagramBuffer.AsMemory(0, receiveResult.ReceivedBytes);
+                ReadOnlyMemory<byte> datagram = datagramBuffer.AsMemory(0, receivedBytes);
+                QuicEcnCounts? ecnCounts = requiresPacketInformation
+                    && QuicSocketEcnControl.TryGetReceivedEcnCounts(
+                        receiveMessageResult,
+                        out QuicEcnCounts receivedEcnCounts)
+                    ? receivedEcnCounts
+                    : null;
                 QuicConnectionIngressResult ingressResult = endpoint.ReceiveDatagram(
                     datagram,
                     pathIdentity,
+                    ecnCounts,
                     ownedDatagramBuffer: datagramBuffer,
                     ownedDatagramBufferOwnership: datagramLease.Ownership);
                 EmitListenerIngressClassified(pathIdentity, ingressResult);
@@ -712,8 +872,9 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
         {
             return false;
         }
-        catch (SocketException)
+        catch (SocketException ex)
         {
+            QuicMetrics.RecordUdpError(QuicTlsRole.Server, "send", ex.SocketErrorCode);
             return false;
         }
     }
@@ -743,6 +904,7 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
         if (ShouldQueueAcceptedConnection(transition, state.Runtime)
             && state.TryMarkAccepted())
         {
+            state.Connection.SetResumptionOutcome(QuicConnection.MapResumptionOutcome(state.Runtime.ResumptionAttemptDisposition));
             _ = QueueAcceptedConnectionAsync(state.Connection);
         }
     }
@@ -763,20 +925,241 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
         _ = handle;
         _ = shardIndex;
 
+        if (Volatile.Read(ref disposed) != 0 || shutdown.IsCancellationRequested)
+        {
+            return;
+        }
+
         if (effect is QuicConnectionSendDatagramEffect sendDatagramEffect)
         {
             SendDatagram(handle, sendDatagramEffect);
         }
     }
 
+    private void ObserveSendDatagram(
+        QuicConnectionHandle handle,
+        int shardIndex,
+        QuicConnectionSendDatagramUpdate sendDatagram)
+    {
+        _ = shardIndex;
+        SendDatagram(handle, sendDatagram);
+    }
+
+    private void ObserveSendDatagrams(
+        QuicConnectionHandle handle,
+        int shardIndex,
+        ReadOnlySpan<QuicConnectionSendDatagramUpdate> sendDatagrams)
+    {
+        _ = shardIndex;
+        if (!connections.TryGetValue(handle, out PendingConnectionState? state))
+        {
+            return;
+        }
+
+        int index = 0;
+        while (index < sendDatagrams.Length)
+        {
+            int batchCount = GetSegmentableRunLength(sendDatagrams[index..]);
+            if (batchCount >= QuicSocketUdpSegmentation.MinimumSegmentsPerSend)
+            {
+                TrySendSegmentedDatagrams(state, sendDatagrams.Slice(index, batchCount));
+                index += batchCount;
+                continue;
+            }
+
+            QuicConnectionSendDatagramUpdate sendDatagram = sendDatagrams[index];
+            SendDatagram(
+                state.FlowLabelSeed,
+                sendDatagram,
+                state.GetRemoteSocketAddress(sendDatagram.PathIdentity),
+                state.Runtime.ApplicationDatagramBatchPolicy);
+            index++;
+        }
+    }
+
+    private static int GetSegmentableRunLength(
+        ReadOnlySpan<QuicConnectionSendDatagramUpdate> sendDatagrams)
+    {
+        QuicConnectionSendDatagramUpdate first = sendDatagrams[0];
+        if (first.Datagram.Length != QuicSocketUdpSegmentation.SegmentSize
+            || !MemoryMarshal.TryGetArray(first.Datagram, out ArraySegment<byte> firstSegment)
+            || firstSegment.Array is null)
+        {
+            return 0;
+        }
+
+        int limit = Math.Min(sendDatagrams.Length, QuicSocketUdpSegmentation.MaximumSegmentsPerSend);
+        int count = 1;
+        while (count < limit)
+        {
+            QuicConnectionSendDatagramUpdate current = sendDatagrams[count];
+            if (current.Datagram.Length != QuicSocketUdpSegmentation.SegmentSize
+                || current.PathIdentity != first.PathIdentity
+                || current.EcnMarking != first.EcnMarking
+                || !MemoryMarshal.TryGetArray(current.Datagram, out ArraySegment<byte> currentSegment)
+                || !ReferenceEquals(currentSegment.Array, firstSegment.Array)
+                || currentSegment.Offset != firstSegment.Offset + (count * QuicSocketUdpSegmentation.SegmentSize))
+            {
+                break;
+            }
+
+            count++;
+        }
+
+        return count;
+    }
+
+    private void TrySendSegmentedDatagrams(
+        PendingConnectionState state,
+        ReadOnlySpan<QuicConnectionSendDatagramUpdate> sendDatagrams)
+    {
+        try
+        {
+            QuicConnectionSendDatagramUpdate first = sendDatagrams[0];
+            if (!MemoryMarshal.TryGetArray(first.Datagram, out ArraySegment<byte> firstSegment)
+                || firstSegment.Array is null)
+            {
+                throw new InvalidOperationException("The segmented send lost its contiguous array owner.");
+            }
+
+            _ = QuicSocketEcnControl.TrySetEcnMarkingIfPossible(socket, first.EcnMarking);
+            SocketAddress destination = state.GetRemoteSocketAddress(first.PathIdentity);
+            int length = checked(sendDatagrams.Length * QuicSocketUdpSegmentation.SegmentSize);
+            _ = QuicSocketUdpSegmentation.Send(
+                socket,
+                firstSegment.Array.AsSpan(firstSegment.Offset, length),
+                sendDatagrams.Length,
+                destination);
+            foreach (QuicConnectionSendDatagramUpdate sendDatagram in sendDatagrams)
+            {
+                QuicMetrics.RecordDatagramSent(QuicTlsRole.Server, sendDatagram.Datagram.Length);
+            }
+
+            RecordApplicationDatagramBatchOutcome(
+                state.Runtime.ApplicationDatagramBatchPolicy,
+                QuicApplicationDatagramBatchTransportOutcomeKind
+                    .SegmentedBatch,
+                datagramCount: sendDatagrams.Length,
+                segmentCount: sendDatagrams.Length,
+                submittedBytes: length,
+                acceptedBytes: length,
+                succeeded: true,
+                partialSend: false,
+                lifecycleGuard: false);
+        }
+        catch (ObjectDisposedException) when (shutdown.IsCancellationRequested)
+        {
+            RecordApplicationDatagramBatchOutcome(
+                state.Runtime.ApplicationDatagramBatchPolicy,
+                QuicApplicationDatagramBatchTransportOutcomeKind
+                    .SegmentedBatch,
+                datagramCount: sendDatagrams.Length,
+                segmentCount: sendDatagrams.Length,
+                submittedBytes: checked(
+                    sendDatagrams.Length
+                        * QuicSocketUdpSegmentation.SegmentSize),
+                acceptedBytes: 0,
+                succeeded: false,
+                partialSend: false,
+                lifecycleGuard: true);
+            // Expected during listener shutdown.
+        }
+        catch (SocketException) when (shutdown.IsCancellationRequested)
+        {
+            RecordApplicationDatagramBatchOutcome(
+                state.Runtime.ApplicationDatagramBatchPolicy,
+                QuicApplicationDatagramBatchTransportOutcomeKind
+                    .SegmentedBatch,
+                datagramCount: sendDatagrams.Length,
+                segmentCount: sendDatagrams.Length,
+                submittedBytes: checked(
+                    sendDatagrams.Length
+                        * QuicSocketUdpSegmentation.SegmentSize),
+                acceptedBytes: 0,
+                succeeded: false,
+                partialSend: false,
+                lifecycleGuard: true);
+            // Expected during listener shutdown.
+        }
+        catch (SocketException ex) when (IsPeerPathSendSocketError(ex.SocketErrorCode)
+            || IsTransientSendSocketError(ex.SocketErrorCode))
+        {
+            RecordApplicationDatagramBatchOutcome(
+                state.Runtime.ApplicationDatagramBatchPolicy,
+                QuicApplicationDatagramBatchTransportOutcomeKind
+                    .SegmentedBatch,
+                datagramCount: sendDatagrams.Length,
+                segmentCount: sendDatagrams.Length,
+                submittedBytes: checked(
+                    sendDatagrams.Length
+                        * QuicSocketUdpSegmentation.SegmentSize),
+                acceptedBytes: 0,
+                succeeded: false,
+                partialSend: false,
+                lifecycleGuard: false);
+            RecordUdpSendFailure(ex);
+            for (int index = 1; index < sendDatagrams.Length; index++)
+            {
+                QuicMetrics.RecordPacketDropped(QuicTlsRole.Server);
+            }
+        }
+        catch (IOException)
+        {
+            RecordApplicationDatagramBatchOutcome(
+                state.Runtime.ApplicationDatagramBatchPolicy,
+                QuicApplicationDatagramBatchTransportOutcomeKind
+                    .SegmentedBatch,
+                datagramCount: sendDatagrams.Length,
+                segmentCount: sendDatagrams.Length,
+                submittedBytes: checked(
+                    sendDatagrams.Length
+                        * QuicSocketUdpSegmentation.SegmentSize),
+                acceptedBytes: 0,
+                succeeded: false,
+                partialSend: true,
+                lifecycleGuard: false);
+            foreach (QuicConnectionSendDatagramUpdate _ in sendDatagrams)
+            {
+                QuicMetrics.RecordPacketDropped(QuicTlsRole.Server);
+            }
+        }
+    }
+
+    private void WakeReceiveLoop()
+    {
+        if (QuicSocketReceiveLoopWakeup.TryWake(socket))
+        {
+            return;
+        }
+
+        try
+        {
+            socket.Dispose();
+        }
+        catch
+        {
+            // Falling back to socket disposal only needs to unblock the receive loop.
+        }
+    }
+
     private void SendDatagram(QuicConnectionHandle handle, QuicConnectionSendDatagramEffect sendDatagramEffect)
+        => SendDatagram(handle, new QuicConnectionSendDatagramUpdate(
+            sendDatagramEffect.PathIdentity,
+            sendDatagramEffect.Datagram,
+            sendDatagramEffect.EcnMarking));
+
+    private void SendDatagram(QuicConnectionHandle handle, QuicConnectionSendDatagramUpdate sendDatagram)
     {
         if (!connections.TryGetValue(handle, out PendingConnectionState? state))
         {
             return;
         }
 
-        SendDatagram(state.FlowLabelSeed, sendDatagramEffect, state.GetRemoteSocketAddress(sendDatagramEffect.PathIdentity));
+        SendDatagram(
+            state.FlowLabelSeed,
+            sendDatagram,
+            state.GetRemoteSocketAddress(sendDatagram.PathIdentity),
+            state.Runtime.ApplicationDatagramBatchPolicy);
     }
 
     internal void SendDatagram(QuicConnectionSendDatagramEffect sendDatagramEffect)
@@ -788,66 +1171,222 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
         uint flowLabelSeed,
         QuicConnectionSendDatagramEffect sendDatagramEffect,
         SocketAddress? remoteSocketAddress = null)
+        => SendDatagram(
+            flowLabelSeed,
+            new QuicConnectionSendDatagramUpdate(
+                sendDatagramEffect.PathIdentity,
+                sendDatagramEffect.Datagram,
+                sendDatagramEffect.EcnMarking),
+            remoteSocketAddress);
+
+    private void SendDatagram(
+        uint flowLabelSeed,
+        QuicConnectionSendDatagramUpdate sendDatagram,
+        SocketAddress? remoteSocketAddress = null,
+        IQuicApplicationDatagramBatchPolicy?
+            applicationDatagramBatchPolicy = null)
     {
         try
         {
-            _ = QuicSocketEcnControl.TrySetEcnMarkingIfPossible(socket, sendDatagramEffect.EcnMarking);
+            _ = QuicSocketEcnControl.TrySetEcnMarkingIfPossible(socket, sendDatagram.EcnMarking);
             int bytesSent;
-            IPEndPoint socketLocalEndPoint = (IPEndPoint)socket.LocalEndPoint!;
             if (OperatingSystem.IsLinux()
                 && TryResolvePacketInformationSourceAddress(
-                socketLocalEndPoint,
+                boundSocketEndPoint,
                 socket.AddressFamily,
-                sendDatagramEffect.PathIdentity,
+                sendDatagram.PathIdentity,
                 out IPAddress sourceAddress)
                 && (socket.AddressFamily == AddressFamily.InterNetworkV6
-                    || !sourceAddress.Equals(socketLocalEndPoint.Address)))
+                    || !sourceAddress.Equals(boundSocketEndPoint.Address)))
             {
                 uint flowLabel = sourceAddress.AddressFamily == AddressFamily.InterNetworkV6
-                    ? QuicSocketPacketInformationSender.CreateIpv6FlowLabel(flowLabelSeed, sendDatagramEffect.PathIdentity)
+                    ? QuicSocketPacketInformationSender.CreateIpv6FlowLabel(flowLabelSeed, sendDatagram.PathIdentity)
                     : 0;
 
                 if (!QuicSocketPacketInformationSender.TrySendTo(
                     socket,
-                    sendDatagramEffect.Datagram.Span,
-                    CreateRemoteEndPoint(sendDatagramEffect.PathIdentity),
+                    sendDatagram.Datagram.Span,
+                    CreateRemoteEndPoint(sendDatagram.PathIdentity),
                     sourceAddress,
                     flowLabel,
                     out bytesSent))
                 {
+                    RecordApplicationDatagramBatchOutcome(
+                        applicationDatagramBatchPolicy,
+                        QuicApplicationDatagramBatchTransportOutcomeKind
+                            .OrdinaryDatagram,
+                        datagramCount: 1,
+                        segmentCount: 0,
+                        submittedBytes: sendDatagram.Datagram.Length,
+                        acceptedBytes: 0,
+                        succeeded: false,
+                        partialSend: false,
+                        lifecycleGuard: false);
                     return;
                 }
             }
             else
             {
-                bytesSent = socket.SendTo(
-                    sendDatagramEffect.Datagram.Span,
-                    SocketFlags.None,
-                    remoteSocketAddress ?? CreateRemoteSocketAddress(sendDatagramEffect.PathIdentity));
+                SocketAddress destination = remoteSocketAddress ?? CreateRemoteSocketAddress(sendDatagram.PathIdentity);
+                bytesSent = datagramSender is null
+                    ? socket.SendTo(sendDatagram.Datagram.Span, SocketFlags.None, destination)
+                    : datagramSender(sendDatagram.Datagram, destination);
             }
 
-            if (bytesSent != sendDatagramEffect.Datagram.Length)
+            if (bytesSent != sendDatagram.Datagram.Length)
             {
-                throw new IOException("Failed to send the complete QUIC datagram.");
+                RecordApplicationDatagramBatchOutcome(
+                    applicationDatagramBatchPolicy,
+                    QuicApplicationDatagramBatchTransportOutcomeKind
+                        .OrdinaryDatagram,
+                    datagramCount: 1,
+                    segmentCount: 0,
+                    submittedBytes: sendDatagram.Datagram.Length,
+                    acceptedBytes: Math.Max(0, bytesSent),
+                    succeeded: false,
+                    partialSend: true,
+                    lifecycleGuard: false);
+                QuicMetrics.RecordPacketDropped(QuicTlsRole.Server);
+                return;
             }
 
             QuicMetrics.RecordDatagramSent(QuicTlsRole.Server, bytesSent);
+            RecordApplicationDatagramBatchOutcome(
+                applicationDatagramBatchPolicy,
+                QuicApplicationDatagramBatchTransportOutcomeKind
+                    .OrdinaryDatagram,
+                datagramCount: 1,
+                segmentCount: 0,
+                submittedBytes: sendDatagram.Datagram.Length,
+                acceptedBytes: bytesSent,
+                succeeded: true,
+                partialSend: false,
+                lifecycleGuard: false);
 
         }
         catch (ObjectDisposedException) when (shutdown.IsCancellationRequested)
         {
+            RecordApplicationDatagramBatchOutcome(
+                applicationDatagramBatchPolicy,
+                QuicApplicationDatagramBatchTransportOutcomeKind
+                    .OrdinaryDatagram,
+                datagramCount: 1,
+                segmentCount: 0,
+                submittedBytes: sendDatagram.Datagram.Length,
+                acceptedBytes: 0,
+                succeeded: false,
+                partialSend: false,
+                lifecycleGuard: true);
             // Expected during shutdown.
         }
         catch (SocketException) when (shutdown.IsCancellationRequested)
         {
+            RecordApplicationDatagramBatchOutcome(
+                applicationDatagramBatchPolicy,
+                QuicApplicationDatagramBatchTransportOutcomeKind
+                    .OrdinaryDatagram,
+                datagramCount: 1,
+                segmentCount: 0,
+                submittedBytes: sendDatagram.Datagram.Length,
+                acceptedBytes: 0,
+                succeeded: false,
+                partialSend: false,
+                lifecycleGuard: true);
             // Expected during shutdown.
         }
-        catch (SocketException ex) when (ex.SocketErrorCode is SocketError.ConnectionReset or SocketError.ConnectionAborted or SocketError.ConnectionRefused)
+        catch (SocketException ex) when (IsPeerPathSendSocketError(ex.SocketErrorCode))
         {
+            RecordApplicationDatagramBatchOutcome(
+                applicationDatagramBatchPolicy,
+                QuicApplicationDatagramBatchTransportOutcomeKind
+                    .OrdinaryDatagram,
+                datagramCount: 1,
+                segmentCount: 0,
+                submittedBytes: sendDatagram.Datagram.Length,
+                acceptedBytes: 0,
+                succeeded: false,
+                partialSend: false,
+                lifecycleGuard: false);
             // A shared UDP listener cannot reliably map these ICMP errors back to a live managed
             // connection. Keep the endpoint alive so unrelated sequential accepts can finish.
+            RecordUdpSendFailure(ex);
+        }
+        catch (SocketException ex) when (IsTransientSendSocketError(ex.SocketErrorCode))
+        {
+            RecordApplicationDatagramBatchOutcome(
+                applicationDatagramBatchPolicy,
+                QuicApplicationDatagramBatchTransportOutcomeKind
+                    .OrdinaryDatagram,
+                datagramCount: 1,
+                segmentCount: 0,
+                submittedBytes: sendDatagram.Datagram.Length,
+                acceptedBytes: 0,
+                succeeded: false,
+                partialSend: false,
+                lifecycleGuard: false);
+            // The runtime already tracks this packet for recovery. Treat transient local UDP
+            // pressure as a dropped datagram so PTO can retry without terminating the shard.
+            RecordUdpSendFailure(ex);
         }
     }
+
+    private static void RecordApplicationDatagramBatchOutcome(
+        IQuicApplicationDatagramBatchPolicy? policy,
+        QuicApplicationDatagramBatchTransportOutcomeKind kind,
+        int datagramCount,
+        int segmentCount,
+        int submittedBytes,
+        int acceptedBytes,
+        bool succeeded,
+        bool partialSend,
+        bool lifecycleGuard)
+    {
+        if (policy is null)
+        {
+            return;
+        }
+
+        QuicApplicationDatagramBatchTransportOutcome outcome = new(
+            kind,
+            CapabilityEpoch: 1,
+            SocketCallCount: 1,
+            DatagramCount: (uint)Math.Max(0, datagramCount),
+            SegmentCount: (uint)Math.Max(0, segmentCount),
+            SubmittedBytes: (ulong)Math.Max(0, submittedBytes),
+            AcceptedBytes: (ulong)Math.Max(0, acceptedBytes),
+            succeeded,
+            partialSend,
+            lifecycleGuard);
+        policy.RecordOutcome(in outcome);
+    }
+
+    private void RecordUdpSendFailure(SocketException exception)
+    {
+        QuicMetrics.RecordUdpError(QuicTlsRole.Server, "send", exception.SocketErrorCode);
+        QuicMetrics.RecordPacketDropped(QuicTlsRole.Server);
+
+        if (listenerDiagnosticsSink.IsEnabled)
+        {
+            listenerDiagnosticsSink.Emit(QuicDiagnostics.UdpSendError(
+                exception.SocketErrorCode.ToString(),
+                exception.ErrorCode));
+        }
+    }
+
+    internal static bool IsTransientSendSocketError(SocketError socketError)
+        => socketError is SocketError.Interrupted
+            or SocketError.WouldBlock
+            or SocketError.TryAgain
+            or SocketError.NoBufferSpaceAvailable;
+
+    internal static bool IsPeerPathSendSocketError(SocketError socketError)
+        => socketError is SocketError.ConnectionReset
+            or SocketError.ConnectionAborted
+            or SocketError.ConnectionRefused
+            or SocketError.HostUnreachable
+            or SocketError.NetworkUnreachable
+            or SocketError.NetworkReset
+            or SocketError.TimedOut;
 
     private static bool TryResolvePacketInformationSourceAddress(
         IPEndPoint socketLocalEndPoint,
@@ -900,7 +1439,9 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
             return false;
         }
 
-        byte[] responseDatagram = QuicBufferPool.RentBytes(datagram.Length);
+        byte[] responseDatagram = QuicBufferPool.RentBytes(
+            datagram.Length,
+            QuicBufferPoolOwner.ListenerResponse);
         try
         {
             if (!QuicVersionNegotiation.TryFormatVersionNegotiationResponse(
@@ -985,7 +1526,9 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
 
     private void TrySendProtocolViolationCloseResponse(QuicConnectionPathIdentity pathIdentity)
     {
-        byte[] closeDatagram = QuicBufferPool.RentBytes(32);
+        byte[] closeDatagram = QuicBufferPool.RentBytes(
+            32,
+            QuicBufferPoolOwner.ListenerResponse);
         try
         {
             if (!QuicFrameCodec.TryFormatConnectionCloseFrame(
@@ -1087,7 +1630,17 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
             && initialDestinationConnectionId.Span.SequenceEqual(retryBootstrapSourceConnectionId.Value.Span);
         bool newTokenValidated = false;
 
-        QuicServerConnectionOptions selectedOptions = new();
+        QuicServerConnectionOptions selectedOptions = new()
+        {
+            ApplicationDatagramBatchTransportObservationMode =
+                applicationDatagramBatchTransportObservationMode,
+            ForcedApplicationDatagramBatchTransportPolicyValue =
+                forcedApplicationDatagramBatchTransportPolicyValue,
+            CongestionPacingProfileObservationMode =
+                congestionPacingProfileObservationMode,
+            ForcedCongestionPacingProfilePolicyValue =
+                forcedCongestionPacingProfilePolicyValue,
+        };
         QuicConnectionRuntime? runtime = null;
         QuicConnection? connection = null;
         QuicConnectionHandle handle = default;
@@ -1276,10 +1829,19 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
             }
 
             runtime.SetLocalApiEventDispatcher(connectionEvent => endpoint.Host.TryPostEvent(handle, connectionEvent));
+            runtime.SetStreamCapacityReleaseDispatcher(() => endpoint.Host.TryPostStreamCapacityRelease(handle));
+            runtime.SetFlowControlCreditUpdateDispatcher(() => endpoint.Host.TryPostFlowControlCreditUpdate(handle));
+            runtime.SetStreamOpenDispatcher((requestId, streamType) => endpoint.Host.TryPostStreamOpen(handle, requestId, streamType));
+            runtime.SetStreamWriteDispatcher((requestId, actionKind, streamId, streamData, streamDataSuffix) => endpoint.Host.TryPostStreamWrite(handle, requestId, actionKind, streamId, streamData, streamDataSuffix));
 
             if (!connections.TryAdd(handle, new PendingConnectionState(handle, runtime, connection)))
             {
                 return Fail("register-pending-connection", "pending-connection-registration-failed");
+            }
+
+            if (connections.Count > 1)
+            {
+                TryIncreaseSocketReceiveBuffer(socket);
             }
 
             if (!runtime.TryConfigurePeerInitialPacketProtection(initialVersion, initialDestinationConnectionId.Span)
@@ -1314,6 +1876,9 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
                 applicationProtocols);
 
             ApplyReturnedOptions(selectedOptions, returnedOptions);
+            ApplyReturnedInitialReceiveLimits(runtime, selectedOptions);
+            ApplyReturnedInitialIncomingStreamLimits(runtime, selectedOptions);
+            runtime.ConfigureAdaptiveRuntimePolicy(selectedOptions);
             connection.UpdateStreamCapacityCallback(selectedOptions.StreamCapacityCallback);
 
             if (!runtime.TryConfigureServerResumptionTicketIssuance(validatedOptions.EnableResumptionTickets)
@@ -1562,8 +2127,9 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
         {
             return false;
         }
-        catch (SocketException)
+        catch (SocketException ex)
         {
+            QuicMetrics.RecordUdpError(QuicTlsRole.Server, "send", ex.SocketErrorCode);
             return false;
         }
 
@@ -1957,6 +2523,16 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
             InitialPeerBidirectionalSendLimit: 0));
         IQuicDiagnosticsSink? diagnosticsSink = diagnosticsSinkFactory?.Invoke();
 
+        QuicAdaptiveApplicationDatagramBatchPolicy
+            applicationDatagramBatchPolicy = new(
+                applicationDatagramBatchTransportObservationMode,
+                forcedApplicationDatagramBatchTransportPolicyValue,
+                legacyPressurePromotionEnabled: false);
+        QuicApplicationDatagramBatchTransportCapability capability = new(
+            CapabilityEpoch: 1,
+            applicationDatagramBatchTransportCapabilityStatus);
+        applicationDatagramBatchPolicy.ObserveCapability(in capability);
+
         return new QuicConnectionRuntime(
             bookkeeping,
             tlsRole: QuicTlsRole.Server,
@@ -1967,7 +2543,15 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
             enableServerEarlyData: options.EnableEarlyData,
             serverResumptionTicketStore: serverResumptionTicketStore,
             tlsKeyLogSecretObserver: tlsKeyLogSecretObserver,
-            maximumInboundDatagramQueueSize: GetEffectiveInboundDatagramQueueSize(options));
+            maximumInboundDatagramQueueSize: GetEffectiveInboundDatagramQueueSize(options),
+            applicationSendTurnPlanner:
+                applicationSendTurnPlannerFactory?.Invoke(),
+            applicationDatagramBatchPolicy:
+                applicationDatagramBatchPolicy,
+            congestionPacingProfileObservationMode:
+                congestionPacingProfileObservationMode,
+            forcedCongestionPacingProfilePolicyValue:
+                forcedCongestionPacingProfilePolicyValue);
     }
 
     private static int GetEffectiveInboundDatagramQueueSize(QuicConnectionOptions options)
@@ -2096,6 +2680,70 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
         selectedOptions.EnableResumptionTickets = returnedOptions.EnableResumptionTickets;
         selectedOptions.EnableEarlyData = returnedOptions.EnableEarlyData;
         selectedOptions.PreferredAddress = returnedOptions.PreferredAddress;
+        selectedOptions.ForcedReceiveCreditPolicyMode = returnedOptions.ForcedReceiveCreditPolicyMode;
+        selectedOptions.ForcedApplicationSendTurnPolicyMode = returnedOptions.ForcedApplicationSendTurnPolicyMode;
+        selectedOptions.AdaptiveRuntimeShadowEnabled = returnedOptions.AdaptiveRuntimeShadowEnabled;
+        selectedOptions.AdaptiveRuntimeShadowEpochInterval = returnedOptions.AdaptiveRuntimeShadowEpochInterval;
+        selectedOptions.AdaptiveRuntimeShadowEpochSink = returnedOptions.AdaptiveRuntimeShadowEpochSink;
+        selectedOptions.ApplicationSendTurnPolicyProvenanceSink = returnedOptions.ApplicationSendTurnPolicyProvenanceSink;
+        selectedOptions.ApplicationSendTurnObservationMode = returnedOptions.ApplicationSendTurnObservationMode;
+        selectedOptions.ApplicationSendTurnEvidenceSink = returnedOptions.ApplicationSendTurnEvidenceSink;
+        selectedOptions.ForcedApplicationSendBatchPolicyMode = returnedOptions.ForcedApplicationSendBatchPolicyMode;
+        selectedOptions.ApplicationSendBatchObservationMode = returnedOptions.ApplicationSendBatchObservationMode;
+        selectedOptions.ApplicationSendBatchEvidenceSink = returnedOptions.ApplicationSendBatchEvidenceSink;
+        selectedOptions.SendCompositionCorrectnessAuthorization =
+            returnedOptions.SendCompositionCorrectnessAuthorization;
+        selectedOptions.SendAdmissionCorrectnessAuthorization =
+            returnedOptions.SendAdmissionCorrectnessAuthorization;
+        selectedOptions.SendAdmissionPerformanceAuthorization =
+            returnedOptions.SendAdmissionPerformanceAuthorization;
+        selectedOptions.QueuedSendPerformanceAuthorization =
+            returnedOptions.QueuedSendPerformanceAuthorization;
+        selectedOptions.SendCompositionPerformanceAuthorization =
+            returnedOptions.SendCompositionPerformanceAuthorization;
+        selectedOptions.ForcedQueuedSendBurstPolicyMode = returnedOptions.ForcedQueuedSendBurstPolicyMode;
+        selectedOptions.QueuedSendBurstObservationMode = returnedOptions.QueuedSendBurstObservationMode;
+        selectedOptions.QueuedSendBurstEvidenceSink = returnedOptions.QueuedSendBurstEvidenceSink;
+        selectedOptions.ForcedOversizedWriteAdmissionPolicyMode =
+            returnedOptions.ForcedOversizedWriteAdmissionPolicyMode;
+        selectedOptions.OversizedWriteAdmissionObservationMode =
+            returnedOptions.OversizedWriteAdmissionObservationMode;
+        selectedOptions.OversizedWriteAdmissionEvidenceSink =
+            returnedOptions.OversizedWriteAdmissionEvidenceSink;
+        selectedOptions.ActorServiceObservationMode =
+            returnedOptions.ActorServiceObservationMode;
+        selectedOptions.ActorServiceEvidenceSink =
+            returnedOptions.ActorServiceEvidenceSink;
+        selectedOptions.BufferCopyObservationMode =
+            returnedOptions.BufferCopyObservationMode;
+        selectedOptions.ForcedBufferCopyPolicyValue =
+            returnedOptions.ForcedBufferCopyPolicyValue;
+        selectedOptions.BufferCopyEvidenceSink =
+            returnedOptions.BufferCopyEvidenceSink;
+        selectedOptions.AdaptiveBackpressureObservationMode =
+            returnedOptions.AdaptiveBackpressureObservationMode;
+        selectedOptions.ForcedAdaptiveBackpressurePolicyValue =
+            returnedOptions.ForcedAdaptiveBackpressurePolicyValue;
+        selectedOptions.AdaptiveBackpressureEvidenceSink =
+            returnedOptions.AdaptiveBackpressureEvidenceSink;
+        selectedOptions.PacketFlushCadenceObservationMode =
+            returnedOptions.PacketFlushCadenceObservationMode;
+        selectedOptions.ForcedPacketFlushCadencePolicyValue =
+            returnedOptions.ForcedPacketFlushCadencePolicyValue;
+        selectedOptions.PacketFlushCadenceEvidenceSink =
+            returnedOptions.PacketFlushCadenceEvidenceSink;
+        selectedOptions.ReceiveDeliveryQuantumObservationMode =
+            returnedOptions.ReceiveDeliveryQuantumObservationMode;
+        selectedOptions.ForcedReceiveDeliveryQuantumPolicyValue =
+            returnedOptions.ForcedReceiveDeliveryQuantumPolicyValue;
+        selectedOptions.ReceiveDeliveryQuantumEvidenceSink =
+            returnedOptions.ReceiveDeliveryQuantumEvidenceSink;
+        selectedOptions.ConnectionShardPlacementEvidenceSink =
+            returnedOptions.ConnectionShardPlacementEvidenceSink;
+        selectedOptions.ApplicationDatagramBatchTransportEvidenceSink =
+            returnedOptions.ApplicationDatagramBatchTransportEvidenceSink;
+        selectedOptions.CongestionPacingProfileEvidenceSink =
+            returnedOptions.CongestionPacingProfileEvidenceSink;
 
         QuicReceiveWindowSizes returnedWindowSizes = returnedOptions.InitialReceiveWindowSizes;
         selectedOptions.InitialReceiveWindowSizes = new QuicReceiveWindowSizes
@@ -2105,6 +2753,27 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
             RemotelyInitiatedBidirectionalStream = returnedWindowSizes.RemotelyInitiatedBidirectionalStream,
             UnidirectionalStream = returnedWindowSizes.UnidirectionalStream,
         };
+    }
+
+    private static void ApplyReturnedInitialReceiveLimits(
+        QuicConnectionRuntime runtime,
+        QuicServerConnectionOptions selectedOptions)
+    {
+        QuicReceiveWindowSizes receiveWindowSizes = selectedOptions.InitialReceiveWindowSizes;
+        _ = runtime.StreamRegistry.Bookkeeping.TryApplyInitialReceiveLimits(
+            connectionReceiveLimit: (ulong)Math.Max(0, receiveWindowSizes.Connection),
+            localBidirectionalReceiveLimit: (ulong)Math.Max(0, receiveWindowSizes.LocallyInitiatedBidirectionalStream),
+            peerBidirectionalReceiveLimit: (ulong)Math.Max(0, receiveWindowSizes.RemotelyInitiatedBidirectionalStream),
+            peerUnidirectionalReceiveLimit: (ulong)Math.Max(0, receiveWindowSizes.UnidirectionalStream));
+    }
+
+    private static void ApplyReturnedInitialIncomingStreamLimits(
+        QuicConnectionRuntime runtime,
+        QuicServerConnectionOptions selectedOptions)
+    {
+        _ = runtime.StreamRegistry.Bookkeeping.TryApplyInitialIncomingStreamLimits(
+            bidirectionalStreamLimit: (ulong)Math.Max(0, selectedOptions.MaxInboundBidirectionalStreams),
+            unidirectionalStreamLimit: (ulong)Math.Max(0, selectedOptions.MaxInboundUnidirectionalStreams));
     }
 
     private void ThrowIfDisposed()

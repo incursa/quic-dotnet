@@ -8,9 +8,9 @@ param(
 
     [string]$MissionPromptFile = "C:\src\incursa\quic-dotnet\prompts\mission.md",
 
-    [string]$WorktreeRoot = "C:\src\incursa\quic-dotnet.worktrees\interop-autopilot",
+    [string]$WorktreeRoot = "C:\shared\temp\quic-dotnet-worktrees\interop-autopilot",
 
-    [string]$StateDirectory = "C:\src\incursa\quic-dotnet\.artifacts\interop-autopilot",
+    [string]$StateDirectory = "C:\shared\temp\quic-dotnet-agent-runs\interop-autopilot",
 
     [string]$LaneId = "",
 
@@ -2001,7 +2001,7 @@ function Get-LaneTemplateDefinitions {
                 "src/Incursa.Quic/QuicTls",
                 "specs/generated"
             )
-            requirement_families = @("REQ-QUIC-RFC9000-S3P1-0013", "REQ-QUIC-RFC9000-S3P1-0014", "REQ-QUIC-RFC9000-S3P1-0015", "REQ-QUIC-RFC9000-S3P1-0016", "REQ-QUIC-RFC9000-S3P1-0017", "REQ-QUIC-RFC9000-S13P3-0011", "REQ-QUIC-RFC9000-0795")
+            requirement_families = @("REQ-QUIC-RFC9000-S3P1-0013", "REQ-QUIC-RFC9000-S3P1-0014", "REQ-QUIC-RFC9000-S3P1-0015", "RFC9000-S3-1-P10-R01", "REQ-QUIC-RFC9000-S3P1-0017", "REQ-QUIC-RFC9000-S13P3-0011", "REQ-QUIC-RFC9000-0795")
             verification_commands = @(
                 'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~REQ_QUIC_RFC9000_S3P1_0013|FullyQualifiedName~REQ_QUIC_RFC9000_S3P1_0014|FullyQualifiedName~REQ_QUIC_RFC9000_S3P1_0015|FullyQualifiedName~REQ_QUIC_RFC9000_S3P1_0016|FullyQualifiedName~REQ_QUIC_RFC9000_S3P1_0017|FullyQualifiedName~REQ_QUIC_RFC9000_S13P3_0011|FullyQualifiedName~REQ_QUIC_RFC9000_0795"'
             )
@@ -2156,12 +2156,12 @@ function Get-LaneTemplateDefinitions {
                 "src/Incursa.Quic.InteropHarness",
                 "specs/generated"
             )
-            requirement_families = @("REQ-QUIC-RFC9000-S3P3-0001", "REQ-QUIC-RFC9000-S3P3-0002", "REQ-QUIC-RFC9000-S3P3-0005")
+            requirement_families = @("RFC9000-S3-3-P2-S1-R01", "RFC9000-S3-3-P2-S2-R01", "REQ-QUIC-RFC9000-S3P3-0005")
             verification_commands = @(
-                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~REQ_QUIC_RFC9000_S3P3_0001|FullyQualifiedName~REQ_QUIC_RFC9000_S3P3_0002|FullyQualifiedName~REQ_QUIC_RFC9000_S3P3_0005"'
+                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~RFC9000_S3_3_P2_S1_R01|FullyQualifiedName~REQ_QUIC_RFC9000_S3P3_0002|FullyQualifiedName~REQ_QUIC_RFC9000_S3P3_0005"'
             )
             merge_check_commands = @(
-                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~REQ_QUIC_RFC9000_S3P3_0001|FullyQualifiedName~REQ_QUIC_RFC9000_S3P3_0002|FullyQualifiedName~REQ_QUIC_RFC9000_S3P3_0005"'
+                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~RFC9000_S3_3_P2_S1_R01|FullyQualifiedName~REQ_QUIC_RFC9000_S3P3_0002|FullyQualifiedName~REQ_QUIC_RFC9000_S3P3_0005"'
             )
             success_gates = @(
                 "terminal send-state transitions reject STREAM, STREAM_DATA_BLOCKED, and RESET_STREAM once the send side is closed",
@@ -2230,7 +2230,7 @@ function Get-LaneTemplateDefinitions {
                 "src/Incursa.Quic/QuicTls",
                 "specs/generated"
             )
-            requirement_families = @("REQ-QUIC-RFC9000-S4P5-0002", "REQ-QUIC-RFC9000-0192", "REQ-QUIC-RFC9000-0193", "REQ-QUIC-RFC9000-0194", "REQ-QUIC-RFC9000-S4P5-0007", "REQ-QUIC-RFC9000-S4P5-0008", "REQ-QUIC-RFC9000-S3P5-0003")
+            requirement_families = @("REQ-QUIC-RFC9000-S4P5-0002", "RFC9000-S4-5-P3-S1-R01", "REQ-RFC9000-S4-N5-P4-R-0001", "REQ-QUIC-RFC9000-0194", "REQ-QUIC-RFC9000-S4P5-0007", "RFC9000-S4-5-P5-S2-R01", "RFC9000-S3-5-P3-S1-R01")
             verification_commands = @(
                 'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~REQ_QUIC_RFC9000_S4P5_0002|FullyQualifiedName~REQ_QUIC_RFC9000_0192|FullyQualifiedName~REQ_QUIC_RFC9000_0193|FullyQualifiedName~REQ_QUIC_RFC9000_0194|FullyQualifiedName~REQ_QUIC_RFC9000_S4P5_0007|FullyQualifiedName~REQ_QUIC_RFC9000_S4P5_0008|FullyQualifiedName~REQ_QUIC_RFC9000_S3P5_0003"'
             )
@@ -2545,7 +2545,7 @@ function Get-LaneTemplateDefinitions {
                 "src/Incursa.Quic/QuicTls",
                 "specs/generated"
             )
-            requirement_families = @("REQ-QUIC-RFC9000-S9P4-0001", "REQ-QUIC-RFC9000-S9P4-0002", "REQ-QUIC-RFC9000-S9P4-0003", "REQ-QUIC-RFC9000-S9P4-0005")
+            requirement_families = @("RFC9000-S9-4-P1-S2-R01", "RFC9000-S9-4-P2-S1-R01", "REQ-QUIC-RFC9000-S9P4-0003", "REQ-QUIC-RFC9000-S9P4-0005")
             verification_commands = @(
                 'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~REQ_QUIC_RFC9000_S9P4_0001|FullyQualifiedName~REQ_QUIC_RFC9000_S9P4_0002|FullyQualifiedName~REQ_QUIC_RFC9000_S9P4_0003|FullyQualifiedName~REQ_QUIC_RFC9000_S9P4_0005"'
             )
@@ -2621,12 +2621,12 @@ function Get-LaneTemplateDefinitions {
                 "src/Incursa.Quic/QuicTls",
                 "specs/generated"
             )
-            requirement_families = @("REQ-QUIC-RFC9000-S9P4-0008", "REQ-QUIC-RFC9000-S9P4-0009", "REQ-QUIC-RFC9000-0513", "REQ-QUIC-RFC9000-S9P4-0011")
+            requirement_families = @("RFC9000-S9-4-P5-S2-R01", "RFC9000-S9-4-P5-S3-R01", "RFC9000-S9-4-P5-S4-R01", "RFC9000-S9-4-P5-S4-R02")
             verification_commands = @(
-                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~REQ_QUIC_RFC9000_S9P4_0008|FullyQualifiedName~REQ_QUIC_RFC9000_S9P4_0009|FullyQualifiedName~REQ_QUIC_RFC9000_0513|FullyQualifiedName~REQ_QUIC_RFC9000_S9P4_0011"'
+                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~RFC9000_S9_4_P5_S2_R01|FullyQualifiedName~RFC9000_S9_4_P5_S3_R01|FullyQualifiedName~RFC9000_S9_4_P5_S4_R01|FullyQualifiedName~REQ_QUIC_RFC9000_S9P4_0011"'
             )
             merge_check_commands = @(
-                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~REQ_QUIC_RFC9000_S9P4_0008|FullyQualifiedName~REQ_QUIC_RFC9000_S9P4_0009|FullyQualifiedName~REQ_QUIC_RFC9000_0513|FullyQualifiedName~REQ_QUIC_RFC9000_S9P4_0011"'
+                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~RFC9000_S9_4_P5_S2_R01|FullyQualifiedName~RFC9000_S9_4_P5_S3_R01|FullyQualifiedName~RFC9000_S9_4_P5_S4_R01|FullyQualifiedName~REQ_QUIC_RFC9000_S9P4_0011"'
             )
             success_gates = @(
                 "PATH_CHALLENGE timers remain conservative and retry cleanly when PATH_RESPONSE is missing",
@@ -2659,12 +2659,12 @@ function Get-LaneTemplateDefinitions {
                 "src/Incursa.Quic/QuicTls",
                 "specs/generated"
             )
-            requirement_families = @("REQ-QUIC-RFC9000-S9P4-0007")
+            requirement_families = @("RFC9000-S9-4-P5-S1-R01")
             verification_commands = @(
-                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~REQ_QUIC_RFC9000_S9P4_0007"'
+                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~RFC9000_S9_4_P5_S1_R01"'
             )
             merge_check_commands = @(
-                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~REQ_QUIC_RFC9000_S9P4_0007"'
+                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~RFC9000_S9_4_P5_S1_R01"'
             )
             success_gates = @(
                 "probe packets stay exempt from normal loss-induced congestion reduction only where the requirement allows",
@@ -2734,12 +2734,12 @@ function Get-LaneTemplateDefinitions {
                 "src/Incursa.Quic.InteropHarness",
                 "specs/generated"
             )
-            requirement_families = @("REQ-QUIC-RFC9001-S6-0004", "REQ-QUIC-RFC9001-S6-0005")
+            requirement_families = @("REQ-QUIC-RFC9001-S6-0004", "RFC9001-S6-P3-S1-R01")
             verification_commands = @(
-                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~REQ_QUIC_RFC9001_S6_0004|FullyQualifiedName~REQ_QUIC_RFC9001_S6_0005"'
+                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~REQ_QUIC_RFC9001_S6_0004|FullyQualifiedName~RFC9001_S6_P3_S1_R01"'
             )
             merge_check_commands = @(
-                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~REQ_QUIC_RFC9001_S6_0004|FullyQualifiedName~REQ_QUIC_RFC9001_S6_0005"'
+                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~REQ_QUIC_RFC9001_S6_0004|FullyQualifiedName~RFC9001_S6_P3_S1_R01"'
             )
             success_gates = @(
                 "the managed client/runtime can signal a key-phase change and a recipient can observe the change through the existing packet parser",
@@ -2773,12 +2773,12 @@ function Get-LaneTemplateDefinitions {
                 "src/Incursa.Quic.InteropHarness",
                 "specs/generated"
             )
-            requirement_families = @("REQ-QUIC-RFC9001-S6-0005")
+            requirement_families = @("RFC9001-S6-P3-S1-R01")
             verification_commands = @(
-                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~REQ_QUIC_RFC9001_S6_0005"'
+                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~RFC9001_S6_P3_S1_R01"'
             )
             merge_check_commands = @(
-                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~REQ_QUIC_RFC9001_S6_0005"'
+                'dotnet test Incursa.Quic.slnx --filter "FullyQualifiedName~RFC9001_S6_P3_S1_R01"'
             )
             success_gates = @(
                 "the recipient-detection edge cases for the key-phase floor are fully proven",
@@ -2815,9 +2815,9 @@ function Get-LaneTemplateDefinitions {
             )
             requirement_families = @(
                 "REQ-QUIC-RFC9000-S9P3-0001",
-                "REQ-QUIC-RFC9000-0481",
+                "RFC9000-S9-3-P2-S1-R01",
                 "REQ-QUIC-RFC9000-S9P3-0007",
-                "REQ-QUIC-RFC9000-0483"
+                "RFC9000-S9-3-P3-S1-R01"
             )
             verification_commands = @(
                 "dotnet test Incursa.Quic.slnx --filter ""FullyQualifiedName~REQ_QUIC_RFC9000_S9P3_0001|FullyQualifiedName~REQ_QUIC_RFC9000_0481|FullyQualifiedName~REQ_QUIC_RFC9000_S9P3_0007|FullyQualifiedName~REQ_QUIC_RFC9000_0483"""
@@ -2859,9 +2859,9 @@ function Get-LaneTemplateDefinitions {
                 "specs/generated"
             )
             requirement_families = @(
-                "REQ-QUIC-RFC9000-S9P3-0002",
+                "RFC9000-S9-3-P4-S1-R01",
                 "REQ-QUIC-RFC9000-S9P3-0003",
-                "REQ-QUIC-RFC9000-S9P3-0004",
+                "RFC9000-S9-3-P4-S2-R01",
                 "REQ-QUIC-RFC9000-S9P3-0009",
                 "REQ-QUIC-RFC9000-S9P3-0010"
             )

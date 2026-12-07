@@ -53,21 +53,21 @@
       "REQ-QUIC-RFC9000-S13P4P2-0006"
     ],
     "S13P4P2P1": [
-      "REQ-QUIC-RFC9000-S13P4P2P1-0001",
+      "RFC9000-S13-4-2-1-P1-S2-R01",
       "REQ-QUIC-RFC9000-S13P4P2P1-0002",
       "REQ-QUIC-RFC9000-S13P4P2P1-0003",
       "REQ-QUIC-RFC9000-S13P4P2P1-0004",
       "REQ-QUIC-RFC9000-S13P4P2P1-0005",
-      "REQ-QUIC-RFC9000-0845",
+      "RFC9000-S13-4-2-1-P5-S2-R01",
       "REQ-QUIC-RFC9000-S13P4P2P1-0007",
       "REQ-QUIC-RFC9000-S13P4P2P1-0008"
     ],
     "S13P4P2P2": [
       "REQ-QUIC-RFC9000-S13P4P2P2-0001",
       "REQ-QUIC-RFC9000-S13P4P2P2-0002",
-      "REQ-QUIC-RFC9000-S13P4P2P2-0003",
-      "REQ-QUIC-RFC9000-S13P4P2P2-0004",
-      "REQ-QUIC-RFC9000-S13P4P2P2-0005"
+      "RFC9000-S13-4-2-2-P2-S1-R01",
+      "RFC9000-S13-4-2-2-P3-S1-R01",
+      "RFC9000-S13-4-2-2-P3-S2-R01"
     ],
     "S14": [
       "REQ-QUIC-RFC9000-0851",
@@ -81,45 +81,45 @@
       "REQ-QUIC-RFC9000-S14-0009"
     ],
     "S14P1": [
-      "REQ-QUIC-RFC9000-S14P1-0001",
+      "RFC9000-S14-1-P1-S1-R01",
       "REQ-QUIC-RFC9000-S14P1-0002",
-      "REQ-QUIC-RFC9000-S14P1-0003",
+      "RFC9000-S14-1-P1-S3-R01",
       "REQ-QUIC-RFC9000-S14P1-0004",
-      "REQ-QUIC-RFC9000-S14P1-0005",
-      "REQ-QUIC-RFC9000-S14P1-0006",
-      "REQ-QUIC-RFC9000-S14P1-0007",
-      "REQ-QUIC-RFC9000-S14P1-0008"
+      "RFC9000-S14-1-P3-S1-R01",
+      "RFC9000-S14-1-P4-S1-R01",
+      "RFC9000-S14-1-P4-S2-R01",
+      "RFC9000-S14-1-P5-S1-R01"
     ],
     "S14P2": [
       "REQ-QUIC-RFC9000-S14P2-0001",
       "REQ-QUIC-RFC9000-S14P2-0002",
-      "REQ-QUIC-RFC9000-S14P2-0003",
-      "REQ-QUIC-RFC9000-S14P2-0004",
+      "RFC9000-S14-2-P2-S1-R01",
+      "RFC9000-S14-2-P2-S2-R01",
       "REQ-QUIC-RFC9000-S14P2-0005",
       "REQ-QUIC-RFC9000-S14P2-0006",
-      "REQ-QUIC-RFC9000-S14P2-0007",
-      "REQ-QUIC-RFC9000-0872",
-      "REQ-QUIC-RFC9000-S14P2-0009",
-      "REQ-QUIC-RFC9000-S14P2-0010"
+      "RFC9000-S14-2-P4-S1-R01",
+      "RFC9000-S14-2-P4-S2-R01",
+      "RFC9000-S14-2-P5-S2-R01",
+      "RFC9000-S14-2-P6-S1-R01"
     ],
     "S14P2P1": [
-      "REQ-QUIC-RFC9000-1421",
-      "REQ-QUIC-RFC9000-1422",
-      "REQ-QUIC-RFC9000-S14P2P1-0003",
-      "REQ-QUIC-RFC9000-S14P2P1-0004",
-      "REQ-QUIC-RFC9000-1426",
-      "REQ-QUIC-RFC9000-S14P2P1-0006",
-      "REQ-QUIC-RFC9000-1428"
+      "RFC9000-S14-2-1-P2-S1-R01",
+      "RFC9000-S14-2-1-P4-S1-R01",
+      "RFC9000-S14-2-1-P4-S2-R01",
+      "RFC9000-S14-2-1-P4-S3-R01",
+      "RFC9000-S14-2-1-P4-S4-R01",
+      "RFC9000-S14-2-1-P5-S1-R01",
+      "RFC9000-S14-2-1-P5-S2-R01"
     ],
     "S14P3": [
       "REQ-QUIC-RFC9000-S14P3-0001",
       "REQ-QUIC-RFC9000-S14P3-0002",
-      "REQ-QUIC-RFC9000-0877",
+      "RFC9000-S14-3-P2-S1-R01",
       "REQ-QUIC-RFC9000-S14P3-0004"
     ],
     "S14P4": [
       "REQ-QUIC-RFC9000-S14P4-0001",
-      "REQ-QUIC-RFC9000-S14P4-0002"
+      "RFC9000-S14-4-P2-S2-R01"
     ]
   },
   "status_groups": {
@@ -165,12 +165,12 @@
       {
         "section_token": "S13P4P2P1",
         "requirements": [
-          "REQ-QUIC-RFC9000-S13P4P2P1-0001",
+          "RFC9000-S13-4-2-1-P1-S2-R01",
           "REQ-QUIC-RFC9000-S13P4P2P1-0002",
           "REQ-QUIC-RFC9000-S13P4P2P1-0003",
           "REQ-QUIC-RFC9000-S13P4P2P1-0004",
           "REQ-QUIC-RFC9000-S13P4P2P1-0005",
-          "REQ-QUIC-RFC9000-0845",
+          "RFC9000-S13-4-2-1-P5-S2-R01",
           "REQ-QUIC-RFC9000-S13P4P2P1-0007",
           "REQ-QUIC-RFC9000-S13P4P2P1-0008"
         ],
@@ -186,9 +186,9 @@
         "section_token": "S13P4P2P2",
         "requirements": [
           "REQ-QUIC-RFC9000-S13P4P2P2-0001",
-          "REQ-QUIC-RFC9000-S13P4P2P2-0003",
-          "REQ-QUIC-RFC9000-S13P4P2P2-0004",
-          "REQ-QUIC-RFC9000-S13P4P2P2-0005"
+          "RFC9000-S13-4-2-2-P2-S1-R01",
+          "RFC9000-S13-4-2-2-P3-S1-R01",
+          "RFC9000-S13-4-2-2-P3-S2-R01"
         ],
         "files": [
           "src/Incursa.Quic/QuicEcnValidationState.cs",
@@ -212,9 +212,9 @@
       {
         "section_token": "S14P1",
         "requirements": [
-          "REQ-QUIC-RFC9000-S14P1-0001",
-          "REQ-QUIC-RFC9000-S14P1-0003",
-          "REQ-QUIC-RFC9000-S14P1-0008"
+          "RFC9000-S14-1-P1-S1-R01",
+          "RFC9000-S14-1-P1-S3-R01",
+          "RFC9000-S14-1-P5-S1-R01"
         ],
         "files": [
           "tests/Incursa.Quic.Tests/QuicAddressValidationTests.cs",
@@ -226,13 +226,13 @@
         "section_token": "S14P4",
         "requirements": [
           "REQ-QUIC-RFC9000-S14P4-0001",
-          "REQ-QUIC-RFC9000-S14P4-0002"
+          "RFC9000-S14-4-P2-S2-R01"
         ],
         "files": [
           "src/Incursa.Quic/QuicConnectionSendRuntime.cs",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P4-0001.cs",
           "src/Incursa.Quic/QuicCongestionControlState.cs",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P4-0002.cs",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-4-P2-S2-R01.cs",
           "tests/Incursa.Quic.Tests/QuicCongestionControlStateTests.cs"
         ]
       }
@@ -300,9 +300,9 @@
         "requirements": [
           "REQ-QUIC-RFC9000-S14P1-0002",
           "REQ-QUIC-RFC9000-S14P1-0004",
-          "REQ-QUIC-RFC9000-S14P1-0005",
-          "REQ-QUIC-RFC9000-S14P1-0006",
-          "REQ-QUIC-RFC9000-S14P1-0007"
+          "RFC9000-S14-1-P3-S1-R01",
+          "RFC9000-S14-1-P4-S1-R01",
+          "RFC9000-S14-1-P4-S2-R01"
         ],
         "reason": "The remaining Initial-path and anti-amplification behaviors are not modeled yet."
       },
@@ -311,27 +311,27 @@
         "requirements": [
           "REQ-QUIC-RFC9000-S14P2-0001",
           "REQ-QUIC-RFC9000-S14P2-0002",
-          "REQ-QUIC-RFC9000-S14P2-0003",
-          "REQ-QUIC-RFC9000-S14P2-0004",
+          "RFC9000-S14-2-P2-S1-R01",
+          "RFC9000-S14-2-P2-S2-R01",
           "REQ-QUIC-RFC9000-S14P2-0005",
           "REQ-QUIC-RFC9000-S14P2-0006",
-          "REQ-QUIC-RFC9000-S14P2-0007",
-          "REQ-QUIC-RFC9000-0872",
-          "REQ-QUIC-RFC9000-S14P2-0009",
-          "REQ-QUIC-RFC9000-S14P2-0010"
+          "RFC9000-S14-2-P4-S1-R01",
+          "RFC9000-S14-2-P4-S2-R01",
+          "RFC9000-S14-2-P5-S2-R01",
+          "RFC9000-S14-2-P6-S1-R01"
         ],
         "reason": "Packetization and coalescing logic are still absent."
       },
       {
         "section_token": "S14P2P1",
         "requirements": [
-          "REQ-QUIC-RFC9000-1421",
-          "REQ-QUIC-RFC9000-1422",
-          "REQ-QUIC-RFC9000-S14P2P1-0003",
-          "REQ-QUIC-RFC9000-S14P2P1-0004",
-          "REQ-QUIC-RFC9000-1426",
-          "REQ-QUIC-RFC9000-S14P2P1-0006",
-          "REQ-QUIC-RFC9000-1428"
+          "RFC9000-S14-2-1-P2-S1-R01",
+          "RFC9000-S14-2-1-P4-S1-R01",
+          "RFC9000-S14-2-1-P4-S2-R01",
+          "RFC9000-S14-2-1-P4-S3-R01",
+          "RFC9000-S14-2-1-P4-S4-R01",
+          "RFC9000-S14-2-1-P5-S1-R01",
+          "RFC9000-S14-2-1-P5-S2-R01"
         ],
         "reason": "The coalesced datagram encoder and its boundary checks are not implemented."
       },
@@ -340,7 +340,7 @@
         "requirements": [
           "REQ-QUIC-RFC9000-S14P3-0001",
           "REQ-QUIC-RFC9000-S14P3-0002",
-          "REQ-QUIC-RFC9000-0877",
+          "RFC9000-S14-3-P2-S1-R01",
           "REQ-QUIC-RFC9000-S14P3-0004"
         ],
         "reason": "ICMP-based PMTU validation remains blocked by missing probe and path surfaces."
@@ -357,13 +357,13 @@
           "REQ-QUIC-RFC9000-S13P4P2-0001",
           "REQ-QUIC-RFC9000-S13P4P2-0006",
           "REQ-QUIC-RFC9000-S13P4P1-0006",
-          "REQ-QUIC-RFC9000-S13P4P2P1-0001",
+          "RFC9000-S13-4-2-1-P1-S2-R01",
           "REQ-QUIC-RFC9000-S13P4P2P1-0002",
           "REQ-QUIC-RFC9000-S13P4P2P1-0003",
           "REQ-QUIC-RFC9000-S13P4P2P1-0004",
           "REQ-QUIC-RFC9000-S13P4P2P1-0005",
           "REQ-QUIC-RFC9000-S13P4P2P2-0001",
-          "REQ-QUIC-RFC9000-S13P4P2P2-0004"
+          "RFC9000-S13-4-2-2-P3-S1-R01"
         ]
       },
       {
@@ -386,7 +386,7 @@
         "ids": [
           "REQ-QUIC-RFC9000-S13P4-0001",
           "REQ-QUIC-RFC9000-S13P4P2-0001",
-          "REQ-QUIC-RFC9000-S14P4-0002"
+          "RFC9000-S14-4-P2-S2-R01"
         ]
       },
       {
@@ -396,22 +396,22 @@
         ]
       },
       {
-        "file": "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P4-0002.cs",
+        "file": "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-4-P2-S2-R01.cs",
         "ids": [
-          "REQ-QUIC-RFC9000-S14P4-0002"
+          "RFC9000-S14-4-P2-S2-R01"
         ]
       },
       {
         "file": "tests/Incursa.Quic.Tests/QuicAddressValidationTests.cs",
         "ids": [
-          "REQ-QUIC-RFC9000-S14P1-0001",
-          "REQ-QUIC-RFC9000-S14P1-0003"
+          "RFC9000-S14-1-P1-S1-R01",
+          "RFC9000-S14-1-P1-S3-R01"
         ]
       },
       {
         "file": "tests/Incursa.Quic.Tests/QuicAntiAmplificationBudgetTests.cs",
         "ids": [
-          "REQ-QUIC-RFC9000-S14P1-0008"
+          "RFC9000-S14-1-P5-S1-R01"
         ]
       },
       {

@@ -223,7 +223,9 @@ internal sealed class QuicHandshakeFlowCoordinator
             return false;
         }
 
-        openedPacket = QuicBufferPool.RentLease(openedPacketBufferLength);
+        openedPacket = QuicBufferPool.RentLease(
+            openedPacketBufferLength,
+            QuicBufferPoolOwner.Handshake);
         bool success = false;
         try
         {
@@ -611,6 +613,66 @@ internal sealed class QuicHandshakeFlowCoordinator
                     packetNumberOffset,
                     packetNumberLength,
                     out protectedPacket))
+            {
+                return false;
+            }
+
+            packetNumber = currentPacketNumber;
+            nextApplicationPacketNumber = currentPacketNumber + 1;
+            return true;
+        }
+        finally
+        {
+            plaintextPacket.Dispose();
+        }
+    }
+
+    internal bool TryBuildProtectedApplicationDataPacket(
+        ReadOnlySpan<byte> applicationPayload,
+        QuicTlsPacketProtectionMaterial material,
+        bool keyPhase,
+        bool spinBit,
+        bool greaseQuicBit,
+        Span<byte> destination,
+        out ulong packetNumber,
+        out int protectedPacketLength)
+    {
+        packetNumber = default;
+        protectedPacketLength = default;
+
+        if (applicationPayload.IsEmpty
+            || destinationConnectionId.Length > MaximumConnectionIdLength
+            || material.EncryptionLevel != QuicTlsEncryptionLevel.OneRtt
+            || nextApplicationPacketNumber >= QuicVariableLengthInteger.MaxValue)
+        {
+            return false;
+        }
+
+        ulong currentPacketNumber = nextApplicationPacketNumber;
+        if (!TryBuildApplicationDataPlaintextPacket(
+                applicationPayload,
+                ackFrame: null,
+                ackFramePayloadLength: 0,
+                keyPhase,
+                spinBit,
+                greaseQuicBit,
+                currentPacketNumber,
+                out QuicBufferLease plaintextPacket,
+                out int packetNumberOffset,
+                out int packetNumberLength))
+        {
+            return false;
+        }
+
+        try
+        {
+            if (!TryProtectApplicationDataPacket(
+                    material,
+                    plaintextPacket.Span,
+                    packetNumberOffset,
+                    packetNumberLength,
+                    destination,
+                    out protectedPacketLength))
             {
                 return false;
             }
@@ -1427,7 +1489,9 @@ internal sealed class QuicHandshakeFlowCoordinator
             return false;
         }
 
-        openedPacket = QuicBufferPool.RentLease(openedPacketBufferLength);
+        openedPacket = QuicBufferPool.RentLease(
+            openedPacketBufferLength,
+            QuicBufferPoolOwner.Handshake);
         bool success = false;
         try
         {
@@ -1480,7 +1544,9 @@ internal sealed class QuicHandshakeFlowCoordinator
             return false;
         }
 
-        openedPacket = QuicBufferPool.RentLease(openedPacketBufferLength);
+        openedPacket = QuicBufferPool.RentLease(
+            openedPacketBufferLength,
+            QuicBufferPoolOwner.Handshake);
         bool success = false;
         try
         {
@@ -1949,7 +2015,9 @@ internal sealed class QuicHandshakeFlowCoordinator
                 return false;
             }
 
-            byte[] versionSpecificData = QuicBufferPool.RentBytes(lengthFieldBytesWritten + packetNumberLength + paddedPayloadLength);
+            byte[] versionSpecificData = QuicBufferPool.RentBytes(
+                lengthFieldBytesWritten + packetNumberLength + paddedPayloadLength,
+                QuicBufferPoolOwner.Handshake);
             try
             {
                 int versionSpecificDataIndex = 0;
@@ -2072,7 +2140,9 @@ internal sealed class QuicHandshakeFlowCoordinator
             return false;
         }
 
-        byte[] versionSpecificData = QuicBufferPool.RentBytes(lengthFieldBytesWritten + packetNumberLength + paddedPayloadLength);
+        byte[] versionSpecificData = QuicBufferPool.RentBytes(
+            lengthFieldBytesWritten + packetNumberLength + paddedPayloadLength,
+            QuicBufferPoolOwner.Handshake);
         try
         {
             int versionSpecificDataIndex = 0;
@@ -2188,7 +2258,9 @@ internal sealed class QuicHandshakeFlowCoordinator
 
             ulong currentPacketNumber = nextPacketNumber;
 
-            byte[] versionSpecificData = QuicBufferPool.RentBytes(lengthFieldBytesWritten + packetNumberLength + paddedPayloadLength);
+            byte[] versionSpecificData = QuicBufferPool.RentBytes(
+                lengthFieldBytesWritten + packetNumberLength + paddedPayloadLength,
+                QuicBufferPoolOwner.Handshake);
             try
             {
                 int versionSpecificDataIndex = 0;
@@ -2260,7 +2332,9 @@ internal sealed class QuicHandshakeFlowCoordinator
             return false;
         }
 
-        byte[] buffer = QuicBufferPool.RentBytes(cryptoPayload.Length + CryptoFramePayloadBufferOverhead);
+        byte[] buffer = QuicBufferPool.RentBytes(
+            cryptoPayload.Length + CryptoFramePayloadBufferOverhead,
+            QuicBufferPoolOwner.Handshake);
         try
         {
             if (!QuicFrameCodec.TryFormatCryptoFrame(
@@ -2454,7 +2528,9 @@ internal sealed class QuicHandshakeFlowCoordinator
         packetNumberOffset = fixedPacketPrefixLength - packetNumberLength;
         bool spinBitEnabled = enableRandomizedSpinBitSelection && spinBit && !ShouldDisableSpinBit(destinationConnectionId);
 
-        plaintextPacket = QuicBufferPool.RentLease(fixedPacketPrefixLength + paddedPayloadLength);
+        plaintextPacket = QuicBufferPool.RentLease(
+            fixedPacketPrefixLength + paddedPayloadLength,
+            QuicBufferPoolOwner.OutboundPacketProtection);
         try
         {
             Span<byte> packet = plaintextPacket.Span;
@@ -2542,7 +2618,9 @@ internal sealed class QuicHandshakeFlowCoordinator
 
         packetNumberOffset = longHeaderPrefixLength + lengthFieldBytes;
 
-        byte[] versionSpecificData = QuicBufferPool.RentBytes(lengthFieldBytes + packetNumberLength + paddedPayloadLength);
+        byte[] versionSpecificData = QuicBufferPool.RentBytes(
+            lengthFieldBytes + packetNumberLength + paddedPayloadLength,
+            QuicBufferPoolOwner.OutboundPacketProtection);
         try
         {
             lengthFieldBuffer.Slice(0, lengthFieldBytes).CopyTo(versionSpecificData);
@@ -2652,7 +2730,9 @@ internal sealed class QuicHandshakeFlowCoordinator
             return false;
         }
 
-        protectedPacket = QuicBufferPool.RentLease(plaintextPacket.Length + QuicInitialPacketProtection.AuthenticationTagLength);
+        protectedPacket = QuicBufferPool.RentLease(
+            plaintextPacket.Length + QuicInitialPacketProtection.AuthenticationTagLength,
+            QuicBufferPoolOwner.OutboundPacketProtection);
         bool success = false;
         try
         {
@@ -2697,6 +2777,62 @@ internal sealed class QuicHandshakeFlowCoordinator
                 protectedPacket = default;
             }
         }
+    }
+
+    private bool TryProtectApplicationDataPacket(
+        QuicTlsPacketProtectionMaterial material,
+        ReadOnlySpan<byte> plaintextPacket,
+        int packetNumberOffset,
+        int packetNumberLength,
+        Span<byte> destination,
+        out int protectedPacketLength)
+    {
+        protectedPacketLength = default;
+
+        if (!TryValidatePacketProtectionMaterial(material))
+        {
+            return false;
+        }
+
+        int plaintextPayloadLength = plaintextPacket.Length - packetNumberOffset - packetNumberLength;
+        if (plaintextPayloadLength < ApplicationMinimumProtectedPayloadLength)
+        {
+            return false;
+        }
+
+        int requiredLength = plaintextPacket.Length + QuicInitialPacketProtection.AuthenticationTagLength;
+        if (destination.Length < requiredLength)
+        {
+            return false;
+        }
+
+        Span<byte> protectedPacketBuffer = destination[..requiredLength];
+        plaintextPacket[..(packetNumberOffset + packetNumberLength)].CopyTo(protectedPacketBuffer);
+
+        Span<byte> nonce = stackalloc byte[QuicInitialPacketProtection.AeadNonceLength];
+        BuildNonce(
+            material.AeadIvBytes,
+            ReadPacketNumber(plaintextPacket, packetNumberOffset, packetNumberLength),
+            nonce);
+
+        if (!TryEncryptPacketPayload(
+                material,
+                nonce,
+                plaintextPacket.Slice(packetNumberOffset + packetNumberLength, plaintextPayloadLength),
+                protectedPacketBuffer.Slice(packetNumberOffset + packetNumberLength, plaintextPayloadLength),
+                protectedPacketBuffer.Slice(plaintextPacket.Length, QuicInitialPacketProtection.AuthenticationTagLength),
+                protectedPacketBuffer[..(packetNumberOffset + packetNumberLength)])
+            || !TryApplyHeaderProtection(
+                material,
+                protectedPacketBuffer,
+                packetNumberOffset,
+                packetNumberLength))
+        {
+            return false;
+        }
+
+        protectedPacketLength = requiredLength;
+        return true;
     }
 
     private bool TryOpenApplicationDataPacket(
@@ -2868,7 +3004,9 @@ internal sealed class QuicHandshakeFlowCoordinator
         bool observedKeyPhase = (unmaskedFirstByte & QuicPacketHeaderBits.KeyPhaseBitMask) != 0;
 
         int unprotectedPacketLength = protectedPacket.Length - QuicInitialPacketProtection.AuthenticationTagLength;
-        openedPacket = QuicBufferPool.RentLease(unprotectedPacketLength);
+        openedPacket = QuicBufferPool.RentLease(
+            unprotectedPacketLength,
+            QuicBufferPoolOwner.InboundPacketProtection);
         bool success = false;
         try
         {
@@ -3024,7 +3162,9 @@ internal sealed class QuicHandshakeFlowCoordinator
         }
 
         int unprotectedPacketLength = protectedPacket.Length - QuicInitialPacketProtection.AuthenticationTagLength;
-        openedPacket = QuicBufferPool.RentLease(unprotectedPacketLength);
+        openedPacket = QuicBufferPool.RentLease(
+            unprotectedPacketLength,
+            QuicBufferPoolOwner.InboundPacketProtection);
         bool success = false;
         try
         {

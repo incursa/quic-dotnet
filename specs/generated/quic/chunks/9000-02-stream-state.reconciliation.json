@@ -89,24 +89,24 @@
       "REQ-QUIC-RFC9000-S3P1-0013",
       "REQ-QUIC-RFC9000-S3P1-0014",
       "REQ-QUIC-RFC9000-S3P1-0015",
-      "REQ-QUIC-RFC9000-S3P1-0016",
+      "RFC9000-S3-1-P10-R01",
       "REQ-QUIC-RFC9000-S3P1-0017",
       "REQ-QUIC-RFC9000-S3P2-0001",
       "REQ-QUIC-RFC9000-S3P2-0002",
       "REQ-QUIC-RFC9000-0098",
       "REQ-QUIC-RFC9000-0097",
       "REQ-QUIC-RFC9000-S3P2-0005",
-      "REQ-QUIC-RFC9000-S3P2-0006",
+      "RFC9000-S3-2-P4-R01",
       "REQ-QUIC-RFC9000-S3P2-0007",
       "REQ-QUIC-RFC9000-S3P2-0008",
       "REQ-QUIC-RFC9000-S3P2-0009",
       "REQ-QUIC-RFC9000-S3P2-0010",
-      "REQ-QUIC-RFC9000-0109",
+      "RFC9000-S3-2-P6-R01",
       "REQ-QUIC-RFC9000-0110",
       "REQ-QUIC-RFC9000-S3P2-0013",
       "REQ-QUIC-RFC9000-S3P2-0014",
-      "REQ-QUIC-RFC9000-S3P2-0015",
-      "REQ-QUIC-RFC9000-S3P2-0016",
+      "RFC9000-S3-2-P7-S1-R01",
+      "RFC9000-S3-2-P7-S2-R01",
       "REQ-QUIC-RFC9000-0113",
       "REQ-QUIC-RFC9000-S3P2-0018",
       "REQ-QUIC-RFC9000-0115",
@@ -115,8 +115,8 @@
       "REQ-QUIC-RFC9000-0120",
       "REQ-QUIC-RFC9000-S3P2-0023",
       "REQ-QUIC-RFC9000-S3P2-0024",
-      "REQ-QUIC-RFC9000-S3P3-0001",
-      "REQ-QUIC-RFC9000-S3P3-0002",
+      "RFC9000-S3-3-P2-S1-R01",
+      "RFC9000-S3-3-P2-S2-R01",
       "REQ-QUIC-RFC9000-S3P3-0003",
       "REQ-QUIC-RFC9000-S3P3-0004",
       "REQ-QUIC-RFC9000-S3P3-0005",
@@ -125,15 +125,15 @@
       "REQ-QUIC-RFC9000-S3P4-0002",
       "REQ-QUIC-RFC9000-S3P4-0003",
       "REQ-QUIC-RFC9000-S3P5-0001",
-      "REQ-QUIC-RFC9000-S3P5-0002",
+      "RFC9000-S3-5-P2-S1-R01",
       "REQ-QUIC-RFC9000-S3P5-0003",
       "REQ-QUIC-RFC9000-S3P5-0004",
       "REQ-QUIC-RFC9000-S3P5-0005",
-      "REQ-QUIC-RFC9000-S3P5-0006",
-      "REQ-QUIC-RFC9000-S3P5-0007",
-      "REQ-QUIC-RFC9000-S3P5-0008",
-      "REQ-QUIC-RFC9000-S3P5-0009",
-      "REQ-QUIC-RFC9000-0152",
+      "RFC9000-S3-5-P4-S3-R01",
+      "RFC9000-S3-5-P4-S4-R01",
+      "RFC9000-S3-5-P5-S1-R01",
+      "RFC9000-S3-5-P5-S2-R01",
+      "RFC9000-S3-5-P6-S1-R01",
       "REQ-QUIC-RFC9000-S3P5-0011",
       "REQ-QUIC-RFC9000-S3P5-0012",
       "REQ-QUIC-RFC9000-S3P5-0013"
@@ -169,24 +169,24 @@
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P1-0013.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P1-0014.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P1-0015.cs",
-      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P1-0016.cs",
+      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-1-P10-R01.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P1-0017.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0001.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0002.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0098.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0097.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0005.cs",
-      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0006.cs",
+      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-2-P4-R01.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0007.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0008.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0009.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0010.cs",
-      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0109.cs",
+      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-2-P6-R01.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0110.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0013.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0014.cs",
-      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0015.cs",
-      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0016.cs",
+      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-2-P7-S1-R01.cs",
+      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-2-P7-S2-R01.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0113.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0018.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0115.cs",
@@ -195,8 +195,8 @@
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0120.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0023.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0024.cs",
-      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P3-0001.cs",
-      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P3-0002.cs",
+      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-3-P2-S1-R01.cs",
+      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-3-P2-S2-R01.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P3-0003.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P3-0004.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P3-0005.cs",
@@ -205,15 +205,15 @@
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P4-0002.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P4-0003.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0001.cs",
-      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0002.cs",
+      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P2-S1-R01.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0003.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0004.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0005.cs",
-      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0006.cs",
-      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0007.cs",
-      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0008.cs",
-      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0009.cs",
-      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0152.cs",
+      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P4-S3-R01.cs",
+      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P4-S4-R01.cs",
+      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P5-S1-R01.cs",
+      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P5-S2-R01.cs",
+      "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P6-S1-R01.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0011.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0012.cs",
       "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0013.cs"
@@ -529,7 +529,7 @@
       "notes": "The helper layer covers basic send-state transitions, but send-path ownership, retransmission/loss handling, ACK tracking, and stream-level flow control remain missing."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S3P1-0016",
+      "requirement_id": "RFC9000-S3-1-P10-R01",
       "section": "S3P1",
       "title": "Permit RESET_STREAM as the first frame",
       "status": "blocked",
@@ -537,7 +537,7 @@
       "evidence_type": "explicit blocker note",
       "files_changed": [],
       "tests_covering_requirement": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P1-0016.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-1-P10-R01.cs"
       ],
       "direct_refs_added_or_updated": [],
       "direct_refs_state": "present",
@@ -641,20 +641,20 @@
       "notes": "Peer-initiated receiving parts open in Recv."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S3P2-0006",
+      "requirement_id": "RFC9000-S3-2-P4-R01",
       "section": "S3P2",
       "title": "Enter Recv when the peer-side sending part opens",
       "status": "implemented and tested",
       "completion_status": "implemented and tested",
       "evidence_type": "helper-layer evidence and requirement-home tests",
       "files_changed": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0006.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-2-P4-R01.cs"
       ],
       "tests_covering_requirement": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0006.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-2-P4-R01.cs"
       ],
       "direct_refs_added_or_updated": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0006.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-2-P4-R01.cs"
       ],
       "direct_refs_state": "present",
       "remaining_gap": null,
@@ -729,7 +729,7 @@
       "notes": "The helper layer covers receive buffering and final-size bookkeeping, but the remaining receive-orchestration clauses still need application-facing delivery and reset coordination."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-0109",
+      "requirement_id": "RFC9000-S3-2-P6-R01",
       "section": "S3P2",
       "title": "Open lower-numbered peer streams first",
       "status": "implemented and tested",
@@ -737,7 +737,7 @@
       "evidence_type": "helper-layer evidence and requirement-home tests",
       "files_changed": [],
       "tests_covering_requirement": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0109.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-2-P6-R01.cs"
       ],
       "direct_refs_added_or_updated": [],
       "direct_refs_state": "present",
@@ -801,40 +801,40 @@
       "notes": "Reading buffered data advertises more receive credit."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S3P2-0015",
+      "requirement_id": "RFC9000-S3-2-P7-S1-R01",
       "section": "S3P2",
       "title": "Recognize final size when FIN arrives",
       "status": "implemented and tested",
       "completion_status": "implemented and tested",
       "evidence_type": "helper-layer evidence and requirement-home tests",
       "files_changed": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0015.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-2-P7-S1-R01.cs"
       ],
       "tests_covering_requirement": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0015.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-2-P7-S1-R01.cs"
       ],
       "direct_refs_added_or_updated": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0015.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-2-P7-S1-R01.cs"
       ],
       "direct_refs_state": "present",
       "remaining_gap": null,
       "notes": "Focused proof now covers the FIN boundary, the non-FIN negative, and the zero-length FIN edge."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S3P2-0016",
+      "requirement_id": "RFC9000-S3-2-P7-S2-R01",
       "section": "S3P2",
       "title": "Enter Size Known after FIN",
       "status": "implemented and tested",
       "completion_status": "implemented and tested",
       "evidence_type": "helper-layer evidence and requirement-home tests",
       "files_changed": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0016.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-2-P7-S2-R01.cs"
       ],
       "tests_covering_requirement": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0016.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-2-P7-S2-R01.cs"
       ],
       "direct_refs_added_or_updated": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0016.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-2-P7-S2-R01.cs"
       ],
       "direct_refs_state": "present",
       "remaining_gap": null,
@@ -981,7 +981,7 @@
       "notes": "Acknowledging a reset transitions the receive part into ResetRead."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S3P3-0001",
+      "requirement_id": "RFC9000-S3-3-P2-S1-R01",
       "section": "S3P3",
       "title": "Forbid terminal-state transmit frames",
       "status": "blocked",
@@ -989,7 +989,7 @@
       "evidence_type": "explicit blocker note",
       "files_changed": [],
       "tests_covering_requirement": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P3-0001.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-3-P2-S1-R01.cs"
       ],
       "direct_refs_added_or_updated": [],
       "direct_refs_state": "present",
@@ -997,7 +997,7 @@
       "notes": "Live stream objects that gate outbound and inbound frames by state are still absent."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S3P3-0002",
+      "requirement_id": "RFC9000-S3-3-P2-S2-R01",
       "section": "S3P3",
       "title": "Forbid post-reset transmission of STREAM frames",
       "status": "blocked",
@@ -1005,7 +1005,7 @@
       "evidence_type": "explicit blocker note",
       "files_changed": [],
       "tests_covering_requirement": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P3-0002.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-3-P2-S2-R01.cs"
       ],
       "direct_refs_added_or_updated": [],
       "direct_refs_state": "present",
@@ -1141,7 +1141,7 @@
       "notes": "STOP_SENDING/RESET_STREAM coordination, loss handling, and post-abort flow-control accounting remain absent."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S3P5-0002",
+      "requirement_id": "RFC9000-S3-5-P2-S1-R01",
       "section": "S3P5",
       "title": "Signal aborting reads with STOP_SENDING",
       "status": "blocked",
@@ -1149,7 +1149,7 @@
       "evidence_type": "explicit blocker note",
       "files_changed": [],
       "tests_covering_requirement": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0002.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P2-S1-R01.cs"
       ],
       "direct_refs_added_or_updated": [],
       "direct_refs_state": "present",
@@ -1205,7 +1205,7 @@
       "notes": "STOP_SENDING/RESET_STREAM coordination, loss handling, and post-abort flow-control accounting remain absent."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S3P5-0006",
+      "requirement_id": "RFC9000-S3-5-P4-S3-R01",
       "section": "S3P5",
       "title": "Permit deferred RESET_STREAM in Data Sent",
       "status": "blocked",
@@ -1213,7 +1213,7 @@
       "evidence_type": "explicit blocker note",
       "files_changed": [],
       "tests_covering_requirement": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0006.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P4-S3-R01.cs"
       ],
       "direct_refs_added_or_updated": [],
       "direct_refs_state": "present",
@@ -1221,7 +1221,7 @@
       "notes": "STOP_SENDING/RESET_STREAM coordination, loss handling, and post-abort flow-control accounting remain absent."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S3P5-0007",
+      "requirement_id": "RFC9000-S3-5-P4-S4-R01",
       "section": "S3P5",
       "title": "Prefer RESET_STREAM over retransmission after loss",
       "status": "blocked",
@@ -1229,7 +1229,7 @@
       "evidence_type": "explicit blocker note",
       "files_changed": [],
       "tests_covering_requirement": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0007.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P4-S4-R01.cs"
       ],
       "direct_refs_added_or_updated": [],
       "direct_refs_state": "present",
@@ -1237,7 +1237,7 @@
       "notes": "STOP_SENDING/RESET_STREAM coordination, loss handling, and post-abort flow-control accounting remain absent."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S3P5-0008",
+      "requirement_id": "RFC9000-S3-5-P5-S1-R01",
       "section": "S3P5",
       "title": "Copy STOP_SENDING error codes when sending RESET_STREAM",
       "status": "blocked",
@@ -1245,7 +1245,7 @@
       "evidence_type": "explicit blocker note",
       "files_changed": [],
       "tests_covering_requirement": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0008.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P5-S1-R01.cs"
       ],
       "direct_refs_added_or_updated": [],
       "direct_refs_state": "present",
@@ -1253,7 +1253,7 @@
       "notes": "STOP_SENDING/RESET_STREAM coordination, loss handling, and post-abort flow-control accounting remain absent."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-S3P5-0009",
+      "requirement_id": "RFC9000-S3-5-P5-S2-R01",
       "section": "S3P5",
       "title": "Allow ignoring later RESET_STREAM error codes",
       "status": "blocked",
@@ -1261,7 +1261,7 @@
       "evidence_type": "explicit blocker note",
       "files_changed": [],
       "tests_covering_requirement": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0009.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P5-S2-R01.cs"
       ],
       "direct_refs_added_or_updated": [],
       "direct_refs_state": "present",
@@ -1269,7 +1269,7 @@
       "notes": "STOP_SENDING/RESET_STREAM coordination, loss handling, and post-abort flow-control accounting remain absent."
     },
     {
-      "requirement_id": "REQ-QUIC-RFC9000-0152",
+      "requirement_id": "RFC9000-S3-5-P6-S1-R01",
       "section": "S3P5",
       "title": "Prefer STOP_SENDING only for streams that have not been reset",
       "status": "blocked",
@@ -1277,7 +1277,7 @@
       "evidence_type": "explicit blocker note",
       "files_changed": [],
       "tests_covering_requirement": [
-        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0152.cs"
+        "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P6-S1-R01.cs"
       ],
       "direct_refs_added_or_updated": [],
       "direct_refs_state": "present",
@@ -1343,7 +1343,7 @@
     "REQ-QUIC-RFC9000-S3P1-0013",
     "REQ-QUIC-RFC9000-S3P1-0014",
     "REQ-QUIC-RFC9000-S3P1-0015",
-    "REQ-QUIC-RFC9000-S3P1-0016",
+    "RFC9000-S3-1-P10-R01",
     "REQ-QUIC-RFC9000-S3P1-0017",
     "REQ-QUIC-RFC9000-S3P2-0001",
     "REQ-QUIC-RFC9000-S3P2-0002",
@@ -1354,13 +1354,13 @@
     "REQ-QUIC-RFC9000-S3P2-0010",
     "REQ-QUIC-RFC9000-0110",
     "REQ-QUIC-RFC9000-S3P2-0013",
-    "REQ-QUIC-RFC9000-S3P2-0015",
+    "RFC9000-S3-2-P7-S1-R01",
     "REQ-QUIC-RFC9000-S3P2-0018",
     "REQ-QUIC-RFC9000-S3P2-0021",
     "REQ-QUIC-RFC9000-0120",
     "REQ-QUIC-RFC9000-S3P2-0023",
-    "REQ-QUIC-RFC9000-S3P3-0001",
-    "REQ-QUIC-RFC9000-S3P3-0002",
+    "RFC9000-S3-3-P2-S1-R01",
+    "RFC9000-S3-3-P2-S2-R01",
     "REQ-QUIC-RFC9000-S3P3-0003",
     "REQ-QUIC-RFC9000-S3P3-0004",
     "REQ-QUIC-RFC9000-S3P3-0005",
@@ -1369,15 +1369,15 @@
     "REQ-QUIC-RFC9000-S3P4-0002",
     "REQ-QUIC-RFC9000-S3P4-0003",
     "REQ-QUIC-RFC9000-S3P5-0001",
-    "REQ-QUIC-RFC9000-S3P5-0002",
+    "RFC9000-S3-5-P2-S1-R01",
     "REQ-QUIC-RFC9000-S3P5-0003",
     "REQ-QUIC-RFC9000-S3P5-0004",
     "REQ-QUIC-RFC9000-S3P5-0005",
-    "REQ-QUIC-RFC9000-S3P5-0006",
-    "REQ-QUIC-RFC9000-S3P5-0007",
-    "REQ-QUIC-RFC9000-S3P5-0008",
-    "REQ-QUIC-RFC9000-S3P5-0009",
-    "REQ-QUIC-RFC9000-0152",
+    "RFC9000-S3-5-P4-S3-R01",
+    "RFC9000-S3-5-P4-S4-R01",
+    "RFC9000-S3-5-P5-S1-R01",
+    "RFC9000-S3-5-P5-S2-R01",
+    "RFC9000-S3-5-P6-S1-R01",
     "REQ-QUIC-RFC9000-S3P5-0011",
     "REQ-QUIC-RFC9000-S3P5-0012",
     "REQ-QUIC-RFC9000-S3P5-0013"
@@ -1399,9 +1399,9 @@
   "files_changed": [
     "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3-0001.cs",
     "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P1-0007.cs",
-    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0006.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-2-P4-R01.cs",
     "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0014.cs",
-    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0016.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-2-P7-S2-R01.cs",
     "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0113.cs",
     "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0115.cs",
     "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0020.cs",

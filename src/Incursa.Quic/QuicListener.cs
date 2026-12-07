@@ -11,6 +11,8 @@ namespace Incursa.Quic;
 /// </summary>
 public sealed class QuicListener : IAsyncDisposable
 {
+    internal const int MaximumDefaultRuntimeShardCount = 8;
+
     private readonly QuicListenerHost host;
     private int disposed;
 
@@ -38,7 +40,8 @@ public sealed class QuicListener : IAsyncDisposable
         QuicListenerOptions options,
         CancellationToken cancellationToken,
         Func<IQuicDiagnosticsSink>? diagnosticsSinkFactory,
-        Action<QuicTlsKeyLogSecret>? tlsKeyLogSecretObserver = null)
+        Action<QuicTlsKeyLogSecret>? tlsKeyLogSecretObserver = null,
+        Func<IQuicApplicationSendTurnPlanner>? applicationSendTurnPlannerFactory = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate(nameof(options));
@@ -51,7 +54,21 @@ public sealed class QuicListener : IAsyncDisposable
             options.ListenBacklog,
             retryBootstrapEnabled: false,
             diagnosticsSinkFactory: diagnosticsSinkFactory,
-            tlsKeyLogSecretObserver: tlsKeyLogSecretObserver);
+            tlsKeyLogSecretObserver: tlsKeyLogSecretObserver,
+            runtimeShardCount: SelectDefaultRuntimeShardCount(Environment.ProcessorCount),
+            applicationSendTurnPlannerFactory: applicationSendTurnPlannerFactory,
+            connectionShardPlacementObservationMode:
+                options.ConnectionShardPlacementObservationMode,
+            forcedConnectionShardPlacementPolicyValue:
+                options.ForcedConnectionShardPlacementPolicyValue,
+            applicationDatagramBatchTransportObservationMode:
+                options.ApplicationDatagramBatchTransportObservationMode,
+            forcedApplicationDatagramBatchTransportPolicyValue:
+                options.ForcedApplicationDatagramBatchTransportPolicyValue,
+            congestionPacingProfileObservationMode:
+                options.CongestionPacingProfileObservationMode,
+            forcedCongestionPacingProfilePolicyValue:
+                options.ForcedCongestionPacingProfilePolicyValue);
 
         try
         {
@@ -63,6 +80,12 @@ public sealed class QuicListener : IAsyncDisposable
             host.Dispose();
             throw;
         }
+    }
+
+    internal static int SelectDefaultRuntimeShardCount(int processorCount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(processorCount);
+        return Math.Min(processorCount, MaximumDefaultRuntimeShardCount);
     }
 
     /// <summary>

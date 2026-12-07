@@ -35,15 +35,15 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
       - name: Setup Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -64,7 +64,7 @@ jobs:
           sudo apt-get update
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cabal-install ghc
           cabal update
-          cabal install h3spec-0.1.12 --installdir "$HOME/.local/bin" --overwrite-policy=always
+          cabal install h3spec-0.1.13 --installdir "$HOME/.local/bin" --overwrite-policy=always
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Run h3spec harness
@@ -89,7 +89,7 @@ jobs:
 
       - name: Upload h3spec artifacts
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: http3-h3spec-${{ github.run_id }}
           path: artifacts/http3-h3spec/

@@ -7,9 +7,41 @@
   "status": "draft",
   "owner": "protocol-team",
   "purpose": "Capture QUIC RFC 9463 requirements.",
+  "related_artifacts": [
+    "ARC-QUIC-RFC9463-0001",
+    "ARC-QUIC-RFC9463-0002",
+    "ARC-QUIC-RFC9463-0003",
+    "VER-QUIC-RFC9463-0001",
+    "VER-QUIC-RFC9463-0002",
+    "VER-QUIC-RFC9463-0003",
+    "WI-QUIC-RFC9463-0001",
+    "WI-QUIC-RFC9463-0002",
+    "WI-QUIC-RFC9463-0003",
+    "ARC-QUIC-RFC9463-0004",
+    "VER-QUIC-RFC9463-0004",
+    "WI-QUIC-RFC9463-0004",
+    "ARC-QUIC-RFC9463-0005",
+    "VER-QUIC-RFC9463-0005",
+    "WI-QUIC-RFC9463-0005",
+    "ARC-QUIC-RFC9463-0006",
+    "VER-QUIC-RFC9463-0006",
+    "WI-QUIC-RFC9463-0006",
+    "ARC-QUIC-RFC9463-0007",
+    "VER-QUIC-RFC9463-0007",
+    "WI-QUIC-RFC9463-0007",
+    "ARC-QUIC-RFC9463-0008",
+    "VER-QUIC-RFC9463-0008",
+    "WI-QUIC-RFC9463-0008",
+    "ARC-QUIC-RFC9463-0009",
+    "VER-QUIC-RFC9463-0009",
+    "WI-QUIC-RFC9463-0009",
+    "ARC-QUIC-RFC9463-0010",
+    "VER-QUIC-RFC9463-0010",
+    "WI-QUIC-RFC9463-0010"
+  ],
   "requirements": [
     {
-      "id": "REQ-QUIC-RFC9463-0001",
+      "id": "RFC9463-S3-1-1-P1-R01",
       "title": "Encrypted DNS options include an ADN",
       "statement": "Encrypted DNS options MUST always include an ADN.",
       "coverage": {
@@ -22,11 +54,15 @@
         "upstream_refs": [
           "RFC 9463 3.1.1 RFC9463-S3P1P1-B1-P1-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreateRejectsMissingOrInvalidAuthenticationDomainName",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreateNormalizesAuthenticationDomainNameToAbsoluteName"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9463-0002",
+      "id": "RFC9463-S3-1-3-P2-S2-R01",
       "title": "Router or forwarder single LAN-facing address",
       "statement": "A router embedding a recursive server or a forwarder MUST include one IP address pointing to one of its LAN-facing interfaces.",
       "coverage": {
@@ -39,6 +75,10 @@
         "upstream_refs": [
           "RFC 9463 3.1.3 RFC9463-S3P1P3-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::DiscoveryInformationCarriesAdnAddressAndServiceParameterSet",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::DiscoveryInformationRejectsMissingAdnAddressOrServiceParameterKey"
         ]
       }
     },
@@ -56,6 +96,10 @@
         "upstream_refs": [
           "RFC 9463 3.1.3 RFC9463-S3P1P3-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::InvalidAddressesAreFilteredWithoutReorderingPreference",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::MultipleAddressesAndInstancesRetainPreferenceInformation"
         ]
       }
     },
@@ -73,6 +117,10 @@
         "upstream_refs": [
           "RFC 9463 Section 3.1.5 RFC9463-S3P1P5-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::ServiceParametersRejectForbiddenHintsAndMissingAlpn",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::ServiceParametersUseRfc9460WireEncoding"
         ]
       }
     },
@@ -90,6 +138,10 @@
         "upstream_refs": [
           "RFC 9463 Section 3.1.6 RFC9463-S3P1P6-B1-P1-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::AdnOnlyModeIsAvailableAcrossDnrOptionFamilies",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::PopulatedModeCarriesAddressesWhenAdnOnlyModeIsNotUsed"
         ]
       },
       "notes": [
@@ -110,6 +162,10 @@
         "upstream_refs": [
           "RFC9463-S3P1P8-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.8"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::DiscoveryInformationCarriesAdnAddressAndServiceParameterSet",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::DiscoveryInformationRejectsMissingAdnAddressOrServiceParameterKey"
         ]
       }
     },
@@ -127,6 +183,10 @@
         "upstream_refs": [
           "RFC9463-S3P1P8-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.8"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::ServiceParametersRejectForbiddenHintsAndMissingAlpn",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::ServiceParametersUseRfc9460WireEncoding"
         ]
       }
     },
@@ -144,6 +204,10 @@
         "upstream_refs": [
           "RFC9463-S3P1P8-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.8"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreateRejectsOptionWhenNoUsableResolverAddressRemains",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreateSilentlyFiltersLoopbackAndMulticastAddresses"
         ]
       }
     },
@@ -161,6 +225,10 @@
         "upstream_refs": [
           "RFC9463-S3P1P8-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.8"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreatePreservesServicePriorityAndNonHintServiceParameterKeys",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreateRejectsForbiddenAddressHintServiceParameters"
         ]
       }
     },
@@ -178,6 +246,12 @@
         "upstream_refs": [
           "RFC9463-S3P1P8-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.8"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreateNormalizesAuthenticationDomainNameToAbsoluteName",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreateRejectsForbiddenAddressHintServiceParameters",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreateRejectsMissingOrInvalidAuthenticationDomainName",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreateRejectsOptionWhenNoUsableResolverAddressRemains"
         ]
       }
     },
@@ -195,6 +269,10 @@
         "upstream_refs": [
           "RFC 9463 section 3.1.9 RFC9463-S3P1P9-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.9"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::InvalidAddressesAreFilteredWithoutReorderingPreference",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::MultipleAddressesAndInstancesRetainPreferenceInformation"
         ]
       }
     },
@@ -213,6 +291,10 @@
           "RFC 9463 section 3.1.9 RFC9463-S3P1P9-B3-P3-S1",
           "RFC 9463 section 3.1.9 RFC9463-S3P1P9-B3-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.9"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::DiscoveryInformationCarriesAdnAddressAndServiceParameterSet",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::DiscoveryInformationRejectsMissingAdnAddressOrServiceParameterKey"
         ]
       }
     },
@@ -230,6 +312,10 @@
         "upstream_refs": [
           "RFC 9463 section 3.1.9 RFC9463-S3P1P9-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.9"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::DiscoveryInformationCarriesAdnAddressAndServiceParameterSet",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::DiscoveryInformationRejectsMissingAdnAddressOrServiceParameterKey"
         ]
       }
     },
@@ -247,11 +333,17 @@
         "upstream_refs": [
           "RFC 9463 section 3.1.9 RFC9463-S3P1P9-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.9"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::DiscoveryInformationCarriesAdnAddressAndServiceParameterSet",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::DiscoveryInformationRejectsMissingAdnAddressOrServiceParameterKey",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::ServiceParametersRejectForbiddenHintsAndMissingAlpn",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::ServiceParametersUseRfc9460WireEncoding"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9463-0015",
+      "id": "RFC9463-S3-2-P1-S1-R01",
       "title": "Follow RFC8106 conflict rules for RA and DHCP discovery",
       "statement": "If encrypted DNS resolvers are discovered by a host using both RA and DHCP, the rules discussed in Section 5.3.1 of [RFC8106] MUST be followed.",
       "coverage": {
@@ -264,6 +356,10 @@
         "upstream_refs": [
           "RFC 9463 Section 3.2 RFC9463-S3P2-B1-P1-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryClientPolicyTests.cs::MixedRaAndDhcpDiscoveryKeepsDhcpFirstThenServicePriority",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryClientPolicyTests.cs::SingleSourceDiscoveryDoesNotInventOtherSourcePrecedence"
         ]
       }
     },
@@ -281,6 +377,10 @@
         "upstream_refs": [
           "RFC 9463 section 3.2 RFC9463-S3P2-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryClientPolicyTests.cs::EncryptedDnsIsPreferredWhenDo53IsAlsoLearned",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryClientPolicyTests.cs::ExplicitConfigurationCanPreferDo53"
         ]
       }
     },
@@ -298,6 +398,10 @@
         "upstream_refs": [
           "RFC 9463 section 3.2 RFC9463-S3P2-B3-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryClientPolicyTests.cs::EstablishedEncryptedConnectionDoesNotFallbackToDo53",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryClientPolicyTests.cs::FailedEncryptedConnectionCanFallbackToDo53WhenAllowed"
         ]
       }
     },
@@ -315,6 +419,10 @@
         "upstream_refs": [
           "RFC 9463 Section 3.3 RFC9463-S3P3-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryClientPolicyTests.cs::MixedRaAndDhcpDiscoveryKeepsDhcpFirstThenServicePriority",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryClientPolicyTests.cs::SingleSourceDiscoveryDoesNotInventOtherSourcePrecedence"
         ]
       }
     },
@@ -332,11 +440,15 @@
         "upstream_refs": [
           "RFC 9463 Section 3.3 RFC9463-S3P3-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryClientPolicyTests.cs::CertificateValidationFailsWithoutAdnMatchAndCanUseExplicitTrustAnchors",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryClientPolicyTests.cs::CertificateValidationRequiresPkixAndAdnMatchWithDefaultTrustAnchors"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9463-0020",
+      "id": "RFC9463-S3-3-P3-S1-R01",
       "title": "Use default trust anchors unless explicit trust anchors are configured",
       "statement": "The DNS client MUST use the default system or application PKI trust anchors unless configured otherwise to use explicit trust anchors.",
       "coverage": {
@@ -349,6 +461,10 @@
         "upstream_refs": [
           "RFC 9463 Section 3.3 RFC9463-S3P3-B3-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryClientPolicyTests.cs::CertificateValidationFailsWithoutAdnMatchAndCanUseExplicitTrustAnchors",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryClientPolicyTests.cs::CertificateValidationRequiresPkixAndAdnMatchWithDefaultTrustAnchors"
         ]
       }
     },
@@ -366,6 +482,10 @@
         "upstream_refs": [
           "RFC 9463 Section 4.1 RFC9463-S4P1-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeRejectsWrongCodeAndMismatchedOptionLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::EncodeWritesDhcpv6OptionCodeLengthAndFieldsInOrder"
         ]
       }
     },
@@ -384,6 +504,12 @@
           "RFC 9463 Section 4.1 RFC9463-S4P1-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-9.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeRejectsWrongCodeAndMismatchedOptionLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::EncodeWritesDhcpv6OptionCodeLengthAndFieldsInOrder",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::ConstantsDoNotUseUnknownOrUnassignedEncryptedDnsOptionCodePoints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::ConstantsExposeAssignedEncryptedDnsOptionCodePoints"
         ]
       }
     },
@@ -401,6 +527,10 @@
         "upstream_refs": [
           "RFC 9463 Section 4.1 RFC9463-S4P1-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeRejectsWrongCodeAndMismatchedOptionLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::EncodeWritesDhcpv6OptionCodeLengthAndFieldsInOrder"
         ]
       }
     },
@@ -418,6 +548,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.1, source unit RFC9463-S4P1-B6-P6-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::AdnOnlyModeSetsLengthToAdnLengthPlusFourAndOmitsTrailingFields",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::NonAdnOnlyModeIncludesAddressLengthBeforeAddresses"
         ]
       }
     },
@@ -436,6 +570,12 @@
           "RFC 9463 Section 4.1 RFC9463-S4P1-B7-P7-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1",
           "https://www.rfc-editor.org/rfc/rfc9460.html#section-2.4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodePreservesServicePriorityAndRfc8415AuthenticationDomainName",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeRejectsInvalidAuthenticationDomainNameWireLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::ServicePriorityIsNotSignedOrWidened",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreatePreservesServicePriorityAndNonHintServiceParameterKeys"
         ]
       }
     },
@@ -453,6 +593,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.1, source unit RFC9463-S4P1-B8-P8-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodePreservesServicePriorityAndRfc8415AuthenticationDomainName",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeRejectsInvalidAuthenticationDomainNameWireLength"
         ]
       }
     },
@@ -470,6 +614,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.1, source unit RFC9463-S4P1-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodePreservesServicePriorityAndRfc8415AuthenticationDomainName",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeRejectsInvalidAuthenticationDomainNameWireLength"
         ]
       }
     },
@@ -488,6 +636,10 @@
           "RFC 9463 section 4.1, source unit RFC9463-S4P1-B9-P9-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1",
           "https://www.rfc-editor.org/rfc/rfc8415.html#section-10"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodePreservesServicePriorityAndRfc8415AuthenticationDomainName",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeRejectsInvalidAuthenticationDomainNameWireLength"
         ]
       }
     },
@@ -505,6 +657,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.1, source unit RFC9463-S4P1-B13-P13-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeRejectsInvalidIpv6AddressLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::EncodeWritesIpv6AddressLengthAndAddresses"
         ]
       }
     },
@@ -522,6 +678,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.1, source unit RFC9463-S4P1-B13-P13-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeRejectsInvalidIpv6AddressLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::EncodeWritesIpv6AddressLengthAndAddresses"
         ]
       }
     },
@@ -539,6 +699,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.1 source unit RFC9463-S4P1-B14-P14-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeRejectsInvalidIpv6AddressLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::EncodeWritesIpv6AddressLengthAndAddresses"
         ]
       }
     },
@@ -556,6 +720,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.1 source unit RFC9463-S4P1-B15-P15-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeRejectsInvalidIpv6AddressLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::EncodeWritesIpv6AddressLengthAndAddresses"
         ]
       }
     },
@@ -573,6 +741,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.1 source unit RFC9463-S4P1-B17-P17-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::CreateRejectsSvcParamsWithoutAlpnOrWithAddressHints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::EncodeWritesSvcParamsAndIncludesAlpn"
         ]
       }
     },
@@ -590,6 +762,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.1 source unit RFC9463-S4P1-B17-P17-S3",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::CreateRejectsSvcParamsWithoutAlpnOrWithAddressHints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::EncodeWritesSvcParamsAndIncludesAlpn"
         ]
       },
       "notes": [
@@ -610,6 +786,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.1 source unit RFC9463-S4P1-B17-P17-S5",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::CreateRejectsSvcParamsWithoutAlpnOrWithAddressHints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::EncodeWritesSvcParamsAndIncludesAlpn"
         ]
       },
       "notes": [
@@ -630,6 +810,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.1 source units RFC9463-S4P1-B18-P18-S1 and RFC9463-S4P1-B18-P18-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DefaultPortsFollowEncryptedDnsAlpnWhenPortSvcParamIsAbsent",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DefaultPortsRejectUnknownAlpn"
         ]
       },
       "notes": [
@@ -650,6 +834,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.1 source unit RFC9463-S4P1-B19-P19-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeRejectsTruncatedServiceParameterField",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::ServiceParameterLengthMatchesOptionLengthFormula"
         ]
       }
     },
@@ -667,11 +855,15 @@
         "upstream_refs": [
           "RFC 9463 section 4.1 source unit RFC9463-S4P1-B20-P20-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::AdnOnlyModeSetsLengthToAdnLengthPlusFourAndOmitsTrailingFields",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::NonAdnOnlyModeIncludesAddressLengthBeforeAddresses"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9463-0039",
+      "id": "RFC9463-S4-2-P1-R01",
       "title": "Request OPTION_V6_DNR",
       "statement": "The DHCPv6 client MUST include OPTION_V6_DNR in an Option Request Option (ORO).",
       "coverage": {
@@ -684,6 +876,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.2 source unit RFC9463-S4P2-B1-P1-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::OptionRequestOptionDataDoesNotRequestUnknownOrDhcpv4DnrCode",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::OptionRequestOptionDataRequestsOptionV6Dnr"
         ]
       },
       "notes": [
@@ -691,7 +887,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9463-0040",
+      "id": "RFC9463-S4-2-P2-R01",
       "title": "Accept multiple OPTION_V6_DNR instances",
       "statement": "The DHCPv6 client MUST be prepared to receive multiple instances of the OPTION_V6_DNR option.",
       "coverage": {
@@ -704,6 +900,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.2 source unit RFC9463-S4P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeManyIgnoresNonDnrOptions",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeManyReturnsSeparateResolversSortedByServicePriority"
         ]
       },
       "notes": [
@@ -711,7 +911,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9463-0041",
+      "id": "RFC9463-S4-2-P2-R02",
       "title": "Treat each resolver separately",
       "statement": "Each OPTION_V6_DNR option MUST be treated as a separate encrypted DNS resolver.",
       "coverage": {
@@ -724,6 +924,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.2 source unit RFC9463-S4P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeManyIgnoresNonDnrOptions",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeManyReturnsSeparateResolversSortedByServicePriority"
         ]
       },
       "notes": [
@@ -731,7 +935,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9463-0042",
+      "id": "RFC9463-S4-2-P2-S1-R01",
       "title": "Process instances by service priority",
       "statement": "The DHCPv6 client MUST process OPTION_V6_DNR instances in service-priority order, where a smaller value indicates higher preference.",
       "coverage": {
@@ -744,6 +948,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.2 source unit RFC9463-S4P2-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeManyIgnoresNonDnrOptions",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeManyReturnsSeparateResolversSortedByServicePriority"
         ]
       },
       "notes": [
@@ -751,7 +959,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9463-0043",
+      "id": "RFC9463-S4-2-P3-R01",
       "title": "Silently discard invalid OPTION_V6_DNR values",
       "statement": "The DHCPv6 client MUST silently discard any OPTION_V6_DNR that fails Section 3.1.8 validation.",
       "coverage": {
@@ -764,6 +972,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.2 RFC9463-S4P2-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeManyCanRejectInvalidDnrWhenSilentDiscardIsDisabled",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeManySilentlyDiscardsInvalidDnrAndLoopbackAddresses"
         ]
       },
       "notes": [
@@ -771,7 +983,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9463-0044",
+      "id": "RFC9463-S4-2-P4-R01",
       "title": "Silently discard multicast and loopback addresses",
       "statement": "The DHCPv6 client MUST silently discard multicast and host loopback addresses in OPTION_V6_DNR.",
       "coverage": {
@@ -784,6 +996,10 @@
         "upstream_refs": [
           "RFC 9463 section 4.2 RFC9463-S4P2-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeManyCanRejectInvalidDnrWhenSilentDiscardIsDisabled",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv6OptionTests.cs::DecodeManySilentlyDiscardsInvalidDnrAndLoopbackAddresses"
         ]
       },
       "notes": [
@@ -804,6 +1020,10 @@
         "upstream_refs": [
           "RFC 9463 section 5.1 RFC9463-S5P1-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeRejectsMissingOrMismatchedOptionV4DnrData",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::EncodeWritesOptionV4DnrCodeLengthAndInstanceData"
         ]
       }
     },
@@ -821,6 +1041,10 @@
         "upstream_refs": [
           "RFC9463-S5P1-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeRejectsMissingOrMismatchedOptionV4DnrData",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::EncodeWritesOptionV4DnrCodeLengthAndInstanceData"
         ]
       },
       "notes": [
@@ -841,6 +1065,10 @@
         "upstream_refs": [
           "RFC 9463 section 5.1 RFC9463-S5P1-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeRejectsMissingOrMismatchedOptionV4DnrData",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::EncodeWritesOptionV4DnrCodeLengthAndInstanceData"
         ]
       }
     },
@@ -858,6 +1086,10 @@
         "upstream_refs": [
           "RFC 9463 section 5.1 RFC9463-S5P1-B8-P8-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeRejectsInvalidInstanceDataLengthOrAdnLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::InstanceDataPreservesPriorityAndRfc8415AuthenticationDomainName"
         ]
       }
     },
@@ -875,6 +1107,10 @@
         "upstream_refs": [
           "RFC 9463 section 5.1 RFC9463-S5P1-B10-P10-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeIgnoresNonDnrDhcpv4Options",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeReturnsSeparateInstancesSortedByServicePriority"
         ]
       }
     },
@@ -892,6 +1128,10 @@
         "upstream_refs": [
           "RFC 9463 section 5.1 RFC9463-S5P1-B12-P12-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeRejectsInvalidInstanceDataLengthOrAdnLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::InstanceDataPreservesPriorityAndRfc8415AuthenticationDomainName"
         ]
       }
     },
@@ -909,6 +1149,10 @@
         "upstream_refs": [
           "RFC 9463 section 5.1 RFC9463-S5P1-B12-P12-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::AdnOnlyInstanceSetsLengthToAdnLengthPlusThreeAndOmitsTrailingFields",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::PopulatedInstanceIncludesAddressLengthBeforeIpv4Addresses"
         ]
       },
       "notes": [
@@ -930,6 +1174,10 @@
           "RFC9463-S5P1-B13-P13-S2",
           "https://www.rfc-editor.org/rfc/rfc9460.html#section-2.4.1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeRejectsInvalidInstanceDataLengthOrAdnLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::InstanceDataPreservesPriorityAndRfc8415AuthenticationDomainName"
         ]
       },
       "notes": [
@@ -950,6 +1198,10 @@
         "upstream_refs": [
           "RFC9463-S5P1-B14-P14-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeRejectsInvalidInstanceDataLengthOrAdnLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::InstanceDataPreservesPriorityAndRfc8415AuthenticationDomainName"
         ]
       }
     },
@@ -967,6 +1219,10 @@
         "upstream_refs": [
           "RFC9463-S5P1-B15-P15-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeRejectsInvalidInstanceDataLengthOrAdnLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::InstanceDataPreservesPriorityAndRfc8415AuthenticationDomainName"
         ]
       }
     },
@@ -985,6 +1241,10 @@
           "RFC9463-S5P1-B15-P15-S2",
           "https://www.rfc-editor.org/rfc/rfc8415.html#section-10",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeRejectsInvalidInstanceDataLengthOrAdnLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::InstanceDataPreservesPriorityAndRfc8415AuthenticationDomainName"
         ]
       }
     },
@@ -1002,6 +1262,10 @@
         "upstream_refs": [
           "RFC9463-S5P1-B16-P16-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeRejectsInvalidIpv4AddressLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::EncodeWritesIpv4AddressLengthAndAddresses"
         ]
       }
     },
@@ -1019,6 +1283,10 @@
         "upstream_refs": [
           "RFC9463-S5P1-B16-P16-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeRejectsInvalidIpv4AddressLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::EncodeWritesIpv4AddressLengthAndAddresses"
         ]
       }
     },
@@ -1036,6 +1304,10 @@
         "upstream_refs": [
           "RFC9463-S5P1-B17-P17-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeRejectsInvalidIpv4AddressLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::EncodeWritesIpv4AddressLengthAndAddresses"
         ]
       }
     },
@@ -1053,6 +1325,10 @@
         "upstream_refs": [
           "RFC9463-S5P1-B17-P17-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeRejectsInvalidIpv4AddressLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::EncodeWritesIpv4AddressLengthAndAddresses"
         ]
       }
     },
@@ -1070,6 +1346,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.1 RFC9463-S5P1-B20-P20-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::CreateRejectsSvcParamsWithoutAlpnOrWithAddressHints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::EncodeWritesSvcParamsAndIncludesAlpn"
         ]
       },
       "notes": [
@@ -1090,6 +1370,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.1 RFC9463-S5P1-B20-P20-S3",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::CreateRejectsSvcParamsWithoutAlpnOrWithAddressHints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::EncodeWritesSvcParamsAndIncludesAlpn"
         ]
       },
       "notes": [
@@ -1110,6 +1394,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.1 RFC9463-S5P1-B20-P20-S5",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::CreateRejectsSvcParamsWithoutAlpnOrWithAddressHints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::EncodeWritesSvcParamsAndIncludesAlpn"
         ]
       },
       "notes": [
@@ -1130,6 +1418,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.1 RFC9463-S5P1-B20-P20-S5",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::CreateRejectsSvcParamsWithoutAlpnOrWithAddressHints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::EncodeWritesSvcParamsAndIncludesAlpn"
         ]
       },
       "notes": [
@@ -1150,6 +1442,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.1 RFC9463-S5P1-B21-P21-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DefaultPortsFollowEncryptedDnsAlpnWhenPortSvcParamIsAbsent",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DefaultPortsRejectUnknownAlpn"
         ]
       },
       "notes": [
@@ -1170,6 +1466,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.1 RFC9463-S5P1-B22-P22-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeRejectsTruncatedServiceParameterField",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::ServiceParameterLengthMatchesInstanceDataLengthFormula"
         ]
       },
       "notes": [
@@ -1190,6 +1490,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.1 RFC9463-S5P1-B23-P23-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::AdnOnlyInstanceSetsLengthToAdnLengthPlusThreeAndOmitsTrailingFields",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::PopulatedInstanceIncludesAddressLengthBeforeIpv4Addresses"
         ]
       },
       "notes": [
@@ -1210,6 +1514,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.1 RFC9463-S5P1-B23-P23-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::AdnOnlyInstanceSetsLengthToAdnLengthPlusThreeAndOmitsTrailingFields",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::PopulatedInstanceIncludesAddressLengthBeforeIpv4Addresses"
         ]
       },
       "notes": [
@@ -1230,6 +1538,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.1 RFC9463-S5P1-B23-P23-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::AdnOnlyInstanceSetsLengthToAdnLengthPlusThreeAndOmitsTrailingFields",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::PopulatedInstanceIncludesAddressLengthBeforeIpv4Addresses"
         ]
       },
       "notes": [
@@ -1250,6 +1562,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.1 RFC9463-S5P1-B24-P24-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::OversizedOptionRejectsSingleOptionEncoding",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::OversizedOptionUsesRfc3396Segments"
         ]
       },
       "notes": [
@@ -1257,7 +1573,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9463-0070",
+      "id": "RFC9463-S5-2-P1-R01",
       "title": "Request OPTION_V4_DNR to Discover Encrypted DNS Resolver",
       "statement": "The DHCPv4 client MUST request an encrypted DNS resolver by including OPTION_V4_DNR in the Parameter Request List.",
       "coverage": {
@@ -1270,6 +1586,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.2 RFC9463-S5P2-B1-P1-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::ParameterRequestListDataDoesNotRequestUnknownOrDhcpv6DnrCode",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::ParameterRequestListDataRequestsOptionV4Dnr"
         ]
       },
       "notes": [
@@ -1277,7 +1597,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9463-0071",
+      "id": "RFC9463-S5-2-P2-R01",
       "title": "Receive Multiple DNR Instance Data Entries",
       "statement": "The DHCPv4 client MUST be prepared to receive multiple \"DNR Instance Data\" entries in OPTION_V4_DNR.",
       "coverage": {
@@ -1290,6 +1610,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.2 RFC9463-S5P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeIgnoresNonDnrDhcpv4Options",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeReturnsSeparateInstancesSortedByServicePriority"
         ]
       },
       "notes": [
@@ -1310,6 +1634,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.2 RFC9463-S5P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeIgnoresNonDnrDhcpv4Options",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeReturnsSeparateInstancesSortedByServicePriority"
         ]
       },
       "notes": [
@@ -1317,7 +1645,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9463-0073",
+      "id": "RFC9463-S5-2-P2-S1-R01",
       "title": "Process Instances by Service Priority",
       "statement": "These instances MUST be processed by service priority, with smaller values indicating higher preference.",
       "coverage": {
@@ -1330,6 +1658,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.2 RFC9463-S5P2-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeIgnoresNonDnrDhcpv4Options",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeReturnsSeparateInstancesSortedByServicePriority"
         ]
       },
       "notes": [
@@ -1337,7 +1669,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9463-0074",
+      "id": "RFC9463-S5-2-P3-R01",
       "title": "Discard Invalid OPTION_V4_DNR Entries",
       "statement": "The DHCPv4 client MUST silently discard any OPTION_V4_DNR that fails the validation steps in Section 3.1.8.",
       "coverage": {
@@ -1350,6 +1682,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.2 RFC9463-S5P2-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeCanRejectInvalidInstanceWhenSilentDiscardIsDisabled",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeSilentlyDiscardsInvalidLoopbackAndMulticastInstances"
         ]
       },
       "notes": [
@@ -1370,6 +1706,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.2 RFC9463-S5P2-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeCanRejectInvalidInstanceWhenSilentDiscardIsDisabled",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeSilentlyDiscardsInvalidLoopbackAndMulticastInstances"
         ]
       },
       "notes": [
@@ -1390,6 +1730,10 @@
         "upstream_refs": [
           "RFC 9463 Section 5.2 RFC9463-S5P2-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-5.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeCanRejectInvalidInstanceWhenSilentDiscardIsDisabled",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDhcpv4OptionTests.cs::DecodeSilentlyDiscardsInvalidLoopbackAndMulticastInstances"
         ]
       },
       "notes": [
@@ -1410,6 +1754,10 @@
         "upstream_refs": [
           "RFC 9463 section 6.1 RFC9463-S6P1-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsWrongTypeAndMismatchedLengthUnits",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesOptionTypeLengthPriorityLifetimeAndAdnInOrder"
         ]
       }
     },
@@ -1427,6 +1775,10 @@
         "upstream_refs": [
           "RFC 9463 section 6.1 RFC9463-S6P1-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsWrongTypeAndMismatchedLengthUnits",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesOptionTypeLengthPriorityLifetimeAndAdnInOrder"
         ]
       }
     },
@@ -1444,6 +1796,10 @@
         "upstream_refs": [
           "RFC 9463 section 6.1 RFC9463-S6P1-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsWrongTypeAndMismatchedLengthUnits",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesOptionTypeLengthPriorityLifetimeAndAdnInOrder"
         ]
       }
     },
@@ -1461,6 +1817,10 @@
         "upstream_refs": [
           "RFC 9463 section 6.1 RFC9463-S6P1-B7-P7-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsWrongTypeAndMismatchedLengthUnits",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesOptionTypeLengthPriorityLifetimeAndAdnInOrder"
         ]
       }
     },
@@ -1478,6 +1838,10 @@
         "upstream_refs": [
           "RFC 9463 section 6.1 RFC9463-S6P1-B8-P8-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsWrongTypeAndMismatchedLengthUnits",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesOptionTypeLengthPriorityLifetimeAndAdnInOrder"
         ]
       }
     },
@@ -1496,6 +1860,10 @@
           "RFC 9463 Section 6.1 RFC9463-S6P1-B8-P8-S3",
           "RFC 9460 Section 2.4.1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsWrongTypeAndMismatchedLengthUnits",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesOptionTypeLengthPriorityLifetimeAndAdnInOrder"
         ]
       }
     },
@@ -1513,6 +1881,12 @@
         "upstream_refs": [
           "RFC 9463 Section 6.1 RFC9463-S6P1-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::LifetimeConstantsModelInfinityAndRetirement",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::LifetimeIsNotSignedOrWidened",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::FiniteLifetimeIsNeitherInfinityNorRetirement",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::LifetimeModelsInfinityRetirementAndDefaultRecommendation"
         ]
       }
     },
@@ -1530,6 +1904,10 @@
         "upstream_refs": [
           "RFC 9463 Section 6.1 RFC9463-S6P1-B9-P9-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::FiniteLifetimeIsNeitherInfinityNorRetirement",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::LifetimeModelsInfinityRetirementAndDefaultRecommendation"
         ]
       }
     },
@@ -1548,6 +1926,10 @@
           "RFC 9463 Section 6.1 RFC9463-S6P1-B10-P10-S1",
           "RFC 4861 MaxRtrAdvInterval",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::FiniteLifetimeIsNeitherInfinityNorRetirement",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::LifetimeModelsInfinityRetirementAndDefaultRecommendation"
         ]
       }
     },
@@ -1565,6 +1947,12 @@
         "upstream_refs": [
           "RFC 9463 Section 6.1 RFC9463-S6P1-B11-P11-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::LifetimeConstantsModelInfinityAndRetirement",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::FiniteLifetimeIsNeitherInfinityNorRetirement",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::FiniteLifetimeIsNeitherInfinityNorRetirement",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::LifetimeModelsInfinityRetirementAndDefaultRecommendation"
         ]
       }
     },
@@ -1582,6 +1970,12 @@
         "upstream_refs": [
           "RFC 9463 section 6.1 RFC9463-S6P1-B12-P12-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::LifetimeConstantsModelInfinityAndRetirement",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::FiniteLifetimeIsNeitherInfinityNorRetirement",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::FiniteLifetimeIsNeitherInfinityNorRetirement",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::LifetimeModelsInfinityRetirementAndDefaultRecommendation"
         ]
       }
     },
@@ -1599,6 +1993,10 @@
         "upstream_refs": [
           "RFC 9463 section 6.1 RFC9463-S6P1-B13-P13-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodePreservesRfc8415AuthenticationDomainName",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsInvalidAuthenticationDomainNameLength"
         ]
       }
     },
@@ -1616,6 +2014,10 @@
         "upstream_refs": [
           "RFC 9463 section 6.1 RFC9463-S6P1-B13-P13-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodePreservesRfc8415AuthenticationDomainName",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsInvalidAuthenticationDomainNameLength"
         ]
       }
     },
@@ -1633,6 +2035,10 @@
         "upstream_refs": [
           "RFC 9463 section 6.1 RFC9463-S6P1-B14-P14-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodePreservesRfc8415AuthenticationDomainName",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsInvalidAuthenticationDomainNameLength"
         ]
       }
     },
@@ -1651,6 +2057,10 @@
           "RFC 9463 section 6.1 RFC9463-S6P1-B14-P14-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1",
           "RFC 8415 Section 10"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodePreservesRfc8415AuthenticationDomainName",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsInvalidAuthenticationDomainNameLength"
         ]
       }
     },
@@ -1668,6 +2078,10 @@
         "upstream_refs": [
           "RFC 9463 section 6.1 RFC9463-S6P1-B15-P15-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsInvalidIpv6AddressLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesIpv6AddressLengthAndSharedLifetime"
         ]
       }
     },
@@ -1685,6 +2099,10 @@
         "upstream_refs": [
           "RFC 9463 section 6.1 RFC9463-S6P1-B15-P15-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsInvalidIpv6AddressLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesIpv6AddressLengthAndSharedLifetime"
         ]
       }
     },
@@ -1702,6 +2120,10 @@
         "upstream_refs": [
           "RFC 9463 section 6.1 RFC9463-S6P1-B15-P15-S3",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsInvalidIpv6AddressLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesIpv6AddressLengthAndSharedLifetime"
         ]
       }
     },
@@ -1719,6 +2141,10 @@
         "upstream_refs": [
           "RFC 9463 section 6.1 RFC9463-S6P1-B16-P16-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsInvalidIpv6AddressLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesIpv6AddressLengthAndSharedLifetime"
         ]
       }
     },
@@ -1736,6 +2162,10 @@
         "upstream_refs": [
           "RFC 9463 Section 6.1 RFC9463-S6P1-B17-P17-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsInvalidIpv6AddressLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesIpv6AddressLengthAndSharedLifetime"
         ]
       }
     },
@@ -1753,6 +2183,10 @@
         "upstream_refs": [
           "RFC 9463 Section 6.1 RFC9463-S6P1-B19-P19-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::CreateRejectsSvcParamsWithoutAlpnOrAddressHints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesSvcParamsLengthAndAlpn"
         ]
       }
     },
@@ -1770,6 +2204,10 @@
         "upstream_refs": [
           "RFC 9463 Section 6.1 RFC9463-S6P1-B19-P19-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::CreateRejectsSvcParamsWithoutAlpnOrAddressHints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesSvcParamsLengthAndAlpn"
         ]
       }
     },
@@ -1787,6 +2225,10 @@
         "upstream_refs": [
           "RFC 9463 Section 6.1 RFC9463-S6P1-B20-P20-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::CreateRejectsSvcParamsWithoutAlpnOrAddressHints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesSvcParamsLengthAndAlpn"
         ]
       }
     },
@@ -1804,6 +2246,10 @@
         "upstream_refs": [
           "RFC 9463 Section 6.1 RFC9463-S6P1-B20-P20-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::CreateRejectsSvcParamsWithoutAlpnOrAddressHints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesSvcParamsLengthAndAlpn"
         ]
       }
     },
@@ -1822,6 +2268,10 @@
           "RFC 9463 Section 6.1 RFC9463-S6P1-B20-P20-S3",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section=6.1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::CreateRejectsSvcParamsWithoutAlpnOrAddressHints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesSvcParamsLengthAndAlpn"
         ]
       }
     },
@@ -1839,6 +2289,12 @@
         "upstream_refs": [
           "RFC 9463 Section 6.1 RFC9463-S6P1-B20-P20-S5",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreateRejectsForbiddenAddressHintServiceParameters",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreatePreservesServicePriorityAndNonHintServiceParameterKeys",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::CreateRejectsSvcParamsWithoutAlpnOrAddressHints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesSvcParamsLengthAndAlpn"
         ]
       }
     },
@@ -1856,6 +2312,10 @@
         "upstream_refs": [
           "RFC 9463 Section 6.1 RFC9463-S6P1-B21-P21-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DefaultPortsFollowEncryptedDnsAlpnWhenPortSvcParamIsAbsent",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DefaultPortsRejectUnknownAlpn"
         ]
       }
     },
@@ -1873,6 +2333,10 @@
         "upstream_refs": [
           "RFC 9463 Section 6.1 RFC9463-S6P1-B22-P22-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::AdnOnlyModeOmitsTrailingFieldsAndPadsToEightOctets",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsNonZeroPadding"
         ]
       }
     },
@@ -1890,6 +2354,10 @@
         "upstream_refs": [
           "RFC 9463 Section 6.1 RFC9463-S6P1-B23-P23-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::AdnOnlyModeOmitsTrailingFieldsAndPadsToEightOctets",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeRejectsNonZeroPadding"
         ]
       }
     },
@@ -1907,11 +2375,15 @@
         "upstream_refs": [
           "RFC 9463 Section 6.2 RFC9463-S6P2-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeManyCanRejectInvalidOptionWhenSilentDiscardIsDisabled",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeManyReturnsSeparateOptionsSortedByServicePriority"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9463-0107",
+      "id": "RFC9463-S6-2-P2-R01",
       "title": "Receive multiple Encrypted DNS options",
       "statement": "The host MUST be prepared to receive multiple Encrypted DNS options in RAs.",
       "coverage": {
@@ -1924,11 +2396,15 @@
         "upstream_refs": [
           "RFC 9463 Section 6.2 RFC9463-S6P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeManyCanRejectInvalidOptionWhenSilentDiscardIsDisabled",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeManyReturnsSeparateOptionsSortedByServicePriority"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9463-0108",
+      "id": "RFC9463-S6-2-P2-S1-R01",
       "title": "Process instances by service priority",
       "statement": "These instances MUST be processed in service-priority order, where a smaller service priority value indicates a higher preference.",
       "coverage": {
@@ -1941,6 +2417,10 @@
         "upstream_refs": [
           "RFC 9463 Section 6.2 RFC9463-S6P2-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeManyCanRejectInvalidOptionWhenSilentDiscardIsDisabled",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::DecodeManyReturnsSeparateOptionsSortedByServicePriority"
         ]
       }
     },
@@ -1958,6 +2438,10 @@
         "upstream_refs": [
           "RFC 9463 section 6.2 RFC9463-S6P2-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreateRejectsOptionWhenNoUsableResolverAddressRemains",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreateSilentlyFiltersLoopbackAndMulticastAddresses"
         ]
       }
     },
@@ -1975,6 +2459,10 @@
         "upstream_refs": [
           "RFC 9463 section 6.2 RFC9463-S6P2-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreateRejectsOptionWhenNoUsableResolverAddressRemains",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreateSilentlyFiltersLoopbackAndMulticastAddresses"
         ]
       }
     },
@@ -1992,6 +2480,10 @@
         "upstream_refs": [
           "RFC 9463 section 9.1 RFC9463-S9P1-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-9.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::Dhcpv6DnrIsRequestableInOroAndNotSingleton",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::Dhcpv6DnrOroDataDoesNotRequestUnknownOrSingletonOnlyOption"
         ]
       }
     },
@@ -2009,6 +2501,10 @@
         "upstream_refs": [
           "RFC 9463 section 9.1 RFC9463-S9P1-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-9.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::ConstantsExposeAssignedEncryptedDnsOptionCodePoints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::ConstantsDoNotUseUnknownOrUnassignedEncryptedDnsOptionCodePoints"
         ]
       }
     },
@@ -2026,6 +2522,10 @@
         "upstream_refs": [
           "RFC 9463 section 9.1 RFC9463-S9P1-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-9.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::Dhcpv6DnrIsRequestableInOroAndNotSingleton",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::Dhcpv6DnrOroDataDoesNotRequestUnknownOrSingletonOnlyOption"
         ]
       }
     },
@@ -2043,6 +2543,10 @@
         "upstream_refs": [
           "RFC 9463 section 9.2 RFC9463-S9P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-9.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::ConstantsExposeAssignedEncryptedDnsOptionCodePoints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::ConstantsDoNotUseUnknownOrUnassignedEncryptedDnsOptionCodePoints"
         ]
       }
     },
@@ -2060,6 +2564,10 @@
         "upstream_refs": [
           "RFC 9463 section 9.2 RFC9463-S9P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-9.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::Dhcpv4DecodeRejectsMismatchedOptionDataLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryGenericInformationTests.cs::Dhcpv4OptionLengthIsOptionDataLengthN"
         ]
       }
     },
@@ -2077,8 +2585,137 @@
         "upstream_refs": [
           "RFC 9463 section 9.3 RFC9463-S9P3-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-9.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::ConstantsExposeAssignedEncryptedDnsOptionCodePoints",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::ConstantsDoNotUseUnknownOrUnassignedEncryptedDnsOptionCodePoints"
         ]
       }
+    },
+    {
+      "id": "REQ-QUIC-RFC9463-0117",
+      "title": "Require secure DNSSEC for ADN-only SVCB resolution",
+      "statement": "When ADN-only encrypted DNS discovery relies on SVCB queries as the active-attack mitigation described by RFC 9463, the local policy MUST accept SVCB-derived resolver parameters only when DNSSEC validation reports a secure result.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "required",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9463 section 3.1.6 RFC9463-S3P1P6-B1-P1-S6",
+          "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDnssecPolicyTests.cs::AdnOnlySvcbResolutionAcceptsSecureDnssecValidation",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDnssecPolicyTests.cs::AdnOnlySvcbResolutionRejectsNonSecureDnssecValidation",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryDnssecPolicyTests.cs::AdnOnlySvcbResolutionRejectsMissingDnssecValidation",
+          "tests/Incursa.Quic.Tests/EncryptedDnsIntegrationAdapterTests.cs::DnssecPolicyConsumesDeterministicValidatorStatus"
+        ]
+      },
+      "notes": [
+        "This requirement models the local decision boundary only. DNSSEC chain construction, live DNS queries, and resolver installation remain adapter work."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9463-0118",
+      "title": "Plan encrypted DNS session attempts deterministically",
+      "statement": "Before opening a network connection, the encrypted DNS client planning layer MUST produce deterministic encrypted DNS session attempts from RFC 9461 SVCB endpoint selection, RFC 9463 discovery plans, and RFC 9464 provisioning plans while preserving protocol, address when supplied, port, authentication name, service priority, service-parameter metadata, HTTPS metadata, and cleartext-fallback eligibility.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "required",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9463 Section 3.3 RFC9463-S3P3-B2-P2-S1",
+          "RFC 9461 Section 3",
+          "RFC 9464 Section 4.3",
+          "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.3",
+          "https://www.rfc-editor.org/rfc/rfc9461.html#section-3",
+          "https://www.rfc-editor.org/rfc/rfc9464.html#section-4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsSessionPlannerTests.cs::ServiceBindingEndpointBecomesEncryptedSessionAttempt",
+          "tests/Incursa.Quic.Tests/EncryptedDnsSessionPlannerTests.cs::DiscoveryPlanCreatesPriorityOrderedEncryptedSessionAttempts",
+          "tests/Incursa.Quic.Tests/EncryptedDnsSessionPlannerTests.cs::DiscoveryPlanThatPrefersDo53DoesNotInventEncryptedSessionAttempts",
+          "tests/Incursa.Quic.Tests/EncryptedDnsSessionPlannerTests.cs::ProvisioningPlanBlockedByNullAuthenticationDoesNotCreateAttempts",
+          "tests/Incursa.Quic.Tests/EncryptedDnsSessionPlannerTests.cs::EncryptedSessionAttemptRejectsCleartextDnsPort",
+          "tests/Incursa.Quic.Tests/EncryptedDnsIntegrationAdapterTests.cs::SessionExecutorAttemptsPlannedEndpointsUntilConnectorSucceeds"
+        ]
+      },
+      "notes": [
+        "This requirement covers local scalar planning only. Live DoT, DoQ, DoH, IKEv2, IPsec, DNS provider, and operating-system resolver integration remain adapter or operational work."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9463-0119",
+      "title": "Plan host resolver installation without platform mutation",
+      "statement": "Before mutating operating-system resolver state, the encrypted DNS client planning layer MUST produce a deterministic host-resolver installation plan from RFC 9461 SVCB endpoint plans, RFC 9463 discovery plans, and RFC 9464 provisioning plans, preserving encrypted session attempts, cleartext fallback resolver candidates, split-tunnel internal domains, installation scope, and policy-blocked states without invoking platform resolver APIs.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "optional",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9463 Section 3.2 RFC9463-S3P2-B3-P3-S1",
+          "RFC 9463 Section 3.2 RFC9463-S3P2-B3-P3-S2",
+          "RFC 9464 Section 4.3",
+          "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.2",
+          "https://www.rfc-editor.org/rfc/rfc9464.html#section-4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsHostResolverInstallationPlannerTests.cs::ServiceBindingPlanCreatesGlobalHostResolverInstallationPlan",
+          "tests/Incursa.Quic.Tests/EncryptedDnsHostResolverInstallationPlannerTests.cs::DiscoveryPlanPreservesEncryptedAttemptsAndFallbackResolvers",
+          "tests/Incursa.Quic.Tests/EncryptedDnsHostResolverInstallationPlannerTests.cs::DiscoveryPlanThatPrefersDo53BlocksEncryptedResolverInstallation",
+          "tests/Incursa.Quic.Tests/EncryptedDnsHostResolverInstallationPlannerTests.cs::ProvisioningSplitTunnelPlanScopesInstallationToInternalDomains",
+          "tests/Incursa.Quic.Tests/EncryptedDnsHostResolverInstallationPlannerTests.cs::NullAuthenticatedProvisioningBlocksHostResolverInstallation",
+          "tests/Incursa.Quic.Tests/EncryptedDnsIntegrationAdapterTests.cs::HostResolverExecutorAppliesReadyPlanThroughPlatformAdapter",
+          "tests/Incursa.Quic.Tests/EncryptedDnsIntegrationAdapterTests.cs::HostResolverExecutorDoesNotInvokeAdapterForBlockedPlan"
+        ]
+      },
+      "notes": [
+        "This requirement covers the local installation plan only. Applying resolver state remains platform adapter work."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9463-0120",
+      "title": "Plan router and forwarder advertisements without platform emission",
+      "statement": "Before mutating router, DHCP, or Neighbor Discovery state, the encrypted DNS discovery layer MUST produce a deterministic adapter-neutral advertisement plan for router or forwarder publication that selects DHCPv4 OPTION_V4_DNR, DHCPv6 OPTION_V6_DNR, and Neighbor Discovery encrypted DNS payloads from local LAN-facing resolver addresses or ADN-only publication policy while preserving service priority, lifetime, authentication domain name, service-parameter metadata, family-specific applicability, and blocked/no-address statuses without invoking platform advertisement APIs.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "required",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "upstream_refs": [
+          "RFC 9463 Section 3.1.3 RFC9463-S3P1P3-B2-P2-S2",
+          "RFC 9463 Section 3.1.6 RFC9463-S3P1P6-B1-P1-S1",
+          "RFC 9463 Section 5",
+          "RFC 9463 Section 6",
+          "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.3",
+          "https://www.rfc-editor.org/rfc/rfc9463.html#section-3.1.6",
+          "https://www.rfc-editor.org/rfc/rfc9463.html#section-5",
+          "https://www.rfc-editor.org/rfc/rfc9463.html#section-6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryAdvertisementPlannerTests.cs::MixedLanAddressesCreateDhcpAndRouterAdvertisementPayloads",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryAdvertisementPlannerTests.cs::AdnOnlyPlanPublishesAllRequestedSurfacesWithoutAddresses",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryAdvertisementPlannerTests.cs::Ipv4OnlyPlanDoesNotInventIpv6Advertisements",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryAdvertisementPlannerTests.cs::PopulatedPlanWithoutUsableAddressesIsNotInstallable",
+          "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryAdvertisementPlannerTests.cs::DisabledAdvertisementSurfacesReturnPolicyBlockedPlan",
+          "tests/Incursa.Quic.Tests/EncryptedDnsIntegrationAdapterTests.cs::AdvertisementExecutorAppliesReadyPayloadPlanThroughPlatformAdapter",
+          "tests/Incursa.Quic.Tests/EncryptedDnsIntegrationAdapterTests.cs::AdvertisementExecutorDoesNotInvokeAdapterForNonReadyPlan"
+        ]
+      },
+      "notes": [
+        "This requirement covers local advertisement payload planning only. DHCP server, router, and operating-system advertisement emission remain platform adapter work."
+      ]
     }
   ]
 }

@@ -121,6 +121,7 @@ Each canonical artifact is authored in `.json`.
 - [`WI-QUIC-RFC9312-0001.json`](WI-QUIC-RFC9312-0001.json): canonical RFC 9312 manageability diagnostics work-item source
 - [`WI-QUIC-RFC9368-0001.json`](WI-QUIC-RFC9368-0001.json): canonical RFC 9368 compatible-version floor work-item source
 - [`WI-QUIC-RFC9368-0002.json`](WI-QUIC-RFC9368-0002.json): canonical RFC 9368 compatible-version runtime-selection work-item source
+- [`WI-QUIC-RFC9368-0003.json`](WI-QUIC-RFC9368-0003.json): canonical RFC 9368 Version Information parse-failure close work-item source
 - [`WI-QUIC-RFC9369-0001.json`](WI-QUIC-RFC9369-0001.json): canonical RFC 9369 QUIC v2 static floor work-item source
 - [`WI-QUIC-RFC9002-0001.json`](WI-QUIC-RFC9002-0001.json): canonical RFC 9002 work-item source
 - [`WI-QUIC-CRT-0002.json`](WI-QUIC-CRT-0002.json): canonical CRT deadline-scheduling work item
@@ -148,6 +149,7 @@ Each canonical artifact is authored in `.json`.
 - [`WI-QUIC-API-0004.json`](WI-QUIC-API-0004.json): canonical hostname-based peer identity and trust-anchor work item
 - [`WI-QUIC-API-0005.json`](WI-QUIC-API-0005.json): canonical pending outbound stream open work item
 - [`WI-QUIC-API-0006.json`](WI-QUIC-API-0006.json): canonical public loopback performance-comparison work item
+- [`WI-QUIC-API-0008.json`](WI-QUIC-API-0008.json): canonical public resumption-only transport API work item
 - [`WI-QUIC-CRT-0024.json`](WI-QUIC-CRT-0024.json): canonical CRT server revocation callback path work item
 - [`WI-QUIC-CRT-0025.json`](WI-QUIC-CRT-0025.json): canonical CRT resumption-ticket ownership and early-data gate work item
 - [`WI-QUIC-CRT-0026.json`](WI-QUIC-CRT-0026.json): canonical CRT post-handshake ticket-bearing TLS update seam work item
@@ -176,6 +178,12 @@ Each canonical artifact is authored in `.json`.
 - [`WI-QUIC-CRT-0050.json`](WI-QUIC-CRT-0050.json): canonical CRT server-side 0-RTT admission anti-replay gate work item
 - [`WI-QUIC-CRT-0052.json`](WI-QUIC-CRT-0052.json): canonical CRT server first-flight x25519 compatibility work item
 - [`WI-QUIC-CRT-0053.json`](WI-QUIC-CRT-0053.json): canonical CRT QUIC and HTTP/3 metrics surface work item
+- [`WI-QUIC-CRT-0060.json`](WI-QUIC-CRT-0060.json): canonical CRT adaptive runtime receive-credit shadow foundation work item
+- [`WI-QUIC-CRT-0063.json`](WI-QUIC-CRT-0063.json): canonical CRT adaptive runtime policy catalog, phase-transition schedule, and provenance work item
+- [`WI-QUIC-CRT-0065.json`](WI-QUIC-CRT-0065.json): canonical application-send turn campaign provenance work item
+- [`WI-QUIC-CRT-0066.json`](WI-QUIC-CRT-0066.json): canonical application-send turn shadow policy work item
+- [`WI-QUIC-CRT-0067.json`](WI-QUIC-CRT-0067.json): canonical four-axis Stage 1 adaptive send-path policy work item
+- [`WI-QUIC-CRT-0068.json`](WI-QUIC-CRT-0068.json): canonical Stage 2 actor-service observation work item
 
 ## Notes
 

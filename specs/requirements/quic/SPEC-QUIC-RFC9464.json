@@ -22,6 +22,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.1 RFC9464-S3P1-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeDecodeRejectsMalformedFieldLengths",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeEncodeWritesHeaderAndFieldsInRfc9464Order"
         ]
       }
     },
@@ -39,6 +43,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.1 RFC9464-S3P1-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::ReservedBitPolicyIgnoresReceiptAndClearsOutboundAttributes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::ReservedBitReceiptPolicyDoesNotRejectEitherReservedBitValue"
         ]
       }
     },
@@ -56,6 +64,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.1 RFC9464-S3P1-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::OutboundAttributesDoNotSetReservedBit",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::ReservedBitPolicyIgnoresReceiptAndClearsOutboundAttributes"
         ]
       }
     },
@@ -73,6 +85,11 @@
         "upstream_refs": [
           "RFC 9464 Section 3.1 RFC9464-S3P1-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::Ip4AttributeComputesTwoOctetLengthFromAdnAddressAndServiceParameterBytes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::Ip6AttributeComputesTwoOctetLengthFromAdnAddressAndServiceParameterBytes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeLengthIsNotSignedOrWidened"
         ]
       }
     },
@@ -90,6 +107,12 @@
         "upstream_refs": [
           "RFC 9464 Section 3.1 RFC9464-S3P1-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::Ip4AttributeComputesTwoOctetLengthFromAdnAddressAndServiceParameterBytes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::Ip6AttributeComputesTwoOctetLengthFromAdnAddressAndServiceParameterBytes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeLengthIsNotSignedOrWidened",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeEncodeWritesHeaderAndFieldsInRfc9464Order"
         ]
       }
     },
@@ -107,6 +130,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.1 RFC9464-S3P1-B8-P8-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::EmptyIpAttributeRejectsReplyAndSetPayloads",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::EmptyIpAttributeUsesZeroLengthAndOmitsTrailingFields"
         ]
       }
     },
@@ -124,6 +151,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.1 RFC9464-S3P1-B8-P8-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::EmptyIpAttributeRejectsReplyAndSetPayloads",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::EmptyIpAttributeUsesZeroLengthAndOmitsTrailingFields"
         ]
       }
     },
@@ -141,6 +172,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.1 RFC9464-S3P1-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::Ip4AttributeComputesTwoOctetLengthFromAdnAddressAndServiceParameterBytes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::Ip4AttributeRejectsLengthThatDoesNotFitTwoOctets"
         ]
       }
     },
@@ -158,6 +193,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.1 RFC9464-S3P1-B10-P10-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::Ip6AttributeComputesTwoOctetLengthFromAdnAddressAndServiceParameterBytes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::Ip6AttributeRejectsLengthThatDoesNotFitTwoOctets"
         ]
       }
     },
@@ -175,6 +214,11 @@
         "upstream_refs": [
           "RFC 9464 Section 3.1 RFC9464-S3P1-B11-P11-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeDecodeIgnoresReservedBitAndPreservesWireParameters",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeDecodeRejectsMalformedFieldLengths",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeEncodeWritesHeaderAndFieldsInRfc9464Order"
         ]
       }
     },
@@ -192,6 +236,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.1 RFC9464-S3P1-B11-P11-S3",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeAcceptsNonZeroPriorityAndReplyAddressCount",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeRejectsAliasModeZeroOnEncodeAndDecode"
         ]
       }
     },
@@ -209,6 +257,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.1 RFC9464-S3P1-B12-P12-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeAcceptsNonZeroPriorityAndReplyAddressCount",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeDecodeRejectsZeroAddressCountForReplyAndSet"
         ]
       }
     },
@@ -226,6 +278,11 @@
         "upstream_refs": [
           "RFC 9464 Section 3.1 RFC9464-S3P1-B13-P13-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::Ip4AttributeComputesTwoOctetLengthFromAdnAddressAndServiceParameterBytes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::Ip6AttributeComputesTwoOctetLengthFromAdnAddressAndServiceParameterBytes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeRejectsAuthenticationDomainNameThatDoesNotFitOneOctetLength"
         ]
       }
     },
@@ -243,6 +300,10 @@
         "upstream_refs": [
           "RFC 9464 3.1 RFC9464-S3P1-B14-P14-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::Ip4AttributeComputesTwoOctetLengthFromAdnAddressAndServiceParameterBytes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeRejectsMismatchedAddressFamily"
         ]
       }
     },
@@ -260,6 +321,10 @@
         "upstream_refs": [
           "RFC 9464 3.1 RFC9464-S3P1-B14-P14-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::Ip6AttributeComputesTwoOctetLengthFromAdnAddressAndServiceParameterBytes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeRejectsMismatchedAddressFamily"
         ]
       }
     },
@@ -277,6 +342,10 @@
         "upstream_refs": [
           "RFC 9464 3.1 RFC9464-S3P1-B15-P15-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeAcceptsFullyQualifiedALabelAuthenticationDomainName",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeRejectsInvalidAuthenticationDomainNames"
         ]
       }
     },
@@ -294,6 +363,10 @@
         "upstream_refs": [
           "RFC 9464 3.1 RFC9464-S3P1-B15-P15-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeAcceptsFullyQualifiedALabelAuthenticationDomainName",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeRejectsInvalidAuthenticationDomainNames"
         ]
       }
     },
@@ -312,6 +385,10 @@
           "RFC 9464 3.1 RFC9464-S3P1-B17-P17-S1",
           "https://www.rfc-editor.org/rfc/rfc9460.html#section-2.2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeEncodeWritesHeaderAndFieldsInRfc9464Order",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeRejectsForbiddenHintServiceParametersByNumericKey"
         ]
       }
     },
@@ -329,6 +406,11 @@
         "upstream_refs": [
           "RFC 9464 3.1 RFC9464-S3P1-B18-P18-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributePreservesNonHintServiceParameterKeysForAllAddresses",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeRejectsAddressHintServiceParameters",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeRejectsForbiddenHintServiceParametersByNumericKey"
         ]
       }
     },
@@ -346,6 +428,10 @@
         "upstream_refs": [
           "RFC 9464 3.1 RFC9464-S3P1-B20-P20-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributePreservesNonHintServiceParameterKeysForAllAddresses",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::IpAttributeRejectsEmptyServiceParameterKeyForSharedAttributeParameters"
         ]
       }
     },
@@ -363,6 +449,10 @@
         "upstream_refs": [
           "RFC 9464 3.2 RFC9464-S3P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyDecodeRejectsMalformedLayoutAndLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyEncodeWritesDigestFieldsInRfc9464Order"
         ]
       }
     },
@@ -380,6 +470,10 @@
         "upstream_refs": [
           "RFC 9464 3.2 RFC9464-S3P2-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRequestDecodeRejectsMalformedHeaderFields",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRequestEncodeWritesFieldsInRfc9464Order"
         ]
       }
     },
@@ -398,6 +492,10 @@
           "RFC 9464 3.2 RFC9464-S3P2-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2",
           "https://www.rfc-editor.org/rfc/rfc7296.html#section-3.15.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::ReservedBitPolicyIgnoresReceiptAndClearsOutboundAttributes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::ReservedBitReceiptPolicyDoesNotRejectEitherReservedBitValue"
         ]
       }
     },
@@ -416,6 +514,10 @@
           "RFC 9464 3.2 RFC9464-S3P2-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2",
           "https://www.rfc-editor.org/rfc/rfc7296.html#section-3.15.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::OutboundAttributesDoNotSetReservedBit",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::ReservedBitPolicyIgnoresReceiptAndClearsOutboundAttributes"
         ]
       }
     },
@@ -433,6 +535,10 @@
         "upstream_refs": [
           "RFC 9464 3.2 RFC9464-S3P2-B10-P10-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoAttributeTypeIsNotAnIpAttributeTypePlaceholder",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoAttributeTypeIsTwentyNine"
         ]
       }
     },
@@ -450,6 +556,10 @@
         "upstream_refs": [
           "RFC 9464 3.2 RFC9464-S3P2-B11-P11-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoLengthIsNotSignedOrWidened",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoLengthIsTwoOctetUnsignedValue"
         ]
       }
     },
@@ -467,6 +577,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.2 RFC9464-S3P2-B11-P11-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoLengthFormulaRejectsMissingHashAlgorithms",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRequestComputesLengthAndHashAlgorithmCount"
         ]
       }
     },
@@ -484,6 +598,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.2 RFC9464-S3P2-B12-P12-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoHashAlgorithmCountReflectsIdentifierCount",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoHashAlgorithmCountRejectsMissingIdentifiers"
         ]
       }
     },
@@ -501,6 +619,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.2 RFC9464-S3P2-B12-P12-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoDerivedHashAlgorithmCountRejectsMissingLengthContribution",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRequestComputesLengthAndHashAlgorithmCount"
         ]
       }
     },
@@ -518,6 +640,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.2 RFC9464-S3P2-B13-P13-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRequestDoesNotCarryAuthenticationDomainNameLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRequestUsesZeroAdnLength"
         ]
       }
     },
@@ -535,6 +661,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.2 RFC9464-S3P2-B14-P14-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRequestPreservesSupportedHashAlgorithmIdentifiers",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRequestRejectsMissingHashAlgorithmIdentifiers"
         ]
       }
     },
@@ -552,6 +682,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.2 RFC9464-S3P2-B15-P15-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoAcceptsRegisteredAndPrivateUseHashAlgorithmIdentifiers",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRejectsUnregisteredHashAlgorithmIdentifier"
         ]
       }
     },
@@ -569,6 +703,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.2 RFC9464-S3P2-B16-P16-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRequestLengthContainsNoPaddingBetweenIdentifiers",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRequestLengthDoesNotIncludeIdentifierPadding"
         ]
       }
     },
@@ -586,6 +724,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.2 RFC9464-S3P2-B19-P19-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyDecodeRejectsMalformedLayoutAndLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyEncodeWritesDigestFieldsInRfc9464Order"
         ]
       }
     },
@@ -603,6 +745,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.2 RFC9464-S3P2-B22-P22-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::ReservedBitPolicyIgnoresReceiptAndClearsOutboundAttributes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::ReservedBitReceiptPolicyDoesNotRejectEitherReservedBitValue"
         ]
       }
     },
@@ -620,6 +766,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.2 RFC9464-S3P2-B22-P22-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::OutboundAttributesDoNotSetReservedBit",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::ReservedBitPolicyIgnoresReceiptAndClearsOutboundAttributes"
         ]
       }
     },
@@ -637,6 +787,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.2 RFC9464-S3P2-B23-P23-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRequestDecodeRejectsMalformedHeaderFields",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRequestEncodeWritesFieldsInRfc9464Order"
         ]
       },
       "notes": [
@@ -657,6 +811,10 @@
         "upstream_refs": [
           "RFC 9464 Section 3.2 RFC9464-S3P2-B24-P24-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyDecodeRejectsMalformedLayoutAndLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyEncodeWritesDigestFieldsInRfc9464Order"
         ]
       },
       "notes": [
@@ -677,6 +835,11 @@
         "upstream_refs": [
           "RFC 9464 section 3.2 RFC9464-S3P2-B25-P25-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyEncodeWritesDigestFieldsInRfc9464Order",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyRejectsHashAlgorithmCountOtherThanOne",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyUsesOneSelectedHashAlgorithm"
         ]
       }
     },
@@ -694,6 +857,11 @@
         "upstream_refs": [
           "RFC 9464 section 3.2 RFC9464-S3P2-B26-P26-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyAdnLengthMatchesAuthenticationDomainNameBytes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyEncodeWritesDigestFieldsInRfc9464Order",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyRejectsAdnLengthBeyondAvailableData"
         ]
       }
     },
@@ -711,6 +879,11 @@
         "upstream_refs": [
           "RFC 9464 section 3.2 RFC9464-S3P2-B26-P26-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoNonZeroAdnLengthDoesNotApplyToProvisioningAttributeAdn",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyEncodeWritesDigestFieldsInRfc9464Order",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoZeroAdnLengthAppliesToProvisioningAttributeAdn"
         ]
       }
     },
@@ -728,6 +901,11 @@
         "upstream_refs": [
           "RFC 9464 section 3.2 RFC9464-S3P2-B27-P27-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoAcceptsFullyQualifiedAuthenticationDomainName",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRejectsInvalidAuthenticationDomainNames",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyEncodeWritesDigestFieldsInRfc9464Order"
         ]
       }
     },
@@ -745,6 +923,11 @@
         "upstream_refs": [
           "RFC 9464 section 3.2 RFC9464-S3P2-B27-P27-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoAuthenticationDomainNameOmitsTerminators",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRejectsInvalidAuthenticationDomainNames",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyEncodeWritesDigestFieldsInRfc9464Order"
         ]
       },
       "notes": [
@@ -765,6 +948,10 @@
         "upstream_refs": [
           "RFC 9464 section 3.2 RFC9464-S3P2-B27-P27-S3",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoAuthenticationDomainNameRequiresMultipleProvisionedNames",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoIncludesAuthenticationDomainNameWhenMultipleNamesArePresent"
         ]
       },
       "notes": [
@@ -785,6 +972,11 @@
         "upstream_refs": [
           "RFC 9464 section 3.2 RFC9464-S3P2-B28-P28-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyEncodeWritesDigestFieldsInRfc9464Order",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyPreservesSelectedHashIdentifierAndDigest",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyRejectsInvalidHashDigestAndDigestLength"
         ]
       }
     },
@@ -802,6 +994,11 @@
         "upstream_refs": [
           "RFC 9464 section 3.2 RFC9464-S3P2-B29-P29-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyEncodeWritesDigestFieldsInRfc9464Order",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyPreservesSelectedHashIdentifierAndDigest",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyRejectsInvalidHashDigestAndDigestLength"
         ]
       }
     },
@@ -819,6 +1016,11 @@
         "upstream_refs": [
           "RFC 9464 section 3.2 RFC9464-S3P2-B29-P29-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyEncodeWritesDigestFieldsInRfc9464Order",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyPreservesSelectedHashIdentifierAndDigest",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoReplyRejectsInvalidHashDigestAndDigestLength"
         ]
       }
     },
@@ -836,6 +1038,10 @@
         "upstream_refs": [
           "RFC 9464 section 3.2 RFC9464-S3P2-B30-P30-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoAckEncodesZeroLengthData",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoZeroLengthDataIsLimitedToAck"
         ]
       }
     },
@@ -853,6 +1059,10 @@
         "upstream_refs": [
           "RFC 9464 section 3.2 RFC9464-S3P2-B30-P30-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoAckEncodesZeroLengthData",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoZeroLengthDataIsLimitedToAck"
         ]
       },
       "notes": [
@@ -873,6 +1083,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::MalformedProvisioningAttributesAreRejectedBeforePolicyUse",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::WellFormedProvisioningAttributesDecodeForPolicyUse"
         ]
       }
     },
@@ -890,6 +1104,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::SupportAdvertisementIncludesZeroLengthIpAttributes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::SupportAdvertisementRejectsMissingAddressFamilies"
         ]
       }
     },
@@ -907,6 +1125,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ReplyReturnsSupportedAddressFamilyConfigurationWithAlpn",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ResponseOptionsRejectReplyConfigurationsWithoutAddresses"
         ]
       }
     },
@@ -924,6 +1146,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::SupportAdvertisementIncludesZeroLengthIpAttributes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::SupportAdvertisementRejectsMissingAddressFamilies"
         ]
       }
     },
@@ -941,6 +1167,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B3-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::SpecificResolverRequestUsesNonZeroLength",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::SupportAdvertisementIncludesZeroLengthIpAttributes"
         ]
       }
     },
@@ -958,6 +1188,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B3-P3-S3",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::RequestMayContainSpecificSuggestedResolverList",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::RequestRejectsEmptySpecificResolverListForReplyShape"
         ]
       }
     },
@@ -975,11 +1209,15 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B3-P3-S4",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::DigestInfoRequestRejectsMissingHashAlgorithmList",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::RequestMayIncludeDigestInfoHashAlgorithmList"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9464-0057",
+      "id": "RFC9464-S4-P4-S1-R01",
       "title": "Ignore duplicate identical attributes after the first",
       "statement": "If the request includes multiple bitwise identical attributes, the responder SHOULD process only the first occurrence and ignore the rest.",
       "coverage": {
@@ -992,11 +1230,15 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ReplyIgnoresDuplicateIdenticalRequestAttributesAfterFirst",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ReplyRejectsNonRequestAttributes"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9464-0058",
+      "id": "RFC9464-S4-P3-2-S1-R01",
       "title": "Allow discarding requests with too many repeated attributes",
       "statement": "The responder MAY discard the full request if the count of repeated attributes exceeds an implementation-specific threshold.",
       "coverage": {
@@ -1009,11 +1251,15 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B4-P4-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ReplyMayDiscardRequestWithTooManyRepeatedAttributes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ResponseOptionsRejectInvalidDuplicateDiscardThreshold"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9464-0059",
+      "id": "RFC9464-S4-P5-S1-R01",
       "title": "Return ENCDNS_IP* attributes when supported and allowed",
       "statement": "For each ENCDNS_IP* attribute from the CFG_REQUEST, if the responder supports the corresponding address family and there are no policy restrictions, the responder MUST send back one or more ENCDNS_IP* attributes in the CFG_REPLY with an appropriate list of IP addresses, service parameters, and an ADN.",
       "coverage": {
@@ -1026,6 +1272,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ReplyReturnsSupportedAddressFamilyConfigurationWithAlpn",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ResponseOptionsRejectReplyConfigurationsWithoutAddresses"
         ]
       }
     },
@@ -1043,11 +1293,15 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B5-P5-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ReplyReturnsSupportedAddressFamilyConfigurationWithAlpn",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ResponseOptionsRejectReplyConfigurationsWithoutAddresses"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9464-0061",
+      "id": "RFC9464-S4-P5-S3-R01",
       "title": "Prefer the alpn service parameter",
       "statement": "The service parameters SHOULD include at least the \"alpn\" service parameter.",
       "coverage": {
@@ -1060,6 +1314,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B5-P5-S3",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ReplyReturnsSupportedAddressFamilyConfigurationWithAlpn",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ResponseOptionsRejectReplyConfigurationsWithoutAlpnByDefault"
         ]
       }
     },
@@ -1077,6 +1335,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ReplyCanIgnoreSuggestedValuesFromRequest",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ReplyReturnsSupportedAddressFamilyConfigurationWithAlpn"
         ]
       }
     },
@@ -1094,6 +1356,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B6-P6-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ReplyDoesNotReturnUnsupportedAddressFamilies",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ReplyReturnsMultipleInstancesOrderedByServicePriority"
         ]
       }
     },
@@ -1111,6 +1377,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B6-P6-S4",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ReplyDoesNotReturnUnsupportedAddressFamilies",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ReplyReturnsMultipleInstancesOrderedByServicePriority"
         ]
       }
     },
@@ -1128,6 +1398,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ReplyOmitsDigestInfoWhenDisabled",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningResponderTests.cs::ReplyOptionallyReturnsDigestInfo"
         ]
       }
     },
@@ -1145,6 +1419,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::PlanPrefersEncryptedResolversAndUsesConveyedAddresses",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::PlanWithoutEncryptedResolversDoesNotInventEncryptedSessionTargets"
         ]
       }
     },
@@ -1162,6 +1440,10 @@
         "upstream_refs": [
           "RFC 9464 Section 4 RFC9464-S4-B10-P10-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::PlanPrefersEncryptedResolversAndUsesConveyedAddresses",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::PlanWithoutEncryptedResolversDoesNotInventEncryptedSessionTargets"
         ]
       }
     },
@@ -1180,6 +1462,10 @@
           "RFC 9464 Section 4 RFC9464-S4-B10-P10-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4",
           "https://www.rfc-editor.org/rfc/rfc8310.html#section-8"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::DigestMatchValidatesResolverCertificate",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::DigestMismatchMakesResolverCertificateFailureNonRecoverable"
         ]
       }
     },
@@ -1197,6 +1483,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B11-P11-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::DigestMatchValidatesResolverCertificate",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::DigestMismatchMakesResolverCertificateFailureNonRecoverable"
         ]
       }
     },
@@ -1214,6 +1504,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B11-P11-S2",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::DigestMatchValidatesResolverCertificate",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::DigestMismatchMakesResolverCertificateFailureNonRecoverable"
         ]
       },
       "notes": [
@@ -1234,6 +1528,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B11-P11-S4",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::DigestMatchValidatesResolverCertificate",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::DigestMismatchMakesResolverCertificateFailureNonRecoverable"
         ]
       }
     },
@@ -1252,6 +1550,10 @@
           "RFC 9464 section 4 RFC9464-S4-B12-P12-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4",
           "RFC 8598"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::NonSplitTunnelPlanDoesNotRouteInternalDomainsBySplitTunnelPolicy",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::SplitTunnelInternalDomainsUseEncryptedResolversWithoutClassicDnsPrerequisite"
         ]
       }
     },
@@ -1269,6 +1571,10 @@
         "upstream_refs": [
           "RFC 9464 section 4 RFC9464-S4-B13-P13-S3",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::NonSplitTunnelPlanDoesNotRouteInternalDomainsBySplitTunnelPolicy",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::SplitTunnelInternalDomainsUseEncryptedResolversWithoutClassicDnsPrerequisite"
         ]
       }
     },
@@ -1286,6 +1592,10 @@
         "upstream_refs": [
           "RFC 9464 section 5 RFC9464-S5-B1-P1-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoComputesSha2256SubjectPublicKeyInfoDigest",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRejectsEmptySpkiDigestInputAndUnknownHashIdentifier"
         ]
       },
       "notes": [
@@ -1293,7 +1603,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9464-0075",
+      "id": "RFC9464-S5-P2-R01",
       "title": "Support SHA2-256",
       "statement": "Implementations MUST support SHA2-256.",
       "coverage": {
@@ -1306,6 +1616,10 @@
         "upstream_refs": [
           "RFC 9464 section 5 RFC9464-S5-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoComputesSha2256SubjectPublicKeyInfoDigest",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningAttributeTests.cs::DigestInfoRejectsEmptySpkiDigestInputAndUnknownHashIdentifier"
         ]
       },
       "notes": [
@@ -1313,7 +1627,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9464-0076",
+      "id": "RFC9464-S6-P3-R01",
       "title": "Disallow ENCDNS_IP* use after NULL authentication unless preconfigured",
       "statement": "If the IKEv2 responder has used the NULL Authentication method to authenticate itself, the initiator MUST NOT use returned ENCDNS_IP* resolvers configuration unless the initiator is preconfigured, e.g., in the operating system or the application.",
       "coverage": {
@@ -1326,11 +1640,85 @@
         "upstream_refs": [
           "RFC 9464 section 6 RFC9464-S6-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9464.html#section-6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::NullAuthenticatedResponderBlocksEncryptedDnsUnlessPreconfigured",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningClientPolicyTests.cs::PreconfiguredNullAuthenticatedResponderCanUseEncryptedDns"
         ]
       },
       "notes": [
         "RFC7619"
       ]
+    },
+    {
+      "id": "REQ-QUIC-RFC9464-0077",
+      "title": "Model encrypted DNS Configuration Payload exchange locally",
+      "statement": "The encrypted DNS provisioning layer MUST provide a deterministic local Configuration Payload exchange planner that binds CFG_REQUEST support advertisements, CFG_REPLY response selection, and client resolver planning before any live IKEv2 transport or platform resolver integration.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "required",
+        "fuzz": "deferred"
+      },
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9464-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9464-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9464-0005"
+        ],
+        "related": [
+          "REQ-QUIC-RFC9464-0050",
+          "REQ-QUIC-RFC9464-0051",
+          "REQ-QUIC-RFC9464-0052",
+          "REQ-QUIC-RFC9464-0066",
+          "REQ-QUIC-RFC9464-0067"
+        ],
+        "upstream_refs": [
+          "RFC 9464 section 4",
+          "RFC 7296 section 2.21",
+          "https://www.rfc-editor.org/rfc/rfc9464.html#section-4",
+          "https://www.rfc-editor.org/rfc/rfc7296.html#section-2.21"
+        ],
+        "x_code_refs": [
+          "src/Incursa.Quic.Dns/EncryptedDnsProvisioningConfigurationPayload.cs",
+          "src/Incursa.Quic.Dns/EncryptedDnsProvisioningExchangePlanner.cs",
+          "src/Incursa.Quic.Dns/EncryptedDnsProvisioningTransportExecutor.cs",
+          "src/Incursa.Quic.Dns/IEncryptedDnsProvisioningTransport.cs",
+          "src/Incursa.Quic.Dns/EncryptedDnsProvisioningResponder.cs",
+          "src/Incursa.Quic.Dns/EncryptedDnsProvisioningClientPolicy.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningExchangePlannerTests.cs::ExchangePlannerBuildsRequestReplyAndClientPlan",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningExchangePlannerTests.cs::ExchangePlannerRejectsReplyPlanningFromNonRequestPayload",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningExchangePlannerTests.cs::ConfigurationPayloadRejectsMismatchedAttributePayloadTypes",
+          "tests/Incursa.Quic.Tests/EncryptedDnsProvisioningExchangePlannerTests.cs::ExchangePlannerProducesEmptyClientPlanWhenRequestIsDiscarded",
+          "tests/Incursa.Quic.Tests/EncryptedDnsIntegrationAdapterTests.cs::ProvisioningTransportExecutorExchangesRequestThroughDeterministicFake"
+        ]
+      },
+      "notes": [
+        "This requirement models the local RFC 9464 Configuration Payload exchange boundary only. Live IKEv2 message parsing, IPsec state, host resolver installation, and encrypted DNS session establishment remain adapter work."
+      ]
     }
+  ],
+  "related_artifacts": [
+    "ARC-QUIC-RFC9464-0001",
+    "WI-QUIC-RFC9464-0001",
+    "VER-QUIC-RFC9464-0001",
+    "ARC-QUIC-RFC9464-0002",
+    "WI-QUIC-RFC9464-0002",
+    "VER-QUIC-RFC9464-0002",
+    "ARC-QUIC-RFC9464-0003",
+    "WI-QUIC-RFC9464-0003",
+    "VER-QUIC-RFC9464-0003",
+    "ARC-QUIC-RFC9464-0004",
+    "VER-QUIC-RFC9464-0004",
+    "WI-QUIC-RFC9464-0004",
+    "ARC-QUIC-RFC9464-0005",
+    "WI-QUIC-RFC9464-0005",
+    "VER-QUIC-RFC9464-0005"
   ]
 }

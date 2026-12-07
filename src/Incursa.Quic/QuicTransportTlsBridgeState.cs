@@ -334,6 +334,13 @@ internal sealed class QuicTransportTlsBridgeState
                     return false;
                 }
 
+                if (update.AlertDescription.Value == QuicTlsTranscriptProgress.QuicTransportParameterParseFailureAlertDescription)
+                {
+                    return TryRecordFatalAlert(
+                        QuicTransportErrorCode.TransportParameterError,
+                        "TLS handshake transport parameters failed parsing.");
+                }
+
                 return TryRecordFatalAlert(QuicTransportErrorCode.ProtocolViolation, $"TLS alert {update.AlertDescription.Value}.");
 
             case QuicTlsUpdateKind.ProhibitedKeyUpdateViolation:
@@ -909,7 +916,6 @@ internal sealed class QuicTransportTlsBridgeState
         if (IsTerminal
             || !KeyUpdateInstalled
             || CurrentOneRttKeyPhase == 0
-            || !CurrentOneRttKeyPhaseAcknowledged
             || oneRttKeyUpdateLifecycle.HasRetainedOldPacketProtectionMaterial
             || !oneRttOpenPacketProtectionMaterial.HasValue
             || !oneRttProtectPacketProtectionMaterial.HasValue
@@ -946,7 +952,6 @@ internal sealed class QuicTransportTlsBridgeState
         if (IsTerminal
             || (KeyUpdateInstalled
                 ? CurrentOneRttKeyPhase == 0
-                    || !CurrentOneRttKeyPhaseAcknowledged
                     || oneRttKeyUpdateLifecycle.HasRetainedOldPacketProtectionMaterial
                 : CurrentOneRttKeyPhase != 0)
             || !oneRttOpenPacketProtectionMaterial.HasValue

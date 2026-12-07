@@ -15,6 +15,12 @@ public class QuicByteBufferAllocationBenchmarks
     private byte[] firstStreamFrame = [];
     private byte[] secondStreamFrame = [];
     private byte[] readBuffer = [];
+    private byte[][] oneKilobyteStreamFrames = [];
+    private byte[] fourKilobyteReadBuffer = [];
+    private byte[] terminalOneKilobyteStreamFrame = [];
+    private byte[] nonTerminalFourKilobyteStreamFrame = [];
+    private byte[] terminalTailStreamFrame = [];
+    private byte[] terminalTailReadBuffer = [];
 
     /// <summary>
     /// Prepares representative STREAM payloads and read buffers.
@@ -29,6 +35,38 @@ public class QuicByteBufferAllocationBenchmarks
         firstStreamFrame = FormatStreamFrame(streamId: 0, offset: 0, firstPayload, fin: false);
         secondStreamFrame = FormatStreamFrame(streamId: 0, offset: (ulong)firstPayload.Length, secondPayload, fin: false);
         readBuffer = new byte[firstPayload.Length + secondPayload.Length];
+
+        byte[] oneKilobytePayload = new byte[1024];
+        oneKilobyteStreamFrames = new byte[4][];
+        for (int index = 0; index < oneKilobyteStreamFrames.Length; index++)
+        {
+            oneKilobytePayload.AsSpan().Fill((byte)(index + 1));
+            oneKilobyteStreamFrames[index] = FormatStreamFrame(
+                streamId: 0,
+                offset: (ulong)(index * oneKilobytePayload.Length),
+                oneKilobytePayload,
+                fin: index == oneKilobyteStreamFrames.Length - 1);
+        }
+
+        fourKilobyteReadBuffer = new byte[oneKilobytePayload.Length * oneKilobyteStreamFrames.Length];
+        terminalOneKilobyteStreamFrame = FormatStreamFrame(
+            streamId: 0,
+            offset: 0,
+            oneKilobytePayload,
+            fin: true);
+        byte[] fourKilobytePayload = new byte[4 * 1024];
+        nonTerminalFourKilobyteStreamFrame = FormatStreamFrame(
+            streamId: 0,
+            offset: 0,
+            fourKilobytePayload,
+            fin: false);
+        byte[] terminalTailPayload = new byte[1024];
+        terminalTailStreamFrame = FormatStreamFrame(
+            streamId: 0,
+            offset: (ulong)fourKilobytePayload.Length,
+            terminalTailPayload,
+            fin: true);
+        terminalTailReadBuffer = new byte[fourKilobytePayload.Length + terminalTailPayload.Length];
     }
 
     /// <summary>
@@ -96,6 +134,114 @@ public class QuicByteBufferAllocationBenchmarks
         }
 
         return bytesWritten ^ (completed ? 1 : 0) ^ destination[0] ^ destination[^1];
+    }
+
+    /// <summary>
+    /// Measures four contiguous 1KB STREAM frames, matching packet-sized receive chunks.
+    /// </summary>
+    [Benchmark]
+    public int StreamReceive_FourContiguousOneKilobyteFrames()
+    {
+        QuicConnectionStreamState state = CreateServerReceiveState();
+
+        for (int index = 0; index < oneKilobyteStreamFrames.Length; index++)
+        {
+            if (!QuicStreamParser.TryParseStreamFrame(oneKilobyteStreamFrames[index], out QuicStreamFrame frame)
+                || !state.TryReceiveStreamFrame(frame, out QuicTransportErrorCode errorCode)
+                || errorCode != default)
+            {
+                return -1;
+            }
+        }
+
+        Span<byte> destination = fourKilobyteReadBuffer;
+        if (!state.TryReadStreamData(
+                streamIdValue: 0,
+                destination,
+                out int bytesWritten,
+                out bool completed,
+                out _,
+                out _,
+                out QuicTransportErrorCode readErrorCode)
+            || readErrorCode != default)
+        {
+            return -1;
+        }
+
+        return bytesWritten ^ (completed ? 1 : 0) ^ destination[0] ^ destination[^1];
+    }
+
+    /// <summary>
+    /// Measures a terminal 1KB STREAM frame and includes retained capacity in the result guard.
+    /// </summary>
+    [Benchmark]
+    public long StreamReceive_SingleTerminalOneKilobyteFrame()
+    {
+        QuicConnectionStreamState state = CreateServerReceiveState();
+        if (!QuicStreamParser.TryParseStreamFrame(terminalOneKilobyteStreamFrame, out QuicStreamFrame frame)
+            || !state.TryReceiveStreamFrame(frame, out QuicTransportErrorCode errorCode)
+            || errorCode != default)
+        {
+            return -1;
+        }
+
+        QuicReceiveRetentionSnapshot retained = state.CaptureReceiveRetentionSnapshot();
+        Span<byte> destination = fourKilobyteReadBuffer.AsSpan(0, frame.StreamDataLength);
+        if (!state.TryReadStreamData(
+                frame.StreamId.Value,
+                destination,
+                out int bytesWritten,
+                out bool completed,
+                out _,
+                out _,
+                out errorCode)
+            || errorCode != default)
+        {
+            return -1;
+        }
+
+        return retained.RetainedBufferBytes
+            ^ bytesWritten
+            ^ (completed ? 1 : 0)
+            ^ destination[0];
+    }
+
+    /// <summary>
+    /// Measures a terminal tail after a full 4KB segment and includes retained capacity in the result guard.
+    /// </summary>
+    [Benchmark]
+    public long StreamReceive_TerminalTailAfterFullSegment()
+    {
+        QuicConnectionStreamState state = CreateServerReceiveState(receiveLimit: 8 * 1024);
+        if (!QuicStreamParser.TryParseStreamFrame(nonTerminalFourKilobyteStreamFrame, out QuicStreamFrame firstFrame)
+            || !state.TryReceiveStreamFrame(firstFrame, out QuicTransportErrorCode errorCode)
+            || errorCode != default
+            || !QuicStreamParser.TryParseStreamFrame(terminalTailStreamFrame, out QuicStreamFrame tailFrame)
+            || !state.TryReceiveStreamFrame(tailFrame, out errorCode)
+            || errorCode != default)
+        {
+            return -1;
+        }
+
+        QuicReceiveRetentionSnapshot retained = state.CaptureReceiveRetentionSnapshot();
+        if (!state.TryReadStreamData(
+                streamIdValue: 0,
+                terminalTailReadBuffer,
+                out int bytesWritten,
+                out bool completed,
+                out _,
+                out _,
+                out errorCode)
+            || errorCode != default)
+        {
+            return -1;
+        }
+
+        return retained.RetainedBufferBytes
+            ^ bytesWritten
+            ^ (completed ? 1 : 0)
+            ^ terminalTailReadBuffer[0]
+            ^ terminalTailReadBuffer[^1];
     }
 
     /// <summary>
@@ -183,19 +329,19 @@ public class QuicByteBufferAllocationBenchmarks
             ^ secondDestination[^1];
     }
 
-    private static QuicConnectionStreamState CreateServerReceiveState()
+    private static QuicConnectionStreamState CreateServerReceiveState(ulong receiveLimit = 4096)
     {
         return new QuicConnectionStreamState(new QuicConnectionStreamStateOptions(
             IsServer: true,
-            InitialConnectionReceiveLimit: 4096,
+            InitialConnectionReceiveLimit: receiveLimit,
             InitialConnectionSendLimit: 4096,
             InitialIncomingBidirectionalStreamLimit: 16,
             InitialIncomingUnidirectionalStreamLimit: 16,
             InitialPeerBidirectionalStreamLimit: 16,
             InitialPeerUnidirectionalStreamLimit: 16,
-            InitialLocalBidirectionalReceiveLimit: 4096,
-            InitialPeerBidirectionalReceiveLimit: 4096,
-            InitialPeerUnidirectionalReceiveLimit: 4096,
+            InitialLocalBidirectionalReceiveLimit: receiveLimit,
+            InitialPeerBidirectionalReceiveLimit: receiveLimit,
+            InitialPeerUnidirectionalReceiveLimit: receiveLimit,
             InitialLocalBidirectionalSendLimit: 4096,
             InitialLocalUnidirectionalSendLimit: 4096,
             InitialPeerBidirectionalSendLimit: 4096));
@@ -214,7 +360,7 @@ public class QuicByteBufferAllocationBenchmarks
             frameType |= QuicStreamFrameBits.FinBitMask;
         }
 
-        byte[] buffer = new byte[64];
+        byte[] buffer = new byte[payload.Length + 32];
         if (!QuicFrameCodec.TryFormatStreamFrame(frameType, streamId, offset, payload, buffer, out int bytesWritten))
         {
             throw new InvalidOperationException("Failed to format STREAM frame benchmark payload.");

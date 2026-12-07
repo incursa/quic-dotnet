@@ -123,6 +123,7 @@ Each canonical artifact is authored in `.json`.
 - [`ARC-QUIC-RFC9312-0001.json`](ARC-QUIC-RFC9312-0001.json): canonical RFC 9312 manageability diagnostics design source
 - [`ARC-QUIC-RFC9368-0001.json`](ARC-QUIC-RFC9368-0001.json): canonical RFC 9368 compatible-version floor design source
 - [`ARC-QUIC-RFC9368-0002.json`](ARC-QUIC-RFC9368-0002.json): canonical RFC 9368 compatible-version runtime-selection design source
+- [`ARC-QUIC-RFC9368-0003.json`](ARC-QUIC-RFC9368-0003.json): canonical RFC 9368 Version Information parse-failure close design source
 - [`ARC-QUIC-RFC9369-0001.json`](ARC-QUIC-RFC9369-0001.json): canonical RFC 9369 QUIC v2 static floor design source
 - [`ARC-QUIC-RFC9001-0002.json`](ARC-QUIC-RFC9001-0002.json): canonical RFC 9001 TLS KeyUpdate prohibition design source
 - [`ARC-QUIC-RFC9001-0003.json`](ARC-QUIC-RFC9001-0003.json): canonical RFC 9001 1-RTT Key Update lifecycle boundary design source
@@ -158,6 +159,7 @@ Each canonical artifact is authored in `.json`.
 - [`ARC-QUIC-API-0004.json`](ARC-QUIC-API-0004.json): canonical hostname-based peer identity and trust-anchor client-policy design source
 - [`ARC-QUIC-API-0005.json`](ARC-QUIC-API-0005.json): canonical pending outbound stream open design source
 - [`ARC-QUIC-API-0006.json`](ARC-QUIC-API-0006.json): canonical public loopback performance-comparison design source
+- [`ARC-QUIC-API-0008.json`](ARC-QUIC-API-0008.json): canonical public resumption-only transport API design source
 - [`ARC-QUIC-CRT-0024.json`](ARC-QUIC-CRT-0024.json): canonical CRT server revocation callback path design source
 - [`ARC-QUIC-CRT-0025.json`](ARC-QUIC-CRT-0025.json): canonical CRT resumption-ticket ownership and early-data gate design source
 - [`ARC-QUIC-CRT-0026.json`](ARC-QUIC-CRT-0026.json): canonical CRT post-handshake ticket-bearing TLS update seam design source
@@ -183,6 +185,12 @@ Each canonical artifact is authored in `.json`.
 - [`ARC-QUIC-CRT-0050.json`](ARC-QUIC-CRT-0050.json): canonical CRT server first-flight x25519 compatibility design source
 - [`ARC-QUIC-CRT-0051.json`](ARC-QUIC-CRT-0051.json): canonical CRT transport-core cleanup boundary architecture source
 - [`ARC-QUIC-CRT-0052.json`](ARC-QUIC-CRT-0052.json): canonical CRT QUIC and HTTP/3 metrics boundary architecture source
+- [`ARC-QUIC-CRT-0059.json`](ARC-QUIC-CRT-0059.json): canonical CRT adaptive runtime receive-credit shadow foundation architecture source
+- [`ARC-QUIC-CRT-0062.json`](ARC-QUIC-CRT-0062.json): canonical CRT adaptive runtime policy catalog, phase-transition schedule, and provenance architecture source
+- [`ARC-QUIC-CRT-0064.json`](ARC-QUIC-CRT-0064.json): canonical application-send turn campaign provenance architecture source
+- [`ARC-QUIC-CRT-0065.json`](ARC-QUIC-CRT-0065.json): canonical application-send turn shadow policy architecture source
+- [`ARC-QUIC-CRT-0066.json`](ARC-QUIC-CRT-0066.json): canonical four-axis Stage 1 adaptive send-path policy architecture source
+- [`ARC-QUIC-CRT-0067.json`](ARC-QUIC-CRT-0067.json): canonical Stage 2 actor-service observation architecture source
 
 ## Notes
 
