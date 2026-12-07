@@ -16,6 +16,8 @@ param(
 
     [string[]] $RuntimeIdentifier = @("linux-x64"),
 
+    [string] $PackageVersion,
+
     [string] $SuiteId = "h3-local-v1",
 
     [string[]] $ScenarioId = @("http3.payload.bytes.1kb"),
@@ -28,13 +30,61 @@ param(
 
     [int] $Repetitions,
 
+    [switch] $CaptureCounters,
+
+    [switch] $CaptureTrace,
+
+    [ValidateSet("controller-decides", "any-ready", "single-node", "sut", "load", "isolated-pair")]
+    [string] $PlacementPolicy = "controller-decides",
+
+    [string] $RunIdPrefix,
+
+    [ValidateSet("", "legacy_current", "conservative", "observe_only", "shadow")]
+    [string] $AdaptiveRuntimeApplicationSendTurnPolicy = "",
+
+    [ValidateSet("", "legacy_current", "single_datagram")]
+    [string] $AdaptiveRuntimeQueuedSendBurstPolicy = "",
+
+    [ValidatePattern("^$|^[0-9a-f]{64}$")]
+    [string] $AdaptiveRuntimeQueuedSendPerformanceManifestContentSha256 = "",
+
+    [ValidateSet("", "legacy_current", "single_fragment")]
+    [string] $AdaptiveRuntimeOversizedWriteAdmissionPolicy = "",
+
+    [ValidateSet("", "legacy_current", "single_eligible")]
+    [string] $AdaptiveRuntimeApplicationSendBatchPolicy = "",
+
+    [ValidateSet("", "legacy_current", "memory_conservative")]
+    [string] $AdaptiveRuntimeBufferCopyPolicy = "",
+
+    [ValidateSet("", "legacy_current", "prompt", "observe_only", "shadow")]
+    [string] $AdaptiveRuntimePacketFlushCadencePolicy = "",
+
+    [ValidateSet("", "legacy_current", "single_segment", "observe_only", "shadow")]
+    [string] $AdaptiveRuntimeReceiveDeliveryQuantumPolicy = "",
+
+    [ValidateSet("", "legacy_current", "bounded_power_of_two_choices", "observe_only", "shadow")]
+    [string] $AdaptiveRuntimeConnectionShardPlacementPolicy = "",
+
+    [ValidateSet("", "legacy_current", "segmented_batch", "ordinary_datagrams", "observe_only", "shadow")]
+    [string] $AdaptiveRuntimeApplicationDatagramBatchTransportPolicy = "",
+
+    [ValidateSet("", "legacy_current", "cubic", "observe_only", "shadow")]
+    [string] $AdaptiveRuntimeCongestionPacingProfilePolicy = "",
+
     [string[]] $RequiredCapability,
 
     [string[]] $PackageReference = @(),
 
+    [switch] $UsePackageReferenceOnly,
+
     [string] $RawQuicTestExecutorRuntimeIdentifier = "linux-x64",
 
     [switch] $BinaryBackedRawQuicTestExecutor,
+
+    [string] $ResultRoot,
+
+    [switch] $AllowDirtySource,
 
     [int] $TimeoutSeconds = 1800,
 
@@ -58,6 +108,34 @@ function Resolve-PathOrThrow {
     }
 
     return [System.IO.Path]::GetFullPath((Resolve-Path -LiteralPath $Path).Path)
+}
+
+function ConvertTo-RequiredCapability {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Capability
+    )
+
+    $trimmed = $Capability.Trim()
+    $separatorIndex = $trimmed.IndexOf('=')
+    if ($separatorIndex -lt 0) {
+        return [ordered]@{
+            name = $trimmed
+            value = "true"
+        }
+    }
+
+    $name = $trimmed.Substring(0, $separatorIndex).Trim()
+    $value = $trimmed.Substring($separatorIndex + 1).Trim()
+    if ([string]::IsNullOrWhiteSpace($name) -or
+        [string]::IsNullOrWhiteSpace($value)) {
+        throw "RequiredCapability must be a non-empty name or name=value pair: '$Capability'."
+    }
+
+    return [ordered]@{
+        name = $name
+        value = $value
+    }
 }
 
 function Resolve-OptionalProtocolLabExecutionRoot {
@@ -99,12 +177,12 @@ function Get-PackageTargetConfig {
                 SuiteId = "h3-local-v1"
                 ScenarioIds = @("http3.payload.bytes.1kb")
                 SupportedSuiteIds = @("h3-local-v1", "h3-large-body-v1")
-                SupportedScenarioIds = @("http3.payload.bytes.1kb", "http3.payload.bytes.64kb", "http3.payload.bytes.1mb")
+                SupportedScenarioIds = @("http3.payload.bytes.1kb", "http3.payload.bytes.64kb", "http3.payload.bytes.1mb", "http3.payload.stream.100x16kb")
                 SupportedLoadProfileIds = @("smoke", "local-regression", "local-comparison", "h3-small-payload-c32", "h3-small-payload-c128")
                 Protocol = "h3"
                 TestExecutorId = "managed-httpclient-h3-load"
                 RequiredCapabilities = @()
-                SupportedCapabilities = @("httpPlaintext", "httpJson", "httpBytes")
+                SupportedCapabilities = @("httpPlaintext", "httpJson", "httpBytes", "httpStreaming")
             }
         }
         "RawQuic" {
@@ -112,9 +190,9 @@ function Get-PackageTargetConfig {
                 DefaultProject = "eng/protocol-lab/src/Incursa.ProtocolLab.Adapters.IncursaRawQuic/Incursa.ProtocolLab.Adapters.IncursaRawQuic.csproj"
                 ImplementationId = "quic-dotnet-raw-dev"
                 SuiteId = "quic-transport-v1-comparison"
-                ScenarioIds = @("quic.transport.stream-throughput.1mb", "quic.transport.multiplex.100x64kb", "quic.transport.duplex-streams")
+                ScenarioIds = @("quic.transport.handshake-cold", "quic.transport.latency.echo-1kb", "quic.transport.connection-churn", "quic.transport.stream-churn", "quic.transport.stream-throughput.64kb", "quic.transport.stream-throughput.1mb", "quic.transport.stream-download.1mb", "quic.transport.stream-throughput.16mb", "quic.transport.sustained-stream.256x64kb", "quic.transport.sustained-stream.16384x1kb", "quic.transport.sustained-download.256x64kb", "quic.transport.sustained-download.16384x1kb", "quic.transport.sustained-download.4096x1kb", "quic.transport.multiplex.100x1kb", "quic.transport.multiplex.100x64kb", "quic.transport.multiplex.16x1mb", "quic.transport.multiplex.mixed-4x16", "quic.transport.stream-limits.100x64kb", "quic.transport.flow-control.slow-reader-16x64kb", "quic.transport.duplex-streams", "quic.transport.duplex-streams.16x1mb", "quic.transport.duplex-streams-peer-matrix")
                 SupportedSuiteIds = @("quic-transport-v1-comparison")
-                SupportedScenarioIds = @("quic.transport.stream-throughput.1mb", "quic.transport.multiplex.100x64kb", "quic.transport.duplex-streams")
+                SupportedScenarioIds = @("quic.transport.handshake-cold", "quic.transport.latency.echo-1kb", "quic.transport.connection-churn", "quic.transport.stream-churn", "quic.transport.stream-throughput.64kb", "quic.transport.stream-throughput.1mb", "quic.transport.stream-download.1mb", "quic.transport.stream-throughput.16mb", "quic.transport.sustained-stream.256x64kb", "quic.transport.sustained-stream.16384x1kb", "quic.transport.sustained-download.256x64kb", "quic.transport.sustained-download.16384x1kb", "quic.transport.sustained-download.4096x1kb", "quic.transport.multiplex.100x1kb", "quic.transport.multiplex.100x64kb", "quic.transport.multiplex.16x1mb", "quic.transport.multiplex.mixed-4x16", "quic.transport.stream-limits.100x64kb", "quic.transport.flow-control.slow-reader-16x64kb", "quic.transport.duplex-streams", "quic.transport.duplex-streams.16x1mb", "quic.transport.duplex-streams-peer-matrix")
                 SupportedLoadProfileIds = @()
                 Protocol = "quic"
                 TestExecutorId = "quic-go-raw-load"
@@ -186,6 +264,7 @@ function Assert-RunSelection {
     $supportedCapabilities = @($TargetConfig.SupportedCapabilities)
     $unsupportedCapabilities = @($RequiredCapabilities | Where-Object {
             -not [string]::IsNullOrWhiteSpace($_) -and
+            $_.IndexOf('=') -lt 0 -and
             $supportedCapabilities -notcontains $_
         })
     if ($unsupportedCapabilities.Count -gt 0) {
@@ -194,6 +273,59 @@ function Assert-RunSelection {
 }
 
 $targetConfig = Get-PackageTargetConfig -Target $PackageTarget
+$applicationSendTurnPolicySelected =
+    -not [string]::IsNullOrWhiteSpace($AdaptiveRuntimeApplicationSendTurnPolicy)
+if ($applicationSendTurnPolicySelected -and $PackageTarget -ne "RawQuic") {
+    throw "AdaptiveRuntimeApplicationSendTurnPolicy is supported only for the RawQuic package target."
+}
+$queuedSendBurstPolicySelected =
+    -not [string]::IsNullOrWhiteSpace($AdaptiveRuntimeQueuedSendBurstPolicy)
+if ($queuedSendBurstPolicySelected -and $PackageTarget -ne "RawQuic") {
+    throw "AdaptiveRuntimeQueuedSendBurstPolicy is supported only for the RawQuic package target."
+}
+if (-not [string]::IsNullOrWhiteSpace($AdaptiveRuntimeQueuedSendPerformanceManifestContentSha256) -and -not $queuedSendBurstPolicySelected) {
+    throw "AdaptiveRuntimeQueuedSendPerformanceManifestContentSha256 requires AdaptiveRuntimeQueuedSendBurstPolicy."
+}
+$oversizedWriteAdmissionPolicySelected =
+    -not [string]::IsNullOrWhiteSpace($AdaptiveRuntimeOversizedWriteAdmissionPolicy)
+if ($oversizedWriteAdmissionPolicySelected -and $PackageTarget -ne "RawQuic") {
+    throw "AdaptiveRuntimeOversizedWriteAdmissionPolicy is supported only for the RawQuic package target."
+}
+$applicationSendBatchPolicySelected =
+    -not [string]::IsNullOrWhiteSpace($AdaptiveRuntimeApplicationSendBatchPolicy)
+if ($applicationSendBatchPolicySelected -and $PackageTarget -ne "RawQuic") {
+    throw "AdaptiveRuntimeApplicationSendBatchPolicy is supported only for the RawQuic package target."
+}
+$bufferCopyPolicySelected =
+    -not [string]::IsNullOrWhiteSpace($AdaptiveRuntimeBufferCopyPolicy)
+if ($bufferCopyPolicySelected -and $PackageTarget -ne "RawQuic") {
+    throw "AdaptiveRuntimeBufferCopyPolicy is supported only for the RawQuic package target."
+}
+$packetFlushCadencePolicySelected =
+    -not [string]::IsNullOrWhiteSpace($AdaptiveRuntimePacketFlushCadencePolicy)
+if ($packetFlushCadencePolicySelected -and $PackageTarget -ne "RawQuic") {
+    throw "AdaptiveRuntimePacketFlushCadencePolicy is supported only for the RawQuic package target."
+}
+$receiveDeliveryQuantumPolicySelected =
+    -not [string]::IsNullOrWhiteSpace($AdaptiveRuntimeReceiveDeliveryQuantumPolicy)
+if ($receiveDeliveryQuantumPolicySelected -and $PackageTarget -ne "RawQuic") {
+    throw "AdaptiveRuntimeReceiveDeliveryQuantumPolicy is supported only for the RawQuic package target."
+}
+$connectionShardPlacementPolicySelected =
+    -not [string]::IsNullOrWhiteSpace($AdaptiveRuntimeConnectionShardPlacementPolicy)
+if ($connectionShardPlacementPolicySelected -and $PackageTarget -ne "RawQuic") {
+    throw "AdaptiveRuntimeConnectionShardPlacementPolicy is supported only for the RawQuic package target."
+}
+$applicationDatagramBatchTransportPolicySelected =
+    -not [string]::IsNullOrWhiteSpace($AdaptiveRuntimeApplicationDatagramBatchTransportPolicy)
+if ($applicationDatagramBatchTransportPolicySelected -and $PackageTarget -ne "RawQuic") {
+    throw "AdaptiveRuntimeApplicationDatagramBatchTransportPolicy is supported only for the RawQuic package target."
+}
+$congestionPacingProfilePolicySelected =
+    -not [string]::IsNullOrWhiteSpace($AdaptiveRuntimeCongestionPacingProfilePolicy)
+if ($congestionPacingProfilePolicySelected -and $PackageTarget -ne "RawQuic") {
+    throw "AdaptiveRuntimeCongestionPacingProfilePolicy is supported only for the RawQuic package target."
+}
 $requiredCapabilityWasSpecified = $PSBoundParameters.ContainsKey("RequiredCapability")
 if ([string]::IsNullOrWhiteSpace($Project)) {
     $Project = $targetConfig.DefaultProject
@@ -214,10 +346,13 @@ if (-not $PSBoundParameters.ContainsKey("TestExecutorId")) {
     $TestExecutorId = $targetConfig.TestExecutorId
 }
 if (-not $PSBoundParameters.ContainsKey("RequiredCapability")) {
-    $RequiredCapability = $targetConfig.RequiredCapabilities
+    $RequiredCapability = @()
 }
 if ($PSBoundParameters.ContainsKey("Repetitions") -and $Repetitions -lt 1) {
     throw "Repetitions must be greater than zero when specified."
+}
+if ($UsePackageReferenceOnly -and $PackageReference.Count -eq 0) {
+    throw "UsePackageReferenceOnly requires at least one -PackageReference entry."
 }
 
 Assert-RunSelection `
@@ -344,22 +479,48 @@ function Wait-LabJob {
     throw "Timed out waiting for lab job '$JobId' after $TimeoutSeconds seconds."
 }
 
-$packageResultJson = & (Join-Path $PSScriptRoot "New-QuicDotNetProtocolLabPackage.ps1") `
-    -PackageTarget $PackageTarget `
-    -ProtocolLabRoot $protocolLabRootFullPath `
-    -Project $Project `
-    -Configuration $Configuration `
-    -RuntimeIdentifier $RuntimeIdentifier `
-    -Force
+$packageResult = $null
+if (-not $UsePackageReferenceOnly) {
+    $packageBuilderArguments = @{
+        PackageTarget = $PackageTarget
+        ProtocolLabRoot = $protocolLabRootFullPath
+        Project = $Project
+        Configuration = $Configuration
+        RuntimeIdentifier = $RuntimeIdentifier
+        AdaptiveRuntimeApplicationSendTurnPolicy = $AdaptiveRuntimeApplicationSendTurnPolicy
+        AdaptiveRuntimeQueuedSendBurstPolicy = $AdaptiveRuntimeQueuedSendBurstPolicy
+        AdaptiveRuntimeQueuedSendPerformanceManifestContentSha256 = $AdaptiveRuntimeQueuedSendPerformanceManifestContentSha256
+        AdaptiveRuntimeOversizedWriteAdmissionPolicy = $AdaptiveRuntimeOversizedWriteAdmissionPolicy
+        AdaptiveRuntimeApplicationSendBatchPolicy = $AdaptiveRuntimeApplicationSendBatchPolicy
+        AdaptiveRuntimeBufferCopyPolicy = $AdaptiveRuntimeBufferCopyPolicy
+        AdaptiveRuntimePacketFlushCadencePolicy = $AdaptiveRuntimePacketFlushCadencePolicy
+        AdaptiveRuntimeReceiveDeliveryQuantumPolicy = $AdaptiveRuntimeReceiveDeliveryQuantumPolicy
+        AdaptiveRuntimeConnectionShardPlacementPolicy = $AdaptiveRuntimeConnectionShardPlacementPolicy
+        AdaptiveRuntimeApplicationDatagramBatchTransportPolicy = $AdaptiveRuntimeApplicationDatagramBatchTransportPolicy
+        AdaptiveRuntimeCongestionPacingProfilePolicy = $AdaptiveRuntimeCongestionPacingProfilePolicy
+        AllowDirtySource = [bool]$AllowDirtySource
+        Force = $true
+    }
+    if (-not [string]::IsNullOrWhiteSpace($PackageVersion)) {
+        $packageBuilderArguments.PackageVersion = $PackageVersion
+    }
 
-$packageResult = $packageResultJson | ConvertFrom-Json
-$resultRoot = Join-Path (Get-Location) "artifacts/protocol-lab/results"
-New-Item -ItemType Directory -Force -Path $resultRoot | Out-Null
+    $packageResultJson = & (Join-Path $PSScriptRoot "New-QuicDotNetProtocolLabPackage.ps1") @packageBuilderArguments
+
+    $packageResult = $packageResultJson | ConvertFrom-Json
+}
+if ([string]::IsNullOrWhiteSpace($ResultRoot)) {
+    $ResultRoot = Join-Path (Get-Location) "artifacts/protocol-lab/results"
+}
+elseif (-not [System.IO.Path]::IsPathRooted($ResultRoot)) {
+    $ResultRoot = [System.IO.Path]::GetFullPath((Join-Path (Get-Location) $ResultRoot))
+}
+New-Item -ItemType Directory -Force -Path $ResultRoot | Out-Null
 
 $componentPackageResult = $null
 $componentPackageReferences = @()
 $componentPackagePaths = @()
-if ($PackageTarget -eq "RawQuic" -and $rawComponentPackageBuilderExists) {
+if (-not $UsePackageReferenceOnly -and $PackageTarget -eq "RawQuic" -and $rawComponentPackageBuilderExists) {
     $componentOutputRoot = Join-Path (Get-Location) "artifacts/protocol-lab/component-packages/$($packageResult.packageVersion)"
     $componentArgs = @(
         "-NoLogo",
@@ -391,7 +552,7 @@ if ($PackageTarget -eq "RawQuic" -and $rawComponentPackageBuilderExists) {
         [string]$componentPackageResult.scenarioPackage.path
     )
 }
-elseif ($PackageTarget -eq "Http3" -and $h3ComponentPackageBuilderExists) {
+elseif (-not $UsePackageReferenceOnly -and $PackageTarget -eq "Http3" -and $h3ComponentPackageBuilderExists) {
     $componentOutputRoot = Join-Path (Get-Location) "artifacts/protocol-lab/component-packages/$($packageResult.packageVersion)"
     $componentArgs = @(
         "-NoLogo",
@@ -419,11 +580,13 @@ elseif ($PackageTarget -eq "Http3" -and $h3ComponentPackageBuilderExists) {
     )
 }
 
-$artifactPath = Join-Path $resultRoot "latest.zip"
+$artifactPath = Join-Path $ResultRoot "latest.zip"
 $uploadedPackages = @()
-$uploadedPackages += Upload-LabPackage -ControllerUri $ControllerUri -Path $packageResult.path
-foreach ($componentPackagePath in $componentPackagePaths) {
-    $uploadedPackages += Upload-LabPackage -ControllerUri $ControllerUri -Path $componentPackagePath
+if (-not $UsePackageReferenceOnly) {
+    $uploadedPackages += Upload-LabPackage -ControllerUri $ControllerUri -Path $packageResult.path
+    foreach ($componentPackagePath in $componentPackagePaths) {
+        $uploadedPackages += Upload-LabPackage -ControllerUri $ControllerUri -Path $componentPackagePath
+    }
 }
 
 $allPackageReferences = @()
@@ -433,14 +596,13 @@ $allPackageReferences += @($PackageReference | ForEach-Object { ConvertFrom-Pack
 $requiredCapabilities = @()
 if ($requiredCapabilityWasSpecified) {
     $requiredCapabilities = @($RequiredCapability | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object {
-            [ordered]@{
-                name = $_
-                value = "true"
-            }
+            ConvertTo-RequiredCapability -Capability $_
         })
 }
 
-$runIdPrefix = "$($targetConfig.ImplementationId)-$((Get-Date -AsUTC -Format 'yyyyMMddTHHmmssZ'))"
+if ([string]::IsNullOrWhiteSpace($RunIdPrefix)) {
+    $RunIdPrefix = "$($targetConfig.ImplementationId)-$((Get-Date -AsUTC -Format 'yyyyMMddTHHmmssZ'))"
+}
 $jobRequest = [ordered]@{
     suiteIds = @($SuiteId)
     implementationIds = @($targetConfig.ImplementationId)
@@ -448,13 +610,21 @@ $jobRequest = [ordered]@{
     protocols = @($Protocol)
     testExecutorIds = @($TestExecutorId)
     loadProfileId = $LoadProfileId
-    runIdPrefix = $runIdPrefix
+    runIdPrefix = $RunIdPrefix
+    placementPolicy = $PlacementPolicy
     maxAttempts = 1
     packages = $allPackageReferences
     requiredCapabilities = $requiredCapabilities
+    extensions = [ordered]@{}
 }
 if ($PSBoundParameters.ContainsKey("Repetitions")) {
     $jobRequest.repetitions = $Repetitions
+}
+if ($CaptureCounters) {
+    $jobRequest.extensions.captureCounters = $true
+}
+if ($CaptureTrace) {
+    $jobRequest.extensions.captureTrace = $true
 }
 
 $submittedJob = Invoke-ControllerJson -Uri "$ControllerUri/api/lab/jobs" -Method "POST" -Body $jobRequest
@@ -466,7 +636,7 @@ else {
 }
 
 $jobResultJson = $jobResult | ConvertTo-Json -Depth 32
-$jobResultPath = Join-Path $resultRoot "$($jobResult.jobId).json"
+$jobResultPath = Join-Path $ResultRoot "$($jobResult.jobId).json"
 $jobResultJson | Set-Content -LiteralPath $jobResultPath
 
 [ordered]@{
@@ -477,6 +647,7 @@ $jobResultJson | Set-Content -LiteralPath $jobResultPath
     protocolLabRoot = $protocolLabRootFullPath
     protocolLabExecutionRoot = $protocolLabExecutionRootFullPath
     uploadedPackages = $uploadedPackages
+    jobRequest = $jobRequest
     artifactOutputPath = $artifactPath
     job = $jobResult
     jobResultPath = $jobResultPath

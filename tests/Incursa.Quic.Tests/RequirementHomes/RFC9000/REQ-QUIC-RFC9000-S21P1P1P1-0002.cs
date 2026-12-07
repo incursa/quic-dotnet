@@ -11,7 +11,7 @@ public sealed class REQ_QUIC_RFC9000_S21P1P1P1_0002
 {
     [Fact]
     [CoverageType(RequirementCoverageType.Positive)]
-    [Requirement("REQ-QUIC-RFC9000-S14P1-0008")]
+    [Requirement("RFC9000-S14-1-P5-S1-R01")]
     [Trait("Category", "Positive")]
     public void CanSend_TracksTheThreeTimesAmplificationCapUntilValidation()
     {
@@ -32,7 +32,7 @@ public sealed class REQ_QUIC_RFC9000_S21P1P1P1_0002
 
     [Fact]
     [CoverageType(RequirementCoverageType.Negative)]
-    [Requirement("REQ-QUIC-RFC9000-S14P1-0008")]
+    [Requirement("RFC9000-S14-1-P5-S1-R01")]
     [Trait("Category", "Negative")]
     public void CanSend_RejectsBytesBeyondTheThreeTimesCapBeforeValidation()
     {
@@ -46,7 +46,7 @@ public sealed class REQ_QUIC_RFC9000_S21P1P1P1_0002
 
     [Fact]
     [CoverageType(RequirementCoverageType.Edge)]
-    [Requirement("REQ-QUIC-RFC9000-S14P1-0008")]
+    [Requirement("RFC9000-S14-1-P5-S1-R01")]
     [Trait("Category", "Edge")]
     public void CanSend_AllowsUnlimitedBudgetAfterAddressValidation()
     {
@@ -60,5 +60,44 @@ public sealed class REQ_QUIC_RFC9000_S21P1P1P1_0002
         Assert.True(budget.CanSend(int.MaxValue));
         Assert.True(budget.TryConsumeSendBudget(int.MaxValue));
         Assert.Equal((ulong)int.MaxValue, budget.SentPayloadBytes);
+    }
+
+    [Fact]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Requirement("RFC9000-S14-1-P5-S1-R01")]
+    [Trait("Category", "Fuzz")]
+    public void CanSendFuzz_EnforcesThreeTimesReceivedPayloadUntilTheAddressIsValidated()
+    {
+        foreach (int receivedBytes in new[]
+        {
+            0,
+            1,
+            64,
+            1_200,
+            4_096,
+            16_384,
+        })
+        {
+            QuicAntiAmplificationBudget budget = new();
+
+            Assert.True(budget.TryRegisterReceivedDatagramPayloadBytes(receivedBytes, uniquelyAttributedToSingleConnection: true));
+
+            int allowedBytes = checked(receivedBytes * 3);
+            Assert.Equal((ulong)receivedBytes, budget.ReceivedPayloadBytes);
+            Assert.Equal((ulong)allowedBytes, budget.RemainingSendBudget);
+            Assert.True(budget.CanSend(allowedBytes));
+            Assert.False(budget.CanSend(allowedBytes + 1));
+
+            int firstSend = allowedBytes / 2;
+            Assert.True(budget.TryConsumeSendBudget(firstSend));
+            Assert.True(budget.TryConsumeSendBudget(allowedBytes - firstSend));
+            Assert.Equal((ulong)allowedBytes, budget.SentPayloadBytes);
+            Assert.Equal(0UL, budget.RemainingSendBudget);
+            Assert.False(budget.TryConsumeSendBudget(1));
+
+            budget.MarkAddressValidated();
+            Assert.True(budget.CanSend(int.MaxValue));
+            Assert.True(budget.TryConsumeSendBudget(int.MaxValue));
+        }
     }
 }

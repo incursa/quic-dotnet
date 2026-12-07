@@ -15,6 +15,8 @@ param(
     [ValidateSet("Quick", "Regression", "Comparison")]
     [string] $WorkflowProfile = "Quick",
 
+    [string] $LoadProfileId,
+
     [string] $RunIdPrefix = "local-quic-dev-$((Get-Date).ToString('yyyyMMddHHmmss'))",
 
     [ValidateSet("Debug", "Release")]
@@ -40,6 +42,18 @@ param(
     [int] $Connections,
 
     [int] $StreamsPerConnection,
+
+    [switch] $CaptureCounters,
+
+    [int] $CounterRefreshInterval = 1,
+
+    [switch] $CaptureTrace,
+
+    [string] $TraceProfile = "gc-verbose",
+
+    [string] $TraceProviders = "Microsoft-Windows-DotNETRuntime:0x8000:4",
+
+    [int] $TraceBufferMegabytes = 512,
 
     [string] $BaseUrl,
 
@@ -103,6 +117,8 @@ param(
     [switch] $RequirePublishableUpload,
 
     [switch] $FailOnError,
+
+    [switch] $AllowBenchmarkFailure,
 
     [switch] $DryRun,
 
@@ -207,6 +223,7 @@ function Format-CommandLine {
         [string] $FileName,
 
         [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
         [string[]] $Arguments
     )
 
@@ -223,7 +240,7 @@ function Format-CommandLine {
 }
 
 function Format-PowerShellArgument {
-    param([Parameter(Mandatory = $true)][string] $Value)
+    param([AllowEmptyString()][string] $Value)
 
     if ($Value -match '^-[A-Za-z][A-Za-z0-9-]*$') {
         return $Value
@@ -238,6 +255,7 @@ function Format-PowerShellScriptInvocation {
         [string] $ScriptPath,
 
         [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
         [string[]] $Arguments
     )
 
@@ -339,6 +357,7 @@ function Invoke-LoggedPowerShellScript {
         [string] $ScriptPath,
 
         [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
         [string[]] $Arguments,
 
         [string] $WorkingDirectory
@@ -381,6 +400,7 @@ function Invoke-LoggedPowerShellScriptForExitCode {
         [string] $ScriptPath,
 
         [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
         [string[]] $Arguments,
 
         [string] $WorkingDirectory
@@ -778,6 +798,9 @@ if (-not [string]::IsNullOrWhiteSpace($scenarioFilter)) {
     Write-Host "  scenario filter: $scenarioFilter"
 }
 Write-Host "  workflow profile: $WorkflowProfile"
+if (-not [string]::IsNullOrWhiteSpace($LoadProfileId)) {
+    Write-Host "  load profile: $LoadProfileId"
+}
 Write-Host "  run id prefix: $RunIdPrefix"
 if ($useLocalPackageMode) {
     Write-Host "  local feed: $resolvedFeedRoot"
@@ -911,6 +934,10 @@ try {
         $benchmarkArgs += "-NoRestore"
     }
 
+    if (-not [string]::IsNullOrWhiteSpace($LoadProfileId)) {
+        $benchmarkArgs += @("-LoadProfileId", $LoadProfileId)
+    }
+
     if (-not [string]::IsNullOrWhiteSpace($implementationFilter)) {
         $benchmarkArgs += @("-Implementations", $implementationFilter)
     }
@@ -967,6 +994,23 @@ try {
         $benchmarkArgs += @("-StreamsPerConnection", $StreamsPerConnection.ToString([Globalization.CultureInfo]::InvariantCulture))
     }
 
+    if ($CaptureCounters) {
+        $benchmarkArgs += @(
+            "-CaptureCounters",
+            "-CounterRefreshInterval",
+            ([Math]::Max(1, $CounterRefreshInterval)).ToString([Globalization.CultureInfo]::InvariantCulture))
+    }
+    if ($CaptureTrace) {
+        $benchmarkArgs += @(
+            "-CaptureTrace",
+            "-TraceProfile",
+            $TraceProfile,
+            "-TraceProviders",
+            $TraceProviders,
+            "-TraceBufferMegabytes",
+            ([Math]::Max(64, $TraceBufferMegabytes)).ToString([Globalization.CultureInfo]::InvariantCulture))
+    }
+
     if ($PSBoundParameters.ContainsKey("BaseUrl") -and -not [string]::IsNullOrWhiteSpace($BaseUrl)) {
         $benchmarkArgs += @("-BaseUrl", $BaseUrl)
     }
@@ -994,7 +1038,7 @@ try {
     $benchmarkExitCode = Invoke-LoggedPowerShellScriptForExitCode -PowerShellDisplayName $PowerShellPath -ScriptPath $benchmarkScript -Arguments $benchmarkArgs -WorkingDirectory $resolvedProtocolLabExecutionRoot
     if ($benchmarkExitCode -ne 0) {
         Write-Warning "ProtocolLab benchmark command exited with code $benchmarkExitCode."
-        if (-not $UploadAfterRun) {
+        if (-not $UploadAfterRun -and -not $AllowBenchmarkFailure) {
             throw "Command failed with exit code $benchmarkExitCode."
         }
     }

@@ -1717,6 +1717,12 @@ $readinessQuality = [ordered]@{
 
 $performanceCommands = @(
     [ordered]@{
+        name = "Raw QUIC stream-throughput smoke"
+        command = "pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Invoke-QuicPerformanceLane.ps1 -Lane Smoke -Surface RawQuicStreamThroughput -CaptureCounters"
+        mode = "local-source-reference"
+        publishable = $false
+    },
+    [ordered]@{
         name = "Raw QUIC multiplex smoke"
         command = "pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Invoke-QuicPerformanceLane.ps1 -Lane Smoke -Surface RawQuicMultiplex"
         mode = "local-source-reference"
@@ -1749,7 +1755,7 @@ $performanceCommands = @(
 )
 
 $publishableRunbook = [ordered]@{
-    localRepeatabilityCommand = "pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Invoke-ProtocolLabLocalQuicBenchmark.ps1 -UseProjectReferences -ProtocolLabRoot $resolvedProtocolLabRoot -ProtocolLabExecutionRoot $protocolLabBenchmarkRoot$componentPackageArgumentSuffix -Suite raw-quic-transport-v1-smoke -Implementations incursa-raw-quic-adapter-v1 -Scenarios quic.transport.stream-throughput.1mb -DurationSeconds 15 -WarmupSeconds 5 -Repetitions $MinimumPublishableRepetitions -Connections 1 -StreamsPerConnection 1 -RunIdPrefix quic-local-repeat"
+    localRepeatabilityCommand = "pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Invoke-ProtocolLabLocalQuicBenchmark.ps1 -UseProjectReferences -ProtocolLabRoot $resolvedProtocolLabRoot -ProtocolLabExecutionRoot $protocolLabBenchmarkRoot$componentPackageArgumentSuffix -Suite raw-quic-transport-v1-smoke -Implementations quic-dotnet-raw-dev -Scenarios quic.transport.stream-throughput.1mb -DurationSeconds 15 -WarmupSeconds 5 -Repetitions $MinimumPublishableRepetitions -Connections 1 -StreamsPerConnection 1 -RunIdPrefix quic-local-repeat"
     isolatedLocalCommandTemplate = "pwsh -NoProfile -ExecutionPolicy Bypass -File $protocolLabBenchmarkScript -WorkflowProfile Comparison -Suite raw-quic-transport-v1-smoke -ImplementationIds <isolated-local-implementation-id> -ScenarioIds quic.transport.stream-throughput.1mb -Protocol quic -LoadProfileId local-comparison$componentPackageArgumentSuffix -RunIdPrefix quic-isolated-local-<yyyymmdd> -Output .artifacts\runs -Configuration Release -TargetMode external -BaseUrl <non-loopback-sut-endpoint-url> -DurationSeconds 30 -WarmupSeconds 10 -Repetitions $MinimumPublishableRepetitions -Connections 1 -StreamsPerConnection 1 -FailOnError"
     readinessProofCommandTemplate = "pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\New-QuicProtocolLabReadinessEvidence.ps1 -ProtocolLabRoot $resolvedProtocolLabRoot -ProtocolLabExecutionRoot $resolvedProtocolLabExecutionRoot$readinessComponentPackageArgumentSuffix -ProtocolLabRunRoot <new-isolated-local-run-root> -RunId protocol-lab-readiness-isolated-local-<yyyymmddTHHmmssZ> -SkipPackageBuild"
     isolatedLocalUpgradeRequirements = @(

@@ -13,12 +13,13 @@ param(
     [switch] $CaptureCounters,
     [int] $CounterRefreshIntervalSeconds = 1,
     [string] $Output,
-    [ValidateSet("none", "cpu", "gc-allocation")]
+    [ValidateSet("none", "cpu", "gc-allocation", "exception")]
     [string] $TraceMode = "none",
     [string] $TraceArtifactRoot,
     [int] $TraceDurationSeconds = 0,
     [int] $ReceiveBufferRingSize = 0,
-    [string] $ReceiveBufferDiagnosticsPath
+    [string] $ReceiveBufferDiagnosticsPath,
+    [string] $IncursaQuicSourceRoot
 )
 
 Set-StrictMode -Version Latest
@@ -37,6 +38,22 @@ function Format-CommandLine([string] $FileName, [string[]] $Arguments) {
     "$FileName $($escaped -join ' ')"
 }
 
+function Get-ContentWithRetry([string] $Path) {
+    for ($attempt = 1; $attempt -le 10; $attempt++) {
+        try {
+            return Get-Content -Path $Path -ErrorAction Stop
+        }
+        catch {
+            if ($attempt -eq 10) {
+                Write-Warning "Could not read '$Path' after process exit: $($_.Exception.Message)"
+                return @()
+            }
+
+            Start-Sleep -Milliseconds (100 * $attempt)
+        }
+    }
+}
+
 if (-not (Test-Path -LiteralPath $ProtocolLabRoot)) {
     throw "ProtocolLab root was not found: $ProtocolLabRoot"
 }
@@ -47,6 +64,11 @@ if ([string]::IsNullOrWhiteSpace($RunId)) {
 
 if ([string]::IsNullOrWhiteSpace($Output)) {
     $Output = Join-Path $ProtocolLabRoot ".artifacts/runs"
+}
+
+$resolvedIncursaQuicSourceRoot = $null
+if (-not [string]::IsNullOrWhiteSpace($IncursaQuicSourceRoot)) {
+    $resolvedIncursaQuicSourceRoot = (Resolve-Path -LiteralPath $IncursaQuicSourceRoot).Path
 }
 
 if ($TraceMode -ne "none" -and $Scenarios.Count -ne 1) {
@@ -90,8 +112,10 @@ Set-Content -Path (Join-Path $runRoot "protocol-lab-command.txt") -Value (Format
 
 $receiveBufferRingSizeVariable = "INCURSA_QUIC_RECEIVE_BUFFER_RING_SIZE"
 $receiveBufferDiagnosticsVariable = "INCURSA_QUIC_RECEIVE_BUFFER_DIAGNOSTICS_PATH"
+$incursaQuicSourceRootVariable = "PROTOCOL_LAB_INCURSA_QUIC_SOURCE_ROOT"
 $previousReceiveBufferRingSize = [Environment]::GetEnvironmentVariable($receiveBufferRingSizeVariable)
 $previousReceiveBufferDiagnosticsPath = [Environment]::GetEnvironmentVariable($receiveBufferDiagnosticsVariable)
+$previousIncursaQuicSourceRoot = [Environment]::GetEnvironmentVariable($incursaQuicSourceRootVariable)
 if ([string]::IsNullOrWhiteSpace($ReceiveBufferDiagnosticsPath)) {
     $ReceiveBufferDiagnosticsPath = Join-Path $runRoot "incursa-quic-receive-buffer-pool-snapshots.jsonl"
 }
@@ -101,8 +125,35 @@ if ($ReceiveBufferRingSize -gt 0) {
 }
 
 [Environment]::SetEnvironmentVariable($receiveBufferDiagnosticsVariable, $ReceiveBufferDiagnosticsPath)
+if ($resolvedIncursaQuicSourceRoot) {
+    [Environment]::SetEnvironmentVariable($incursaQuicSourceRootVariable, $resolvedIncursaQuicSourceRoot)
+}
+
 $exitCode = 1
 try {
+    if ($resolvedIncursaQuicSourceRoot) {
+        $adapterProject = Join-Path $ProtocolLabRoot "src/Incursa.ProtocolLab.Adapters.IncursaHttp3/Incursa.ProtocolLab.Adapters.IncursaHttp3.csproj"
+        $buildArgs = @(
+            "build",
+            $adapterProject,
+            "--configuration",
+            $TargetConfiguration,
+            "-p:IncursaQuicSourceRoot=$resolvedIncursaQuicSourceRoot"
+        )
+
+        Set-Content -Path (Join-Path $runRoot "protocol-lab-adapter-build-command.txt") -Value (Format-CommandLine "dotnet" $buildArgs)
+        Push-Location $ProtocolLabRoot
+        try {
+            & dotnet @buildArgs
+            if ($LASTEXITCODE -ne 0) {
+                throw "ProtocolLab Incursa HTTP/3 adapter source-mode build failed with exit code $LASTEXITCODE."
+            }
+        }
+        finally {
+            Pop-Location
+        }
+    }
+
     if ($TraceMode -eq "none") {
         Push-Location $ProtocolLabRoot
         try {
@@ -124,17 +175,25 @@ try {
 
         $protocolLabStdout = Join-Path $runRoot "protocol-lab.stdout.txt"
         $protocolLabStderr = Join-Path $runRoot "protocol-lab.stderr.txt"
-        $process = Start-Process `
-            -FilePath "dotnet" `
-            -ArgumentList $args `
-            -WorkingDirectory $ProtocolLabRoot `
-            -RedirectStandardOutput $protocolLabStdout `
-            -RedirectStandardError $protocolLabStderr `
-            -WindowStyle Hidden `
-            -PassThru
+        $startInfo = [System.Diagnostics.ProcessStartInfo]::new("dotnet")
+        $startInfo.WorkingDirectory = $ProtocolLabRoot
+        $startInfo.RedirectStandardOutput = $true
+        $startInfo.RedirectStandardError = $true
+        $startInfo.UseShellExecute = $false
+        foreach ($argument in $args) {
+            $startInfo.ArgumentList.Add($argument)
+        }
+
+        $process = [System.Diagnostics.Process]::Start($startInfo)
+        if (-not $process) {
+            throw "Failed to start ProtocolLab run process."
+        }
+
+        $protocolLabStdoutTask = $process.StandardOutput.ReadToEndAsync()
+        $protocolLabStderrTask = $process.StandardError.ReadToEndAsync()
 
         $scenarioDirectoryName = $Scenarios[0]
-        $diagnosticTargetPath = Join-Path $runRoot "implementations/incursa-http3/$scenarioDirectoryName/h3/c$Connections-s$StreamsPerConnection-r1/diagnostic-target.json"
+        $diagnosticTargetPath = Join-Path $runRoot "implementations/incursa-http3/$scenarioDirectoryName/h3/local-process/clean/no-load-profile/c$Connections-s$StreamsPerConnection-r1/diagnostic-target.json"
         $deadline = [DateTimeOffset]::UtcNow.AddSeconds(45)
         $diagnosticTarget = $null
         while ([DateTimeOffset]::UtcNow -lt $deadline) {
@@ -157,19 +216,21 @@ try {
             Start-Sleep -Milliseconds 250
         }
 
+        $traceExitCode = 0
         if (-not $diagnosticTarget -or -not $diagnosticTarget.resolvedProcessId) {
             $message = @(
                 "ProtocolLab diagnostic target was not resolved before trace startup.",
                 "Expected diagnostic target: $diagnosticTargetPath"
             )
             Set-Content -Path (Join-Path $TraceArtifactRoot "trace-start-blocker.txt") -Value $message
+            $traceExitCode = 2
         }
         else {
             $traceSeconds = if ($TraceDurationSeconds -gt 0) {
                 $TraceDurationSeconds
             }
             else {
-                [Math]::Max(5, $DurationSeconds + $WarmupSeconds + 5)
+                [Math]::Max(1, $DurationSeconds + $WarmupSeconds - 1)
             }
 
             $traceScript = Join-Path $PSScriptRoot "Collect-IncursaH3Trace.ps1"
@@ -201,13 +262,20 @@ try {
             traceArtifactRoot = $TraceArtifactRoot
             receiveBufferRingSize = if ($ReceiveBufferRingSize -gt 0) { $ReceiveBufferRingSize } else { $null }
             receiveBufferDiagnosticsPath = $ReceiveBufferDiagnosticsPath
+            incursaQuicSourceRoot = $resolvedIncursaQuicSourceRoot
             command = Get-Content -Path (Join-Path $runRoot "protocol-lab-command.txt") -Raw
         } | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $runRoot "protocol-lab-wrapper-summary.json")
 
         $process.WaitForExit()
         $exitCode = $process.ExitCode
-        Get-Content -Path $protocolLabStdout -ErrorAction SilentlyContinue
-        Get-Content -Path $protocolLabStderr -ErrorAction SilentlyContinue
+        if ($exitCode -eq 0 -and $traceExitCode -ne 0) {
+            $exitCode = $traceExitCode
+        }
+
+        Set-Content -Path $protocolLabStdout -Value $protocolLabStdoutTask.GetAwaiter().GetResult()
+        Set-Content -Path $protocolLabStderr -Value $protocolLabStderrTask.GetAwaiter().GetResult()
+        Get-ContentWithRetry $protocolLabStdout
+        Get-ContentWithRetry $protocolLabStderr
     }
 
     [ordered]@{
@@ -222,12 +290,14 @@ try {
         traceArtifactRoot = $TraceArtifactRoot
         receiveBufferRingSize = if ($ReceiveBufferRingSize -gt 0) { $ReceiveBufferRingSize } else { $null }
         receiveBufferDiagnosticsPath = $ReceiveBufferDiagnosticsPath
+        incursaQuicSourceRoot = $resolvedIncursaQuicSourceRoot
         command = Get-Content -Path (Join-Path $runRoot "protocol-lab-command.txt") -Raw
     } | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $runRoot "protocol-lab-wrapper-summary.json")
 }
 finally {
     [Environment]::SetEnvironmentVariable($receiveBufferRingSizeVariable, $previousReceiveBufferRingSize)
     [Environment]::SetEnvironmentVariable($receiveBufferDiagnosticsVariable, $previousReceiveBufferDiagnosticsPath)
+    [Environment]::SetEnvironmentVariable($incursaQuicSourceRootVariable, $previousIncursaQuicSourceRoot)
 }
 
 exit $exitCode

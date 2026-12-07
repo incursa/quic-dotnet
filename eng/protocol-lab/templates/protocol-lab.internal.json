@@ -1,5 +1,7 @@
 {
   "schemaVersion": "protocol-lab-internal-execution-v1",
+  "sourceRepository": "__SOURCE_REPOSITORY__",
+  "sourceCommit": "__SOURCE_COMMIT__",
   "environments": [
     {
       "os": "linux",
@@ -35,9 +37,12 @@
         "h3"
       ],
       "scenarios": [
+        "http3.core.plaintext",
+        "http3.core.json",
         "http3.payload.bytes.1kb",
         "http3.payload.bytes.64kb",
-        "http3.payload.bytes.1mb"
+        "http3.payload.bytes.1mb",
+        "http3.payload.stream.100x16kb"
       ],
       "loadProfileIds": [
         "smoke",

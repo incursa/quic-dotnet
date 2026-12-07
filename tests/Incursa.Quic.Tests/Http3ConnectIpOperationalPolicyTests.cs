@@ -6,7 +6,7 @@ namespace Incursa.Quic.Tests;
 public sealed class Http3ConnectIpOperationalPolicyTests
 {
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0186")]
+    [Requirement("RFC9484-S9-P1-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void OperationalPolicy_DefinesCapsuleTypesForConfigurationExchange()
@@ -15,7 +15,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0186")]
+    [Requirement("RFC9484-S9-P1-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void OperationalPolicy_DoesNotRequireCapsuleTypeWithoutConfigurationExchange()
@@ -24,7 +24,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0187")]
+    [Requirement("RFC9484-S10-P1-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void OperationalPolicy_AvoidsIncreasingIpTrafficBurstiness()
@@ -33,7 +33,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0187")]
+    [Requirement("RFC9484-S10-P1-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void OperationalPolicy_DoesNotPermitIncreasedBurstiness()
@@ -42,7 +42,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0188")]
+    [Requirement("RFC9484-S10-P1-S1-R02")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void OperationalPolicy_DoesNotQueuePacketsOnlyToIncreaseBatching()
@@ -51,7 +51,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0188")]
+    [Requirement("RFC9484-S10-P1-S1-R02")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void OperationalPolicy_RejectsBatchingOnlyQueuePermission()
@@ -60,7 +60,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0189")]
+    [Requirement("RFC9484-S10-P2-S2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void OperationalPolicy_CanDisableCongestionControlForDatagramOnlyIpPackets()
@@ -69,7 +69,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0189")]
+    [Requirement("RFC9484-S10-P2-S2-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void OperationalPolicy_DoesNotDisableCongestionControlForMixedPackets()
@@ -96,7 +96,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0191")]
+    [Requirement("RFC9484-S10-1-P1-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void OperationalPolicy_UsesQuicDatagramFramesWhenAvailable()
@@ -105,7 +105,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Theory]
-    [Requirement("REQ-QUIC-RFC9484-0191")]
+    [Requirement("RFC9484-S10-1-P1-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     [InlineData(false, true)]
@@ -116,7 +116,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0192")]
+    [Requirement("RFC9484-S10-1-P1-R02")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void OperationalPolicy_AllowsIpPacketsWithinConnectionAndPmtuLimit()
@@ -125,7 +125,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0192")]
+    [Requirement("RFC9484-S10-1-P1-R02")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void OperationalPolicy_RejectsIpPacketsBeyondConnectionOrPmtuLimit()
@@ -134,7 +134,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0193")]
+    [Requirement("RFC9484-S10-1-P1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void OperationalPolicy_DoesNotCapsuleOversizedIpPacketWhenQuicDatagramInUse()
@@ -143,7 +143,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0193")]
+    [Requirement("RFC9484-S10-1-P1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void OperationalPolicy_RejectsDatagramCapsuleFallbackForOversizedIpPacket()
@@ -152,7 +152,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0194")]
+    [Requirement("RFC9484-S10-1-P1-S4-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void OperationalPolicy_DropsOversizedIpPackets()
@@ -161,7 +161,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0194")]
+    [Requirement("RFC9484-S10-1-P1-S4-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void OperationalPolicy_DoesNotDropIpPacketsThatFit()
@@ -224,7 +224,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0198")]
+    [Requirement("RFC9484-S10-3-P1-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void OperationalPolicy_AllowsDscpDifferentiationInDiffServDomain()
@@ -233,7 +233,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0198")]
+    [Requirement("RFC9484-S10-3-P1-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void OperationalPolicy_DoesNotDifferentiateDscpOutsideDiffServDomain()
@@ -278,7 +278,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0201")]
+    [Requirement("RFC9484-S10-3-P3-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void OperationalPolicy_TranslatesDscpForQuicDatagramsOutsideOuterCongestionControl()
@@ -287,7 +287,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0201")]
+    [Requirement("RFC9484-S10-3-P3-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void OperationalPolicy_DoesNotTranslateDscpWhenOuterCongestionControlApplies()
@@ -296,7 +296,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0202")]
+    [Requirement("RFC9484-S10-3-P3-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void OperationalPolicy_CoalescesOnlyEquivalentDscpTraffic()
@@ -305,7 +305,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0202")]
+    [Requirement("RFC9484-S10-3-P3-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void OperationalPolicy_DoesNotCoalesceDifferentDscpTraffic()
@@ -314,7 +314,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0203")]
+    [Requirement("RFC9484-S11-P1-S2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void OperationalPolicy_RestrictsIpProxyingToAuthenticatedUsers()
@@ -324,7 +324,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0203")]
+    [Requirement("RFC9484-S11-P1-S2-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void OperationalPolicy_RejectsUnauthenticatedIpProxyingUse()
@@ -333,7 +333,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0204")]
+    [Requirement("RFC9484-S11-P2-S3-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void OperationalPolicy_AvoidsPersistentPerClientAddressAssignmentWhenPossible()
@@ -343,7 +343,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0204")]
+    [Requirement("RFC9484-S11-P2-S3-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void OperationalPolicy_AllowsPersistentAddressAssignmentOnlyWhenNotAvoidable()
@@ -352,7 +352,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0205")]
+    [Requirement("RFC9484-S11-P3-S4-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void OperationalPolicy_FollowsBcp38SourceSpoofingPrevention()
@@ -361,7 +361,7 @@ public sealed class Http3ConnectIpOperationalPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9484-0205")]
+    [Requirement("RFC9484-S11-P3-S4-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void OperationalPolicy_DoesNotDisableBcp38SourceSpoofingPrevention()

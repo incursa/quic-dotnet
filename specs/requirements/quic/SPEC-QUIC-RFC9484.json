@@ -114,7 +114,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0006",
+      "id": "RFC9484-S3-P6-S1-R01",
       "title": "Limit URI Template level to 3 or lower",
       "statement": "The URI Template MUST be a level 3 template or lower.",
       "coverage": {
@@ -135,7 +135,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0007",
+      "id": "RFC9484-S3-P5-2-S1-R01",
       "title": "Require absolute-form URI Template",
       "statement": "The URI Template MUST be in absolute form.",
       "coverage": {
@@ -156,7 +156,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0008",
+      "id": "RFC9484-S3-P7-S1-R01",
       "title": "Require non-empty URI Template components",
       "statement": "The URI Template MUST include non-empty scheme, authority, and path components.",
       "coverage": {
@@ -534,7 +534,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0026",
+      "id": "RFC9484-S4-P3-S1-R01",
       "title": "Expand URI templates for IP proxying requests",
       "statement": "When sending its IP proxying request, the client SHALL perform URI Template expansion to determine the path and query of its request.",
       "coverage": {
@@ -555,7 +555,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0027",
+      "id": "RFC9484-S4-P5-S1-R01",
       "title": "Protect IP proxying over HTTP with encryption",
       "statement": "IP proxying over HTTP MUST be operated over TLS or QUIC encryption, or another equivalent encryption protocol, to provide confidentiality, integrity, and authentication.",
       "coverage": {
@@ -639,7 +639,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0031",
+      "id": "RFC9484-S4-1-P3-S3-R01",
       "title": "Extract tunnel variables from the reconstructed URI",
       "statement": "An IP proxy MUST extract the optional `target` and `ipproto` variables from the reconstructed URI, decode their percent-encoding, and establish an IP tunnel.",
       "coverage": {
@@ -681,7 +681,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0033",
+      "id": "RFC9484-S4-1-P4-S1-R01",
       "title": "Validate decoded tunnel variables",
       "statement": "IP proxies MUST validate the decoded `target` and `ipproto` variables against Section 4.6.",
       "coverage": {
@@ -702,9 +702,9 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0034",
+      "id": "RFC9484-S4-1-P3-S2-R01",
       "title": "Resolve DNS names before replying",
-      "statement": "If the `target` variable is a DNS name, the IP proxy MUST resolve it to IPv4 and/or IPv6 addresses via A and/or AAAA records before replying to the HTTP request.",
+      "statement": "If the \"target\" variable is a DNS name, the IP proxy MUST perform DNS resolution before replying to the HTTP request.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -723,7 +723,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0035",
+      "id": "RFC9484-S4-1-P4-S3-R01",
       "title": "Reject requests when processing errors occur",
       "statement": "If errors occur during this process, the IP proxy MUST reject the request.",
       "coverage": {
@@ -744,7 +744,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0036",
+      "id": "RFC9484-S4-1-P3-S3-R02",
       "title": "Report proxy errors with Proxy-Status details",
       "statement": "If errors occur during this process, the IP proxy SHOULD send details using an appropriate Proxy-Status header field.",
       "coverage": {
@@ -1101,7 +1101,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0053",
+      "id": "RFC9484-S4-4-P1-R01",
       "title": "HTTP/2 and HTTP/3 IP proxying uses Extended CONNECT",
       "statement": "When using HTTP/2 or HTTP/3, IP proxying requests MUST use HTTP Extended CONNECT.",
       "coverage": {
@@ -1125,7 +1125,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0054",
+      "id": "RFC9484-S4-4-P1-S1-R01",
       "title": "Servers send an HTTP Setting",
       "statement": "Servers MUST send an HTTP Setting, as specified in [EXT-CONNECT2] and [EXT-CONNECT3].",
       "coverage": {
@@ -1319,7 +1319,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0063",
+      "id": "RFC9484-S4-5-P2-2-R01",
       "title": "Response meets Capsule Protocol HTTP requirements",
       "statement": "The response MUST meet the requirements of HTTP responses that start the Capsule Protocol.",
       "coverage": {
@@ -1678,7 +1678,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0080",
+      "id": "RFC9484-S4-7-P1-S1-R01",
       "title": "Allow any number of new capsules",
       "statement": "Both endpoints MAY send any number of these new capsules.",
       "coverage": {
@@ -2377,9 +2377,9 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0113",
-      "title": "Encode IP Version as an 8-bit integer",
-      "statement": "The IP Version field MUST be encoded as an unsigned 8-bit integer.",
+      "id": "RFC9484-S4-7-2-P6-4-S1-R02",
+      "title": "Encode ADDRESS_REQUEST IP Version as an unsigned 8-bit integer",
+      "statement": "The ADDRESS_REQUEST IP Version field MUST be encoded as an unsigned 8-bit integer.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -2388,7 +2388,7 @@
       },
       "trace": {
         "upstream_refs": [
-          "RFC 9484 4.7.2 RFC9484-S4P7P2-B9-P9-S1",
+          "RFC 9484 section 4.7.2 RFC9484:section-4.7.2-6.4 sentence 1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.2"
         ],
         "x_test_refs": [
@@ -2398,7 +2398,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0114",
+      "id": "RFC9484-S4-7-2-P6-4-S1-R01",
       "title": "Limit IP Version values to 4 or 6",
       "statement": "The IP Version field MUST be either 4 or 6.",
       "coverage": {
@@ -2818,9 +2818,9 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0134",
-      "title": "IP Protocol field encoding",
-      "statement": "The IP Protocol field MUST be encoded as an unsigned 8-bit integer.",
+      "id": "RFC9484-S4-7-3-P6-6-S1-R01",
+      "title": "Encode ROUTE_ADVERTISEMENT IP Protocol as an unsigned 8-bit integer",
+      "statement": "The ROUTE_ADVERTISEMENT IP Protocol field MUST be encoded as an unsigned 8-bit integer.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -2829,7 +2829,7 @@
       },
       "trace": {
         "upstream_refs": [
-          "RFC 9484 4.7.3 RFC9484-S4P7P3-B10-P10-S1",
+          "RFC 9484 section 4.7.3 RFC9484:section-4.7.3-6.6 sentence 1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
         ],
         "x_test_refs": [
@@ -2839,7 +2839,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0135",
+      "id": "RFC9484-S4-7-3-P10-S2-R01",
       "title": "Zero IP Protocol value semantics",
       "statement": "If the IP Protocol field value is 0, all protocols MUST be allowed.",
       "coverage": {
@@ -2860,7 +2860,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0136",
+      "id": "RFC9484-S4-7-3-P10-S3-R01",
       "title": "Nonzero IP Protocol values",
       "statement": "If the IP Protocol field value is not 0, it MUST represent an allowable next header value carried in IP headers that are sent directly in HTTP Datagrams (the outermost IP headers).",
       "coverage": {
@@ -2881,7 +2881,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0137",
+      "id": "RFC9484-S4-7-3-P10-S4-R01",
       "title": "Always allow ICMP traffic",
       "statement": "ICMP traffic MUST always be allowed, regardless of the IP Protocol field value.",
       "coverage": {
@@ -2923,9 +2923,9 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0139",
+      "id": "RFC9484-S4-7-3-P9-S2-R01",
       "title": "ROUTE_ADVERTISEMENT supersession",
-      "statement": "If multiple ROUTE_ADVERTISEMENT capsules are sent in one direction, each ROUTE_ADVERTISEMENT capsule MUST supersede prior ones.",
+      "statement": "If multiple ROUTE_ADVERTISEMENT capsules are sent in one direction, each ROUTE_ADVERTISEMENT capsule MUST supersede prior ROUTE_ADVERTISEMENT capsules.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -2934,7 +2934,7 @@
       },
       "trace": {
         "upstream_refs": [
-          "RFC 9484 4.7.3 RFC9484-S4P7P3-B13-P13-S2",
+          "RFC 9484 section 4.7.3 RFC9484:section-4.7.3-9 sentence 2",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-4.7.3"
         ],
         "x_test_refs": [
@@ -2944,7 +2944,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0140",
+      "id": "RFC9484-S4-7-3-P13-S3-R01",
       "title": "Withdrawn range semantics",
       "statement": "If a given address range was present in a prior capsule but the most recently received ROUTE_ADVERTISEMENT capsule does not contain it, the receiver MUST consider that range withdrawn.",
       "coverage": {
@@ -3111,7 +3111,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0148",
+      "id": "RFC9484-S4-8-P1-S1-R01",
       "title": "Reject scoping requests for extension-header protocol numbers",
       "statement": "IP proxies MAY reject requests to scope to protocol numbers that are used for extension headers.",
       "coverage": {
@@ -3132,7 +3132,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0149",
+      "id": "RFC9484-S4-8-P1-S2-R01",
       "title": "Walk extension headers to the outermost non-extension protocol number",
       "statement": "Upon receiving packets, implementations that support scoping or routing by Internet Protocol Number MUST walk the chain of extensions to find the outermost non-extension Internet Protocol Number to match against the scoping rule.",
       "coverage": {
@@ -3174,7 +3174,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0151",
+      "id": "RFC9484-S5-P2-S1-R01",
       "title": "Limit Context ID size to 62 bits",
       "statement": "Context IDs MUST be 62-bit integers (0 to 2^62-1).",
       "coverage": {
@@ -3185,7 +3185,7 @@
       },
       "trace": {
         "upstream_refs": [
-          "RFC 9484 section 5 RFC9484-S5-B2-P2-S1",
+          "RFC 9484 section 5 RFC9484:section-5-2 sentence 1",
           "https://www.rfc-editor.org/rfc/rfc9484.html#section-5"
         ],
         "x_test_refs": [
@@ -3195,7 +3195,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0152",
+      "id": "RFC9484-S5-P2-S2-R01",
       "title": "Encode Context IDs as variable-length integers",
       "statement": "Context IDs MUST be encoded as variable-length integers.",
       "coverage": {
@@ -3216,7 +3216,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0153",
+      "id": "RFC9484-S5-P2-S3-R01",
       "title": "Allocate non-zero Context IDs dynamically",
       "statement": "Non-zero Context ID values MUST be dynamically allocated.",
       "coverage": {
@@ -3237,7 +3237,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0154",
+      "id": "RFC9484-S5-P2-S3-R02",
       "title": "Reserve Context ID 0 for IP payloads",
       "statement": "The Context ID value of 0 MUST be reserved for IP payloads.",
       "coverage": {
@@ -3279,7 +3279,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0156",
+      "id": "RFC9484-S5-P2-S6-R01",
       "title": "Disallow Context ID reallocation within a request",
       "statement": "Context IDs MUST NOT be re-allocated within a given HTTP request.",
       "coverage": {
@@ -3321,7 +3321,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0158",
+      "id": "RFC9484-S5-P3-S2-R01",
       "title": "Permit future extensions to register Context IDs",
       "statement": "Future extensions MAY use HTTP header fields or capsules to register Context IDs.",
       "coverage": {
@@ -3512,7 +3512,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0167",
+      "id": "RFC9484-S7-1-P2-R01",
       "title": "Allow optimistic proxied IP packet sending",
       "statement": "When using HTTP/2 or HTTP/3, a client MAY optimistically start sending proxied IP packets before receiving the response to its IP proxying request.",
       "coverage": {
@@ -3713,7 +3713,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0176",
+      "id": "RFC9484-S7-2-P5-R01",
       "title": "Do not forward link-local traffic beyond the received interface",
       "statement": "IP proxying endpoints MUST not forward any link-local traffic beyond the IP proxying interface on which it was received.",
       "coverage": {
@@ -3737,7 +3737,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0177",
+      "id": "RFC9484-S7-2-P6-S2-R01",
       "title": "Ensure IPv6 tunnel MTU of at least 1280 bytes",
       "statement": "IP proxying endpoints that operate as routers and support IPv6 MUST ensure the IP tunnel link MTU is at least 1280 bytes.",
       "coverage": {
@@ -3761,7 +3761,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0178",
+      "id": "RFC9484-S7-2-P7-2-S1-R01",
       "title": "Use ICMPv6 echo requests to verify link MTU",
       "statement": "Unless endpoints have an out-of-band guarantee that the previous techniques are sufficient, IP proxying endpoints MUST use ICMPv6 echo requests with 1232 bytes of data to determine the link MTU and tear down the tunnel if no response is received.",
       "coverage": {
@@ -3806,7 +3806,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0180",
+      "id": "RFC9484-S7-2-1-P1-S2-R01",
       "title": "Use ICMP to signal forwarding errors",
       "statement": "IP proxying endpoints SHOULD signal forwarding errors to their peer by generating ICMP packets and sending them using HTTP Datagrams.",
       "coverage": {
@@ -3947,7 +3947,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0186",
+      "id": "RFC9484-S9-P1-S1-R01",
       "title": "Define new capsule types for configuration exchange",
       "statement": "Extensions SHOULD define new capsule types for configuration exchange when needed.",
       "coverage": {
@@ -3971,7 +3971,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0187",
+      "id": "RFC9484-S10-P1-S1-R01",
       "title": "Avoid burstiness of IP traffic",
       "statement": "IP proxying endpoints SHOULD avoid increasing burstiness of IP traffic.",
       "coverage": {
@@ -3996,7 +3996,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0188",
+      "id": "RFC9484-S10-P1-S1-R02",
       "title": "Avoid extra packet batching",
       "statement": "IP proxying endpoints SHOULD NOT queue packets to increase batching beyond the minimal amount required to take advantage of hardware offloads.",
       "coverage": {
@@ -4020,7 +4020,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0189",
+      "id": "RFC9484-S10-P2-S2-R01",
       "title": "Disable congestion control for DATAGRAM-only packets",
       "statement": "The outer HTTP connection MAY disable congestion control for packets that contain only QUIC DATAGRAM frames encapsulating IP packets.",
       "coverage": {
@@ -4062,7 +4062,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0191",
+      "id": "RFC9484-S10-1-P1-S1-R01",
       "title": "Transmit IP packets in QUIC DATAGRAM frames",
       "statement": "When using HTTP/3 with the QUIC Datagram extension, IP packets MUST be transmitted in QUIC DATAGRAM frames.",
       "coverage": {
@@ -4083,7 +4083,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0192",
+      "id": "RFC9484-S10-1-P1-R02",
       "title": "Limit QUIC DATAGRAM frame payload size",
       "statement": "QUIC DATAGRAM frames MUST carry only packets up to the length determined by the QUIC connection configuration and the Path MTU (PMTU).",
       "coverage": {
@@ -4104,7 +4104,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0193",
+      "id": "RFC9484-S10-1-P1-R01",
       "title": "Avoid DATAGRAM capsules for oversized IP packets",
       "statement": "If an IP packet will not fit inside a QUIC DATAGRAM frame, the IP proxy SHOULD NOT send the IP packet in a DATAGRAM capsule.",
       "coverage": {
@@ -4125,7 +4125,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0194",
+      "id": "RFC9484-S10-1-P1-S4-R01",
       "title": "Drop oversized IP packets",
       "statement": "When an IP packet will not fit inside a QUIC DATAGRAM frame, the endpoint SHOULD drop the IP packet.",
       "coverage": {
@@ -4215,7 +4215,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0198",
+      "id": "RFC9484-S10-3-P1-S1-R01",
       "title": "Optionally differentiate traffic by DSCP markings",
       "statement": "If an IP proxying endpoint is configured as part of a Differentiated Services domain, it MAY implement traffic differentiation based on these markings.",
       "coverage": {
@@ -4281,7 +4281,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0201",
+      "id": "RFC9484-S10-3-P3-R01",
       "title": "Optionally translate DSCP values for QUIC datagrams",
       "statement": "If tunneled packets use QUIC datagrams and are not subject to congestion control by the outer connection, the IP proxying endpoints MAY translate the DSCP field value from the tunneled traffic to the outer IP header.",
       "coverage": {
@@ -4305,7 +4305,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0202",
+      "id": "RFC9484-S10-3-P3-S1-R01",
       "title": "Do not coalesce inner packets with different DSCP markings",
       "statement": "IP proxying endpoints MUST NOT coalesce multiple inner packets into the same outer packet unless they have the same DSCP marking or an equivalent traffic class.",
       "coverage": {
@@ -4329,7 +4329,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9484-0203",
+      "id": "RFC9484-S11-P1-S2-R01",
       "title": "Restrict IP proxying to authenticated users",
       "statement": "HTTP servers that support IP proxying SHOULD restrict its use to authenticated users.",
       "coverage": {
@@ -4350,7 +4350,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0204",
+      "id": "RFC9484-S11-P2-S3-R01",
       "title": "Avoid persistent per-client address assignment",
       "statement": "Proxies SHOULD avoid persistent per-client address (prefix) assignment when possible.",
       "coverage": {
@@ -4371,7 +4371,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9484-0205",
+      "id": "RFC9484-S11-P3-S4-R01",
       "title": "Follow BCP38 to prevent source address spoofing",
       "statement": "In such scenarios, endpoints MUST follow the recommendations from [BCP38] to prevent source address spoofing.",
       "coverage": {

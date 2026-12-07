@@ -3,6 +3,119 @@
 This folder contains local performance and ProtocolLab integration helpers for
 `quic-dotnet` development.
 
+## Local HTTP/3 Target Profiling
+
+Use `Invoke-LocalHttp3TargetProfile.ps1` for the normal inner development loop.
+It launches an explicit frozen or source-built Incursa HTTP/3 endpoint, verifies
+that the launched process owns the selected UDP port, runs the exact local
+HTTP/3 loopback harness, captures target-only EventPipe evidence, and shuts the
+target down. A GC trace is analyzed automatically with the repo's allocation
+attribution tool.
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Invoke-LocalHttp3TargetProfile.ps1 `
+  -TargetPath C:\path\to\Incursa.ProtocolLab.Adapters.IncursaHttp3.exe `
+  -Scenario fixed `
+  -PayloadSizeBytes 1048576 `
+  -Connections 1 `
+  -StreamsPerConnection 16 `
+  -Samples 5 `
+  -DurationSeconds 3 `
+  -WarmupSeconds 1 `
+  -TraceProfile gc-verbose
+```
+
+Supported scenarios are `fixed`, `streaming`, `upload`, and `duplex`; payloads
+are 1 KiB, 64 KiB, and 1 MiB. Use `cpu-sampling` for target CPU traces or
+`none` for an uninstrumented timing campaign. Every run records the target
+SHA-256, exact commands, exact-validation result, raw benchmark JSON, process
+logs, trace, and a run manifest under
+`.artifacts/perf/local-http3-target-profile/{runId}`. Trace-instrumented timing
+is attribution evidence only.
+
+## Exception Attribution
+
+Use `Invoke-QuicExceptionAttribution.ps1` when you need a repeatable
+ProtocolLab-backed answer to "where are first-chance exceptions coming from?"
+The wrapper runs one source-backed ProtocolLab scenario with EventPipe
+exception capture, then writes JSON and Markdown exception groups by exception
+type, message, attribution frame, raw stack top frame, and first Incursa frame.
+It supports HTTP/3 and raw QUIC scenarios through the same ProtocolLab local
+benchmark path, and writes run-level metadata including git commit, source mode,
+scenario, and load shape.
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Invoke-QuicExceptionAttribution.ps1 `
+  -Protocol h3 `
+  -ProtocolLabRoot C:\shared\src\incursa\protocol-lab `
+  -ProtocolLabExecutionRoot C:\shared\src\incursa\protocol-lab-internal `
+  -Scenario http3.payload.bytes.64kb `
+  -DurationSeconds 5 `
+  -WarmupSeconds 1 `
+  -Connections 16 `
+  -StreamsPerConnection 10
+```
+
+Raw QUIC example:
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Invoke-QuicExceptionAttribution.ps1 `
+  -Protocol quic `
+  -ProtocolLabRoot C:\shared\src\incursa\protocol-lab `
+  -ProtocolLabExecutionRoot C:\shared\src\incursa\protocol-lab-internal `
+  -Scenario quic.transport.stream-throughput.1mb `
+  -DurationSeconds 5 `
+  -WarmupSeconds 1 `
+  -Connections 1 `
+  -StreamsPerConnection 1
+```
+
+The wrapper writes under:
+
+```text
+.artifacts/perf/exception-attribution/{runId}/
+```
+
+The run root includes:
+
+```text
+exception-attribution-run.json
+exception-attribution-run.md
+protocol-lab-command.txt
+exception-attribution/exception-attribution.json
+exception-attribution/exception-attribution.md
+protocol-lab-runs/**/trace.nettrace
+```
+
+To analyze an existing `.nettrace` without rerunning ProtocolLab:
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Analyze-QuicExceptionTrace.ps1 `
+  -TracePath C:\path\to\trace.nettrace `
+  -OutputRoot .\.artifacts\perf\exception-attribution\manual-review
+```
+
+The analyzer emits:
+
+```text
+exception-attribution.json
+exception-attribution.md
+exception-attribution-command.txt
+trace.etlx
+```
+
+The JSON schema is `incursa.quic.exception-attribution.v2`. `stackTopFrame`
+preserves the raw managed top frame from the trace, which is often runtime
+exception dispatch. `attributionFrame` is the deterministic action frame used
+for grouping: the first configured project frame, or the first non-runtime frame
+when no project frame is present. By default project frames start with
+`Incursa.`. Each group also includes `category`, `isActionable`, and
+`actionabilityReason`. Runtime cancellation groups with no project or
+non-runtime frame are classified as `runtime-only-cancellation`; they still
+count toward total first-chance exceptions, but they do not count toward
+`actionableExceptions`. Incursa terminal-flow cleanup should focus first on
+rows where `category` is `project-attributed` or `external-attributed`.
+
 ## QUIC Local Performance Lanes
 
 Use `Invoke-QuicPerformanceLane.ps1` when you want one repeatable local command
@@ -31,6 +144,44 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Invoke-QuicPerforma
   -Surface RawQuicMultiplex
 ```
 
+Example smoke run for raw QUIC stream-throughput isolation:
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Invoke-QuicPerformanceLane.ps1 `
+  -Lane Smoke `
+  -Surface RawQuicStreamThroughput `
+  -CaptureCounters
+```
+
+Use `-CaptureCounters` on raw stream-throughput smoke runs when the result will
+feed a performance investigation. It records throughput, allocation, GC,
+exception-rate, CPU, validation, and load-generator process telemetry in the
+ProtocolLab aggregate.
+
+Example core ProtocolLab smoke run for both HTTP/3 and raw QUIC:
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Invoke-QuicPerformanceLane.ps1 `
+  -Lane Smoke `
+  -Surface CoreProtocolLab `
+  -SkipBenchmarks
+```
+
+The `CoreProtocolLab` surface runs the default raw QUIC scenario
+`quic.transport.multiplex.100x64kb`. For HTTP/3, `Smoke` defaults to
+`http3.core.status` so the lane stays a fast protocol-validation check; other
+lanes default to `http3.payload.bytes.64kb` for payload pressure. Override them
+with `-Http3Scenario` and `-RawQuicScenario` when a narrower or heavier
+ProtocolLab slice is needed. Override `-Http3Connections`,
+`-Http3StreamsPerConnection`, `-RawQuicConnections`, and
+`-RawQuicStreamsPerConnection` when the same scenario needs a different load
+shape. Use `-SkipHttp3ProtocolLab` or `-SkipRawQuicProtocolLab` to isolate one
+side of the `CoreProtocolLab` surface when only HTTP/3 or raw QUIC evidence is
+wanted. This surface continues through all selected ProtocolLab jobs by default and reports
+`completed-with-diagnostic-failures` if any aggregate contains validation,
+benchmark, or runner errors. Add `-FailOnProtocolLabError` when fail-fast
+behavior is required.
+
 After the first restore/build, add `-NoRestore` and `-NoBuild` for faster
 BenchmarkDotNet iteration:
 
@@ -50,11 +201,253 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Invoke-QuicPerforma
   -Surface RawQuicMultiplex
 ```
 
+Example high-concurrency HTTP/3 small-payload confidence run:
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Invoke-QuicPerformanceLane.ps1 `
+  -Lane Confidence `
+  -Surface CoreProtocolLab `
+  -SkipBenchmarks `
+  -Http3Scenario http3.payload.bytes.1kb `
+  -Http3Connections 32 `
+  -Http3StreamsPerConnection 1 `
+  -SkipRawQuicProtocolLab `
+  -CaptureCounters
+```
+
 The wrapper writes a report under:
 
 ```text
 .artifacts/perf-lanes/{runIdPrefix}/summary.md
+.artifacts/perf-lanes/{runIdPrefix}/lane-summary.json
 ```
+
+`lane-summary.json` uses schema
+`incursa.quic.performance-lane-summary.v1` and preserves the lane identity,
+git state, effective load shape, selected commands, ProtocolLab run roots,
+validation/benchmark health, failure categories, evidence quality, metric
+median/best/worst values, relative ranges, and publishability gate blockers.
+Use the JSON file when comparing repeated local confidence runs or feeding
+results into a later dashboard; use `summary.md` for human review.
+
+## Performance Closeout Evidence
+
+Use `New-QuicPerformanceCloseout.ps1` at the end of a performance slice to keep
+correctness evidence separate from performance evidence. The helper records git
+state, changed files, requirement/spec artifacts, focused tests,
+requirement-home tests, full-suite commands, SpecTrace validation/backlog notes,
+ProtocolLab artifacts, and local performance artifacts in JSON plus Markdown.
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\New-QuicPerformanceCloseout.ps1 `
+  -RunId codex-stream-open-closeout `
+  -RuntimeChangeSummary "Avoided one stream-open allocation on the hosted public path." `
+  -RequirementArtifact tests\Incursa.Quic.Tests\RequirementHomes\QUIC\REQ-QUIC-API-0014.cs `
+  -FocusedTestCommand "dotnet test tests\Incursa.Quic.Tests\Incursa.Quic.Tests.csproj -c Release --filter OpenOutboundStreamAsync" `
+  -RequirementHomeTestCommand "dotnet test tests\Incursa.Quic.Tests\Incursa.Quic.Tests.csproj -c Release --filter FullyQualifiedName~RequirementHomes.QUIC" `
+  -ProtocolLabArtifactPath .\.artifacts\perf-lanes\codex-stream-open\lane-summary.json `
+  -PerformanceArtifactPath .\.artifacts\perf\public-stream-profile\codex-profile-stream-phases.json
+```
+
+Output is written under:
+
+```text
+.artifacts/perf-closeout/{runId}/performance-closeout.md
+.artifacts/perf-closeout/{runId}/performance-closeout.json
+```
+
+The closeout record does not prove publishable benchmark quality by itself. It
+is the local review ledger tying runtime changes back to requirement evidence,
+test commands, ProtocolLab validation artifacts, and known standing SpecTrace
+validation backlog.
+
+## ProtocolLab Baseline Reports
+
+Use `New-QuicProtocolLabBaselineReport.ps1` to roll up existing
+`aggregate-results.json` files for the core QUIC performance scenarios. The
+report picks the current, previous, and best known rows per scenario and
+implementation, then records validation, benchmark status, evidence quality,
+throughput or request rate, latency, allocation rate, GC counts, exception
+rate, repetition count, and publishability blockers.
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\New-QuicProtocolLabBaselineReport.ps1
+```
+
+Create an Incursa-focused report from the shared local run store:
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\New-QuicProtocolLabBaselineReport.ps1 `
+  -ImplementationId incursa-http3,quic-dotnet-raw-dev
+```
+
+To limit the report to specific run roots:
+
+```powershell
+$runRoots = @(
+  "C:\shared\src\incursa\protocol-lab-internal\.artifacts\runs\codex-core-lane-smoke-20260708d-h3-h3-local-v1",
+  "C:\shared\src\incursa\protocol-lab-internal\.artifacts\runs\codex-core-lane-smoke-20260708d-raw-quic-quic-transport-v1-comparison"
+)
+
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\New-QuicProtocolLabBaselineReport.ps1 `
+  -ProtocolLabRunRoot $runRoots
+```
+
+To include package-backed controller artifact downloads saved by
+`Invoke-QuicDotNetProtocolLabRun.ps1`, pass the downloaded aggregate result
+wrappers explicitly. The report accepts both raw `aggregate-results.json` files
+and controller artifact wrapper files that contain an `artifact` object plus
+inline `text`.
+
+```powershell
+$aggregateResults = @(
+  ".\artifacts\protocol-lab\results\job-bcb049b36892490ca2949dcb6d8dcc00-aggregate-results.json",
+  ".\artifacts\protocol-lab\results\job-c1f45316b0ef4d3d85e179c794682c0c-aggregate-results.json",
+  ".\artifacts\protocol-lab\results\job-875a89f8926e45b6b93cf7ce806434f4-aggregate-results.json"
+)
+
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\New-QuicProtocolLabBaselineReport.ps1 `
+  -ImplementationId quic-dotnet-raw-dev `
+  -AggregateResultPath $aggregateResults
+```
+
+Output is written under:
+
+```text
+.artifacts/perf-baselines/{runId}/baseline-report.md
+.artifacts/perf-baselines/{runId}/baseline-report.json
+```
+
+## ProtocolLab Evidence Bundle Comparison
+
+Use the ProtocolLab native `compare` command when two current runs both have
+`evidence-bundle.json`. This is the preferred path for source/package parity,
+before/after performance movement, and future peer comparisons because it keeps
+validation, warnings, evidence quality, attribution availability, and
+publishability blockers attached to the metric deltas.
+
+```powershell
+dotnet run --project C:\shared\src\incursa\protocol-lab-internal\src\Incursa.ProtocolLab.Cli -- `
+  compare `
+  --baseline C:\path\to\baseline\evidence-bundle.json `
+  --candidate C:\path\to\candidate\evidence-bundle.json `
+  --format markdown `
+  --output-file .\.artifacts\perf-triage\evidence-bundle-compare\run-comparison.md
+```
+
+For external implementation comparisons, only compare cells where the protocol,
+scenario, load profile, validation status, load tool semantics, source/package
+mode, and resource controls are compatible. Older aggregate-only external rows
+from `baseline-report.json` are useful inventory, but they are not equivalent to
+new evidence-bundle comparisons.
+
+## ProtocolLab Controller Publication Bridge
+
+Use `Invoke-QuicProtocolLabPublication.ps1` to ask the ProtocolLab controller
+to build site-compatible public report bundles for completed package-backed lab
+jobs. The helper defaults to controller dry-run mode, so it validates the
+publication bundle path without uploading to R2 or enqueueing site import.
+
+Dry-run the current package-backed raw QUIC confidence jobs:
+
+```powershell
+$jobIds = "job-bcb049b36892490ca2949dcb6d8dcc00,job-c1f45316b0ef4d3d85e179c794682c0c,job-875a89f8926e45b6b93cf7ce806434f4"
+
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Invoke-QuicProtocolLabPublication.ps1 `
+  -ControllerUrl http://localhost:5088 `
+  -JobId $jobIds
+```
+
+The helper writes a reviewable manifest under:
+
+```text
+.artifacts/perf-publication/{runId}/publication-results.json
+```
+
+Only add `-Publish` when the controller publication secrets, R2 target, and
+site import endpoint are intentionally configured. Publication does not upgrade
+evidence quality; local/shared-host and variance blockers must remain visible
+in the generated report.
+
+## ProtocolLab Performance Triage
+
+Use `Compare-QuicProtocolLabRuns.ps1` when you need one closeout command for
+"what changed?" between two retained ProtocolLab runs. The script accepts either
+run IDs resolvable under the ProtocolLab run store or direct run-root paths that
+contain `aggregate-results.json`, then emits markdown and JSON comparing
+validation, benchmark health, throughput/request rate, latency, allocation, GC,
+exceptions, CPU, warnings, repetition count, qlog/counter presence, and evidence
+quality changes.
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Compare-QuicProtocolLabRuns.ps1 `
+  -BaselineRun C:\path\to\baseline-run-root `
+  -CurrentRun C:\path\to\current-run-root `
+  -RunId codex-h3-before-after-triage
+```
+
+Output is written under:
+
+```text
+.artifacts/perf-triage/{runId}/performance-triage.md
+.artifacts/perf-triage/{runId}/performance-triage.json
+```
+
+When both retained run roots contain `evidence-bundle.json`, the script also
+preserves ProtocolLab's native comparison artifacts beside the local triage
+report:
+
+```text
+.artifacts/perf-triage/{runId}/protocol-lab-native-comparison.md
+.artifacts/perf-triage/{runId}/protocol-lab-native-comparison.json
+```
+
+## H3 Allocation Hotspot Reports
+
+Use `New-QuicH3AllocationHotspotReport.ps1` to roll up one or more existing
+Incursa H3 profile packs into a single allocation investigation report. The
+report preserves the counter metrics plus parsed `dotnet-trace report topN`
+CPU/GC method highlights, while explicitly treating them as investigation
+evidence rather than safe proof for pooling or buffer ownership changes. When
+adjacent supplied profile packs use the same scenario, the report also emits a
+before/after delta table for request rate, p95 latency, allocation rate,
+bytes/request, and GC deltas.
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\New-QuicH3AllocationHotspotReport.ps1 `
+  -OutputRoot .\.artifacts\perf-hotspots `
+  -ProfilePackRoot ".\.artifacts\perf\incursa-h3-profile-pack\codex-h3-1kb-quic-profile-20260708a,.\.artifacts\perf\incursa-h3-profile-pack\codex-h3-64kb-quic-profile-20260708a"
+```
+
+Output is written under:
+
+```text
+.artifacts/perf-hotspots/{runId}/allocation-hotspots.md
+.artifacts/perf-hotspots/{runId}/allocation-hotspots.json
+```
+
+For stack-attributed allocation evidence, run the trace-analysis tool against a
+GC allocation trace captured by `Invoke-IncursaH3ProfilePack.ps1`:
+
+```powershell
+dotnet run --project .\eng\tools\Incursa.Quic.TraceAnalysis -c Release -- `
+  --trace .\.artifacts\perf\incursa-h3-profile-pack\{profileRun}\gc-trace\trace.nettrace `
+  --analysis allocations `
+  --output .\.artifacts\perf-analysis\{analysisRun} `
+  --top 30 `
+  --max-frames 48
+```
+
+Output is written under:
+
+```text
+.artifacts/perf-analysis/{analysisRun}/allocation-attribution.md
+.artifacts/perf-analysis/{analysisRun}/allocation-attribution.json
+```
+
+Allocation tick bytes are sampled/estimated EventPipe evidence. Use these
+reports to choose focused code-review targets, not as exact total allocation
+accounting.
 
 ## ProtocolLab Readiness Evidence
 
@@ -139,6 +532,13 @@ template for the operator.
 
 Supported surfaces:
 
+- `CoreProtocolLab`: source-reference ProtocolLab HTTP/3
+  `http3.payload.bytes.64kb` and raw QUIC
+  `quic.transport.multiplex.100x64kb` in one report. It does not run
+  BenchmarkDotNet filters unless another surface is selected.
+- `RawQuicStreamThroughput`: ProtocolLab
+  `quic.transport.stream-throughput.1mb` plus send/scheduler/parsing BDN
+  suites.
 - `RawQuicMultiplex`: ProtocolLab `quic.transport.multiplex.100x64kb` plus
   send/scheduler/parsing BDN suites.
 - `RawQuicDuplex`: ProtocolLab `quic.transport.duplex-streams` plus the same
@@ -164,8 +564,8 @@ Current local raw QUIC execution status:
   directory at `src\Incursa.ProtocolLab.Adapters.QuicGo`. Its manifest invokes
   `go -C src/Incursa.ProtocolLab.Adapters.QuicGo run ./cmd/quic-go-raw-load`.
 - Local source-reference proof now reaches the raw QUIC load generator and
-  produces parseable metrics for `quic.transport.multiplex.100x64kb` and
-  `quic.transport.duplex-streams`.
+  produces parseable metrics for `quic.transport.stream-throughput.1mb`,
+  `quic.transport.multiplex.100x64kb`, and `quic.transport.duplex-streams`.
   Successful proof artifacts should show `validation=Passed`,
   `benchmark=succeeded`, and `loadTool=quic-go-raw-load`.
 - This remains local shared-host evidence. It is useful for regression and
@@ -198,7 +598,7 @@ For tight performance iteration, use project references and focused filters:
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Invoke-ProtocolLabLocalQuicBenchmark.ps1 `
   -UseProjectReferences `
   -Suite quic-transport-v1-comparison `
-  -Implementation incursa-raw-quic-adapter-v1 `
+  -Implementation quic-dotnet-raw-dev `
   -Scenario quic.transport.multiplex.100x64kb `
   -DurationSeconds 1 `
   -WarmupSeconds 1 `
@@ -215,7 +615,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Invoke-ProtocolLabL
   -UseProjectReferences `
   -NoRestore `
   -Suite quic-transport-v1-comparison `
-  -Implementation incursa-raw-quic-adapter-v1 `
+  -Implementation quic-dotnet-raw-dev `
   -Scenario quic.transport.multiplex.100x64kb `
   -DurationSeconds 1 `
   -WarmupSeconds 1 `
@@ -257,7 +657,7 @@ close-loop target should be:
 
 ```text
 suite: quic-transport-v1-comparison
-implementation: incursa-raw-quic-adapter-v1
+implementation: quic-dotnet-raw-dev
 scenario: quic.transport.multiplex.100x64kb
 ```
 

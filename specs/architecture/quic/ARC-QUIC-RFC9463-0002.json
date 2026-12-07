@@ -31,12 +31,12 @@
     "REQ-QUIC-RFC9463-0036",
     "REQ-QUIC-RFC9463-0037",
     "REQ-QUIC-RFC9463-0038",
-    "REQ-QUIC-RFC9463-0039",
-    "REQ-QUIC-RFC9463-0040",
-    "REQ-QUIC-RFC9463-0041",
-    "REQ-QUIC-RFC9463-0042",
-    "REQ-QUIC-RFC9463-0043",
-    "REQ-QUIC-RFC9463-0044"
+    "RFC9463-S4-2-P1-R01",
+    "RFC9463-S4-2-P2-R01",
+    "RFC9463-S4-2-P2-R02",
+    "RFC9463-S4-2-P2-S1-R01",
+    "RFC9463-S4-2-P3-R01",
+    "RFC9463-S4-2-P4-R01"
   ],
   "key_components": [
     "src/Incursa.Quic.Dns/EncryptedDnsDiscoveryDhcpv6Option.cs",

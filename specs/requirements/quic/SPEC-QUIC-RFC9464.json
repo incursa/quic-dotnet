@@ -1217,7 +1217,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9464-0057",
+      "id": "RFC9464-S4-P4-S1-R01",
       "title": "Ignore duplicate identical attributes after the first",
       "statement": "If the request includes multiple bitwise identical attributes, the responder SHOULD process only the first occurrence and ignore the rest.",
       "coverage": {
@@ -1238,7 +1238,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9464-0058",
+      "id": "RFC9464-S4-P3-2-S1-R01",
       "title": "Allow discarding requests with too many repeated attributes",
       "statement": "The responder MAY discard the full request if the count of repeated attributes exceeds an implementation-specific threshold.",
       "coverage": {
@@ -1259,7 +1259,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9464-0059",
+      "id": "RFC9464-S4-P5-S1-R01",
       "title": "Return ENCDNS_IP* attributes when supported and allowed",
       "statement": "For each ENCDNS_IP* attribute from the CFG_REQUEST, if the responder supports the corresponding address family and there are no policy restrictions, the responder MUST send back one or more ENCDNS_IP* attributes in the CFG_REPLY with an appropriate list of IP addresses, service parameters, and an ADN.",
       "coverage": {
@@ -1301,7 +1301,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9464-0061",
+      "id": "RFC9464-S4-P5-S3-R01",
       "title": "Prefer the alpn service parameter",
       "statement": "The service parameters SHOULD include at least the \"alpn\" service parameter.",
       "coverage": {
@@ -1603,7 +1603,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9464-0075",
+      "id": "RFC9464-S5-P2-R01",
       "title": "Support SHA2-256",
       "statement": "Implementations MUST support SHA2-256.",
       "coverage": {
@@ -1627,7 +1627,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9464-0076",
+      "id": "RFC9464-S6-P3-R01",
       "title": "Disallow ENCDNS_IP* use after NULL authentication unless preconfigured",
       "statement": "If the IKEv2 responder has used the NULL Authentication method to authenticate itself, the initiator MUST NOT use returned ENCDNS_IP* resolvers configuration unless the initiator is preconfigured, e.g., in the operating system or the application.",
       "coverage": {

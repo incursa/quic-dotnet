@@ -11,7 +11,7 @@
 
 | State | Count |
 | --- | ---: |
-| trace_clean | 2674 |
+| trace_clean | 2677 |
 | missing_coverage_contract | 0 |
 | covered_but_missing_xrefs | 0 |
 | covered_but_proof_too_broad | 0 |
@@ -21,7 +21,7 @@
 
 | Work queue tag | Count |
 | --- | ---: |
-| clean | 2674 |
+| clean | 2677 |
 | coverage_contract_needed | 0 |
 | metadata_only | 0 |
 | restructure_needed | 0 |
@@ -41,9 +41,9 @@
 | RFC | Total | trace_clean | missing_coverage_contract | missing_xrefs | proof_too_broad | partially_covered | uncovered_blocked | uncovered_unblocked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | RFC8999 | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
-| RFC9000 | 1451 | 1451 | 0 | 0 | 0 | 0 | 0 | 0 |
+| RFC9000 | 1450 | 1450 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9001 | 96 | 96 | 0 | 0 | 0 | 0 | 0 | 0 |
-| RFC9002 | 224 | 224 | 0 | 0 | 0 | 0 | 0 | 0 |
+| RFC9002 | 226 | 226 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9114 | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9204 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9220 | 31 | 31 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -51,10 +51,10 @@
 | RFC9250 | 141 | 141 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9287 | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9297 | 84 | 84 | 0 | 0 | 0 | 0 | 0 | 0 |
-| RFC9298 | 117 | 117 | 0 | 0 | 0 | 0 | 0 | 0 |
+| RFC9298 | 116 | 116 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9308 | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9312 | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| RFC9368 | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| RFC9368 | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9369 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9461 | 42 | 42 | 0 | 0 | 0 | 0 | 0 | 0 |
 | RFC9463 | 120 | 120 | 0 | 0 | 0 | 0 | 0 | 0 |

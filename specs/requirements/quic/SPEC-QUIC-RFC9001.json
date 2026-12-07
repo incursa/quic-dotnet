@@ -1092,7 +1092,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6-0001",
+      "id": "RFC9001-S6-P1-S1-R01",
       "title": "Allow key update after handshake confirmation",
       "statement": "Once the handshake is confirmed, an endpoint MAY initiate a key update.",
       "coverage": {
@@ -1119,7 +1119,7 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0001.cs::HandshakeConfirmedClientRuntimeCanDeriveSuccessorOneRttKeyUpdateMaterial"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P1-S1-R01.cs::HandshakeConfirmedClientRuntimeCanDeriveSuccessorOneRttKeyUpdateMaterial"
         ]
       }
     },
@@ -1221,7 +1221,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6-0005",
+      "id": "RFC9001-S6-P3-S1-R01",
       "title": "Let Key Phase detect key changes",
       "statement": "The Key Phase bit MUST allow a recipient to detect a change in keying material without needing to receive the first packet that triggered the change.",
       "coverage": {
@@ -1248,14 +1248,14 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0005.cs::TryOpenProtectedApplicationDataPacket_DetectsTheChangedKeyPhaseWithoutTheTriggeringPacket",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0005.cs::TryOpenProtectedApplicationDataPacket_DoesNotReportAKeyPhaseChangeForPhaseZeroPackets",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0005.cs::TryOpenProtectedApplicationDataPacket_DoesNotReportAKeyPhaseChangeForTamperedPhaseOnePackets"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P3-S1-R01.cs::TryOpenProtectedApplicationDataPacket_DetectsTheChangedKeyPhaseWithoutTheTriggeringPacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P3-S1-R01.cs::TryOpenProtectedApplicationDataPacket_DoesNotReportAKeyPhaseChangeForPhaseZeroPackets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P3-S1-R01.cs::TryOpenProtectedApplicationDataPacket_DoesNotReportAKeyPhaseChangeForTamperedPhaseOnePackets"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6-0006",
+      "id": "RFC9001-S6-P3-S2-R01",
       "title": "Update keys when Key Phase changes",
       "statement": "An endpoint that notices a changed Key Phase bit MUST update keys.",
       "coverage": {
@@ -1282,13 +1282,13 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0006.cs::ActiveClientRuntimeInstallsSuccessorKeysWhenTheFirstObservedPacketRequiresRetryingWithPhaseOneMaterial",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0006.cs::ActiveClientRuntimeLeavesTheOneRttKeyScheduleUnchangedWhenTheRetryPacketCannotBeAuthenticated"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P3-S2-R01.cs::ActiveClientRuntimeInstallsSuccessorKeysWhenTheFirstObservedPacketRequiresRetryingWithPhaseOneMaterial",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P3-S2-R01.cs::ActiveClientRuntimeLeavesTheOneRttKeyScheduleUnchangedWhenTheRetryPacketCannotBeAuthenticated"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6-0007",
+      "id": "RFC9001-S6-P3-S2-R02",
       "title": "Decrypt the packet with the changed Key Phase",
       "statement": "An endpoint that notices a changed Key Phase bit MUST decrypt the packet that contains the changed value.",
       "coverage": {
@@ -1315,13 +1315,13 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0007.cs::TryOpenProtectedApplicationDataPacket_DecryptsTheFirstObservedPhaseOnePacketWithSuccessorMaterial",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0007.cs::TryOpenProtectedApplicationDataPacket_DoesNotDecryptATamperedSuccessorPacket"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P3-S2-R02.cs::TryOpenProtectedApplicationDataPacket_DecryptsTheFirstObservedPhaseOnePacketWithSuccessorMaterial",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P3-S2-R02.cs::TryOpenProtectedApplicationDataPacket_DoesNotDecryptATamperedSuccessorPacket"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6-0008",
+      "id": "RFC9001-S6-P4-S1-R01",
       "title": "Update both endpoints on key update",
       "statement": "Initiating a key update MUST result in both endpoints updating keys.",
       "coverage": {
@@ -1348,14 +1348,14 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0008.cs::ActiveClientRuntimeInstallsSuccessorMaterialWhenItInitiatesAKeyUpdate",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0008.cs::ActiveServerRuntimeInstallsSuccessorMaterialWhenItInitiatesAKeyUpdate",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0008.cs::ActiveClientRuntimeRejectsRepeatingTheSameKeyUpdate"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P4-S1-R01.cs::ActiveClientRuntimeInstallsSuccessorMaterialWhenItInitiatesAKeyUpdate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P4-S1-R01.cs::ActiveServerRuntimeInstallsSuccessorMaterialWhenItInitiatesAKeyUpdate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P4-S1-R01.cs::ActiveClientRuntimeRejectsRepeatingTheSameKeyUpdate"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6-0009",
+      "id": "RFC9001-S6-P5-S2-R01",
       "title": "Prohibit TLS KeyUpdate messages",
       "statement": "Endpoints MUST NOT send a TLS KeyUpdate message.",
       "coverage": {
@@ -1379,13 +1379,13 @@
             "https://www.rfc-editor.org/rfc/rfc9001.html#section-6"
           ],
           "x_test_refs": [
-            "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0009.cs::ClientRoleDriverSurfacesTLSKeyUpdateAsAProhibitedMessageThroughThePostHandshakeSeam",
-            "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0009.cs::ClientRoleDriverKeepsNewSessionTicketProcessingSeparateFromTLSKeyUpdateProhibition"
+            "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P5-S2-R01.cs::ClientRoleDriverSurfacesTLSKeyUpdateAsAProhibitedMessageThroughThePostHandshakeSeam",
+            "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P5-S2-R01.cs::ClientRoleDriverKeepsNewSessionTicketProcessingSeparateFromTLSKeyUpdateProhibition"
           ]
         }
       },
     {
-      "id": "REQ-QUIC-RFC9001-S6-0010",
+      "id": "RFC9001-S6-P5-S3-R01",
       "title": "Treat TLS KeyUpdate as a connection error",
       "statement": "Endpoints MUST treat the receipt of a TLS KeyUpdate message as a connection error of type 0x010a, equivalent to a fatal TLS alert of unexpected_message.",
       "coverage": {
@@ -1409,10 +1409,10 @@
             "https://www.rfc-editor.org/rfc/rfc9001.html#section-6"
           ],
           "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0010.cs::KeyUpdateViolationsBecomeConnectionErrors",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0010.cs::ServerRoleRuntimeConvertsTLSKeyUpdateIntoConnectionErrors",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0010.cs::KeyUpdateViolationsStillBecomeConnectionErrorsAfterAPostHandshakeTicketHasBeenStored",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6-0009.cs::ClientRoleDriverKeepsNewSessionTicketProcessingSeparateFromTLSKeyUpdateProhibition"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P5-S3-R01.cs::KeyUpdateViolationsBecomeConnectionErrors",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P5-S3-R01.cs::ServerRoleRuntimeConvertsTLSKeyUpdateIntoConnectionErrors",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P5-S3-R01.cs::KeyUpdateViolationsStillBecomeConnectionErrorsAfterAPostHandshakeTicketHasBeenStored",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-P5-S2-R01.cs::ClientRoleDriverKeepsNewSessionTicketProcessingSeparateFromTLSKeyUpdateProhibition"
           ]
         }
       },
@@ -1509,7 +1509,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P1-0004",
+      "id": "RFC9001-S6-1-P4-S1-R01",
       "title": "Forbid local key updates before handshake confirmation",
       "statement": "An endpoint MUST NOT initiate a key update before confirming the handshake.",
       "coverage": {
@@ -1533,12 +1533,12 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.1"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P1-0004.cs::EstablishingClientRuntimeCannotDeriveOrInstallALocalKeyUpdateBeforeHandshakeConfirmation"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-1-P4-S1-R01.cs::EstablishingClientRuntimeCannotDeriveOrInstallALocalKeyUpdateBeforeHandshakeConfirmation"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P1-0005",
+      "id": "RFC9001-S6-1-P4-S2-R01",
       "title": "Gate repeated local updates on current-phase acknowledgment",
       "statement": "An endpoint MUST NOT initiate another key update until it has received an acknowledgment for a packet protected with keys from the current key phase.",
       "coverage": {
@@ -1562,12 +1562,12 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.1"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P1-0005.cs::RuntimeRejectsASecondLocalUpdateBeforeCurrentPhaseAcknowledgmentSupportExists"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-1-P4-S2-R01.cs::RuntimeRejectsASecondLocalUpdateBeforeCurrentPhaseAcknowledgmentSupportExists"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P1-0006",
+      "id": "RFC9001-S6-1-P7-S1-R01",
       "title": "Update receive keys when initiating a key update",
       "statement": "The endpoint that initiates a key update MUST also update the keys it uses for receiving packets.",
       "coverage": {
@@ -1587,12 +1587,12 @@
           "VER-QUIC-RFC9001-0003"
         ],
         "upstream_refs": [
-          "RFC 9001 §6.1 RFC9001-S6.1-B7-P5-S1",
+          "RFC 9001 section 6.1 RFC9001:section-6.1-7 sentence 1",
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.1"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P1-0006.cs::ActiveClientRuntimeInstallsSuccessorReceiveKeysWhenItInitiatesAKeyUpdate",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P1-0006.cs::ActiveServerRuntimeInstallsSuccessorReceiveKeysWhenItInitiatesAKeyUpdate"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-1-P7-S1-R01.cs::ActiveClientRuntimeInstallsSuccessorReceiveKeysWhenItInitiatesAKeyUpdate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-1-P7-S1-R01.cs::ActiveServerRuntimeInstallsSuccessorReceiveKeysWhenItInitiatesAKeyUpdate"
         ]
       }
     },
@@ -1763,7 +1763,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P2-0002",
+      "id": "RFC9001-S6-2-P2-S3-R01",
       "title": "Update send keys after peer-initiated key updates",
       "statement": "If a peer initiates a key update, the endpoint MUST update its send keys to the corresponding key phase before sending an acknowledgment for a packet that was received with updated keys.",
       "coverage": {
@@ -1788,17 +1788,17 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0002.cs::ActiveClientRuntimeProtectsTheAckForAPeerUpdatedKeyPacketWithUpdatedSendKeys",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0002.cs::ActiveServerRuntimeProtectsTheAckForAPeerUpdatedKeyPacketWithUpdatedSendKeys",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0002.cs::ActiveClientRuntimeDoesNotAcknowledgeATamperedPeerUpdatedKeyPacketWithOldSendKeys",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0002.cs::ActiveClientRuntimeProtectsTheAckForARepeatedPeerUpdatedKeyPacketWithPhaseTwoSendKeys",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0002.cs::ActiveClientRuntimeProtectsTheAckForAPeerPhaseFourUpdatedPacketWithPhaseFourSendKeys",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0002.cs::ActiveClientRuntimeProtectsTheAckForAPeerPhaseFiveUpdatedPacketWithPhaseFiveSendKeys"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P2-S3-R01.cs::ActiveClientRuntimeProtectsTheAckForAPeerUpdatedKeyPacketWithUpdatedSendKeys",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P2-S3-R01.cs::ActiveServerRuntimeProtectsTheAckForAPeerUpdatedKeyPacketWithUpdatedSendKeys",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P2-S3-R01.cs::ActiveClientRuntimeDoesNotAcknowledgeATamperedPeerUpdatedKeyPacketWithOldSendKeys",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P2-S3-R01.cs::ActiveClientRuntimeProtectsTheAckForARepeatedPeerUpdatedKeyPacketWithPhaseTwoSendKeys",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P2-S3-R01.cs::ActiveClientRuntimeProtectsTheAckForAPeerPhaseFourUpdatedPacketWithPhaseFourSendKeys",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P2-S3-R01.cs::ActiveClientRuntimeProtectsTheAckForAPeerPhaseFiveUpdatedPacketWithPhaseFiveSendKeys"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P2-0003",
+      "id": "RFC9001-S6-2-P3-S5-R01",
       "title": "Allow KEY_UPDATE_ERROR for unconfirmed consecutive peer updates",
       "statement": "An endpoint MAY treat consecutive peer key updates that occur before confirmation of the prior update as a connection error of type KEY_UPDATE_ERROR.",
       "coverage": {
@@ -1822,15 +1822,15 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0003.cs::ActiveClientRuntimeKeepsTheFirstPeerUpdatePathAvailable",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0003.cs::ActiveRuntimeDropsApparentConsecutivePeerUpdateBeforeConfirmationWithoutClosing",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0003.cs::ActiveClientRuntimeDropsSecondSuccessorPeerUpdateBeforeCurrentPhaseConfirmationWithoutClosing",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0003.cs::FuzzApparentConsecutivePeerUpdatesBeforeConfirmation_RandomizedPayloadSizesDoNotClose"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P3-S5-R01.cs::ActiveClientRuntimeKeepsTheFirstPeerUpdatePathAvailable",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P3-S5-R01.cs::ActiveRuntimeDropsApparentConsecutivePeerUpdateBeforeConfirmationWithoutClosing",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P3-S5-R01.cs::ActiveClientRuntimeDropsSecondSuccessorPeerUpdateBeforeCurrentPhaseConfirmationWithoutClosing",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P3-S5-R01.cs::FuzzApparentConsecutivePeerUpdatesBeforeConfirmation_RandomizedPayloadSizesDoNotClose"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P2-0004",
+      "id": "RFC9001-S6-2-P4-S1-R01",
       "title": "Allow KEY_UPDATE_ERROR for old-key ACKs of newer-key packets",
       "statement": "An endpoint MAY treat an acknowledgment carried in an old-key packet that acknowledges a newer-key packet as a connection error of type KEY_UPDATE_ERROR.",
       "coverage": {
@@ -1850,20 +1850,20 @@
           "VER-QUIC-RFC9001-0003"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0004.cs::ActiveClientRuntimeAllowsOldKeyAckPacketsThatAcknowledgeNewerKeyPackets",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0004.cs::ActiveServerRuntimeAllowsOldKeyAckPacketsThatAcknowledgeNewerKeyPackets",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0004.cs::ActiveClientRuntimeAllowsOldKeyAckPacketsThatOnlyAcknowledgeOldKeyPackets",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0004.cs::FuzzOldKeyAckPacketsThatAcknowledgeNewerKeyPackets_AreProcessedAcrossRepresentativePayloadSizes",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0004.cs::ActiveClientRuntimeAllowsOldPhaseTwoAckPacketsThatAcknowledgePhaseThreePackets",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0004.cs::ActiveClientRuntimeAllowsOldPhaseTwoAckPacketsThatOnlyAcknowledgePhaseTwoPackets",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0004.cs::FuzzOldPhaseTwoAckPacketsThatAcknowledgePhaseThreePackets_AreProcessedAcrossRepresentativePayloadSizes",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0004.cs::ActiveClientRuntimeAllowsOldPhaseThreeAckPacketsThatAcknowledgePhaseFourPackets",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0004.cs::ActiveClientRuntimeAllowsOldPhaseThreeAckPacketsThatOnlyAcknowledgePhaseThreePackets",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0004.cs::FuzzOldPhaseThreeAckPacketsThatAcknowledgePhaseFourPackets_AreProcessedAcrossRepresentativePayloadSizes",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0004.cs::ActiveClientRuntimeAllowsOldPhaseFourAckPacketsThatAcknowledgePhaseFivePackets",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0004.cs::ActiveClientRuntimeAllowsOldPhaseFourAckPacketsThatOnlyAcknowledgePhaseFourPackets",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0004.cs::FuzzOldPhaseFourAckPacketsThatAcknowledgePhaseFivePackets_AreProcessedAcrossRepresentativePayloadSizes",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P2-0004.cs::FuzzLaterOldKeyAckPacketsThatAcknowledgeNewerKeyPackets_AreProcessed"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P4-S1-R01.cs::ActiveClientRuntimeAllowsOldKeyAckPacketsThatAcknowledgeNewerKeyPackets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P4-S1-R01.cs::ActiveServerRuntimeAllowsOldKeyAckPacketsThatAcknowledgeNewerKeyPackets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P4-S1-R01.cs::ActiveClientRuntimeAllowsOldKeyAckPacketsThatOnlyAcknowledgeOldKeyPackets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P4-S1-R01.cs::FuzzOldKeyAckPacketsThatAcknowledgeNewerKeyPackets_AreProcessedAcrossRepresentativePayloadSizes",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P4-S1-R01.cs::ActiveClientRuntimeAllowsOldPhaseTwoAckPacketsThatAcknowledgePhaseThreePackets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P4-S1-R01.cs::ActiveClientRuntimeAllowsOldPhaseTwoAckPacketsThatOnlyAcknowledgePhaseTwoPackets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P4-S1-R01.cs::FuzzOldPhaseTwoAckPacketsThatAcknowledgePhaseThreePackets_AreProcessedAcrossRepresentativePayloadSizes",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P4-S1-R01.cs::ActiveClientRuntimeAllowsOldPhaseThreeAckPacketsThatAcknowledgePhaseFourPackets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P4-S1-R01.cs::ActiveClientRuntimeAllowsOldPhaseThreeAckPacketsThatOnlyAcknowledgePhaseThreePackets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P4-S1-R01.cs::FuzzOldPhaseThreeAckPacketsThatAcknowledgePhaseFourPackets_AreProcessedAcrossRepresentativePayloadSizes",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P4-S1-R01.cs::ActiveClientRuntimeAllowsOldPhaseFourAckPacketsThatAcknowledgePhaseFivePackets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P4-S1-R01.cs::ActiveClientRuntimeAllowsOldPhaseFourAckPacketsThatOnlyAcknowledgePhaseFourPackets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P4-S1-R01.cs::FuzzOldPhaseFourAckPacketsThatAcknowledgePhaseFivePackets_AreProcessedAcrossRepresentativePayloadSizes",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-2-P4-S1-R01.cs::FuzzLaterOldKeyAckPacketsThatAcknowledgeNewerKeyPackets_AreProcessed"
         ],
         "upstream_refs": [
           "RFC 9001 §6.2 RFC9001-S6.2-B5-P4-S1",
@@ -1872,7 +1872,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P3-0001",
+      "id": "RFC9001-S6-3-P1-S1-R01",
       "title": "Avoid timing signals for invalid Key Phase bits",
       "statement": "Endpoints responding to an apparent key update MUST NOT generate a timing signal that reveals whether the Key Phase bit was invalid.",
       "coverage": {
@@ -1896,16 +1896,16 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.3"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P3-0001.cs::ActiveClientRuntimeStillInstallsAnAuthenticatedSuccessorPacketWithTheMatchingKeyPhaseBit",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P3-0001.cs::ActiveServerRuntimeStillInstallsAnAuthenticatedSuccessorPacketWithTheMatchingKeyPhaseBit",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P3-0001.cs::ActiveClientRuntimeDropsCurrentKeyPacketsThatCarryTheNextKeyPhaseBitWithoutClosing",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P3-0001.cs::ActiveClientRuntimeDropsSuccessorKeyPacketsThatCarryTheOldKeyPhaseBitWithoutClosing",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P3-0001.cs::FuzzInvalidKeyPhasePackets_RandomizedPayloadSizesDoNotCloseOrSendAResponse"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-3-P1-S1-R01.cs::ActiveClientRuntimeStillInstallsAnAuthenticatedSuccessorPacketWithTheMatchingKeyPhaseBit",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-3-P1-S1-R01.cs::ActiveServerRuntimeStillInstallsAnAuthenticatedSuccessorPacketWithTheMatchingKeyPhaseBit",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-3-P1-S1-R01.cs::ActiveClientRuntimeDropsCurrentKeyPacketsThatCarryTheNextKeyPhaseBitWithoutClosing",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-3-P1-S1-R01.cs::ActiveClientRuntimeDropsSuccessorKeyPacketsThatCarryTheOldKeyPhaseBitWithoutClosing",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-3-P1-S1-R01.cs::FuzzInvalidKeyPhasePackets_RandomizedPayloadSizesDoNotCloseOrSendAResponse"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P3-0002",
+      "id": "RFC9001-S6-3-P5-S1-R01",
       "title": "Retain current and next receive keys",
       "statement": "Endpoints MUST be able to retain two sets of receive packet protection keys: the current keys and the next keys.",
       "coverage": {
@@ -1929,17 +1929,17 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.3"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P3-0002.cs::ActiveClientRuntimeRetainsCurrentAndNextReceiveKeysForApparentPeerUpdate",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P3-0002.cs::ActiveServerRuntimeRetainsCurrentAndNextReceiveKeysForApparentPeerUpdate",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P3-0002.cs::ActiveClientRuntimeClearsRetainedNextReceiveKeysAfterInstallingPeerUpdate",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P3-0002.cs::ActiveClientRuntimeRetainsPhaseOneAndSecondSuccessorReceiveKeysForApparentRepeatedPeerUpdate",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P3-0002.cs::EstablishingClientRuntimeDoesNotRetainNextReceiveKeysBeforeOneRttKeysExist",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P3-0002.cs::FuzzApparentPeerUpdates_RandomizedTamperedPayloadsRetainNextReceiveKeysWithoutInstalling"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-3-P5-S1-R01.cs::ActiveClientRuntimeRetainsCurrentAndNextReceiveKeysForApparentPeerUpdate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-3-P5-S1-R01.cs::ActiveServerRuntimeRetainsCurrentAndNextReceiveKeysForApparentPeerUpdate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-3-P5-S1-R01.cs::ActiveClientRuntimeClearsRetainedNextReceiveKeysAfterInstallingPeerUpdate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-3-P5-S1-R01.cs::ActiveClientRuntimeRetainsPhaseOneAndSecondSuccessorReceiveKeysForApparentRepeatedPeerUpdate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-3-P5-S1-R01.cs::EstablishingClientRuntimeDoesNotRetainNextReceiveKeysBeforeOneRttKeysExist",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-3-P5-S1-R01.cs::FuzzApparentPeerUpdates_RandomizedTamperedPayloadsRetainNextReceiveKeysWithoutInstalling"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P4-0001",
+      "id": "RFC9001-S6-4-P1-S1-R01",
       "title": "Never send packets with old keys",
       "statement": "An endpoint MUST NOT send packets protected with old keys.",
       "coverage": {
@@ -1963,15 +1963,15 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P4-0001.cs::ActiveClientRuntimeSendsPeerUpdateAcksWithNewKeysOnly",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P4-0001.cs::ActiveServerRuntimeSendsPeerUpdateAcksWithNewKeysOnly",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P4-0001.cs::ActiveClientRuntimeDoesNotSendOldKeyAckForTamperedPeerUpdate",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P4-0001.cs::FuzzPeerUpdateAckSends_RandomizedPayloadsNeverOpenWithOldKeys"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-4-P1-S1-R01.cs::ActiveClientRuntimeSendsPeerUpdateAcksWithNewKeysOnly",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-4-P1-S1-R01.cs::ActiveServerRuntimeSendsPeerUpdateAcksWithNewKeysOnly",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-4-P1-S1-R01.cs::ActiveClientRuntimeDoesNotSendOldKeyAckForTamperedPeerUpdate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-4-P1-S1-R01.cs::FuzzPeerUpdateAckSends_RandomizedPayloadsNeverOpenWithOldKeys"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P4-0002",
+      "id": "RFC9001-S6-4-P2-S1-R01",
       "title": "Protect higher packet numbers with same or newer keys",
       "statement": "Packets with higher packet numbers MUST be protected with the same or newer packet protection keys than packets with lower packet numbers.",
       "coverage": {
@@ -1995,14 +1995,14 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P4-0002.cs::LocalFirstKeyUpdateProtectsHigherPacketNumbersWithNewKeys",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P4-0002.cs::LocalFirstKeyUpdateDoesNotProtectHigherPacketNumbersWithOldKeys",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P4-0002.cs::FuzzLocalFirstKeyUpdate_RandomizedPayloadsProtectHigherPacketNumbersWithNewKeys"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-4-P2-S1-R01.cs::LocalFirstKeyUpdateProtectsHigherPacketNumbersWithNewKeys",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-4-P2-S1-R01.cs::LocalFirstKeyUpdateDoesNotProtectHigherPacketNumbersWithOldKeys",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-4-P2-S1-R01.cs::FuzzLocalFirstKeyUpdate_RandomizedPayloadsProtectHigherPacketNumbersWithNewKeys"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P4-0003",
+      "id": "RFC9001-S6-4-P2-S2-R01",
       "title": "Reject old-key packets that violate packet-number ordering",
       "statement": "If an endpoint successfully removes protection with old keys after newer keys were used for lower packet numbers, it MUST treat that condition as a connection error of type KEY_UPDATE_ERROR.",
       "coverage": {
@@ -2026,10 +2026,10 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P4-0003.cs::ActiveClientRuntimeRejectsOldKeyPacketsThatViolatePacketNumberOrdering",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P4-0003.cs::ActiveServerRuntimeRejectsOldKeyPacketsThatViolatePacketNumberOrdering",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P4-0003.cs::ActiveClientRuntimeDoesNotRaiseKeyUpdateErrorForALowerRecoveredOldKeyPacket",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P4-0003.cs::FuzzOldKeyPacketOrderingViolations_RaiseKeyUpdateErrorAcrossRepresentativePayloadSizes"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-4-P2-S2-R01.cs::ActiveClientRuntimeRejectsOldKeyPacketsThatViolatePacketNumberOrdering",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-4-P2-S2-R01.cs::ActiveServerRuntimeRejectsOldKeyPacketsThatViolatePacketNumberOrdering",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-4-P2-S2-R01.cs::ActiveClientRuntimeDoesNotRaiseKeyUpdateErrorForALowerRecoveredOldKeyPacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-4-P2-S2-R01.cs::FuzzOldKeyPacketOrderingViolations_RaiseKeyUpdateErrorAcrossRepresentativePayloadSizes"
         ]
       }
     },
@@ -2112,7 +2112,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P5-0003",
+      "id": "RFC9001-S6-5-P6-S1-R01",
       "title": "Wait before initiating another key update after confirmation",
       "statement": "Endpoints SHOULD wait three times the PTO before initiating a key update after receiving the acknowledgment that confirms the previous key update.",
       "coverage": {
@@ -2136,23 +2136,23 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.5"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0003.cs::ActiveClientRuntimeArmsAThreePtoCooldownAfterAcknowledgingTheCurrentKeyPhase",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0003.cs::ActiveServerRuntimeArmsAThreePtoCooldownAfterAcknowledgingTheCurrentKeyPhase",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0003.cs::ActiveClientRuntimeDoesNotAllowARepeatedLocalKeyUpdateBeforeTheCurrentKeyPhaseIsAcknowledged",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0003.cs::ActiveClientRuntimeDoesNotArmTheRepeatedUpdateCooldownWhenOnlyAnOldPhasePacketIsAcknowledged",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0003.cs::ActiveClientRuntimeDoesNotExtendTheRepeatedUpdateCooldownAfterDuplicateAcknowledgments",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0003.cs::FuzzRepeatedLocalKeyUpdateCooldown_RandomizedAcknowledgmentTimingKeepsTheGateClosedUntilThreePtosExpire",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0003.cs::ActiveClientRuntimeInstallsRepeatedLocalKeyUpdateAfterCooldownAndOldKeyDiscard",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0003.cs::ActiveClientRuntimeRejectsRepeatedLocalKeyUpdateUntilRetainedOldKeysAreDiscarded",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0003.cs::ActiveClientRuntimeInstallsLocalPhaseThreeAfterPhaseTwoAcknowledgmentCooldownAndOldKeyDiscard",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0003.cs::ActiveClientRuntimeInstallsLocalPhaseFourAfterPhaseThreeAcknowledgmentCooldownAndOldKeyDiscard",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0003.cs::ActiveClientRuntimeInstallsLocalPhaseFiveAfterPhaseFourAcknowledgmentCooldownAndOldKeyDiscard",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0003.cs::FuzzLaterLocalKeyUpdates_InstallOnlyAfterAcknowledgmentCooldownAndOldKeyDiscard"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P6-S1-R01.cs::ActiveClientRuntimeArmsAThreePtoCooldownAfterAcknowledgingTheCurrentKeyPhase",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P6-S1-R01.cs::ActiveServerRuntimeArmsAThreePtoCooldownAfterAcknowledgingTheCurrentKeyPhase",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P6-S1-R01.cs::ActiveClientRuntimeDoesNotAllowARepeatedLocalKeyUpdateBeforeTheCurrentKeyPhaseIsAcknowledged",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P6-S1-R01.cs::ActiveClientRuntimeDoesNotArmTheRepeatedUpdateCooldownWhenOnlyAnOldPhasePacketIsAcknowledged",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P6-S1-R01.cs::ActiveClientRuntimeDoesNotExtendTheRepeatedUpdateCooldownAfterDuplicateAcknowledgments",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P6-S1-R01.cs::FuzzRepeatedLocalKeyUpdateCooldown_RandomizedAcknowledgmentTimingKeepsTheGateClosedUntilThreePtosExpire",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P6-S1-R01.cs::ActiveClientRuntimeInstallsRepeatedLocalKeyUpdateAfterCooldownAndOldKeyDiscard",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P6-S1-R01.cs::ActiveClientRuntimeRejectsRepeatedLocalKeyUpdateUntilRetainedOldKeysAreDiscarded",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P6-S1-R01.cs::ActiveClientRuntimeInstallsLocalPhaseThreeAfterPhaseTwoAcknowledgmentCooldownAndOldKeyDiscard",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P6-S1-R01.cs::ActiveClientRuntimeInstallsLocalPhaseFourAfterPhaseThreeAcknowledgmentCooldownAndOldKeyDiscard",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P6-S1-R01.cs::ActiveClientRuntimeInstallsLocalPhaseFiveAfterPhaseFourAcknowledgmentCooldownAndOldKeyDiscard",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P6-S1-R01.cs::FuzzLaterLocalKeyUpdates_InstallOnlyAfterAcknowledgmentCooldownAndOldKeyDiscard"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P5-0004",
+      "id": "RFC9001-S6-5-P7-R01",
       "title": "Limit old read key retention to three PTOs",
       "statement": "An endpoint SHOULD retain old read keys for no more than three times the PTO after receiving a packet protected with the new keys.",
       "coverage": {
@@ -2176,19 +2176,19 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.5"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0004.cs::ActiveClientRuntimeArmsTheOldReadKeyRetentionTimerFromTheFirstNewKeyPacket",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0004.cs::ActiveServerRuntimeArmsTheOldReadKeyRetentionTimerFromTheFirstNewKeyPacket",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0004.cs::ActiveClientRuntimeDoesNotExtendTheRetentionTimerAfterAnotherNewKeyPacket",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0004.cs::ActiveClientRuntimeArmsThePhaseOneRetentionTimerAfterRepeatedLocalKeyUpdate",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0004.cs::ActiveClientRuntimeArmsThePhaseOneRetentionTimerAfterRepeatedPeerKeyUpdate",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0004.cs::ActiveClientRuntimeDoesNotExtendThePhaseOneRetentionTimerAfterAnotherPhaseTwoPacket",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0004.cs::ActiveClientRuntimeArmsThePhaseTwoRetentionTimerAfterPhaseThreeLocalKeyUpdate",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0004.cs::ActiveClientRuntimeDoesNotExtendThePhaseTwoRetentionTimerAfterAnotherPhaseThreePacket",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0004.cs::ActiveClientRuntimeArmsThePhaseThreeRetentionTimerAfterPhaseFourLocalKeyUpdate",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0004.cs::ActiveClientRuntimeDoesNotExtendThePhaseThreeRetentionTimerAfterAnotherPhaseFourPacket",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0004.cs::ActiveClientRuntimeArmsThePhaseFourRetentionTimerAfterPhaseFiveLocalKeyUpdate",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0004.cs::ActiveClientRuntimeDoesNotExtendThePhaseFourRetentionTimerAfterAnotherPhaseFivePacket",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P5-0004.cs::FuzzRetentionTimer_ArmsForNoMoreThanThreePtosAcrossSampledKeyPhases"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P7-R01.cs::ActiveClientRuntimeArmsTheOldReadKeyRetentionTimerFromTheFirstNewKeyPacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P7-R01.cs::ActiveServerRuntimeArmsTheOldReadKeyRetentionTimerFromTheFirstNewKeyPacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P7-R01.cs::ActiveClientRuntimeDoesNotExtendTheRetentionTimerAfterAnotherNewKeyPacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P7-R01.cs::ActiveClientRuntimeArmsThePhaseOneRetentionTimerAfterRepeatedLocalKeyUpdate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P7-R01.cs::ActiveClientRuntimeArmsThePhaseOneRetentionTimerAfterRepeatedPeerKeyUpdate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P7-R01.cs::ActiveClientRuntimeDoesNotExtendThePhaseOneRetentionTimerAfterAnotherPhaseTwoPacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P7-R01.cs::ActiveClientRuntimeArmsThePhaseTwoRetentionTimerAfterPhaseThreeLocalKeyUpdate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P7-R01.cs::ActiveClientRuntimeDoesNotExtendThePhaseTwoRetentionTimerAfterAnotherPhaseThreePacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P7-R01.cs::ActiveClientRuntimeArmsThePhaseThreeRetentionTimerAfterPhaseFourLocalKeyUpdate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P7-R01.cs::ActiveClientRuntimeDoesNotExtendThePhaseThreeRetentionTimerAfterAnotherPhaseFourPacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P7-R01.cs::ActiveClientRuntimeArmsThePhaseFourRetentionTimerAfterPhaseFiveLocalKeyUpdate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P7-R01.cs::ActiveClientRuntimeDoesNotExtendThePhaseFourRetentionTimerAfterAnotherPhaseFivePacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-5-P7-R01.cs::FuzzRetentionTimer_ArmsForNoMoreThanThreePtosAcrossSampledKeyPhases"
         ]
       }
     },
@@ -2304,7 +2304,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P6-0001",
+      "id": "RFC9001-S6-6-P4-S1-R01",
       "title": "Count encrypted packets per key set",
       "statement": "Endpoints MUST count the number of encrypted packets for each set of packet protection keys.",
       "coverage": {
@@ -2328,15 +2328,15 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0001.cs::AeadKeyLifecycleCountsProtectedPacketsForOneKeySet",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0001.cs::AeadKeyLifecycleKeepsProtectedPacketCountsSeparatePerKeySet",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0001.cs::AeadKeyLifecycleDoesNotCountProtectionAttemptsBeforeKeysAreAvailable",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0001.cs::FuzzProtectedPacketCounting_RandomizedLimitsKeepCountsPerKeySet"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S1-R01.cs::AeadKeyLifecycleCountsProtectedPacketsForOneKeySet",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S1-R01.cs::AeadKeyLifecycleKeepsProtectedPacketCountsSeparatePerKeySet",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S1-R01.cs::AeadKeyLifecycleDoesNotCountProtectionAttemptsBeforeKeysAreAvailable",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S1-R01.cs::FuzzProtectedPacketCounting_RandomizedLimitsKeepCountsPerKeySet"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P6-0002",
+      "id": "RFC9001-S6-6-P4-S2-R01",
       "title": "Stop using keys beyond the AEAD confidentiality limit",
       "statement": "If encrypted packet count with the same key exceeds the AEAD confidentiality limit, the endpoint MUST stop using that key.",
       "coverage": {
@@ -2360,15 +2360,15 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0002.cs::AeadKeyLifecycleDiscardsProtectionKeysWhenConfidentialityLimitIsReached",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0002.cs::AeadKeyLifecycleRejectsProtectionBeyondTheConfidentialityLimitWithoutIncreasingTheCount",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0002.cs::AeadKeyLifecycleKeepsIndependentKeySetsAvailableWhenAnotherKeySetReachesItsLimit",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0002.cs::FuzzConfidentialityLimitExhaustion_RandomizedLimitsRejectTheFirstExcessProtectionAttempt"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S2-R01.cs::AeadKeyLifecycleDiscardsProtectionKeysWhenConfidentialityLimitIsReached",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S2-R01.cs::AeadKeyLifecycleRejectsProtectionBeyondTheConfidentialityLimitWithoutIncreasingTheCount",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S2-R01.cs::AeadKeyLifecycleKeepsIndependentKeySetsAvailableWhenAnotherKeySetReachesItsLimit",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S2-R01.cs::FuzzConfidentialityLimitExhaustion_RandomizedLimitsRejectTheFirstExcessProtectionAttempt"
         ]
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P6-0003",
+      "id": "RFC9001-S6-6-P4-S3-R01",
       "title": "Initiate key updates before the AEAD confidentiality limit",
       "statement": "Endpoints MUST initiate a key update before sending more protected packets than the selected AEAD confidentiality limit permits.",
       "coverage": {
@@ -2392,12 +2392,12 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0003.cs::AeadLimitPolicyRequestsKeyUpdateWhenConfidentialityLimitBlocksFurtherProtection",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0003.cs::RuntimeSendPathInstallsFirstKeyUpdateBeforeProtectingBeyondConfidentialityLimit",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0003.cs::RuntimeSendPathInstallsRepeatedKeyUpdateBeforeProtectingBeyondRepeatedConfidentialityLimit",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0003.cs::AeadLimitPolicyContinuesBeforeConfidentialityLimitIsReached",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0003.cs::FuzzConfidentialityLimitPolicy_RandomizedLimitsRequestKeyUpdateBeforeExcessProtection",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0003.cs::FuzzRepeatedConfidentialityLimitPolicy_UsesRepeatedLocalUpdateGate"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S3-R01.cs::AeadLimitPolicyRequestsKeyUpdateWhenConfidentialityLimitBlocksFurtherProtection",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S3-R01.cs::RuntimeSendPathInstallsFirstKeyUpdateBeforeProtectingBeyondConfidentialityLimit",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S3-R01.cs::RuntimeSendPathInstallsRepeatedKeyUpdateBeforeProtectingBeyondRepeatedConfidentialityLimit",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S3-R01.cs::AeadLimitPolicyContinuesBeforeConfidentialityLimitIsReached",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S3-R01.cs::FuzzConfidentialityLimitPolicy_RandomizedLimitsRequestKeyUpdateBeforeExcessProtection",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S3-R01.cs::FuzzRepeatedConfidentialityLimitPolicy_UsesRepeatedLocalUpdateGate"
         ]
       }
     },
@@ -2480,7 +2480,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P6-0006",
+      "id": "RFC9001-S6-6-P4-S4-R02",
       "title": "Gate retained-route stateless-reset responses",
       "statement": "After AEAD-limit terminal discard, an endpoint MUST emit a stateless reset for a later received packet only when the packet resolves to a retained route linked to a remembered stateless-reset token for the same remote address and port and the loop-prevention and emission-rate gates permit the response; otherwise it suppresses the response.",
       "coverage": {
@@ -2500,27 +2500,27 @@
           "VER-QUIC-RFC9001-0004"
         ],
         "upstream_refs": [
-          "RFC 9001 §6.6 RFC9001-S6.6-B5-P4-S4",
+          "RFC 9001 section 6.6 RFC9001:section-6.6-4 sentence 4",
           "RFC 9000 §10.3.1 RFC9000-S10.3.1-B2-P1-S2",
           "RFC 9000 §10.3.3 RFC9000-S10.3.3-B3-P2-S1",
           "RFC 9000 §10.3.3 RFC9000-S10.3.3-B4-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0006.cs::EndpointAutomaticallyCreatesStatelessResetForRetainedRouteAfterAeadLimitDiscardWhenRemotePortMatches",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0006.cs::EndpointDoesNotCreateStatelessResetForRetainedRouteAfterAeadLimitDiscardWhenRemotePortDiffers",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0006.cs::EndpointDoesNotCreateStatelessResetForRetainedRouteAfterAeadLimitDiscardWithoutLoopPreventionState",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0006.cs::EndpointDoesNotCreateStatelessResetForRetainedRouteAfterAeadLimitDiscardWhenRemoteAddressDiffers",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0006.cs::EndpointDoesNotCreateStatelessResetForUnknownRetainedRouteAfterAeadLimitDiscard",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0006.cs::EndpointDoesNotCreateStatelessResetForRouteWithoutRememberedTokenAfterAeadLimitDiscard",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0006.cs::FuzzEndpointRetainedRouteStatelessResetResponse_RequiresAddressAndPortMatchLoopBudgetAndRateBudget",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0006.cs::FuzzEndpointRetainedRouteStatelessResetResponse_SuppressesUnknownRoutesAndMissingTokens",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0006.cs::EndpointHostDoesNotSendStatelessResetForRetainedRouteAfterAeadLimitDiscardWhenRemotePortDiffers",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0006.cs::EndpointHostDoesNotSendStatelessResetForRetainedRouteAfterAeadLimitDiscardWhenRemoteAddressDiffers",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0006.cs::EndpointHostDoesNotSendStatelessResetForUnknownRetainedRouteAfterAeadLimitDiscard",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0006.cs::ListenerHostDoesNotSendStatelessResetForRetainedRouteAfterAeadLimitDiscardWhenRemotePortDiffers",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0006.cs::ListenerHostDoesNotSendStatelessResetForRouteWithoutRememberedTokenAfterAeadLimitDiscard",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0006.cs::ListenerHostDoesNotSendStatelessResetForRetainedRouteAfterAeadLimitDiscardWhenRemoteAddressDiffers"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R02.cs::EndpointAutomaticallyCreatesStatelessResetForRetainedRouteAfterAeadLimitDiscardWhenRemotePortMatches",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R02.cs::EndpointDoesNotCreateStatelessResetForRetainedRouteAfterAeadLimitDiscardWhenRemotePortDiffers",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R02.cs::EndpointDoesNotCreateStatelessResetForRetainedRouteAfterAeadLimitDiscardWithoutLoopPreventionState",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R02.cs::EndpointDoesNotCreateStatelessResetForRetainedRouteAfterAeadLimitDiscardWhenRemoteAddressDiffers",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R02.cs::EndpointDoesNotCreateStatelessResetForUnknownRetainedRouteAfterAeadLimitDiscard",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R02.cs::EndpointDoesNotCreateStatelessResetForRouteWithoutRememberedTokenAfterAeadLimitDiscard",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R02.cs::FuzzEndpointRetainedRouteStatelessResetResponse_RequiresAddressAndPortMatchLoopBudgetAndRateBudget",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R02.cs::FuzzEndpointRetainedRouteStatelessResetResponse_SuppressesUnknownRoutesAndMissingTokens",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R02.cs::EndpointHostDoesNotSendStatelessResetForRetainedRouteAfterAeadLimitDiscardWhenRemotePortDiffers",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R02.cs::EndpointHostDoesNotSendStatelessResetForRetainedRouteAfterAeadLimitDiscardWhenRemoteAddressDiffers",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R02.cs::EndpointHostDoesNotSendStatelessResetForUnknownRetainedRouteAfterAeadLimitDiscard",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R02.cs::ListenerHostDoesNotSendStatelessResetForRetainedRouteAfterAeadLimitDiscardWhenRemotePortDiffers",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R02.cs::ListenerHostDoesNotSendStatelessResetForRouteWithoutRememberedTokenAfterAeadLimitDiscard",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R02.cs::ListenerHostDoesNotSendStatelessResetForRetainedRouteAfterAeadLimitDiscardWhenRemoteAddressDiffers"
         ]
       }
     },
@@ -2562,7 +2562,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P6-0008",
+      "id": "RFC9001-S6-6-P4-S4-R03",
       "title": "Suppress reset responses to known reset triggers",
       "statement": "After AEAD-limit terminal discard, when a later retained-route trigger has Stateless Reset shape and its trailing token matches the retained token for the same remote address and port, the endpoint MUST suppress stateless-reset response emission rather than emitting another stateless reset.",
       "coverage": {
@@ -2582,26 +2582,26 @@
           "VER-QUIC-RFC9001-0007"
         ],
         "upstream_refs": [
-          "RFC 9001 §6.6 RFC9001-S6.6-B5-P4-S4",
+          "RFC 9001 section 6.6 RFC9001:section-6.6-4 sentence 4",
           "RFC 9000 §10.3.3 RFC9000-S10.3.3-B4-P3-S1",
           "RFC 9000 §10.3.3 RFC9000-S10.3.3-B4-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0008.cs::EndpointSuppressesRetainedRouteResponseWhenTriggerCarriesTheRetainedToken",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0008.cs::EndpointStillEmitsRetainedRouteResponseWhenTriggerCarriesADifferentToken",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0008.cs::EndpointDoesNotTreatNonResetShapedRetainedRoutePacketsAsKnownResets",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0008.cs::EndpointHostDoesNotSendAResetInResponseToAKnownResetTrigger",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0008.cs::ListenerHostDoesNotSendAResetInResponseToAKnownResetTrigger",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0008.cs::FuzzEndpointRetainedRouteKnownResetSuppression_RequiresMatchingTokenRouteAndRemoteEndpoint"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R03.cs::EndpointSuppressesRetainedRouteResponseWhenTriggerCarriesTheRetainedToken",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R03.cs::EndpointStillEmitsRetainedRouteResponseWhenTriggerCarriesADifferentToken",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R03.cs::EndpointDoesNotTreatNonResetShapedRetainedRoutePacketsAsKnownResets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R03.cs::EndpointHostDoesNotSendAResetInResponseToAKnownResetTrigger",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R03.cs::ListenerHostDoesNotSendAResetInResponseToAKnownResetTrigger",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R03.cs::FuzzEndpointRetainedRouteKnownResetSuppression_RequiresMatchingTokenRouteAndRemoteEndpoint"
         ]
       },
       "notes": [
-        "This clause covers only the known-token loop-suppression cell for retained routes after AEAD-limit terminal discard; the no-retained-route and no-token suppressive topoff is traced separately in REQ-QUIC-RFC9001-S6P6-0009."
+        "This clause covers only the known-token loop-suppression cell for retained routes after AEAD-limit terminal discard; the no-retained-route and no-token suppressive topoff is traced separately in RFC9001-S6-6-P4-S4-R01."
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9001-S6P6-0009",
+      "id": "RFC9001-S6-6-P4-S4-R01",
       "title": "Suppress non-retained stateless-reset responses",
       "statement": "After AEAD-limit terminal discard, an endpoint MUST suppress stateless-reset response emission when a later received packet does not resolve to a retained route or resolves only to route state without a remembered stateless-reset token for the same remote address and port.",
       "coverage": {
@@ -2628,10 +2628,10 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-6.6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0009.cs::EndpointSuppressesStatelessResetForUnknownRetainedRouteAfterAeadLimitDiscard",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0009.cs::EndpointSuppressesStatelessResetForRouteWithoutRememberedTokenAfterAeadLimitDiscard",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0009.cs::EndpointStillEmitsRetainedRouteResponseWhenRouteAndTokenMatch",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S6P6-0009.cs::FuzzEndpointSuppressesNonRetainedRouteOrMissingTokenAfterAeadLimitDiscard"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R01.cs::EndpointSuppressesStatelessResetForUnknownRetainedRouteAfterAeadLimitDiscard",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R01.cs::EndpointSuppressesStatelessResetForRouteWithoutRememberedTokenAfterAeadLimitDiscard",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R01.cs::EndpointStillEmitsRetainedRouteResponseWhenRouteAndTokenMatch",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S6-6-P4-S4-R01.cs::FuzzEndpointSuppressesNonRetainedRouteOrMissingTokenAfterAeadLimitDiscard"
         ]
       },
       "notes": [
@@ -2639,7 +2639,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9001-S7-0001",
+      "id": "RFC9001-S7-P2-S3-R01",
       "title": "Use caution with unauthenticated Initial data",
       "statement": "Implementations SHOULD use caution when relying on any data contained in Initial packets that is not otherwise authenticated.",
       "coverage": {
@@ -2663,7 +2663,7 @@
           "https://www.rfc-editor.org/rfc/rfc9001.html#section-7"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/REQ-QUIC-RFC9001-S7-0001.cs::CanonicalArtifactsKeepUnauthenticatedInitialDataCautionInScope"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9001/RFC9001-S7-P2-S3-R01.cs::CanonicalArtifactsKeepUnauthenticatedInitialDataCautionInScope"
         ]
       },
       "notes": [

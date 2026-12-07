@@ -438,10 +438,10 @@ public sealed class Http3Client : IAsyncDisposable
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            QuicStream stream;
+            QuicStream? stream;
             try
             {
-                stream = await connection.AcceptInboundStreamAsync(cancellationToken).ConfigureAwait(false);
+                stream = await connection.TryAcceptInboundStreamAsync(cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
             {
@@ -456,6 +456,11 @@ public sealed class Http3Client : IAsyncDisposable
             catch (QuicException exception)
             {
                 SuppressExpectedException(exception);
+                break;
+            }
+
+            if (stream is null)
+            {
                 break;
             }
 
@@ -477,7 +482,7 @@ public sealed class Http3Client : IAsyncDisposable
             {
                 lock (peerStreamDispatcherGate)
                 {
-                    peerStreamDispatcher.RegisterBidirectionalStream(checked((ulong)stream.Id));
+                    peerStreamDispatcher.RegisterBidirectionalStreamState(checked((ulong)stream.Id));
                 }
             }
             catch (Http3Exception exception)
@@ -493,19 +498,19 @@ public sealed class Http3Client : IAsyncDisposable
     {
         await using (stream.ConfigureAwait(false))
         {
-            byte[] buffer = new byte[readBufferSize];
+            byte[] buffer = QuicBufferPool.RentBytes(readBufferSize);
             byte[] pendingStreamType = [];
             Http3StreamKind streamKind = Http3StreamKind.Unknown;
             try
             {
                 lock (peerStreamDispatcherGate)
                 {
-                    peerStreamDispatcher.RegisterUnidirectionalStream(checked((ulong)stream.Id));
+                    peerStreamDispatcher.RegisterUnidirectionalStreamState(checked((ulong)stream.Id));
                 }
 
                 while (true)
                 {
-                    int bytesRead = await stream.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false);
+                    int bytesRead = await stream.TryReadTerminalAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false);
                     if (bytesRead == 0)
                     {
                         lock (peerStreamDispatcherGate)
@@ -576,6 +581,7 @@ public sealed class Http3Client : IAsyncDisposable
                     StreamId = stream.Id,
                     StreamKind = streamKind,
                 });
+                QuicBufferPool.ReturnBytes(buffer);
             }
         }
     }
@@ -622,7 +628,7 @@ public sealed class Http3Client : IAsyncDisposable
 
         while (true)
         {
-            int bytesRead = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false);
+            int bytesRead = await stream.TryReadTerminalAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false);
             if (bytesRead == 0)
             {
                 ProcessPeerControlFrames(frameReader.Complete(), stream.Id);
@@ -648,7 +654,7 @@ public sealed class Http3Client : IAsyncDisposable
 
         while (true)
         {
-            int bytesRead = await stream.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false);
+            int bytesRead = await stream.TryReadTerminalAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false);
             if (bytesRead == 0)
             {
                 return;
@@ -669,7 +675,7 @@ public sealed class Http3Client : IAsyncDisposable
     {
         while (true)
         {
-            int bytesRead = await stream.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false);
+            int bytesRead = await stream.TryReadTerminalAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false);
             if (bytesRead == 0)
             {
                 return;
@@ -867,7 +873,7 @@ public sealed class Http3Client : IAsyncDisposable
                         checked((ulong)streamId),
                         headersFrame.EncodedFieldSection,
                         cancellationToken).ConfigureAwait(false);
-                validator.ReceiveHeaders(fieldSection);
+                validator.ReceiveOwnedHeaders(fieldSection);
                 break;
             case Http3DataFrame dataFrame:
                 validator.ReceiveData(checked((ulong)dataFrame.Data.Length));
@@ -992,7 +998,7 @@ public sealed class Http3Client : IAsyncDisposable
                         checked((ulong)streamId),
                         headersFrame.EncodedFieldSection,
                         cancellationToken).ConfigureAwait(false);
-                validator.ReceiveHeaders(fieldSection);
+                validator.ReceiveOwnedHeaders(fieldSection);
                 break;
             case Http3DataFrame dataFrame:
                 validator.ReceiveData(checked((ulong)dataFrame.Data.Length));
@@ -1020,7 +1026,7 @@ public sealed class Http3Client : IAsyncDisposable
                 checked((int)localSettings.QPackBlockedStreams));
         }
 
-        public async ValueTask<IReadOnlyList<QPackFieldLine>> DecodeResponseHeadersAsync(
+        public ValueTask<IReadOnlyList<QPackFieldLine>> DecodeResponseHeadersAsync(
             ulong streamId,
             ReadOnlyMemory<byte> encodedFieldSection,
             CancellationToken cancellationToken)
@@ -1032,13 +1038,20 @@ public sealed class Http3Client : IAsyncDisposable
                 QPackFieldSectionDecodeStatus decoded = decoder.DecodeFieldSection(streamId, encodedFieldSection, fieldLines);
                 if (!decoded.IsBlocked)
                 {
-                    return fieldLines.CommitToReadOnlyList();
+                    return new ValueTask<IReadOnlyList<QPackFieldLine>>(fieldLines.CommitToReadOnlyList());
                 }
 
                 blockedCompletion = new TaskCompletionSource<QPackFieldLine[]>(TaskCreationOptions.RunContinuationsAsynchronously);
                 blockedResponses[streamId] = blockedCompletion;
             }
 
+            return AwaitBlockedFieldLinesAsync(blockedCompletion, cancellationToken);
+        }
+
+        private static async ValueTask<IReadOnlyList<QPackFieldLine>> AwaitBlockedFieldLinesAsync(
+            TaskCompletionSource<QPackFieldLine[]> blockedCompletion,
+            CancellationToken cancellationToken)
+        {
             return await blockedCompletion.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
 

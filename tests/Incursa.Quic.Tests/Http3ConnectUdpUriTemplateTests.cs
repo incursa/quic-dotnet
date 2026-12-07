@@ -6,9 +6,9 @@ namespace Incursa.Quic.Tests;
 public sealed class Http3ConnectUdpUriTemplateTests
 {
     [Fact]
-    [Requirement("REQ-QUIC-RFC9298-0002")]
-    [Requirement("REQ-QUIC-RFC9298-0003")]
-    [Requirement("REQ-QUIC-RFC9298-0004")]
+    [Requirement("RFC9298-S2-P5-S1-R01")]
+    [Requirement("RFC9298-S2-P4-2-R01")]
+    [Requirement("RFC9298-S2-P4-2-R02")]
     [Requirement("REQ-QUIC-RFC9298-0005")]
     [Requirement("REQ-QUIC-RFC9298-0006")]
     [Requirement("REQ-QUIC-RFC9298-0008")]
@@ -36,7 +36,7 @@ public sealed class Http3ConnectUdpUriTemplateTests
     }
 
     [Theory]
-    [Requirement("REQ-QUIC-RFC9298-0002")]
+    [Requirement("RFC9298-S2-P5-S1-R01")]
     [Requirement("REQ-QUIC-RFC9298-0011")]
     [Requirement("REQ-QUIC-RFC9298-0012")]
     [Requirement("REQ-QUIC-RFC9298-0013")]
@@ -70,8 +70,8 @@ public sealed class Http3ConnectUdpUriTemplateTests
     }
 
     [Theory]
-    [Requirement("REQ-QUIC-RFC9298-0003")]
-    [Requirement("REQ-QUIC-RFC9298-0004")]
+    [Requirement("RFC9298-S2-P4-2-R01")]
+    [Requirement("RFC9298-S2-P4-2-R02")]
     [Requirement("REQ-QUIC-RFC9298-0005")]
     [Requirement("REQ-QUIC-RFC9298-0006")]
     [Requirement("REQ-QUIC-RFC9298-0008")]

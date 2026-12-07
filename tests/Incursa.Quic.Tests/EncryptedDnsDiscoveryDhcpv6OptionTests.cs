@@ -226,7 +226,7 @@ public sealed class EncryptedDnsDiscoveryDhcpv6OptionTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9463-0039")]
+    [Requirement("RFC9463-S4-2-P1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void OptionRequestOptionDataRequestsOptionV6Dnr()
@@ -235,7 +235,7 @@ public sealed class EncryptedDnsDiscoveryDhcpv6OptionTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9463-0039")]
+    [Requirement("RFC9463-S4-2-P1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void OptionRequestOptionDataDoesNotRequestUnknownOrDhcpv4DnrCode()
@@ -247,9 +247,9 @@ public sealed class EncryptedDnsDiscoveryDhcpv6OptionTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9463-0040")]
-    [Requirement("REQ-QUIC-RFC9463-0041")]
-    [Requirement("REQ-QUIC-RFC9463-0042")]
+    [Requirement("RFC9463-S4-2-P2-R01")]
+    [Requirement("RFC9463-S4-2-P2-R02")]
+    [Requirement("RFC9463-S4-2-P2-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void DecodeManyReturnsSeparateResolversSortedByServicePriority()
@@ -267,9 +267,9 @@ public sealed class EncryptedDnsDiscoveryDhcpv6OptionTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9463-0040")]
-    [Requirement("REQ-QUIC-RFC9463-0041")]
-    [Requirement("REQ-QUIC-RFC9463-0042")]
+    [Requirement("RFC9463-S4-2-P2-R01")]
+    [Requirement("RFC9463-S4-2-P2-R02")]
+    [Requirement("RFC9463-S4-2-P2-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void DecodeManyIgnoresNonDnrOptions()
@@ -284,8 +284,8 @@ public sealed class EncryptedDnsDiscoveryDhcpv6OptionTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9463-0043")]
-    [Requirement("REQ-QUIC-RFC9463-0044")]
+    [Requirement("RFC9463-S4-2-P3-R01")]
+    [Requirement("RFC9463-S4-2-P4-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void DecodeManySilentlyDiscardsInvalidDnrAndLoopbackAddresses()
@@ -301,8 +301,8 @@ public sealed class EncryptedDnsDiscoveryDhcpv6OptionTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9463-0043")]
-    [Requirement("REQ-QUIC-RFC9463-0044")]
+    [Requirement("RFC9463-S4-2-P3-R01")]
+    [Requirement("RFC9463-S4-2-P4-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void DecodeManyCanRejectInvalidDnrWhenSilentDiscardIsDisabled()

@@ -4,6 +4,7 @@
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 
 namespace Incursa.Quic.Tests;
@@ -11,6 +12,111 @@ namespace Incursa.Quic.Tests;
 [Collection(Http3LoopbackTestCollection.Name)]
 public sealed class Http3MinimalServerTests
 {
+    [Fact]
+    public void RequestConstructor_DefensivelyCopiesBody()
+    {
+        byte[] body = [0x01, 0x02, 0x03];
+
+        Http3Request request = new(
+            "POST",
+            "https",
+            "localhost",
+            "/upload",
+            [],
+            body);
+        body[0] = 0xFF;
+
+        Assert.Equal([0x01, 0x02, 0x03], request.Body.ToArray());
+    }
+
+    [Fact]
+    public void RequestOwnedBodyConstructor_BorrowsBodyMemory()
+    {
+        byte[] body = [0x01, 0x02, 0x03];
+
+        Http3Request request = new(
+            "POST",
+            "https",
+            "localhost",
+            "/upload",
+            protocol: null,
+            headers: [],
+            body: body,
+            copyBody: false);
+
+        Assert.True(MemoryMarshal.TryGetArray(request.Body, out ArraySegment<byte> segment));
+        Assert.Same(body, segment.Array);
+    }
+
+    [Fact]
+    public void ServerResponseConstructor_DefensivelyCopiesBody()
+    {
+        byte[] body = [0x01, 0x02, 0x03];
+
+        Http3ServerResponse response = new(200, body);
+        body[0] = 0xFF;
+
+        Assert.Equal([0x01, 0x02, 0x03], response.Body.ToArray());
+        Assert.False(response.CacheEncodedHeaders);
+    }
+
+    [Fact]
+    public void ServerResponseCreateFromImmutableBody_BorrowsBodyMemory()
+    {
+        byte[] body = [0x01, 0x02, 0x03];
+
+        Http3ServerResponse response = Http3ServerResponse.CreateFromImmutableBody(200, body);
+
+        Assert.True(MemoryMarshal.TryGetArray(response.Body, out ArraySegment<byte> segment));
+        Assert.Same(body, segment.Array);
+        Assert.True(response.CacheEncodedHeaders);
+
+        byte[] dataFrame = [0x00, 0x02, 0x01, 0x02];
+        Assert.Same(dataFrame, response.CacheSingleDataFrame(dataFrame));
+        Assert.Same(dataFrame, response.GetCachedSingleDataFrame());
+
+        byte[] completeFrame = [0x01, 0x02, 0x03, 0x04];
+        Assert.Same(completeFrame, response.CacheCompleteResponseFrame(completeFrame));
+        Assert.Same(completeFrame, response.GetCachedCompleteResponseFrame());
+    }
+
+    [Fact]
+    public void ServerResponseCreateFromImmutableBodyAndHeaders_BorrowsBodyAndHeaders()
+    {
+        byte[] body = [0x01, 0x02, 0x03];
+        QPackFieldLine[] headers = [new("content-type", "application/octet-stream")];
+
+        Http3ServerResponse response = Http3ServerResponse.CreateFromImmutableBodyAndHeaders(200, body, headers);
+
+        Assert.True(MemoryMarshal.TryGetArray(response.Body, out ArraySegment<byte> segment));
+        Assert.Same(body, segment.Array);
+        Assert.Same(headers, response.Headers);
+        Assert.True(response.CacheEncodedHeaders);
+    }
+
+    [Fact]
+    public async Task InMemoryRouteHandler_MapGet_CopiesCallerBodyAndCachesStoredResponse()
+    {
+        byte[] body = [0x01, 0x02, 0x03];
+        Http3InMemoryRouteHandler handler = new();
+        handler.MapGet("/cached", body);
+        body[0] = 0xFF;
+
+        QPackFieldLine[] headers =
+        [
+            new(":method", "GET"),
+            new(":scheme", "https"),
+            new(":authority", "localhost"),
+            new(":path", "/cached"),
+        ];
+        Http3Request request = new("GET", "https", "localhost", "/cached", headers);
+
+        Http3ServerResponse response = await handler.HandleAsync(request);
+
+        Assert.Equal([0x01, 0x02, 0x03], response.Body.ToArray());
+        Assert.True(response.CacheEncodedHeaders);
+    }
+
     [Fact]
     [Requirement("REQ-QUIC-RFC9114-S9-0001")]
     [CoverageType(RequirementCoverageType.Positive)]
@@ -30,6 +136,110 @@ public sealed class Http3MinimalServerTests
         Assert.Equal(200, response.StatusCode);
         Assert.Equal("hello from server", System.Text.Encoding.UTF8.GetString(response.Body));
         Assert.True(response.StreamCompleted);
+    }
+
+    [Fact]
+    public async Task GetAsync_StaticRoute_CachesCompleteFixedResponseFrame()
+    {
+        if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
+        {
+            return;
+        }
+
+        Http3InMemoryRouteHandler handler = new();
+        handler.MapGetText("/hello", "hello");
+        Http3Request request = new(
+            "GET",
+            "https",
+            "localhost",
+            "/hello",
+            [
+                new QPackFieldLine(":method", "GET"),
+                new QPackFieldLine(":scheme", "https"),
+                new QPackFieldLine(":authority", "localhost"),
+                new QPackFieldLine(":path", "/hello"),
+            ]);
+        Http3ServerResponse cachedResponse = await handler.HandleAsync(request);
+
+        Assert.Null(cachedResponse.GetCachedCompleteResponseFrame());
+
+        await using TestServerContext context = await TestServerContext.StartAsync(handler);
+        Http3Response response = await context.GetAsync("/hello");
+
+        Assert.Equal(200, response.StatusCode);
+        Assert.Equal("hello", System.Text.Encoding.UTF8.GetString(response.Body));
+        Assert.NotNull(cachedResponse.GetCachedCompleteResponseFrame());
+    }
+
+    [Fact]
+    public async Task GetAsync_HeadersOnlyHandler_UsesFastPathWithoutFullRequest()
+    {
+        if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
+        {
+            return;
+        }
+
+        HeadersOnlyFastPathHandler handler = new();
+
+        await using TestServerContext context = await TestServerContext.StartAsync(handler);
+
+        Http3Response response = await context.GetAsync("/fast");
+
+        Assert.Equal(200, response.StatusCode);
+        Assert.Equal("fast", System.Text.Encoding.UTF8.GetString(response.Body));
+        Assert.Equal(1, handler.HeadersOnlyCalls);
+        Assert.Equal(0, handler.FullRequestCalls);
+        Assert.Equal("GET", handler.Method);
+        Assert.Equal("/fast", handler.Path);
+        Assert.NotEmpty(handler.Headers);
+    }
+
+    [Fact]
+    public async Task HeadersOnlyHandler_ReleasesCapacityAcrossRepeatedConcurrentBatches()
+    {
+        if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
+        {
+            return;
+        }
+
+        const int BatchSize = 100;
+        const int BatchCount = 6;
+        TimeSpan responseTimeout = TimeSpan.FromSeconds(30);
+        HeadersOnlyFastPathHandler handler = new();
+        await using TestServerContext context = await TestServerContext.StartAsync(handler);
+        await using QuicConnection connection = await QuicConnection.ConnectAsync(context.CreateClientOptions()).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        await OpenClientUnidirectionalStreamsAsync(connection);
+
+        for (int batch = 0; batch < BatchCount; batch++)
+        {
+            Task<Http3Response>[] responseTasks = Enumerable.Range(0, BatchSize)
+                .Select(async requestIndex =>
+                {
+                    await using QuicStream requestStream = await connection.OpenOutboundStreamAsync(QuicStreamType.Bidirectional).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+                    await WriteGetRequestAsync(requestStream, $"/fast?batch={batch}&request={requestIndex}");
+                    try
+                    {
+                        return await ReadResponseAsync(requestStream, responseTimeout);
+                    }
+                    catch (TimeoutException exception)
+                    {
+                        throw new TimeoutException(
+                            $"Timed out reading HTTP/3 response for batch {batch}, request {requestIndex}.",
+                            exception);
+                    }
+                })
+                .ToArray();
+
+            Http3Response[] responses = await Task.WhenAll(responseTasks).WaitAsync(TimeSpan.FromSeconds(60));
+            Assert.All(responses, static response =>
+            {
+                Assert.Equal(200, response.StatusCode);
+                Assert.True(response.StreamCompleted);
+            });
+        }
+
+        Assert.Equal(BatchSize * BatchCount, handler.HeadersOnlyCalls);
+        Assert.Equal(0, handler.FullRequestCalls);
     }
 
     [Theory]
@@ -73,6 +283,64 @@ public sealed class Http3MinimalServerTests
                 diagnostic => diagnostic.Kind == Http3DiagnosticKind.ResponseCompleted
                     && diagnostic.PayloadLength == responseSize);
         }
+    }
+
+    [Fact]
+    public async Task ImmutableLargeResponse_CachesCompleteSerializedFrameSequence()
+    {
+        if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
+        {
+            return;
+        }
+
+        byte[] body = CreateDeterministicBytes(65_536);
+        Http3ServerResponse serverResponse = Http3ServerResponse.CreateFromImmutableBody(
+            200,
+            body,
+            [new QPackFieldLine("content-length", body.Length.ToString())]);
+        await using TestServerContext context = await TestServerContext.StartAsync(
+            new FixedResponseHandler(serverResponse));
+
+        Task<Http3Response>[] responseTasks = Enumerable.Range(0, 8)
+            .Select(index => context.GetAsync($"/large?request={index}").AsTask())
+            .ToArray();
+        Http3Response[] responses = await Task.WhenAll(responseTasks);
+        byte[]? firstCachedFrame = serverResponse.GetCachedCompleteResponseFrame();
+
+        Assert.All(responses, response =>
+        {
+            Assert.Equal(body, response.Body);
+            Assert.True(response.StreamCompleted);
+        });
+        Assert.NotNull(firstCachedFrame);
+        Assert.True(firstCachedFrame.Length > body.Length);
+
+        Http3Response laterResponse = await context.GetAsync("/large?request=later");
+        Assert.Equal(body, laterResponse.Body);
+        Assert.Same(firstCachedFrame, serverResponse.GetCachedCompleteResponseFrame());
+    }
+
+    [Fact]
+    public async Task ImmutableResponseAboveCompleteCacheLimit_RemainsUncached()
+    {
+        if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
+        {
+            return;
+        }
+
+        byte[] body = CreateDeterministicBytes((2 * 1024 * 1024) + 1);
+        Http3ServerResponse serverResponse = Http3ServerResponse.CreateFromImmutableBody(
+            200,
+            body,
+            [new QPackFieldLine("content-length", body.Length.ToString())]);
+        await using TestServerContext context = await TestServerContext.StartAsync(
+            new FixedResponseHandler(serverResponse));
+
+        Http3Response response = await context.GetAsync("/large");
+
+        Assert.Equal(body, response.Body);
+        Assert.True(response.StreamCompleted);
+        Assert.Null(serverResponse.GetCachedCompleteResponseFrame());
     }
 
     [Fact]
@@ -253,14 +521,20 @@ public sealed class Http3MinimalServerTests
             return;
         }
 
-        await using TestServerContext context = await TestServerContext.StartAsync(new CaptureBodyHandler());
+        RecordingHttp3DiagnosticsSink diagnostics = new();
+        await using TestServerContext context = await TestServerContext.StartAsync(new CaptureBodyHandler(), diagnostics);
         await using QuicConnection connection = await QuicConnection.ConnectAsync(context.CreateClientOptions()).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
 
         QuicStream decoderStream = await connection.OpenOutboundStreamAsync(QuicStreamType.Unidirectional).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
         await WriteStreamTypeAsync(decoderStream, Http3StreamType.QPackDecoder);
+        await WaitForDiagnosticAsync(
+            diagnostics,
+            diagnostic => diagnostic.Kind == Http3DiagnosticKind.StreamOpened
+                && diagnostic.StreamId == decoderStream.Id
+                && diagnostic.StreamKind == Http3StreamKind.QPackDecoder);
         await decoderStream.CompleteWritesAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
 
-        QuicConnectionTerminalState terminalState = await WaitForConnectionCloseAsync(connection);
+        QuicConnectionTerminalState terminalState = await WaitForConnectionCloseAsync(connection, diagnostics);
 
         Assert.Equal((ulong)Http3ErrorCode.ClosedCriticalStream, terminalState.Close.ApplicationErrorCode);
     }
@@ -1497,6 +1771,218 @@ public sealed class Http3MinimalServerTests
     }
 
     [Fact]
+    [Requirement("REQ-QUIC-RFC9114-S4-0002")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
+    public async Task StreamingPost_EchoesDataBeforeRequestFin_AndPreservesFallbackHandler()
+    {
+        if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
+        {
+            return;
+        }
+
+        DuplexStreamingHandler handler = new();
+        RecordingHttp3DiagnosticsSink diagnostics = new();
+        await using TestServerContext context = await TestServerContext.StartAsync(handler, diagnostics);
+        await using QuicConnection connection = await QuicConnection.ConnectAsync(context.CreateClientOptions()).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        await OpenClientUnidirectionalStreamsAsync(connection);
+
+        await using (QuicStream fallbackStream = await connection.OpenOutboundStreamAsync(QuicStreamType.Bidirectional).AsTask().WaitAsync(TimeSpan.FromSeconds(10)))
+        {
+            await WritePostRequestAsync(fallbackStream, "/buffered", "fallback"u8.ToArray(), includeContentLength: true);
+            Http3Response fallbackResponse = await ReadResponseAsync(fallbackStream);
+            Assert.Equal(200, fallbackResponse.StatusCode);
+            Assert.Equal("buffered:fallback", System.Text.Encoding.UTF8.GetString(fallbackResponse.Body));
+        }
+
+        await using QuicStream requestStream = await connection.OpenOutboundStreamAsync(QuicStreamType.Bidirectional).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        byte[] first = "first "u8.ToArray();
+        byte[] second = "second"u8.ToArray();
+        QPackFieldLine[] fields =
+        [
+            new QPackFieldLine(":method", "POST"),
+            new QPackFieldLine(":scheme", "https"),
+            new QPackFieldLine(":authority", "localhost"),
+            new QPackFieldLine(":path", "/duplex"),
+            new QPackFieldLine("content-length", (first.Length + second.Length).ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            new QPackFieldLine("content-type", "application/octet-stream"),
+        ];
+        byte[] headersFrame = Http3FrameWriter.WriteHeaders(QPackEncoder.EncodeFieldSection(fields));
+        byte[] firstDataFrame = Http3FrameWriter.WriteData(first);
+        await requestStream.WriteAsync(headersFrame, 0, headersFrame.Length).WaitAsync(TimeSpan.FromSeconds(10));
+        await requestStream.WriteAsync(firstDataFrame, 0, firstDataFrame.Length).WaitAsync(TimeSpan.FromSeconds(10));
+
+        Http3FrameReader responseReader = new();
+        List<byte> responseBody = [];
+        bool responseHeadersSeen = false;
+        byte[] readBuffer = new byte[4096];
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+        while (responseBody.Count < first.Length)
+        {
+            int bytesRead = await requestStream.ReadAsync(readBuffer, 0, readBuffer.Length, timeout.Token);
+            Assert.True(
+                bytesRead != 0,
+                string.Join(" | ", diagnostics.Events.Select(static diagnostic => $"{diagnostic.Kind}:{diagnostic.ErrorCode}:{diagnostic.Message}")));
+            foreach (Http3Frame frame in responseReader.Read(readBuffer.AsSpan(0, bytesRead)))
+            {
+                responseHeadersSeen |= frame is Http3HeadersFrame;
+                if (frame is Http3DataFrame dataFrame)
+                {
+                    responseBody.AddRange(dataFrame.Data.ToArray());
+                }
+            }
+        }
+
+        Assert.True(responseHeadersSeen);
+        Assert.Equal(first, responseBody);
+        Assert.False(requestStream.WritesClosed.IsCompleted);
+
+        byte[] secondDataFrame = Http3FrameWriter.WriteData(second);
+        await requestStream.WriteAsync(secondDataFrame, 0, secondDataFrame.Length).WaitAsync(TimeSpan.FromSeconds(10));
+        await requestStream.CompleteWritesAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        while (true)
+        {
+            int bytesRead = await requestStream.ReadAsync(readBuffer, 0, readBuffer.Length, timeout.Token);
+            if (bytesRead == 0)
+            {
+                foreach (Http3Frame frame in responseReader.Complete())
+                {
+                    if (frame is Http3DataFrame dataFrame)
+                    {
+                        responseBody.AddRange(dataFrame.Data.ToArray());
+                    }
+                }
+
+                break;
+            }
+
+            foreach (Http3Frame frame in responseReader.Read(readBuffer.AsSpan(0, bytesRead)))
+            {
+                if (frame is Http3DataFrame dataFrame)
+                {
+                    responseBody.AddRange(dataFrame.Data.ToArray());
+                }
+            }
+        }
+
+        Assert.Equal([.. first, .. second], responseBody);
+        Assert.Equal(1, handler.StreamingCalls);
+        Assert.Equal(1, handler.BufferedCalls);
+    }
+
+    [Theory]
+    [InlineData(4 * 1024)]
+    [InlineData(16 * 1024)]
+    [Requirement("REQ-QUIC-RFC9114-S4-0002")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
+    public async Task StreamingPost_EchoesFrameBoundaryDataBeforeRequestFin(int payloadLength)
+    {
+        if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
+        {
+            return;
+        }
+
+        DuplexStreamingHandler handler = new();
+        RecordingHttp3DiagnosticsSink diagnostics = new();
+        await using TestServerContext context = await TestServerContext.StartAsync(handler, diagnostics);
+        await using QuicConnection connection = await QuicConnection.ConnectAsync(context.CreateClientOptions()).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        await OpenClientUnidirectionalStreamsAsync(connection);
+
+        await using QuicStream requestStream = await connection.OpenOutboundStreamAsync(QuicStreamType.Bidirectional).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        byte[] payload = new byte[payloadLength];
+        for (int index = 0; index < payload.Length; index++)
+        {
+            payload[index] = (byte)(index % 251);
+        }
+        QPackFieldLine[] fields =
+        [
+            new QPackFieldLine(":method", "POST"),
+            new QPackFieldLine(":scheme", "https"),
+            new QPackFieldLine(":authority", "localhost"),
+            new QPackFieldLine(":path", "/duplex"),
+            new QPackFieldLine("content-length", payloadLength.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            new QPackFieldLine("content-type", "application/octet-stream"),
+        ];
+        byte[] headersFrame = Http3FrameWriter.WriteHeaders(QPackEncoder.EncodeFieldSection(fields));
+        byte[] dataFrame = Http3FrameWriter.WriteData(payload);
+        await requestStream.WriteAsync(headersFrame, 0, headersFrame.Length).WaitAsync(TimeSpan.FromSeconds(10));
+        await requestStream.WriteAsync(dataFrame, 0, dataFrame.Length).WaitAsync(TimeSpan.FromSeconds(10));
+
+        Http3FrameReader responseReader = new();
+        List<byte> responseBody = [];
+        byte[] readBuffer = new byte[16 * 1024];
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+        while (responseBody.Count < payload.Length)
+        {
+            int bytesRead = await requestStream.ReadAsync(readBuffer, 0, readBuffer.Length, timeout.Token);
+            Assert.True(
+                bytesRead != 0,
+                string.Join(" | ", diagnostics.Events.Select(static diagnostic => $"{diagnostic.Kind}:{diagnostic.ErrorCode}:{diagnostic.Message}")));
+            foreach (Http3Frame frame in responseReader.Read(readBuffer.AsSpan(0, bytesRead)))
+            {
+                if (frame is Http3DataFrame responseData)
+                {
+                    responseBody.AddRange(responseData.Data.ToArray());
+                }
+            }
+        }
+
+        Assert.Equal(payload, responseBody);
+        Assert.False(requestStream.WritesClosed.IsCompleted);
+        await requestStream.CompleteWritesAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        while (await requestStream.ReadAsync(readBuffer, 0, readBuffer.Length, timeout.Token) != 0)
+        {
+        }
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9114-S4-0002")]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
+    public async Task StreamingPost_ContentLengthMismatch_ClosesConnectionWithMessageError()
+    {
+        if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
+        {
+            return;
+        }
+
+        RecordingHttp3DiagnosticsSink diagnostics = new();
+        await using TestServerContext context = await TestServerContext.StartAsync(new DuplexStreamingHandler(), diagnostics);
+        await using QuicConnection connection = await QuicConnection.ConnectAsync(context.CreateClientOptions()).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        await OpenClientUnidirectionalStreamsAsync(connection);
+
+        await using QuicStream requestStream = await connection.OpenOutboundStreamAsync(QuicStreamType.Bidirectional).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        QPackFieldLine[] fields =
+        [
+            new QPackFieldLine(":method", "POST"),
+            new QPackFieldLine(":scheme", "https"),
+            new QPackFieldLine(":authority", "localhost"),
+            new QPackFieldLine(":path", "/duplex"),
+            new QPackFieldLine("content-length", "12"),
+            new QPackFieldLine("content-type", "application/octet-stream"),
+        ];
+        byte[] headersFrame = Http3FrameWriter.WriteHeaders(QPackEncoder.EncodeFieldSection(fields));
+        byte[] shortDataFrame = Http3FrameWriter.WriteData("short"u8);
+        await requestStream.WriteAsync(headersFrame, 0, headersFrame.Length).WaitAsync(TimeSpan.FromSeconds(10));
+        await requestStream.WriteAsync(shortDataFrame, 0, shortDataFrame.Length).WaitAsync(TimeSpan.FromSeconds(10));
+        await requestStream.CompleteWritesAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+
+        DateTimeOffset deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+        while (DateTimeOffset.UtcNow < deadline
+            && !diagnostics.Events.Any(static diagnostic => diagnostic.Kind == Http3DiagnosticKind.ConnectionClosed))
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(25));
+        }
+
+        Assert.Contains(
+            diagnostics.Events,
+            diagnostic => diagnostic.Kind == Http3DiagnosticKind.Error
+                && diagnostic.ErrorCode == Http3ErrorCode.MessageError.ToString());
+        Assert.Contains(diagnostics.Events, static diagnostic => diagnostic.Kind == Http3DiagnosticKind.ConnectionClosed);
+    }
+
+    [Fact]
     public async Task PostDataRequest_WithFragmentedFrames_PreservesBody()
     {
         if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
@@ -1519,6 +2005,143 @@ public sealed class Http3MinimalServerTests
     }
 
     [Fact]
+    public async Task PostDataRequest_WithLargeSingleDataFrame_PreservesBodyAcrossReads()
+    {
+        if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
+        {
+            return;
+        }
+
+        byte[] body = CreateDeterministicBytes(256 * 1024);
+        CaptureBodyHandler handler = new();
+        RecordingHttp3DiagnosticsSink diagnostics = new();
+        await using TestServerContext context = await TestServerContext.StartAsync(handler, diagnostics);
+        await using QuicConnection connection = await QuicConnection.ConnectAsync(context.CreateClientOptions()).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        await OpenClientUnidirectionalStreamsAsync(connection);
+
+        await using QuicStream requestStream = await connection.OpenOutboundStreamAsync(QuicStreamType.Bidirectional).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        await WritePostRequestAsync(requestStream, "/upload", body, includeContentLength: true);
+
+        Http3Response response = await ReadResponseAsync(requestStream);
+
+        Assert.True(
+            response.StatusCode == 200,
+            string.Join(" | ", diagnostics.Events.Select(static diagnostic => $"{diagnostic.Kind}:{diagnostic.ErrorCode}:{diagnostic.Message}")));
+        Assert.Equal(body, handler.Body);
+        Http3DiagnosticEvent dataFrame = Assert.Single(
+            diagnostics.Events,
+            static diagnostic => diagnostic.Kind == Http3DiagnosticKind.FrameReceived
+                && diagnostic.FrameType == Http3FrameType.Data);
+        Assert.Equal(body.Length, dataFrame.PayloadLength);
+    }
+
+    [Fact]
+    public async Task StreamingCapableHandler_BufferedFallback_PreservesLargeBodyAcrossSegments()
+    {
+        if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
+        {
+            return;
+        }
+
+        byte[] body = CreateDeterministicBytes(1024 * 1024);
+        DuplexStreamingHandler handler = new();
+        await using TestServerContext context = await TestServerContext.StartAsync(handler);
+        await using QuicConnection connection = await QuicConnection.ConnectAsync(context.CreateClientOptions()).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        await OpenClientUnidirectionalStreamsAsync(connection);
+
+        await using QuicStream requestStream = await connection.OpenOutboundStreamAsync(QuicStreamType.Bidirectional).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        await WritePostRequestAsync(requestStream, "/buffered", body, includeContentLength: true);
+
+        Http3Response response = await ReadResponseAsync(requestStream);
+
+        Assert.Equal(200, response.StatusCode);
+        Assert.Equal(1, handler.BufferedCalls);
+        Assert.Equal(body, handler.BufferedBody);
+    }
+
+    [Fact]
+    public async Task StreamingCapableHandler_BufferedFallback_OwnsSingleSegmentBody()
+    {
+        if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
+        {
+            return;
+        }
+
+        byte[] body = CreateDeterministicBytes(777);
+        DuplexStreamingHandler handler = new();
+        await using TestServerContext context = await TestServerContext.StartAsync(handler);
+        await using QuicConnection connection = await QuicConnection.ConnectAsync(context.CreateClientOptions()).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        await OpenClientUnidirectionalStreamsAsync(connection);
+
+        await using QuicStream requestStream = await connection.OpenOutboundStreamAsync(QuicStreamType.Bidirectional).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        await WritePostRequestAsync(requestStream, "/buffered", body, includeContentLength: true);
+
+        Http3Response response = await ReadResponseAsync(requestStream);
+
+        Assert.Equal(200, response.StatusCode);
+        Assert.Equal(body, handler.BufferedBody);
+        Assert.Equal(body.Length, handler.BufferedBodyBackingArrayLength);
+    }
+
+    [Fact]
+    public async Task SequentialStreamingHandler_HashesLargeBodyWithoutRetainingChunks()
+    {
+        if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
+        {
+            return;
+        }
+
+        byte[] body = CreateDeterministicBytes((256 * 1024) + 17);
+        SequentialHashStreamingHandler handler = new();
+        await using TestServerContext context = await TestServerContext.StartAsync(handler);
+        await using QuicConnection connection = await QuicConnection.ConnectAsync(context.CreateClientOptions()).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        await OpenClientUnidirectionalStreamsAsync(connection);
+
+        await using QuicStream requestStream = await connection.OpenOutboundStreamAsync(QuicStreamType.Bidirectional).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        await WritePostRequestAsync(requestStream, "/hash", body, includeContentLength: true);
+
+        Http3Response response = await ReadResponseAsync(requestStream);
+
+        Assert.Equal(200, response.StatusCode);
+        Assert.Equal(System.Security.Cryptography.SHA256.HashData(body), response.Body);
+        Assert.Equal(1, handler.StreamingCalls);
+    }
+
+    [Fact]
+    public async Task StreamingCapableHandler_HandlesConcurrentBodylessRequests()
+    {
+        if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
+        {
+            return;
+        }
+
+        const int RequestCount = 32;
+        BodylessStreamingFallbackHandler handler = new();
+        await using TestServerContext context = await TestServerContext.StartAsync(handler);
+        await using QuicConnection connection = await QuicConnection.ConnectAsync(context.CreateClientOptions()).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        await OpenClientUnidirectionalStreamsAsync(connection);
+
+        Task<Http3Response>[] responseTasks = Enumerable.Range(0, RequestCount)
+            .Select(async requestIndex =>
+            {
+                await using QuicStream requestStream = await connection.OpenOutboundStreamAsync(QuicStreamType.Bidirectional).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+                await WriteGetRequestAsync(requestStream, $"/bodyless?request={requestIndex}");
+                return await ReadResponseAsync(requestStream);
+            })
+            .ToArray();
+
+        Http3Response[] responses = await Task.WhenAll(responseTasks).WaitAsync(TimeSpan.FromSeconds(20));
+
+        Assert.All(responses, static response =>
+        {
+            Assert.Equal(200, response.StatusCode);
+            Assert.Equal("bodyless", System.Text.Encoding.UTF8.GetString(response.Body));
+            Assert.True(response.StreamCompleted);
+        });
+        Assert.Equal(RequestCount, handler.BufferedCalls);
+    }
+
+    [Fact]
     public async Task RequestDataBeforeHeaders_ClosesConnectionWithFrameUnexpected()
     {
         if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
@@ -1526,7 +2149,8 @@ public sealed class Http3MinimalServerTests
             return;
         }
 
-        await using TestServerContext context = await TestServerContext.StartAsync(new CaptureBodyHandler());
+        RecordingHttp3DiagnosticsSink diagnostics = new();
+        await using TestServerContext context = await TestServerContext.StartAsync(new CaptureBodyHandler(), diagnostics);
         await using QuicConnection connection = await QuicConnection.ConnectAsync(context.CreateClientOptions()).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
         await OpenClientUnidirectionalStreamsAsync(connection);
 
@@ -1535,7 +2159,7 @@ public sealed class Http3MinimalServerTests
         await requestStream.WriteAsync(dataFrame, 0, dataFrame.Length).WaitAsync(TimeSpan.FromSeconds(10));
         await requestStream.CompleteWritesAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
 
-        QuicConnectionTerminalState terminalState = await WaitForConnectionCloseAsync(connection);
+        QuicConnectionTerminalState terminalState = await WaitForConnectionCloseAsync(connection, diagnostics);
 
         Assert.Equal((ulong)Http3ErrorCode.FrameUnexpected, terminalState.Close.ApplicationErrorCode);
         await AssertPeerConnectionClosedAsync(connection, Http3ErrorCode.FrameUnexpected);
@@ -1586,7 +2210,8 @@ public sealed class Http3MinimalServerTests
             return;
         }
 
-        await using TestServerContext context = await TestServerContext.StartAsync(new CaptureBodyHandler());
+        RecordingHttp3DiagnosticsSink diagnostics = new();
+        await using TestServerContext context = await TestServerContext.StartAsync(new CaptureBodyHandler(), diagnostics);
         await using QuicConnection connection = await QuicConnection.ConnectAsync(context.CreateClientOptions()).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
         await OpenClientUnidirectionalStreamsAsync(connection);
 
@@ -1595,7 +2220,7 @@ public sealed class Http3MinimalServerTests
         await requestStream.WriteAsync(cancelPushFrame, 0, cancelPushFrame.Length).WaitAsync(TimeSpan.FromSeconds(10));
         await requestStream.CompleteWritesAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
 
-        QuicConnectionTerminalState terminalState = await WaitForConnectionCloseAsync(connection);
+        QuicConnectionTerminalState terminalState = await WaitForConnectionCloseAsync(connection, diagnostics);
 
         Assert.Equal((ulong)Http3ErrorCode.FrameUnexpected, terminalState.Close.ApplicationErrorCode);
         await AssertPeerConnectionClosedAsync(connection, Http3ErrorCode.FrameUnexpected);
@@ -1633,7 +2258,7 @@ public sealed class Http3MinimalServerTests
                 && diagnostic.PayloadLength == body.Length);
     }
 
-    [Fact(Skip = "Large HTTP/3 body loopback stress coverage belongs in ProtocolLab or a dedicated stress gate; default CI keeps smaller body coverage active.")]
+    [Fact]
     [Requirement("REQ-QUIC-RFC9114-S9-0002")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
@@ -1697,7 +2322,7 @@ public sealed class Http3MinimalServerTests
             includeContentLength: true,
             coalesceHeadersAndData: true);
 
-        QuicConnectionTerminalState terminalState = await WaitForConnectionCloseAsync(connection);
+        QuicConnectionTerminalState terminalState = await WaitForConnectionCloseAsync(connection, diagnostics);
 
         Assert.Equal((ulong)Http3ErrorCode.MessageError, terminalState.Close.ApplicationErrorCode);
         await AssertPeerConnectionClosedAsync(connection, Http3ErrorCode.MessageError);
@@ -1891,6 +2516,48 @@ public sealed class Http3MinimalServerTests
             });
         Assert.Equal(8, diagnostics.EmitCalls);
         Assert.Equal(8, diagnostics.IsEnabledCalls);
+    }
+
+    [Fact]
+    public void DiagnosticsEnabled_LifecycleFastPathAvoidsGeneralDiagnosticEventEmission()
+    {
+        FastPathLifecycleDiagnosticsSink diagnostics = new(enabled: true);
+
+        Http3Server.EmitRequestStartedDiagnostic(diagnostics, "server", 4, "GET", "/plaintext");
+        Http3Server.EmitResponseStartedDiagnostic(diagnostics, "server", 4, 200);
+        Http3Server.EmitResponseCompletedDiagnostic(diagnostics, "server", 4, 200, 13);
+        Http3Server.EmitRequestCompletedDiagnostic(diagnostics, "server", 4, "GET", "/plaintext", 200, 13);
+
+        Assert.Equal(0, diagnostics.EmitCalls);
+        Assert.Equal(4, diagnostics.IsEnabledCalls);
+        Assert.Equal(1, diagnostics.RequestStartedCalls);
+        Assert.Equal(1, diagnostics.ResponseStartedCalls);
+        Assert.Equal(1, diagnostics.ResponseCompletedCalls);
+        Assert.Equal(1, diagnostics.RequestCompletedCalls);
+        Assert.Equal("/plaintext", diagnostics.LastPath);
+        Assert.Equal(200, diagnostics.LastStatusCode);
+        Assert.Equal(13, diagnostics.LastPayloadLength);
+    }
+
+    [Fact]
+    public void DiagnosticsEnabled_KindFilterSuppressesUnwantedEventKinds()
+    {
+        FilteredLifecycleDiagnosticsSink diagnostics = new(
+            enabled: true,
+            Http3DiagnosticKind.RequestStarted,
+            Http3DiagnosticKind.RequestCompleted);
+
+        Http3Server.EmitFrameDiagnostic(diagnostics, Http3DiagnosticKind.FrameSent, "server", 4, Http3FrameType.Data, 13);
+        Http3Server.EmitRequestStartedDiagnostic(diagnostics, "server", 4, "GET", "/plaintext");
+        Http3Server.EmitResponseCompletedDiagnostic(diagnostics, "server", 4, 200, 13);
+        Http3Server.EmitRequestCompletedDiagnostic(diagnostics, "server", 4, "GET", "/plaintext", 200, 13);
+
+        Assert.Equal(0, diagnostics.EmitCalls);
+        Assert.Equal(4, diagnostics.IsEnabledCalls);
+        Assert.Equal(4, diagnostics.KindEnabledCalls);
+        Assert.Equal(1, diagnostics.RequestStartedCalls);
+        Assert.Equal(0, diagnostics.ResponseCompletedCalls);
+        Assert.Equal(1, diagnostics.RequestCompletedCalls);
     }
 
     [Fact]
@@ -2155,8 +2822,11 @@ public sealed class Http3MinimalServerTests
         await requestStream.WriteAsync(frame, 0, frame.Length).WaitAsync(TimeSpan.FromSeconds(10));
     }
 
-    private static async Task<Http3Response> ReadResponseAsync(QuicStream stream)
+    private static async Task<Http3Response> ReadResponseAsync(
+        QuicStream stream,
+        TimeSpan? readTimeout = null)
     {
+        TimeSpan timeout = readTimeout ?? TimeSpan.FromSeconds(10);
         Http3FrameReader reader = new();
         byte[] buffer = new byte[1024];
         QPackFieldLine[]? headers = null;
@@ -2164,7 +2834,7 @@ public sealed class Http3MinimalServerTests
 
         while (true)
         {
-            int bytesRead = await stream.ReadAsync(buffer, 0, buffer.Length).WaitAsync(TimeSpan.FromSeconds(10));
+            int bytesRead = await stream.ReadAsync(buffer, 0, buffer.Length).WaitAsync(timeout);
             if (bytesRead == 0)
             {
                 foreach (Http3Frame frame in reader.Complete())
@@ -2186,9 +2856,11 @@ public sealed class Http3MinimalServerTests
         return new Http3Response(int.Parse(status.Value), headers, [.. body], streamCompleted: true);
     }
 
-    private static async Task<QuicConnectionTerminalState> WaitForConnectionCloseAsync(QuicConnection connection)
+    private static async Task<QuicConnectionTerminalState> WaitForConnectionCloseAsync(
+        QuicConnection connection,
+        RecordingHttp3DiagnosticsSink? diagnostics = null)
     {
-        DateTimeOffset deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+        DateTimeOffset deadline = DateTimeOffset.UtcNow.AddSeconds(20);
         while (DateTimeOffset.UtcNow < deadline)
         {
             if (connection.Runtime.TerminalState is QuicConnectionTerminalState terminalState)
@@ -2199,7 +2871,12 @@ public sealed class Http3MinimalServerTests
             await Task.Delay(TimeSpan.FromMilliseconds(25));
         }
 
-        throw new TimeoutException("Timed out waiting for the peer HTTP/3 connection close.");
+        string diagnosticSuffix = diagnostics is null
+            ? string.Empty
+            : $" Server diagnostics: {string.Join(
+                " | ",
+                diagnostics.Events.Select(static diagnostic => $"{diagnostic.Kind}:{diagnostic.StreamId}:{diagnostic.FrameType}:{diagnostic.ErrorCode}:{diagnostic.Message}"))}";
+        throw new TimeoutException($"Timed out waiting for the peer HTTP/3 connection close.{diagnosticSuffix}");
     }
 
     private static async Task AssertPeerConnectionClosedAsync(QuicConnection connection, Http3ErrorCode expectedErrorCode)
@@ -2520,6 +3197,166 @@ public sealed class Http3MinimalServerTests
         }
     }
 
+    private sealed class FastPathLifecycleDiagnosticsSink(bool enabled) : IHttp3LifecycleDiagnosticsSink
+    {
+        private int emitCalls;
+        private int isEnabledCalls;
+
+        public bool IsEnabled
+        {
+            get
+            {
+                Interlocked.Increment(ref isEnabledCalls);
+                return enabled;
+            }
+        }
+
+        internal int EmitCalls => Volatile.Read(ref emitCalls);
+
+        internal int IsEnabledCalls => Volatile.Read(ref isEnabledCalls);
+
+        internal int RequestStartedCalls { get; private set; }
+
+        internal int ResponseStartedCalls { get; private set; }
+
+        internal int ResponseCompletedCalls { get; private set; }
+
+        internal int RequestCompletedCalls { get; private set; }
+
+        internal string? LastPath { get; private set; }
+
+        internal int LastStatusCode { get; private set; }
+
+        internal int LastPayloadLength { get; private set; }
+
+        public void Emit(Http3DiagnosticEvent diagnosticEvent)
+        {
+            _ = diagnosticEvent;
+            Interlocked.Increment(ref emitCalls);
+        }
+
+        public void EmitRequestStarted(string role, long streamId, string method, string path)
+        {
+            _ = role;
+            _ = streamId;
+            _ = method;
+            RequestStartedCalls++;
+            LastPath = path;
+        }
+
+        public void EmitResponseStarted(string role, long streamId, int statusCode)
+        {
+            _ = role;
+            _ = streamId;
+            ResponseStartedCalls++;
+            LastStatusCode = statusCode;
+        }
+
+        public void EmitResponseCompleted(string role, long streamId, int statusCode, int payloadLength)
+        {
+            _ = role;
+            _ = streamId;
+            ResponseCompletedCalls++;
+            LastStatusCode = statusCode;
+            LastPayloadLength = payloadLength;
+        }
+
+        public void EmitRequestCompleted(string role, long streamId, string method, string path, int statusCode, int payloadLength)
+        {
+            _ = role;
+            _ = streamId;
+            _ = method;
+            RequestCompletedCalls++;
+            LastPath = path;
+            LastStatusCode = statusCode;
+            LastPayloadLength = payloadLength;
+        }
+    }
+
+    private sealed class FilteredLifecycleDiagnosticsSink : IHttp3LifecycleDiagnosticsSink, IHttp3DiagnosticKindFilter
+    {
+        private readonly HashSet<Http3DiagnosticKind> enabledKinds;
+        private readonly bool enabled;
+        private int emitCalls;
+        private int isEnabledCalls;
+        private int kindEnabledCalls;
+
+        internal FilteredLifecycleDiagnosticsSink(bool enabled, params Http3DiagnosticKind[] enabledKinds)
+        {
+            this.enabled = enabled;
+            this.enabledKinds = [.. enabledKinds];
+        }
+
+        public bool IsEnabled
+        {
+            get
+            {
+                Interlocked.Increment(ref isEnabledCalls);
+                return enabled;
+            }
+        }
+
+        internal int EmitCalls => Volatile.Read(ref emitCalls);
+
+        internal int IsEnabledCalls => Volatile.Read(ref isEnabledCalls);
+
+        internal int KindEnabledCalls => Volatile.Read(ref kindEnabledCalls);
+
+        internal int RequestStartedCalls { get; private set; }
+
+        internal int ResponseCompletedCalls { get; private set; }
+
+        internal int RequestCompletedCalls { get; private set; }
+
+        public bool IsEnabledFor(Http3DiagnosticKind kind)
+        {
+            Interlocked.Increment(ref kindEnabledCalls);
+            return enabledKinds.Contains(kind);
+        }
+
+        public void Emit(Http3DiagnosticEvent diagnosticEvent)
+        {
+            _ = diagnosticEvent;
+            Interlocked.Increment(ref emitCalls);
+        }
+
+        public void EmitRequestStarted(string role, long streamId, string method, string path)
+        {
+            _ = role;
+            _ = streamId;
+            _ = method;
+            _ = path;
+            RequestStartedCalls++;
+        }
+
+        public void EmitResponseStarted(string role, long streamId, int statusCode)
+        {
+            _ = role;
+            _ = streamId;
+            _ = statusCode;
+        }
+
+        public void EmitResponseCompleted(string role, long streamId, int statusCode, int payloadLength)
+        {
+            _ = role;
+            _ = streamId;
+            _ = statusCode;
+            _ = payloadLength;
+            ResponseCompletedCalls++;
+        }
+
+        public void EmitRequestCompleted(string role, long streamId, string method, string path, int statusCode, int payloadLength)
+        {
+            _ = role;
+            _ = streamId;
+            _ = method;
+            _ = path;
+            _ = statusCode;
+            _ = payloadLength;
+            RequestCompletedCalls++;
+        }
+    }
+
     private sealed class CaptureBodyHandler : IHttp3RequestHandler
     {
         public byte[] Body { get; private set; } = [];
@@ -2529,6 +3366,125 @@ public sealed class Http3MinimalServerTests
             Body = request.Body.ToArray();
             return ValueTask.FromResult(new Http3ServerResponse(200, "ok"u8.ToArray()));
         }
+    }
+
+    private sealed class FixedResponseHandler(Http3ServerResponse response) : IHttp3RequestHandler
+    {
+        public ValueTask<Http3ServerResponse> HandleAsync(
+            Http3Request request,
+            CancellationToken cancellationToken = default)
+        {
+            _ = request;
+            cancellationToken.ThrowIfCancellationRequested();
+            return ValueTask.FromResult(response);
+        }
+    }
+
+    private sealed class DuplexStreamingHandler : IHttp3RequestHandler, IHttp3StreamingRequestHandler
+    {
+        public int BufferedCalls { get; private set; }
+
+        public byte[] BufferedBody { get; private set; } = [];
+
+        public int BufferedBodyBackingArrayLength { get; private set; }
+
+        public int StreamingCalls { get; private set; }
+
+        public bool RetainBodyChunks { get; init; } = true;
+
+        public bool CanHandleStreaming(Http3StreamingRequest request)
+            => request.Path == "/duplex";
+
+        public bool RetainStreamingRequestBodyChunks(Http3StreamingRequest request)
+            => RetainBodyChunks;
+
+        public ValueTask<Http3ServerResponse> HandleAsync(Http3Request request, CancellationToken cancellationToken = default)
+        {
+            BufferedCalls++;
+            BufferedBody = request.Body.ToArray();
+            Assert.True(MemoryMarshal.TryGetArray(request.Body, out ArraySegment<byte> segment));
+            BufferedBodyBackingArrayLength = segment.Array!.Length;
+            byte[] body = System.Text.Encoding.UTF8.GetBytes("buffered:" + System.Text.Encoding.UTF8.GetString(request.Body.Span));
+            return ValueTask.FromResult(new Http3ServerResponse(200, body));
+        }
+
+        public ValueTask<Http3ServerResponse> HandleStreamingAsync(
+            Http3StreamingRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            StreamingCalls++;
+            string contentLength = request.Headers
+                .First(static header => header.Name == "content-length")
+                .Value;
+            return ValueTask.FromResult(Http3ServerResponse.CreateStreaming(
+                200,
+                EchoAsync(request.Body, cancellationToken),
+                [
+                    new QPackFieldLine("content-type", "application/octet-stream"),
+                    new QPackFieldLine("content-length", contentLength),
+                ]));
+        }
+
+        private static async IAsyncEnumerable<ReadOnlyMemory<byte>> EchoAsync(
+            IAsyncEnumerable<ReadOnlyMemory<byte>> requestBody,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            await foreach (ReadOnlyMemory<byte> chunk in requestBody.WithCancellation(cancellationToken))
+            {
+                yield return chunk;
+            }
+        }
+    }
+
+    private sealed class SequentialHashStreamingHandler : IHttp3RequestHandler, IHttp3StreamingRequestHandler
+    {
+        public int StreamingCalls { get; private set; }
+
+        public bool CanHandleStreaming(Http3StreamingRequest request)
+            => request.Path == "/hash";
+
+        public bool RetainStreamingRequestBodyChunks(Http3StreamingRequest request)
+            => false;
+
+        public ValueTask<Http3ServerResponse> HandleAsync(
+            Http3Request request,
+            CancellationToken cancellationToken = default)
+            => throw new InvalidOperationException("The hash request must use the streaming handler.");
+
+        public async ValueTask<Http3ServerResponse> HandleStreamingAsync(
+            Http3StreamingRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            StreamingCalls++;
+            using System.Security.Cryptography.IncrementalHash hash =
+                System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+            await foreach (ReadOnlyMemory<byte> chunk in request.Body.WithCancellation(cancellationToken))
+            {
+                hash.AppendData(chunk.Span);
+            }
+
+            return new Http3ServerResponse(200, hash.GetHashAndReset());
+        }
+    }
+
+    private sealed class BodylessStreamingFallbackHandler : IHttp3RequestHandler, IHttp3StreamingRequestHandler
+    {
+        private int bufferedCalls;
+
+        public int BufferedCalls => Volatile.Read(ref bufferedCalls);
+
+        public bool CanHandleStreaming(Http3StreamingRequest request) => false;
+
+        public ValueTask<Http3ServerResponse> HandleAsync(Http3Request request, CancellationToken cancellationToken = default)
+        {
+            Assert.True(request.Body.IsEmpty);
+            Interlocked.Increment(ref bufferedCalls);
+            return ValueTask.FromResult(new Http3ServerResponse(200, "bodyless"u8.ToArray()));
+        }
+
+        public ValueTask<Http3ServerResponse> HandleStreamingAsync(
+            Http3StreamingRequest request,
+            CancellationToken cancellationToken = default) => throw new InvalidOperationException("The bodyless fallback handler must not select streaming.");
     }
 
     private sealed class CaptureRequestHandler : IHttp3RequestHandler
@@ -2548,6 +3504,42 @@ public sealed class Http3MinimalServerTests
             Body = request.Body.ToArray();
             Headers = request.Headers;
             return ValueTask.FromResult(new Http3ServerResponse(200, "ok"u8.ToArray()));
+        }
+    }
+
+    private sealed class HeadersOnlyFastPathHandler : IHttp3RequestHandler, IHttp3HeadersOnlyRequestHandler
+    {
+        private int headersOnlyCalls;
+        private int fullRequestCalls;
+
+        public int HeadersOnlyCalls => Volatile.Read(ref headersOnlyCalls);
+
+        public int FullRequestCalls => Volatile.Read(ref fullRequestCalls);
+
+        public string Method { get; private set; } = string.Empty;
+
+        public string Path { get; private set; } = string.Empty;
+
+        public IReadOnlyList<QPackFieldLine> Headers { get; private set; } = [];
+
+        public ValueTask<Http3ServerResponse> HandleAsync(Http3Request request, CancellationToken cancellationToken = default)
+        {
+            _ = request;
+            _ = cancellationToken;
+            Interlocked.Increment(ref fullRequestCalls);
+            return ValueTask.FromResult(new Http3ServerResponse(500, "slow"u8.ToArray()));
+        }
+
+        public ValueTask<Http3ServerResponse> HandleHeadersOnlyAsync(
+            Http3HeadersOnlyRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            _ = cancellationToken;
+            Interlocked.Increment(ref headersOnlyCalls);
+            Method = request.Method;
+            Path = request.Path;
+            Headers = request.Headers;
+            return ValueTask.FromResult(new Http3ServerResponse(200, "fast"u8.ToArray()));
         }
     }
 

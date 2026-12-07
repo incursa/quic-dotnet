@@ -10,7 +10,7 @@ public sealed class Http3DatagramAndCapsuleTests
     [Requirement("REQ-QUIC-RFC9297-0002")]
     [Requirement("REQ-QUIC-RFC9297-0008")]
     [Requirement("REQ-QUIC-RFC9297-0009")]
-    [Requirement("REQ-QUIC-RFC9297-0012")]
+    [Requirement("RFC9297-S2-1-P3-4-S2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void DatagramCodec_EncodesQuarterStreamIdBeforePayload()
@@ -28,7 +28,7 @@ public sealed class Http3DatagramAndCapsuleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9297-0012")]
+    [Requirement("RFC9297-S2-1-P3-4-S2-R01")]
     [CoverageType(RequirementCoverageType.Edge)]
     [Trait("Category", "Edge")]
     public void DatagramCodec_AllowsEmptyPayloadAfterQuarterStreamId()
@@ -82,7 +82,7 @@ public sealed class Http3DatagramAndCapsuleTests
     [Fact]
     [Requirement("REQ-QUIC-RFC9297-0010")]
     [Requirement("REQ-QUIC-RFC9297-0011")]
-    [Requirement("REQ-QUIC-RFC9297-0012")]
+    [Requirement("RFC9297-S2-1-P3-4-S2-R01")]
     [Requirement("REQ-QUIC-RFC9297-0013")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
@@ -98,7 +98,7 @@ public sealed class Http3DatagramAndCapsuleTests
     [Requirement("REQ-QUIC-RFC9297-0001")]
     [Requirement("REQ-QUIC-RFC9297-0008")]
     [Requirement("REQ-QUIC-RFC9297-0009")]
-    [Requirement("REQ-QUIC-RFC9297-0012")]
+    [Requirement("RFC9297-S2-1-P3-4-S2-R01")]
     [Requirement("REQ-QUIC-RFC9297-0013")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
@@ -134,8 +134,8 @@ public sealed class Http3DatagramAndCapsuleTests
 
     [Fact]
     [Requirement("REQ-QUIC-RFC9297-0003")]
-    [Requirement("REQ-QUIC-RFC9297-0018")]
-    [Requirement("REQ-QUIC-RFC9297-0025")]
+    [Requirement("RFC9297-S2-1-1-P2-R01")]
+    [Requirement("RFC9297-S2-1-1-P4-S4-R01")]
     [Requirement("REQ-QUIC-RFC9297-0076")]
     [Requirement("REQ-QUIC-RFC9297-0077")]
     [CoverageType(RequirementCoverageType.Positive)]
@@ -157,9 +157,9 @@ public sealed class Http3DatagramAndCapsuleTests
 
     [Fact]
     [Requirement("REQ-QUIC-RFC9297-0003")]
-    [Requirement("REQ-QUIC-RFC9297-0018")]
-    [Requirement("REQ-QUIC-RFC9297-0019")]
-    [Requirement("REQ-QUIC-RFC9297-0025")]
+    [Requirement("RFC9297-S2-1-1-P2-R01")]
+    [Requirement("RFC9297-S2-1-1-P2-S2-R01")]
+    [Requirement("RFC9297-S2-1-1-P4-S4-R01")]
     [Requirement("REQ-QUIC-RFC9297-0076")]
     [Requirement("REQ-QUIC-RFC9297-0077")]
     [CoverageType(RequirementCoverageType.Negative)]
@@ -174,9 +174,9 @@ public sealed class Http3DatagramAndCapsuleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9297-0018")]
-    [Requirement("REQ-QUIC-RFC9297-0019")]
-    [Requirement("REQ-QUIC-RFC9297-0025")]
+    [Requirement("RFC9297-S2-1-1-P2-R01")]
+    [Requirement("RFC9297-S2-1-1-P2-S2-R01")]
+    [Requirement("RFC9297-S2-1-1-P4-S4-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void SettingsH3Datagram_InvalidValuesMapToSettingsError()
@@ -189,7 +189,7 @@ public sealed class Http3DatagramAndCapsuleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9297-0020")]
+    [Requirement("RFC9297-S2-1-1-P3-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void DatagramSupport_GatesSendingOnLocalAndPeerSettings()
@@ -200,7 +200,7 @@ public sealed class Http3DatagramAndCapsuleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9297-0020")]
+    [Requirement("RFC9297-S2-1-1-P3-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void DatagramSupport_DoesNotSendWhenEitherEndpointDisablesDatagrams()
@@ -210,9 +210,9 @@ public sealed class Http3DatagramAndCapsuleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9297-0021")]
-    [Requirement("REQ-QUIC-RFC9297-0022")]
-    [Requirement("REQ-QUIC-RFC9297-0024")]
+    [Requirement("RFC9297-S2-1-1-P4-R01")]
+    [Requirement("RFC9297-S2-1-1-P4-S2-R01")]
+    [Requirement("RFC9297-S2-1-1-P4-S3-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void DatagramSupport_AcceptsNondecreasingZeroRttSettings()
@@ -223,9 +223,9 @@ public sealed class Http3DatagramAndCapsuleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9297-0022")]
-    [Requirement("REQ-QUIC-RFC9297-0023")]
-    [Requirement("REQ-QUIC-RFC9297-0024")]
+    [Requirement("RFC9297-S2-1-1-P4-S2-R01")]
+    [Requirement("RFC9297-S2-1-1-P4-S3-R02")]
+    [Requirement("RFC9297-S2-1-1-P4-S3-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void DatagramSupport_RejectsLoweredZeroRttSettings()
@@ -237,9 +237,9 @@ public sealed class Http3DatagramAndCapsuleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9297-0022")]
-    [Requirement("REQ-QUIC-RFC9297-0023")]
-    [Requirement("REQ-QUIC-RFC9297-0024")]
+    [Requirement("RFC9297-S2-1-1-P4-S2-R01")]
+    [Requirement("RFC9297-S2-1-1-P4-S3-R02")]
+    [Requirement("RFC9297-S2-1-1-P4-S3-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void DatagramSupport_LoweredZeroRttSettingsMapToSettingsError()
@@ -272,7 +272,7 @@ public sealed class Http3DatagramAndCapsuleTests
     [Requirement("REQ-QUIC-RFC9297-0001")]
     [Requirement("REQ-QUIC-RFC9297-0028")]
     [Requirement("REQ-QUIC-RFC9297-0029")]
-    [Requirement("REQ-QUIC-RFC9297-0030")]
+    [Requirement("RFC9297-S3-2-P4-2-S1-R01")]
     [Requirement("REQ-QUIC-RFC9297-0031")]
     [Requirement("REQ-QUIC-RFC9297-0032")]
     [CoverageType(RequirementCoverageType.Positive)]
@@ -293,7 +293,7 @@ public sealed class Http3DatagramAndCapsuleTests
     [Fact]
     [Requirement("REQ-QUIC-RFC9297-0033")]
     [Requirement("REQ-QUIC-RFC9297-0034")]
-    [Requirement("REQ-QUIC-RFC9297-0035")]
+    [Requirement("RFC9297-S3-2-P7-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void CapsuleCodec_RetainsKnownCapsulesAndSilentlyDropsUnknownCapsules()
@@ -311,20 +311,20 @@ public sealed class Http3DatagramAndCapsuleTests
     [Fact]
     [Requirement("REQ-QUIC-RFC9297-0028")]
     [Requirement("REQ-QUIC-RFC9297-0029")]
-    [Requirement("REQ-QUIC-RFC9297-0030")]
+    [Requirement("RFC9297-S3-2-P4-2-S1-R01")]
     [Requirement("REQ-QUIC-RFC9297-0031")]
     [Requirement("REQ-QUIC-RFC9297-0032")]
     [Requirement("REQ-QUIC-RFC9297-0033")]
     [Requirement("REQ-QUIC-RFC9297-0034")]
-    [Requirement("REQ-QUIC-RFC9297-0035")]
-    [Requirement("REQ-QUIC-RFC9297-0047")]
-    [Requirement("REQ-QUIC-RFC9297-0049")]
-    [Requirement("REQ-QUIC-RFC9297-0051")]
+    [Requirement("RFC9297-S3-2-P7-R01")]
+    [Requirement("RFC9297-S3-3-P1-R01")]
+    [Requirement("RFC9297-S3-3-P2-S1-R01")]
+    [Requirement("RFC9297-S3-3-P3-R01")]
     [Requirement("REQ-QUIC-RFC9297-0061")]
     [Requirement("REQ-QUIC-RFC9297-0062")]
     [Requirement("REQ-QUIC-RFC9297-0063")]
     [Requirement("REQ-QUIC-RFC9297-0064")]
-    [Requirement("REQ-QUIC-RFC9297-0065")]
+    [Requirement("RFC9297-S3-5-P3-2-S2-R01")]
     [Requirement("REQ-QUIC-RFC9297-0084")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
@@ -338,7 +338,7 @@ public sealed class Http3DatagramAndCapsuleTests
     [Fact]
     [Requirement("REQ-QUIC-RFC9297-0028")]
     [Requirement("REQ-QUIC-RFC9297-0029")]
-    [Requirement("REQ-QUIC-RFC9297-0030")]
+    [Requirement("RFC9297-S3-2-P4-2-S1-R01")]
     [Requirement("REQ-QUIC-RFC9297-0031")]
     [Requirement("REQ-QUIC-RFC9297-0032")]
     [CoverageType(RequirementCoverageType.Negative)]
@@ -353,10 +353,10 @@ public sealed class Http3DatagramAndCapsuleTests
     [Fact]
     [Requirement("REQ-QUIC-RFC9297-0033")]
     [Requirement("REQ-QUIC-RFC9297-0034")]
-    [Requirement("REQ-QUIC-RFC9297-0035")]
-    [Requirement("REQ-QUIC-RFC9297-0047")]
-    [Requirement("REQ-QUIC-RFC9297-0049")]
-    [Requirement("REQ-QUIC-RFC9297-0051")]
+    [Requirement("RFC9297-S3-2-P7-R01")]
+    [Requirement("RFC9297-S3-3-P1-R01")]
+    [Requirement("RFC9297-S3-3-P2-S1-R01")]
+    [Requirement("RFC9297-S3-3-P3-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void CapsuleCodec_RejectsTruncatedKnownCapsuleAsMalformedMessage()
@@ -367,9 +367,9 @@ public sealed class Http3DatagramAndCapsuleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9297-0047")]
-    [Requirement("REQ-QUIC-RFC9297-0049")]
-    [Requirement("REQ-QUIC-RFC9297-0051")]
+    [Requirement("RFC9297-S3-3-P1-R01")]
+    [Requirement("RFC9297-S3-3-P2-S1-R01")]
+    [Requirement("RFC9297-S3-3-P3-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void CapsuleCodec_ParsesCompleteCapsulesWithoutMalformedMessageError()
@@ -385,7 +385,7 @@ public sealed class Http3DatagramAndCapsuleTests
     [Requirement("REQ-QUIC-RFC9297-0062")]
     [Requirement("REQ-QUIC-RFC9297-0063")]
     [Requirement("REQ-QUIC-RFC9297-0064")]
-    [Requirement("REQ-QUIC-RFC9297-0065")]
+    [Requirement("RFC9297-S3-5-P3-2-S2-R01")]
     [Requirement("REQ-QUIC-RFC9297-0084")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
@@ -401,7 +401,7 @@ public sealed class Http3DatagramAndCapsuleTests
     [Requirement("REQ-QUIC-RFC9297-0062")]
     [Requirement("REQ-QUIC-RFC9297-0063")]
     [Requirement("REQ-QUIC-RFC9297-0064")]
-    [Requirement("REQ-QUIC-RFC9297-0065")]
+    [Requirement("RFC9297-S3-5-P3-2-S2-R01")]
     [Requirement("REQ-QUIC-RFC9297-0084")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]

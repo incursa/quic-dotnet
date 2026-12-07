@@ -1,12 +1,15 @@
 // Copyright (c) 2026 Incursa LLC.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using System.Buffers;
+
 namespace Incursa.Quic;
 
 // TLS/bootstrap handling, packet ingress, and transport-parameter commits.
 internal sealed partial class QuicConnectionRuntime
 {
     private const int BitsPerByte = 8;
+    private const int InitialNewlyAcknowledgedAckElicitingPacketNumberCapacity = 32;
     private const ulong MaximumStreamLimit = 1UL << 60;
     private static readonly bool ApplicationReceiveDebugEnabled =
         string.Equals(
@@ -383,7 +386,7 @@ internal sealed partial class QuicConnectionRuntime
     }
 
     private bool TryHandleInitialPacketReceived(
-        QuicConnectionPacketReceivedEvent packetReceivedEvent,
+        QuicConnectionPacketReceivedContext packetReceivedEvent,
         long nowTicks,
         ref QuicConnectionEffectAccumulator effects)
     {
@@ -595,7 +598,7 @@ internal sealed partial class QuicConnectionRuntime
     }
 
     private bool TryHandleHandshakePacketReceived(
-        QuicConnectionPacketReceivedEvent packetReceivedEvent,
+        QuicConnectionPacketReceivedContext packetReceivedEvent,
         long nowTicks,
         ref QuicConnectionEffectAccumulator effects)
     {
@@ -607,7 +610,7 @@ internal sealed partial class QuicConnectionRuntime
     }
 
     private bool TryHandleHandshakePacketReceived(
-        QuicConnectionPacketReceivedEvent packetReceivedEvent,
+        QuicConnectionPacketReceivedContext packetReceivedEvent,
         long nowTicks,
         bool allowDeferredBuffering,
         ref QuicConnectionEffectAccumulator effects)
@@ -751,7 +754,7 @@ internal sealed partial class QuicConnectionRuntime
     }
 
     private bool TryBufferEstablishmentHandshakePacketForDeferredRetry(
-        QuicConnectionPacketReceivedEvent packetReceivedEvent)
+        QuicConnectionPacketReceivedContext packetReceivedEvent)
     {
         if (tlsState.Role != QuicTlsRole.Client
             || phase != QuicConnectionPhase.Establishing
@@ -788,9 +791,13 @@ internal sealed partial class QuicConnectionRuntime
             RemoveBufferedEstablishmentHandshakePacketAt(0);
         }
 
-        byte[] sourceConnectionIdBuffer = QuicBufferPool.RentBytes(sourceConnectionId.Length);
+        byte[] sourceConnectionIdBuffer = QuicBufferPool.RentBytes(
+            sourceConnectionId.Length,
+            QuicBufferPoolOwner.InboundDatagram);
         sourceConnectionId.CopyTo(sourceConnectionIdBuffer);
-        byte[] datagramBuffer = QuicBufferPool.RentBytes(packetReceivedEvent.Datagram.Length);
+        byte[] datagramBuffer = QuicBufferPool.RentBytes(
+            packetReceivedEvent.Datagram.Length,
+            QuicBufferPoolOwner.InboundDatagram);
         packetReceivedEvent.Datagram.CopyTo(datagramBuffer);
 
         bufferedEstablishmentHandshakePackets.Add(new BufferedEstablishmentHandshakePacket(
@@ -840,7 +847,7 @@ internal sealed partial class QuicConnectionRuntime
             try
             {
                 stateChanged |= TryHandleHandshakePacketReceived(
-                    new QuicConnectionPacketReceivedEvent(
+                    new QuicConnectionPacketReceivedContext(
                         nowTicks,
                         bufferedPacket.PathIdentity,
                         bufferedPacket.Datagram,
@@ -1155,8 +1162,9 @@ internal sealed partial class QuicConnectionRuntime
     }
 
     private bool TryHandleApplicationPacketReceived(
-        QuicConnectionPacketReceivedEvent packetReceivedEvent,
+        QuicConnectionPacketReceivedContext packetReceivedEvent,
         long nowTicks,
+        bool deferApplicationAckFinalization,
         ref QuicConnectionEffectAccumulator effects)
     {
         if (IsVersion1ZeroRttPacket(packetReceivedEvent.Datagram))
@@ -1186,6 +1194,7 @@ internal sealed partial class QuicConnectionRuntime
         bool openedPacketOwned = false;
         try
         {
+            long phaseStartedTimestamp = QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp();
             if (handshakeFlowCoordinator.TryOpenProtectedApplicationDataPacketLease(
                     packetReceivedEvent.Datagram.Span,
                     tlsState.OneRttOpenPacketProtectionMaterial!.Value,
@@ -1232,21 +1241,38 @@ internal sealed partial class QuicConnectionRuntime
                 else
                 {
                     // The first observed phase-1 packet may already require successor keys.
-                    if (!tlsBridgeDriver.TryEnsureNextOneRttOpenPacketProtectionMaterial(
-                            out QuicTlsPacketProtectionMaterial successorOpenMaterial,
-                            out bool retainedNextOpenMaterial))
+                    bool canReplaceAcknowledgedRetainedOldMaterial =
+                        tlsState.KeyUpdateInstalled
+                        && tlsState.CurrentOneRttKeyPhaseAcknowledged
+                        && tlsState.RetainedOldOneRttOpenPacketProtectionMaterial.HasValue;
+                    if (!tlsBridgeDriver.TryDeriveOneRttSuccessorPacketProtectionMaterial(
+                            out QuicTlsPacketProtectionMaterial derivedSuccessorOpenMaterial,
+                            out QuicTlsPacketProtectionMaterial successorProtectMaterial))
                     {
                         return false;
                     }
 
-                    stateChanged |= retainedNextOpenMaterial;
+                    QuicTlsPacketProtectionMaterial successorOpenMaterial;
+                    if (canReplaceAcknowledgedRetainedOldMaterial)
+                    {
+                        successorOpenMaterial = derivedSuccessorOpenMaterial;
+                    }
+                    else
+                    {
+                        if (!tlsBridgeDriver.TryEnsureNextOneRttOpenPacketProtectionMaterial(
+                                out successorOpenMaterial,
+                                out bool retainedNextOpenMaterial))
+                        {
+                            return false;
+                        }
+
+                        stateChanged |= retainedNextOpenMaterial;
+                    }
+
                     bool expectedSuccessorKeyPhase =
                         ((tlsState.CurrentOneRttKeyPhase + 1UL) & 1UL) == 1UL;
                     bool installedSuccessor = false;
-                    if (!tlsBridgeDriver.TryDeriveOneRttSuccessorPacketProtectionMaterial(
-                            out QuicTlsPacketProtectionMaterial derivedSuccessorOpenMaterial,
-                            out QuicTlsPacketProtectionMaterial successorProtectMaterial)
-                        || !derivedSuccessorOpenMaterial.Matches(successorOpenMaterial)
+                    if (!derivedSuccessorOpenMaterial.Matches(successorOpenMaterial)
                         || !handshakeFlowCoordinator.TryOpenProtectedApplicationDataPacketLease(
                             packetReceivedEvent.Datagram.Span,
                             successorOpenMaterial,
@@ -1262,6 +1288,16 @@ internal sealed partial class QuicConnectionRuntime
                     }
 
                     openedPacketOwned = true;
+                    if (canReplaceAcknowledgedRetainedOldMaterial)
+                    {
+                        if (!TryDiscardRetainedOldOneRttKeyMaterial(ref effects))
+                        {
+                            return stateChanged;
+                        }
+
+                        stateChanged = true;
+                    }
+
                     if (tlsState.KeyUpdateInstalled)
                     {
                         installedSuccessor = tlsBridgeDriver.TryInstallRepeatedPeerOneRttKeyUpdate(
@@ -1284,6 +1320,12 @@ internal sealed partial class QuicConnectionRuntime
                     stateChanged = true;
                 }
             }
+
+        QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+            tlsState.Role,
+            "open",
+            phaseStartedTimestamp);
+        phaseStartedTimestamp = QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp();
 
         QuicAeadKeyLifecycle? openedKeyLifecycle = openedWithRetainedOldOpenMaterial
             ? tlsState.RetainedOldOneRttOpenKeyLifecycle
@@ -1383,9 +1425,15 @@ internal sealed partial class QuicConnectionRuntime
         bool receivedOnlyProbingFrames = ContainsOnlyProbingFrames(
             openedPacket.Span.Slice(payloadOffset, payloadLength));
         int offset = payloadOffset;
+        QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+            tlsState.Role,
+            "prepare",
+            phaseStartedTimestamp);
+        phaseStartedTimestamp = QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp();
 
         while (offset < payloadEnd)
         {
+            long frameStartedTimestamp = QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp();
             ReadOnlySpan<byte> remaining = openedPacket.Span.Slice(offset, payloadEnd - offset);
             ReadOnlyMemory<byte> remainingMemory = openedPacket.Memory.Slice(offset, payloadEnd - offset);
             if (QuicFrameCodec.TryParsePaddingFrame(remaining, out int paddingBytesConsumed))
@@ -1432,6 +1480,10 @@ internal sealed partial class QuicConnectionRuntime
 
                 processedApplicationAckFrame = true;
                 offset += ackBytesConsumed;
+                QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+                    tlsState.Role,
+                    "frame_ack",
+                    frameStartedTimestamp);
                 continue;
             }
 
@@ -1522,6 +1574,41 @@ internal sealed partial class QuicConnectionRuntime
                     ref effects);
             }
 
+            if (QuicFrameCodec.TryParseDataBlockedFrame(
+                remaining,
+                out QuicDataBlockedFrame dataBlockedFrame,
+                out int dataBlockedBytesConsumed))
+            {
+                if (dataBlockedBytesConsumed <= 0)
+                {
+                    return false;
+                }
+
+                ulong currentConnectionReceiveLimit = streamRegistry.Bookkeeping.ConnectionReceiveLimit;
+                if (dataBlockedFrame.MaximumData < currentConnectionReceiveLimit)
+                {
+                    _ = TryDeferFlowControlCreditUpdate(
+                        new QuicMaxDataFrame(currentConnectionReceiveLimit),
+                        null);
+                    stateChanged |= TryFlushPendingFlowControlCreditUpdates(ref effects);
+                }
+
+                offset += dataBlockedBytesConsumed;
+                packetAckEliciting = true;
+                continue;
+            }
+
+            if (QuicPacketFrameLegality.TryReadApplicationFrameType(remaining, out ulong malformedDataBlockedFrameType)
+                && malformedDataBlockedFrameType == QuicPacketFrameLegality.HandshakePacketDataBlockedFrameType)
+            {
+                return TryHandleApplicationDataFrameError(
+                    nowTicks,
+                    malformedDataBlockedFrameType,
+                    QuicTransportErrorCode.FrameEncodingError,
+                    "The peer sent an invalid DATA_BLOCKED frame.",
+                    ref effects);
+            }
+
             if (QuicFrameCodec.TryParseStreamDataBlockedFrame(
                 remaining,
                 out QuicStreamDataBlockedFrame streamDataBlockedFrame,
@@ -1559,7 +1646,7 @@ internal sealed partial class QuicConnectionRuntime
                     return false;
                 }
 
-                _ = streamsBlockedFrame;
+                stateChanged |= TryReplayPeerStreamCapacity(streamsBlockedFrame, ref effects);
                 offset += streamsBlockedBytesConsumed;
                 packetAckEliciting = true;
                 continue;
@@ -1865,9 +1952,6 @@ internal sealed partial class QuicConnectionRuntime
                 Console.Error.WriteLine(
                     $"app-rx stream role={tlsState.Role} packet={packetNumber} stream={streamFrame.StreamId.Value} offset={streamFrame.Offset} length={streamFrame.StreamDataLength} fin={streamFrame.IsFin}.");
             }
-            _ = streamRegistry.Bookkeeping.TryGetStreamSnapshot(
-                streamFrame.StreamId.Value,
-                out QuicConnectionStreamSnapshot previousStreamSnapshot);
             if (!streamRegistry.Bookkeeping.TryReceiveStreamFrame(streamFrame, out QuicTransportErrorCode errorCode, QuicApplicationDataEpoch.OneRtt))
             {
                 if (ApplicationReceiveRejectDiagnosticsEnabled)
@@ -1911,7 +1995,6 @@ internal sealed partial class QuicConnectionRuntime
                 if (streamRegistry.Bookkeeping.TryGetStreamSnapshot(
                         streamFrame.StreamId.Value,
                         out QuicConnectionStreamSnapshot updatedReadableSnapshot)
-                    && !previousStreamSnapshot.HasContiguousReadableBytes
                     && (updatedReadableSnapshot.HasContiguousReadableBytes
                         || updatedReadableSnapshot.ReceiveState == QuicStreamReceiveState.DataRecvd
                         || updatedReadableSnapshot.ReceiveState == QuicStreamReceiveState.DataRead))
@@ -1929,7 +2012,18 @@ internal sealed partial class QuicConnectionRuntime
             stateChanged = true;
             offset += streamFrame.ConsumedLength;
             packetAckEliciting = true;
+            QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+                tlsState.Role,
+                "frame_stream",
+                frameStartedTimestamp);
         }
+
+        QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+            tlsState.Role,
+            "frames",
+            phaseStartedTimestamp);
+        phaseStartedTimestamp = QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp();
+        long postFramesStartedTimestamp = phaseStartedTimestamp;
 
         if (packetNumberAdvancesTheHighestObservedValue
             && !receivedOnlyProbingFrames
@@ -1981,14 +2075,36 @@ internal sealed partial class QuicConnectionRuntime
             stateChanged = true;
         }
 
+        QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+            tlsState.Role,
+            "post_path",
+            phaseStartedTimestamp);
+        phaseStartedTimestamp = QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp();
+
         if (processedApplicationAckFrame || applicationSendCreditUpdated)
         {
+            long recoverySegmentStartedTimestamp = QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp();
             stateChanged |= TryRetryPendingStreamWriteRequests(nowTicks, ref effects);
+            QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+                tlsState.Role,
+                "post_retry_writes",
+                recoverySegmentStartedTimestamp);
+            recoverySegmentStartedTimestamp = QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp();
             if (TryFlushPendingApplicationSendsAfterRecoveryProgress(nowTicks, ref effects))
             {
                 stateChanged = true;
             }
+            QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+                tlsState.Role,
+                "post_flush_sends",
+                recoverySegmentStartedTimestamp);
         }
+
+        QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+            tlsState.Role,
+            "post_recovery",
+            phaseStartedTimestamp);
+        phaseStartedTimestamp = QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp();
 
         RecordIncomingPacket(
             QuicPacketNumberSpace.ApplicationData,
@@ -2011,18 +2127,33 @@ internal sealed partial class QuicConnectionRuntime
             hasObservedCurrentOneRttKeyPhasePacketNumber = true;
         }
 
-        if (TrySendPendingApplicationAck(nowTicks, ref effects))
+        QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+            tlsState.Role,
+            "post_receipt",
+            phaseStartedTimestamp);
+        phaseStartedTimestamp = QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp();
+
+        if (!deferApplicationAckFinalization)
         {
-            stateChanged = true;
+            stateChanged |= FinalizePendingApplicationAck(nowTicks, ref effects);
         }
 
-        if (UpdateApplicationAckDelayTimer(nowTicks))
-        {
-            stateChanged = true;
-            AppendLifecycleTimerEffects(ref effects);
-        }
+        QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+            tlsState.Role,
+            "post_ack",
+            phaseStartedTimestamp);
+        phaseStartedTimestamp = QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp();
 
         stateChanged |= TryHandlePreviouslyUnusedIssuedConnectionId(packetReceivedEvent, ref effects);
+
+        QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+            tlsState.Role,
+            "post_connection_id",
+            phaseStartedTimestamp);
+        QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+            tlsState.Role,
+            "post_frames",
+            postFramesStartedTimestamp);
 
         return processedStreamFrame || processedCryptoFrame || stateChanged;
         }
@@ -2057,7 +2188,7 @@ internal sealed partial class QuicConnectionRuntime
     }
 
     private bool TryHandleZeroRttApplicationPacketReceived(
-        QuicConnectionPacketReceivedEvent packetReceivedEvent,
+        QuicConnectionPacketReceivedContext packetReceivedEvent,
         long nowTicks,
         ref QuicConnectionEffectAccumulator effects)
     {
@@ -2207,9 +2338,6 @@ internal sealed partial class QuicConnectionRuntime
                     return false;
                 }
 
-                _ = streamRegistry.Bookkeeping.TryGetStreamSnapshot(
-                    streamFrame.StreamId.Value,
-                    out QuicConnectionStreamSnapshot previousStreamSnapshot);
                 if (!streamRegistry.Bookkeeping.TryReceiveStreamFrame(streamFrame, out QuicTransportErrorCode errorCode, QuicApplicationDataEpoch.ZeroRtt))
                 {
                     return TryHandleApplicationDataFrameError(
@@ -2231,7 +2359,6 @@ internal sealed partial class QuicConnectionRuntime
                 if (streamRegistry.Bookkeeping.TryGetStreamSnapshot(
                         streamFrame.StreamId.Value,
                         out QuicConnectionStreamSnapshot updatedReadableSnapshot)
-                    && !previousStreamSnapshot.HasContiguousReadableBytes
                     && (updatedReadableSnapshot.HasContiguousReadableBytes
                         || updatedReadableSnapshot.ReceiveState == QuicStreamReceiveState.DataRecvd
                         || updatedReadableSnapshot.ReceiveState == QuicStreamReceiveState.DataRead))
@@ -2301,12 +2428,23 @@ internal sealed partial class QuicConnectionRuntime
         long nowTicks,
         QuicEcnCounts? ecnCounts = null)
     {
-        sendRuntime.FlowController.RecordIncomingPacket(
+        QuicImmediateAckTrigger immediateAckTrigger = sendRuntime.FlowController.RecordIncomingPacket(
             packetNumberSpace,
             packetNumber,
             ackEliciting,
             GetElapsedMicros(nowTicks),
             ecnCounts: ecnCounts);
+
+        if (packetNumberSpace == QuicPacketNumberSpace.ApplicationData
+            && immediateAckTrigger != QuicImmediateAckTrigger.None)
+        {
+            QuicMetrics.RecordApplicationImmediateAckTrigger(
+                tlsState.Role,
+                immediateAckTrigger,
+                hasObservedApplicationPacketNumber,
+                largestObservedApplicationPacketNumber,
+                packetNumber);
+        }
     }
 
     private bool TryExpandOpenedPacketNumber(
@@ -2444,81 +2582,208 @@ internal sealed partial class QuicConnectionRuntime
         ArgumentNullException.ThrowIfNull(ackFrame);
 
         ulong ackReceivedAtMicros = GetElapsedMicros(nowTicks);
-        HashSet<ulong> acknowledgedPacketNumbers = [];
-        List<ulong> newlyAcknowledgedAckElicitingPacketNumbers = [];
+        ulong[]? rentedNewlyAcknowledgedAckElicitingPacketNumbers = null;
+        int newlyAcknowledgedAckElicitingPacketNumberCount = 0;
         bool acknowledgedCurrentOneRttKeyPhasePacket = false;
+        bool acknowledgedApplicationStreamDataValue = false;
+        ulong largestAcknowledgedPacketSentAtMicros = 0;
+        List<(QuicConnectionPathIdentity PathIdentity, ulong MaximumDatagramSizeBytes)>? acknowledgedPathMtuProbes = null;
 
-        foreach (ulong packetNumber in QuicConnectionAckHelpers.EnumerateAcknowledgedPacketNumbers(ackFrame))
+        bool stateChanged = false;
+        long ackPhaseStartedTimestamp = packetNumberSpace == QuicPacketNumberSpace.ApplicationData
+            ? QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp()
+            : 0;
+
+        try
         {
-            if (!acknowledgedPacketNumbers.Add(packetNumber))
+            // ACK ranges are encoded newest to oldest. Congestion recovery is sensitive to
+            // sent-time order, so preserve the former sorted-ledger behavior by applying the
+            // oldest ranges first and ascending within each range.
+            for (int rangeIndex = ackFrame.AdditionalRangeCount - 1; rangeIndex >= 0; rangeIndex--)
             {
-                continue;
+                QuicAckRange range = ackFrame.GetAdditionalRange(rangeIndex);
+                ProcessAcknowledgedPacketRange(range.SmallestAcknowledged, range.LargestAcknowledged);
             }
 
-            if (sendRuntime.SentPackets.TryGetValue(
-                    new QuicConnectionSentPacketKey(packetNumberSpace, packetNumber),
-                    out QuicConnectionSentPacket sentPacket))
+            if (ackFrame.LargestAcknowledged >= ackFrame.FirstAckRange)
             {
-                if (packetNumberSpace == QuicPacketNumberSpace.ApplicationData
-                    && tlsState.KeyUpdateInstalled
-                    && sentPacket.OneRttKeyPhase == tlsState.CurrentOneRttKeyPhase)
-                {
-                    acknowledgedCurrentOneRttKeyPhasePacket = true;
-                }
+                ulong largestAcknowledged = ackFrame.LargestAcknowledged;
+                ulong smallestAcknowledged = largestAcknowledged - ackFrame.FirstAckRange;
+                ProcessAcknowledgedPacketRange(smallestAcknowledged, largestAcknowledged);
+            }
 
-                if (sentPacket.AckEliciting)
+            QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+                tlsState.Role,
+                "frame_ack_ranges",
+                ackPhaseStartedTimestamp);
+            ackPhaseStartedTimestamp = packetNumberSpace == QuicPacketNumberSpace.ApplicationData
+                ? QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp()
+                : 0;
+
+            if (diagnosticsEnabled && acknowledgedPathMtuProbes is not null)
+            {
+                foreach ((QuicConnectionPathIdentity pathIdentity, ulong maximumDatagramSizeBytes) in acknowledgedPathMtuProbes)
                 {
-                    newlyAcknowledgedAckElicitingPacketNumbers.Add(packetNumber);
+                    EmitDiagnostic(
+                        ref effects,
+                        QuicDiagnostics.PmtuUpdated(pathIdentity, maximumDatagramSizeBytes, isProvisional: false));
                 }
+            }
+
+            stateChanged |= sendRuntime.FlowController.TryFinalizeExternallyRetainedAckFrame(
+                packetNumberSpace,
+                ackFrame,
+                ackReceivedAtMicros,
+                largestAcknowledgedPacketSentAtMicros,
+                pathValidated: HasValidatedPath);
+
+            bool rttSampleUpdated = recoveryController.RecordAcknowledgment(
+                packetNumberSpace,
+                ackFrame.LargestAcknowledged,
+                ackReceivedAtMicros,
+                rentedNewlyAcknowledgedAckElicitingPacketNumbers is null
+                    ? ReadOnlySpan<ulong>.Empty
+                    : rentedNewlyAcknowledgedAckElicitingPacketNumbers.AsSpan(0, newlyAcknowledgedAckElicitingPacketNumberCount),
+                ackDelayMicros: ackFrame.AckDelay,
+                handshakeConfirmed: HandshakeConfirmed,
+                peerMaxAckDelayMicros: tlsState.PeerTransportParameters?.MaxAckDelay ?? 0);
+            stateChanged |= rttSampleUpdated;
+            if (rttSampleUpdated)
+            {
+                QuicRttEstimator rttEstimator = recoveryController.GetRttEstimator(packetNumberSpace);
+                QuicMetrics.RecordRtt(tlsState.Role, rttEstimator.LatestRttMicros);
+            }
+
+            stateChanged |= TryRegisterDetectedLosses(nowTicks);
+            if (acknowledgedCurrentOneRttKeyPhasePacket && TryRecordConfirmedCurrentOneRttKeyPhase(nowTicks))
+            {
+                stateChanged = true;
+            }
+
+            QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+                tlsState.Role,
+                "frame_ack_recovery",
+                ackPhaseStartedTimestamp);
+            ackPhaseStartedTimestamp = packetNumberSpace == QuicPacketNumberSpace.ApplicationData
+                ? QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp()
+                : 0;
+
+            if (TryFlushPendingRetransmissions(
+                    packetNumberSpace,
+                    nowTicks,
+                    probePacket: false,
+                    ref effects))
+            {
+                stateChanged = true;
+                AppendLifecycleTimerEffects(ref effects);
+            }
+
+            if (acknowledgedApplicationStreamDataValue && TryArmPathMtuProbeTimer(nowTicks))
+            {
+                stateChanged = true;
+                AppendLifecycleTimerEffects(ref effects);
+            }
+
+            QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+                tlsState.Role,
+                "frame_ack_flush",
+                ackPhaseStartedTimestamp);
+
+            return stateChanged;
+        }
+        finally
+        {
+            if (rentedNewlyAcknowledgedAckElicitingPacketNumbers is not null)
+            {
+                ArrayPool<ulong>.Shared.Return(rentedNewlyAcknowledgedAckElicitingPacketNumbers);
             }
         }
 
-        bool stateChanged = sendRuntime.FlowController.TryProcessAckFrame(
-            packetNumberSpace,
-            ackFrame,
-            ackReceivedAtMicros,
-            pathValidated: HasValidatedPath);
-
-        foreach (ulong packetNumber in acknowledgedPacketNumbers)
+        void ProcessAcknowledgedPacketRange(ulong smallestAcknowledged, ulong largestAcknowledged)
         {
-            stateChanged |= sendRuntime.TryAcknowledgePacket(
-                packetNumberSpace,
-                packetNumber,
-                handshakeConfirmed: HandshakeConfirmed);
+            for (ulong packetNumber = smallestAcknowledged; ; packetNumber++)
+            {
+                if (sendRuntime.SentPackets.TryGetValue(
+                        new QuicConnectionSentPacketKey(packetNumberSpace, packetNumber),
+                        out QuicConnectionSentPacket sentPacket))
+                {
+                    stateChanged |= sendRuntime.FlowController.TryRegisterExternallyRetainedAcknowledgment(
+                        sentPacket,
+                        ackReceivedAtMicros,
+                        pacingLimited: applicationSendQueue.Count > 0);
+                    largestAcknowledgedPacketSentAtMicros = Math.Max(
+                        largestAcknowledgedPacketSentAtMicros,
+                        sentPacket.SentAtMicros);
+
+                    if (packetNumberSpace == QuicPacketNumberSpace.ApplicationData
+                        && tlsState.KeyUpdateInstalled
+                        && sentPacket.OneRttKeyPhase == tlsState.CurrentOneRttKeyPhase)
+                    {
+                        acknowledgedCurrentOneRttKeyPhasePacket = true;
+                    }
+                    if (packetNumberSpace == QuicPacketNumberSpace.ApplicationData
+                        && !sentPacket.ProbePacket
+                        && (sentPacket.StreamId.HasValue || sentPacket.StreamIds is { Length: > 0 }))
+                    {
+                        acknowledgedApplicationStreamDataValue = true;
+                    }
+
+                    if (sentPacket.AckEliciting)
+                    {
+                        AddNewlyAcknowledgedAckElicitingPacketNumber(
+                            packetNumber,
+                            ref rentedNewlyAcknowledgedAckElicitingPacketNumbers,
+                            ref newlyAcknowledgedAckElicitingPacketNumberCount);
+                    }
+
+                    if (packetNumberSpace == QuicPacketNumberSpace.ApplicationData
+                        && TryRegisterPathMtuProbeAcknowledged(
+                            packetNumber,
+                            out QuicConnectionPathIdentity pathIdentity,
+                            out ulong maximumDatagramSizeBytes))
+                    {
+                        acknowledgedPathMtuProbes ??= [];
+                        acknowledgedPathMtuProbes.Add((pathIdentity, maximumDatagramSizeBytes));
+                        stateChanged = true;
+                    }
+                }
+
+                stateChanged |= sendRuntime.TryAcknowledgePacket(
+                    packetNumberSpace,
+                    packetNumber,
+                    handshakeConfirmed: HandshakeConfirmed);
+
+                if (packetNumber == largestAcknowledged)
+                {
+                    break;
+                }
+            }
+        }
+    }
+
+    private static void AddNewlyAcknowledgedAckElicitingPacketNumber(
+        ulong packetNumber,
+        ref ulong[]? rentedBuffer,
+        ref int count)
+    {
+        if (rentedBuffer is not null && count < rentedBuffer.Length)
+        {
+            rentedBuffer[count++] = packetNumber;
+            return;
         }
 
-        bool rttSampleUpdated = recoveryController.RecordAcknowledgment(
-            packetNumberSpace,
-            ackFrame.LargestAcknowledged,
-            ackReceivedAtMicros,
-            newlyAcknowledgedAckElicitingPacketNumbers.ToArray(),
-            ackDelayMicros: ackFrame.AckDelay,
-            handshakeConfirmed: HandshakeConfirmed,
-            peerMaxAckDelayMicros: tlsState.PeerTransportParameters?.MaxAckDelay ?? 0);
-        stateChanged |= rttSampleUpdated;
-        if (rttSampleUpdated)
+        int newLength = rentedBuffer is null
+            ? InitialNewlyAcknowledgedAckElicitingPacketNumberCapacity
+            : checked(rentedBuffer.Length * 2);
+        ulong[] newBuffer = ArrayPool<ulong>.Shared.Rent(newLength);
+        if (rentedBuffer is not null)
         {
-            QuicRttEstimator rttEstimator = recoveryController.GetRttEstimator(packetNumberSpace);
-            QuicMetrics.RecordRtt(tlsState.Role, rttEstimator.LatestRttMicros);
+            rentedBuffer.AsSpan(0, count).CopyTo(newBuffer);
+            ArrayPool<ulong>.Shared.Return(rentedBuffer);
         }
 
-        stateChanged |= TryRegisterDetectedLosses(nowTicks);
-        if (acknowledgedCurrentOneRttKeyPhasePacket && TryRecordConfirmedCurrentOneRttKeyPhase(nowTicks))
-        {
-            stateChanged = true;
-        }
-
-        if (TryFlushPendingRetransmissions(
-                packetNumberSpace,
-                nowTicks,
-                probePacket: false,
-                ref effects))
-        {
-            stateChanged = true;
-            AppendLifecycleTimerEffects(ref effects);
-        }
-
-        return stateChanged;
+        rentedBuffer = newBuffer;
+        rentedBuffer[count++] = packetNumber;
     }
 
     private bool TryRecordConfirmedCurrentOneRttKeyPhase(long nowTicks)
@@ -2550,9 +2815,14 @@ internal sealed partial class QuicConnectionRuntime
             || !sendRuntime.FlowController.TryBuildAckFrame(
                 QuicPacketNumberSpace.ApplicationData,
                 nowMicros,
-                out QuicAckFrame ackFrame)
-            || !TryBuildOutboundAckPayloadLease(ackFrame, out QuicBufferLease ackPayload))
+                out QuicAckFrame ackFrame))
         {
+            return false;
+        }
+
+        if (!TryBuildOutboundAckPayloadLease(ackFrame, out QuicBufferLease ackPayload))
+        {
+            ackFrame.Dispose();
             return false;
         }
 
@@ -2586,14 +2856,15 @@ internal sealed partial class QuicConnectionRuntime
                 sentAtMicros: nowMicros,
                 ackOnlyPacket: true);
 
-            AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
+            AppendSendDatagramEffect(ref effects,
                 currentPath.Identity,
-                protectedPacket));
+                protectedPacket);
             return true;
         }
         finally
         {
             ackPayload.Dispose();
+            ackFrame.Dispose();
         }
     }
 
@@ -2665,6 +2936,7 @@ internal sealed partial class QuicConnectionRuntime
             out ulong packetNumber,
             out byte[] protectedPacket))
         {
+            ackFrame?.Dispose();
             return false;
         }
 
@@ -2680,6 +2952,7 @@ internal sealed partial class QuicConnectionRuntime
                 protectedPacket.Length,
                 out QuicConnectionPathAmplificationState updatedAmplificationState))
         {
+            ackFrame?.Dispose();
             return false;
         }
 
@@ -2714,6 +2987,7 @@ internal sealed partial class QuicConnectionRuntime
         AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
             currentPath.Identity,
             protectedPacket));
+        ackFrame?.Dispose();
         return true;
     }
 
@@ -2728,10 +3002,16 @@ internal sealed partial class QuicConnectionRuntime
         ackFrame = null;
 
         byte[] ackPayload = [];
-        if (sendRuntime.FlowController.TryBuildAckFrame(packetNumberSpace, nowMicros, out QuicAckFrame builtAckFrame)
-            && TryBuildOutboundAckFramePayload(builtAckFrame, out ackPayload))
+        if (sendRuntime.FlowController.TryBuildAckFrame(packetNumberSpace, nowMicros, out QuicAckFrame builtAckFrame))
         {
-            ackFrame = builtAckFrame;
+            if (TryBuildOutboundAckFramePayload(builtAckFrame, out ackPayload))
+            {
+                ackFrame = builtAckFrame;
+            }
+            else
+            {
+                builtAckFrame.Dispose();
+            }
         }
 
         if (requireAckFrame && ackFrame is null)
@@ -2744,6 +3024,8 @@ internal sealed partial class QuicConnectionRuntime
         if (!QuicFrameCodec.TryFormatPingFrame(buffer.AsSpan(ackPayload.Length), out int pingBytesWritten)
             || pingBytesWritten <= 0)
         {
+            ackFrame?.Dispose();
+            ackFrame = null;
             return false;
         }
 
@@ -2828,6 +3110,44 @@ internal sealed partial class QuicConnectionRuntime
         return sentAck || timerUpdated;
     }
 
+    private bool FinalizePendingApplicationAck(
+        long nowTicks,
+        ref QuicConnectionEffectAccumulator effects,
+        bool recordReceivePhaseMetrics = true)
+    {
+        bool stateChanged = false;
+        long ackSegmentStartedTimestamp = recordReceivePhaseMetrics
+            ? QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp()
+            : 0;
+        if (TrySendPendingApplicationAck(nowTicks, ref effects))
+        {
+            stateChanged = true;
+        }
+        if (recordReceivePhaseMetrics)
+        {
+            QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+                tlsState.Role,
+                "post_send_ack",
+                ackSegmentStartedTimestamp);
+            ackSegmentStartedTimestamp = QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp();
+        }
+
+        if (UpdateApplicationAckDelayTimer(nowTicks))
+        {
+            stateChanged = true;
+            AppendLifecycleTimerEffects(ref effects);
+        }
+        if (recordReceivePhaseMetrics)
+        {
+            QuicMetrics.RecordApplicationPacketReceivePhaseTime(
+                tlsState.Role,
+                "post_ack_timer",
+                ackSegmentStartedTimestamp);
+        }
+
+        return stateChanged;
+    }
+
     private bool UpdateApplicationAckDelayTimer(long nowTicks)
     {
         ulong nowMicros = GetElapsedMicros(nowTicks);
@@ -2851,6 +3171,10 @@ internal sealed partial class QuicConnectionRuntime
         ulong sentAtMicros,
         bool ackOnlyPacket)
     {
+        QuicMetrics.RecordApplicationAckSent(
+            tlsState.Role,
+            ackOnlyPacket,
+            applicationSendQueue.Count);
         applicationAckState.MarkAckFrameSent(
             sendRuntime.FlowController,
             ackFrame,
@@ -3365,6 +3689,10 @@ internal sealed partial class QuicConnectionRuntime
             finally
             {
                 ackFramePayload.Dispose();
+                if (hasPiggybackedAck)
+                {
+                    piggybackedAckFrame.Dispose();
+                }
             }
 
             TrackInitialPacket(packetNumber, protectedPacket, probePacket);
@@ -3477,6 +3805,10 @@ internal sealed partial class QuicConnectionRuntime
             finally
             {
                 ackFramePayload.Dispose();
+                if (hasPiggybackedAck)
+                {
+                    piggybackedAckFrame.Dispose();
+                }
             }
         }
 
@@ -3614,6 +3946,10 @@ internal sealed partial class QuicConnectionRuntime
             finally
             {
                 ackFramePayload.Dispose();
+                if (hasPiggybackedAck)
+                {
+                    piggybackedAckFrame.Dispose();
+                }
             }
         }
 
@@ -3732,6 +4068,10 @@ internal sealed partial class QuicConnectionRuntime
             finally
             {
                 ackFramePayload.Dispose();
+                if (hasPiggybackedAck)
+                {
+                    piggybackedAckFrame.Dispose();
+                }
             }
         }
 
@@ -4226,6 +4566,22 @@ internal sealed partial class QuicConnectionRuntime
             QuicError.ConnectionAborted,
             applicationErrorCode,
             terminalState.Close.ReasonPhrase ?? "The connection terminated.");
+    }
+
+    private static bool IsExpectedTerminalException(Exception exception)
+    {
+        if (exception is ObjectDisposedException)
+        {
+            return true;
+        }
+
+        return exception is QuicException
+        {
+            QuicError: QuicError.ConnectionAborted
+                or QuicError.ConnectionIdle
+                or QuicError.ConnectionTimeout
+                or QuicError.OperationAborted,
+        };
     }
 
     private static Exception CreateLocalOperationAbortedException(string message)

@@ -12,6 +12,10 @@ public sealed class Http3ServerResponse
 {
     private const int MinimumStatusCode = 100;
     private const int MaximumStatusCode = 999;
+    private readonly object cacheGate = new();
+    private byte[]? cachedHeadersFrame;
+    private byte[]? cachedSingleDataFrame;
+    private byte[]? cachedCompleteResponseFrame;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Http3ServerResponse" /> class.
@@ -24,6 +28,29 @@ public sealed class Http3ServerResponse
         bool sendGoAwayAfterResponse = false,
         bool closeConnectionAfterResponse = false,
         IAsyncEnumerable<ReadOnlyMemory<byte>>? streamingBody = null)
+        : this(
+            statusCode,
+            body,
+            headers,
+            dataFramePayloadSize,
+            sendGoAwayAfterResponse,
+            closeConnectionAfterResponse,
+            streamingBody,
+            copyBody: true)
+    {
+    }
+
+    private Http3ServerResponse(
+        int statusCode,
+        ReadOnlyMemory<byte> body,
+        IEnumerable<QPackFieldLine>? headers,
+        int? dataFramePayloadSize,
+        bool sendGoAwayAfterResponse,
+        bool closeConnectionAfterResponse,
+        IAsyncEnumerable<ReadOnlyMemory<byte>>? streamingBody,
+        bool copyBody,
+        bool copyHeaders = true,
+        bool cacheEncodedHeaders = false)
     {
         if (statusCode < MinimumStatusCode || statusCode > MaximumStatusCode)
         {
@@ -36,12 +63,25 @@ public sealed class Http3ServerResponse
         }
 
         StatusCode = statusCode;
-        Body = body.ToArray();
-        Headers = headers?.ToArray() ?? [];
+        Body = copyBody ? body.ToArray() : body;
+        if (headers is null)
+        {
+            Headers = [];
+        }
+        else if (!copyHeaders && headers is IReadOnlyList<QPackFieldLine> list)
+        {
+            Headers = list;
+        }
+        else
+        {
+            Headers = headers.ToArray();
+        }
+
         DataFramePayloadSize = dataFramePayloadSize;
         SendGoAwayAfterResponse = sendGoAwayAfterResponse;
         CloseConnectionAfterResponse = closeConnectionAfterResponse;
         StreamingBody = streamingBody;
+        CacheEncodedHeaders = cacheEncodedHeaders;
     }
 
     /// <summary>
@@ -60,6 +100,53 @@ public sealed class Http3ServerResponse
             headers,
             dataFramePayloadSize,
             streamingBody: body);
+    }
+
+    /// <summary>
+    /// Creates a response over caller-owned immutable body memory without copying it.
+    /// </summary>
+    public static Http3ServerResponse CreateFromImmutableBody(
+        int statusCode,
+        ReadOnlyMemory<byte> body,
+        IEnumerable<QPackFieldLine>? headers = null,
+        int? dataFramePayloadSize = null,
+        bool sendGoAwayAfterResponse = false,
+        bool closeConnectionAfterResponse = false)
+    {
+        return new Http3ServerResponse(
+            statusCode,
+            body,
+            headers,
+            dataFramePayloadSize,
+            sendGoAwayAfterResponse,
+            closeConnectionAfterResponse,
+            streamingBody: null,
+            copyBody: false,
+            cacheEncodedHeaders: true);
+    }
+
+    /// <summary>
+    /// Creates a response over caller-owned immutable body and header collections without copying them.
+    /// </summary>
+    public static Http3ServerResponse CreateFromImmutableBodyAndHeaders(
+        int statusCode,
+        ReadOnlyMemory<byte> body,
+        IReadOnlyList<QPackFieldLine>? headers = null,
+        int? dataFramePayloadSize = null,
+        bool sendGoAwayAfterResponse = false,
+        bool closeConnectionAfterResponse = false)
+    {
+        return new Http3ServerResponse(
+            statusCode,
+            body,
+            headers,
+            dataFramePayloadSize,
+            sendGoAwayAfterResponse,
+            closeConnectionAfterResponse,
+            streamingBody: null,
+            copyBody: false,
+            copyHeaders: false,
+            cacheEncodedHeaders: true);
     }
 
     /// <summary>
@@ -96,4 +183,23 @@ public sealed class Http3ServerResponse
     /// Gets whether the minimal server should close the QUIC connection after this response.
     /// </summary>
     public bool CloseConnectionAfterResponse { get; }
+
+    internal bool CacheEncodedHeaders { get; }
+
+    internal object CacheGate => cacheGate;
+
+    internal byte[]? GetCachedHeadersFrame() => Volatile.Read(ref cachedHeadersFrame);
+
+    internal byte[] CacheHeadersFrame(byte[] headersFrame) =>
+        Interlocked.CompareExchange(ref cachedHeadersFrame, headersFrame, null) ?? headersFrame;
+
+    internal byte[]? GetCachedSingleDataFrame() => Volatile.Read(ref cachedSingleDataFrame);
+
+    internal byte[] CacheSingleDataFrame(byte[] dataFrame) =>
+        Interlocked.CompareExchange(ref cachedSingleDataFrame, dataFrame, null) ?? dataFrame;
+
+    internal byte[]? GetCachedCompleteResponseFrame() => Volatile.Read(ref cachedCompleteResponseFrame);
+
+    internal byte[] CacheCompleteResponseFrame(byte[] completeResponseFrame) =>
+        Interlocked.CompareExchange(ref cachedCompleteResponseFrame, completeResponseFrame, null) ?? completeResponseFrame;
 }

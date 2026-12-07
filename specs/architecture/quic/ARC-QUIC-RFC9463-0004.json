@@ -43,8 +43,8 @@
     "REQ-QUIC-RFC9463-0104",
     "REQ-QUIC-RFC9463-0105",
     "REQ-QUIC-RFC9463-0106",
-    "REQ-QUIC-RFC9463-0107",
-    "REQ-QUIC-RFC9463-0108"
+    "RFC9463-S6-2-P2-R01",
+    "RFC9463-S6-2-P2-S1-R01"
   ],
   "key_components": [
     "src/Incursa.Quic.Dns/EncryptedDnsDiscoveryNeighborDiscoveryOption.cs",

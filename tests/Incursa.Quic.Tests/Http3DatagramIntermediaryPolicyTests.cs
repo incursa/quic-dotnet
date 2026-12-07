@@ -28,8 +28,8 @@ public sealed class Http3DatagramIntermediaryPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9297-0048")]
-    [Requirement("REQ-QUIC-RFC9297-0050")]
+    [Requirement("RFC9297-S3-3-P2-R01")]
+    [Requirement("RFC9297-S3-3-P2-S2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void IntermediaryPolicy_AcceptsExactCapsulePayloadFieldsAndConsistentRedundantLength()
@@ -38,8 +38,8 @@ public sealed class Http3DatagramIntermediaryPolicyTests
     }
 
     [Theory]
-    [Requirement("REQ-QUIC-RFC9297-0048")]
-    [Requirement("REQ-QUIC-RFC9297-0050")]
+    [Requirement("RFC9297-S3-3-P2-R01")]
+    [Requirement("RFC9297-S3-3-P2-S2-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     [InlineData(3UL, 2UL, 2UL)]
@@ -78,8 +78,8 @@ public sealed class Http3DatagramIntermediaryPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9297-0068")]
-    [Requirement("REQ-QUIC-RFC9297-0069")]
+    [Requirement("RFC9297-S3-5-P6-S2-R01")]
+    [Requirement("RFC9297-S3-5-P6-S3-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void IntermediaryPolicy_ReencodesBetweenDatagramFramesAndCapsulesWhenIdentified()
@@ -93,8 +93,8 @@ public sealed class Http3DatagramIntermediaryPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9297-0068")]
-    [Requirement("REQ-QUIC-RFC9297-0069")]
+    [Requirement("RFC9297-S3-5-P6-S2-R01")]
+    [Requirement("RFC9297-S3-5-P6-S3-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void IntermediaryPolicy_RefusesReencodingBeforeCapsuleProtocolIdentification()
@@ -117,7 +117,7 @@ public sealed class Http3DatagramIntermediaryPolicyTests
 
     [Fact]
     [Requirement("REQ-QUIC-RFC9297-0070")]
-    [Requirement("REQ-QUIC-RFC9297-0071")]
+    [Requirement("RFC9297-S3-5-P6-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void IntermediaryPolicy_DropsOversizedDatagramsInsteadOfConvertingWhenFramesAreSupported()
@@ -128,7 +128,7 @@ public sealed class Http3DatagramIntermediaryPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9297-0071")]
+    [Requirement("RFC9297-S3-5-P6-S1-R01")]
     [Requirement("REQ-QUIC-RFC9297-0072")]
     [Requirement("REQ-QUIC-RFC9297-0073")]
     [CoverageType(RequirementCoverageType.Positive)]

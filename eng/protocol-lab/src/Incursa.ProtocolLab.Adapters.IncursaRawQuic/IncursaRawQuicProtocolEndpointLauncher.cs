@@ -29,16 +29,49 @@ internal static class IncursaRawQuicProtocolEndpointLauncher
         var incursaQuicSourceRoot = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_QUIC_SOURCE_ROOT");
         if (!string.IsNullOrWhiteSpace(incursaQuicSourceRoot))
         {
-            si.FileName = "dotnet";
-            si.ArgumentList.Add("run");
-            si.ArgumentList.Add("--configuration");
-            si.ArgumentList.Add("Release");
-            si.ArgumentList.Add("--no-launch-profile");
-            si.ArgumentList.Add("--project");
-            si.ArgumentList.Add(resolvedProject);
-            si.ArgumentList.Add($"-p:IncursaQuicSourceRoot={incursaQuicSourceRoot}");
-            si.ArgumentList.Add("--");
-            si.ArgumentList.Add(port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            var sourceProject = Path.GetFullPath(Path.Combine(
+                incursaQuicSourceRoot,
+                "eng",
+                "protocol-lab",
+                "servers",
+                "IncursaRawQuicServer",
+                "IncursaRawQuicServer.csproj"));
+            if (!File.Exists(sourceProject))
+            {
+                throw new FileNotFoundException(
+                    "The source-backed Incursa raw QUIC server project was not found.",
+                    sourceProject);
+            }
+
+            var sourceProjectDirectory = Path.GetDirectoryName(sourceProject) ?? incursaQuicSourceRoot;
+            var sourceAssemblyName = Path.GetFileNameWithoutExtension(sourceProject);
+            if (ResolveBuiltServerExecutable(sourceProjectDirectory, sourceAssemblyName) is { } sourceExecutable)
+            {
+                EnsureExecutablePermission(sourceExecutable);
+                si.FileName = sourceExecutable;
+                si.ArgumentList.Add(port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+            else if (ResolveBuiltServerDll(sourceProjectDirectory, sourceAssemblyName) is { } sourceDll)
+            {
+                si.FileName = "dotnet";
+                si.ArgumentList.Add("exec");
+                si.ArgumentList.Add(sourceDll);
+                si.ArgumentList.Add(port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                si.FileName = "dotnet";
+                si.ArgumentList.Add("run");
+                si.ArgumentList.Add("--configuration");
+                si.ArgumentList.Add("Release");
+                si.ArgumentList.Add("--no-launch-profile");
+                si.ArgumentList.Add("--project");
+                si.ArgumentList.Add(sourceProject);
+                si.ArgumentList.Add($"-p:IncursaQuicSourceRoot={incursaQuicSourceRoot}");
+                si.ArgumentList.Add("--");
+                si.ArgumentList.Add(port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+
             si.Environment["PROTOCOL_LAB_INCURSA_QUIC_SOURCE_ROOT"] = incursaQuicSourceRoot;
         }
         else if (ResolveBuiltServerExecutable(projectDirectory, assemblyName) is { } directExec)
@@ -75,6 +108,10 @@ internal static class IncursaRawQuicProtocolEndpointLauncher
         {
             si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_PAYLOAD_DIRECTION"] = payloadDirection;
         }
+        if (plan.Scenario.QuicTransport?.PayloadSizeBytes is > 0 and var payloadSizeBytes)
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_PAYLOAD_SIZE_BYTES"] = payloadSizeBytes.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
 
         var behavior = plan.Scenario.QuicTransport?.Behavior;
         if (!string.IsNullOrWhiteSpace(behavior))
@@ -92,6 +129,126 @@ internal static class IncursaRawQuicProtocolEndpointLauncher
         if (!string.IsNullOrWhiteSpace(summaryLogging))
         {
             si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_SUMMARY"] = summaryLogging;
+        }
+
+        var capacitySummaryLogging = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_CAPACITY_SUMMARY");
+        if (!string.IsNullOrWhiteSpace(capacitySummaryLogging))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_CAPACITY_SUMMARY"] = capacitySummaryLogging;
+        }
+
+        var evidenceMode = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_EVIDENCE_MODE");
+        if (!string.IsNullOrWhiteSpace(evidenceMode))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_EVIDENCE_MODE"] = evidenceMode;
+        }
+
+        var receiveCreditPolicy = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_RECEIVE_CREDIT_POLICY");
+        if (!string.IsNullOrWhiteSpace(receiveCreditPolicy))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_RECEIVE_CREDIT_POLICY"] = receiveCreditPolicy;
+        }
+
+        var applicationSendTurnPolicy = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_APPLICATION_SEND_TURN_POLICY");
+        if (!string.IsNullOrWhiteSpace(applicationSendTurnPolicy))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_APPLICATION_SEND_TURN_POLICY"] = applicationSendTurnPolicy;
+        }
+
+        var queuedSendBurstPolicy = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_QUEUED_SEND_BURST_POLICY");
+        if (!string.IsNullOrWhiteSpace(queuedSendBurstPolicy))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_QUEUED_SEND_BURST_POLICY"] = queuedSendBurstPolicy;
+        }
+
+        var oversizedWriteAdmissionPolicy = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_OVERSIZED_WRITE_ADMISSION_POLICY");
+        if (!string.IsNullOrWhiteSpace(oversizedWriteAdmissionPolicy))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_OVERSIZED_WRITE_ADMISSION_POLICY"] = oversizedWriteAdmissionPolicy;
+        }
+
+        var applicationSendBatchPolicy = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_APPLICATION_SEND_BATCH_POLICY");
+        if (!string.IsNullOrWhiteSpace(applicationSendBatchPolicy))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_APPLICATION_SEND_BATCH_POLICY"] = applicationSendBatchPolicy;
+        }
+
+        var bufferCopyPolicy = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_BUFFER_COPY_POLICY");
+        if (!string.IsNullOrWhiteSpace(bufferCopyPolicy))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_BUFFER_COPY_POLICY"] = bufferCopyPolicy;
+        }
+
+        var admissionPerformanceCampaignId = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_ADMISSION_PERFORMANCE_CAMPAIGN_ID");
+        if (!string.IsNullOrWhiteSpace(admissionPerformanceCampaignId))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_ADMISSION_PERFORMANCE_CAMPAIGN_ID"] = admissionPerformanceCampaignId;
+        }
+
+        var admissionPerformanceManifestContentSha256 = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_ADMISSION_PERFORMANCE_MANIFEST_CONTENT_SHA256");
+        if (!string.IsNullOrWhiteSpace(admissionPerformanceManifestContentSha256))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_ADMISSION_PERFORMANCE_MANIFEST_CONTENT_SHA256"] = admissionPerformanceManifestContentSha256;
+        }
+
+        var admissionPerformanceCellId = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_ADMISSION_PERFORMANCE_CELL_ID");
+        if (!string.IsNullOrWhiteSpace(admissionPerformanceCellId))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_ADMISSION_PERFORMANCE_CELL_ID"] = admissionPerformanceCellId;
+        }
+
+        var admissionPerformanceCellContentSha256 = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_ADMISSION_PERFORMANCE_CELL_CONTENT_SHA256");
+        if (!string.IsNullOrWhiteSpace(admissionPerformanceCellContentSha256))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_ADMISSION_PERFORMANCE_CELL_CONTENT_SHA256"] = admissionPerformanceCellContentSha256;
+        }
+
+        var admissionPerformanceOversizedWriteAdmissionPolicy = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_ADMISSION_PERFORMANCE_OVERSIZED_WRITE_ADMISSION_POLICY");
+        if (!string.IsNullOrWhiteSpace(admissionPerformanceOversizedWriteAdmissionPolicy))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_ADMISSION_PERFORMANCE_OVERSIZED_WRITE_ADMISSION_POLICY"] = admissionPerformanceOversizedWriteAdmissionPolicy;
+        }
+
+        var admissionPerformanceApplicationSendBatchPolicy = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_ADMISSION_PERFORMANCE_APPLICATION_SEND_BATCH_POLICY");
+        if (!string.IsNullOrWhiteSpace(admissionPerformanceApplicationSendBatchPolicy))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_ADMISSION_PERFORMANCE_APPLICATION_SEND_BATCH_POLICY"] = admissionPerformanceApplicationSendBatchPolicy;
+        }
+
+        var admissionPerformanceBufferCopyPolicy = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_ADMISSION_PERFORMANCE_BUFFER_COPY_POLICY");
+        if (!string.IsNullOrWhiteSpace(admissionPerformanceBufferCopyPolicy))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_ADMISSION_PERFORMANCE_BUFFER_COPY_POLICY"] = admissionPerformanceBufferCopyPolicy;
+        }
+
+        var queuedSendPerformanceCampaignId = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_QUEUED_SEND_PERFORMANCE_CAMPAIGN_ID");
+        if (!string.IsNullOrWhiteSpace(queuedSendPerformanceCampaignId))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_QUEUED_SEND_PERFORMANCE_CAMPAIGN_ID"] = queuedSendPerformanceCampaignId;
+        }
+
+        var queuedSendPerformanceManifestContentSha256 = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_QUEUED_SEND_PERFORMANCE_MANIFEST_CONTENT_SHA256");
+        if (!string.IsNullOrWhiteSpace(queuedSendPerformanceManifestContentSha256))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_QUEUED_SEND_PERFORMANCE_MANIFEST_CONTENT_SHA256"] = queuedSendPerformanceManifestContentSha256;
+        }
+
+        var queuedSendPerformanceCellId = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_QUEUED_SEND_PERFORMANCE_CELL_ID");
+        if (!string.IsNullOrWhiteSpace(queuedSendPerformanceCellId))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_QUEUED_SEND_PERFORMANCE_CELL_ID"] = queuedSendPerformanceCellId;
+        }
+
+        var queuedSendPerformanceCellContentSha256 = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_QUEUED_SEND_PERFORMANCE_CELL_CONTENT_SHA256");
+        if (!string.IsNullOrWhiteSpace(queuedSendPerformanceCellContentSha256))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_QUEUED_SEND_PERFORMANCE_CELL_CONTENT_SHA256"] = queuedSendPerformanceCellContentSha256;
+        }
+
+        var queuedSendPerformancePolicy = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_QUEUED_SEND_PERFORMANCE_QUEUED_SEND_BURST_POLICY");
+        if (!string.IsNullOrWhiteSpace(queuedSendPerformancePolicy))
+        {
+            si.Environment["PROTOCOL_LAB_INCURSA_RAW_QUIC_QUEUED_SEND_PERFORMANCE_QUEUED_SEND_BURST_POLICY"] = queuedSendPerformancePolicy;
         }
 
         var qlogPath = Environment.GetEnvironmentVariable("PROTOCOL_LAB_INCURSA_RAW_QUIC_QLOG_PATH");
@@ -175,30 +332,16 @@ internal static class IncursaRawQuicProtocolEndpointLauncher
     private static string? ResolveNewestBuildOutput(string projectDirectory, IReadOnlyCollection<string> fileNames, bool packageOnly)
     {
         var candidateRoots = new[] { Path.Combine(projectDirectory, "bin", "Release"), Path.Combine(projectDirectory, "bin", "Debug") };
-        foreach (var candidateRoot in candidateRoots)
-        {
-            if (!Directory.Exists(candidateRoot))
-            {
-                continue;
-            }
-
-            var candidates = packageOnly
+        return candidateRoots
+            .Where(Directory.Exists)
+            .SelectMany(candidateRoot => packageOnly
                 ? EnumeratePackageBuildOutputs(candidateRoot, fileNames)
-                : EnumerateFrameworkBuildOutputs(candidateRoot, fileNames);
-
-            var match = candidates
-                .Where(path => fileNames.Contains(Path.GetFileName(path), StringComparer.OrdinalIgnoreCase))
-                .Select(path => new FileInfo(path))
-                .OrderByDescending(info => info.LastWriteTimeUtc)
-                .FirstOrDefault();
-
-            if (match is not null)
-            {
-                return match.FullName;
-            }
-        }
-
-        return null;
+                : EnumerateFrameworkBuildOutputs(candidateRoot, fileNames))
+            .Where(path => fileNames.Contains(Path.GetFileName(path), StringComparer.OrdinalIgnoreCase))
+            .Select(path => new FileInfo(path))
+            .OrderByDescending(info => info.LastWriteTimeUtc)
+            .Select(info => info.FullName)
+            .FirstOrDefault();
     }
 
     private static IEnumerable<string> EnumeratePackageBuildOutputs(string candidateRoot, IReadOnlyCollection<string> fileNames)

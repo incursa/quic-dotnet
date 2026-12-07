@@ -72,7 +72,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0004",
+      "id": "RFC9297-S2-P5-R01",
       "title": "Associate HTTP Datagrams only with supporting requests",
       "statement": "HTTP Datagrams MUST only be sent with an association to an HTTP request that explicitly supports them.",
       "coverage": {
@@ -93,7 +93,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0005",
+      "id": "RFC9297-S2-P6-R01",
       "title": "Terminate requests that receive unsupported HTTP Datagrams",
       "statement": "If an HTTP Datagram is received and it is associated with a request that has no known semantics for HTTP Datagrams, the receiver MUST terminate the request.",
       "coverage": {
@@ -114,7 +114,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0006",
+      "id": "RFC9297-S2-P6-S1-R01",
       "title": "Abort HTTP/3 request streams on unsupported HTTP Datagrams",
       "statement": "If HTTP/3 is in use, the request stream MUST be aborted with H3_DATAGRAM_ERROR (0x33).",
       "coverage": {
@@ -135,7 +135,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0007",
+      "id": "RFC9297-S2-P6-S2-R01",
       "title": "Allow HTTP extensions to override HTTP Datagram requirements",
       "statement": "HTTP extensions MAY override the HTTP Datagram requirements by defining a negotiation mechanism and semantics for HTTP Datagrams.",
       "coverage": {
@@ -237,7 +237,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0012",
+      "id": "RFC9297-S2-1-P3-4-S2-R01",
       "title": "Allow empty HTTP Datagram Payload fields",
       "statement": "The HTTP Datagram Payload field MAY be empty.",
       "coverage": {
@@ -248,7 +248,7 @@
       },
       "trace": {
         "upstream_refs": [
-          "RFC9297-S2P1-B5-P5-S2",
+          "RFC 9297 section 2.1 RFC9297:section-2.1-3.4 sentence 2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1"
         ],
         "x_test_refs": [
@@ -360,7 +360,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0018",
+      "id": "RFC9297-S2-1-1-P2-R01",
       "title": "Limit SETTINGS_H3_DATAGRAM to 0 or 1",
       "statement": "The value of the SETTINGS_H3_DATAGRAM setting MUST be either 0 or 1.",
       "coverage": {
@@ -380,7 +380,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0019",
+      "id": "RFC9297-S2-1-1-P2-S2-R01",
       "title": "Reject invalid SETTINGS_H3_DATAGRAM values",
       "statement": "If the SETTINGS_H3_DATAGRAM setting is received with any value other than 0 or 1, the receiver MUST terminate the connection with error H3_SETTINGS_ERROR.",
       "coverage": {
@@ -400,7 +400,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0020",
+      "id": "RFC9297-S2-1-1-P3-R01",
       "title": "Gate DATAGRAM frames on SETTINGS_H3_DATAGRAM",
       "statement": "QUIC DATAGRAM frames MUST NOT be sent until the SETTINGS_H3_DATAGRAM setting has been both sent and received with a value of 1.",
       "coverage": {
@@ -420,7 +420,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0021",
+      "id": "RFC9297-S2-1-1-P4-R01",
       "title": "Allow 0-RTT clients to store SETTINGS_H3_DATAGRAM",
       "statement": "When clients use 0-RTT, they MAY store the value of the server's SETTINGS_H3_DATAGRAM setting.",
       "coverage": {
@@ -440,7 +440,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0022",
+      "id": "RFC9297-S2-1-1-P4-S2-R01",
       "title": "Send nondecreasing SETTINGS_H3_DATAGRAM when accepting 0-RTT",
       "statement": "When servers decide to accept 0-RTT data, they MUST send a SETTINGS_H3_DATAGRAM setting greater than or equal to the value they sent to the client in the connection where they sent the NewSessionTicket message.",
       "coverage": {
@@ -460,7 +460,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0023",
+      "id": "RFC9297-S2-1-1-P4-S3-R02",
       "title": "Terminate on lowered SETTINGS_H3_DATAGRAM",
       "statement": "If the validation fails, the client MUST terminate the connection with error H3_SETTINGS_ERROR.",
       "coverage": {
@@ -480,7 +480,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0024",
+      "id": "RFC9297-S2-1-1-P4-S3-R01",
       "title": "Validate stored SETTINGS_H3_DATAGRAM during 0-RTT",
       "statement": "If a client stores the value of the SETTINGS_H3_DATAGRAM setting with its 0-RTT state, the client MUST validate that the new value of the SETTINGS_H3_DATAGRAM setting sent by the server in the handshake is greater than or equal to the stored value.",
       "coverage": {
@@ -501,7 +501,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0025",
+      "id": "RFC9297-S2-1-1-P4-S4-R01",
       "title": "Maximum SETTINGS_H3_DATAGRAM value",
       "statement": "The SETTINGS_H3_DATAGRAM setting parameter MUST NOT have a value greater than 1.",
       "coverage": {
@@ -603,7 +603,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0030",
+      "id": "RFC9297-S3-2-P4-2-S1-R01",
       "title": "Capsule type encoding",
       "statement": "The Capsule Type field MUST be a variable-length integer indicating the type of the capsule.",
       "coverage": {
@@ -614,7 +614,7 @@
       },
       "trace": {
         "upstream_refs": [
-          "RFC 9297 3.2 RFC9297-S3P2-B6-P6-S1",
+          "RFC 9297 section 3.2 RFC9297:section-3.2-4.2 sentence 1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
         ],
         "x_test_refs": [
@@ -707,7 +707,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9297-0035",
+      "id": "RFC9297-S3-2-P7-R01",
       "title": "Silently drop unknown capsules",
       "statement": "Endpoints that receive a Capsule with an unknown Capsule Type MUST silently drop that Capsule and skip over it to parse the next Capsule.",
       "coverage": {
@@ -964,7 +964,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9297-0047",
+      "id": "RFC9297-S3-3-P1-R01",
       "title": "Map Capsule protocol errors to malformed HTTP messages",
       "statement": "A receiver that encounters an error processing the Capsule Protocol MUST treat it as a malformed or incomplete HTTP message.",
       "coverage": {
@@ -987,7 +987,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9297-0048",
+      "id": "RFC9297-S3-3-P2-R01",
       "title": "Require exactly the fields defined for each Capsule payload",
       "statement": "Each Capsule's payload MUST contain exactly the fields identified in its description.",
       "coverage": {
@@ -1008,7 +1008,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0049",
+      "id": "RFC9297-S3-3-P2-S1-R01",
       "title": "Treat extra or truncated Capsule payload fields as malformed",
       "statement": "A Capsule payload with extra bytes after the identified fields or truncated before their end MUST be treated as a malformed or incomplete message.",
       "coverage": {
@@ -1031,7 +1031,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9297-0050",
+      "id": "RFC9297-S3-3-P2-S2-R01",
       "title": "Verify redundant Capsule length encodings are self-consistent",
       "statement": "Redundant length encodings MUST be verified to be self-consistent.",
       "coverage": {
@@ -1052,7 +1052,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0051",
+      "id": "RFC9297-S3-3-P3-R01",
       "title": "Treat truncated capsules after clean stream termination as malformed",
       "statement": "If a Capsule stream is cleanly terminated and its last Capsule is truncated, this MUST be treated as a malformed or incomplete message.",
       "coverage": {
@@ -1117,7 +1117,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0054",
+      "id": "RFC9297-S3-4-P1-S1-R02",
       "title": "Treat non-Boolean Capsule-Protocol values as absent",
       "statement": "Recipients MUST handle any other Capsule-Protocol value type as if the field were not present.",
       "coverage": {
@@ -1137,7 +1137,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0055",
+      "id": "RFC9297-S3-4-P1-S3-R01",
       "title": "Ignore unknown Capsule-Protocol parameters",
       "statement": "Receivers MUST ignore unknown parameters.",
       "coverage": {
@@ -1197,7 +1197,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0058",
+      "id": "RFC9297-S3-4-P3-R01",
       "title": "Allow intermediaries to process unknown upgrade tokens",
       "statement": "Intermediaries MAY use the Capsule-Protocol header field to allow processing of HTTP Datagrams for unknown HTTP upgrade tokens.",
       "coverage": {
@@ -1217,7 +1217,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0059",
+      "id": "RFC9297-S3-4-P4-R01",
       "title": "Prohibit Capsule-Protocol on disallowed HTTP responses",
       "statement": "The Capsule-Protocol header field MUST NOT be used on HTTP responses with a status code that is both different from 101 (Switching Protocols) and outside the 2xx (Successful) range.",
       "coverage": {
@@ -1238,7 +1238,7 @@
       }
     },
     {
-      "id": "REQ-QUIC-RFC9297-0060",
+      "id": "RFC9297-S3-4-P5-R01",
       "title": "Recommend sending Capsule-Protocol with Capsule Protocol",
       "statement": "When using the Capsule Protocol, HTTP endpoints SHOULD send the Capsule-Protocol header field to simplify intermediary processing.",
       "coverage": {
@@ -1350,7 +1350,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9297-0065",
+      "id": "RFC9297-S3-5-P3-2-S2-R01",
       "title": "HTTP Datagram Payload may be empty",
       "statement": "The HTTP Datagram Payload field MAY be empty.",
       "coverage": {
@@ -1361,7 +1361,7 @@
       },
       "trace": {
         "upstream_refs": [
-          "RFC 9297 section 3.5 RFC9297-S3P5-B4-P4-S2",
+          "RFC 9297 section 3.5 RFC9297:section-3.5-3.2 sentence 2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.5"
         ],
         "x_test_refs": [
@@ -1421,7 +1421,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9297-0068",
+      "id": "RFC9297-S3-5-P6-S2-R01",
       "title": "Intermediary may re-encode DATAGRAM Capsules",
       "statement": "An intermediary MAY send a DATAGRAM Capsule to forward an HTTP Datagram that was received in a QUIC DATAGRAM frame and vice versa.",
       "coverage": {
@@ -1445,7 +1445,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9297-0069",
+      "id": "RFC9297-S3-5-P6-S3-R01",
       "title": "Intermediaries require Capsule Protocol identification before re-encoding",
       "statement": "Intermediaries MUST not perform this re-encoding unless they have identified the use of the Capsule Protocol on the corresponding request stream.",
       "coverage": {
@@ -1493,7 +1493,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9297-0071",
+      "id": "RFC9297-S3-5-P6-S1-R01",
       "title": "Drop oversized HTTP Datagrams instead of converting them",
       "statement": "If the HTTP Datagram is too large to fit in a DATAGRAM frame, the intermediary SHOULD drop the HTTP Datagram instead of converting it to a DATAGRAM Capsule.",
       "coverage": {
@@ -1694,7 +1694,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9297-0080",
+      "id": "RFC9297-S5-4-P1-S3-R01",
       "title": "Require a Capsule Type field in each registration",
       "statement": "All registrations in this registry MUST include a \"Capsule Type\" field that contains a short name or label for the Capsule Type.",
       "coverage": {
@@ -1742,7 +1742,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9297-0082",
+      "id": "RFC9297-S5-4-P3-S2-R01",
       "title": "IANA assignment is prohibited",
       "statement": "These values MUST NOT be assigned by IANA.",
       "coverage": {
@@ -1766,7 +1766,7 @@
       ]
     },
     {
-      "id": "REQ-QUIC-RFC9297-0083",
+      "id": "RFC9297-S5-4-P3-S2-R02",
       "title": "Listing as assigned values is prohibited",
       "statement": "These values MUST NOT appear in the listing of assigned values.",
       "coverage": {

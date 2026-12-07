@@ -261,7 +261,7 @@ public sealed class EncryptedDnsDiscoveryDhcpv4OptionTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9463-0070")]
+    [Requirement("RFC9463-S5-2-P1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void ParameterRequestListDataRequestsOptionV4Dnr()
@@ -270,7 +270,7 @@ public sealed class EncryptedDnsDiscoveryDhcpv4OptionTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9463-0070")]
+    [Requirement("RFC9463-S5-2-P1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void ParameterRequestListDataDoesNotRequestUnknownOrDhcpv6DnrCode()
@@ -283,9 +283,9 @@ public sealed class EncryptedDnsDiscoveryDhcpv4OptionTests
 
     [Fact]
     [Requirement("REQ-QUIC-RFC9463-0049")]
-    [Requirement("REQ-QUIC-RFC9463-0071")]
+    [Requirement("RFC9463-S5-2-P2-R01")]
     [Requirement("REQ-QUIC-RFC9463-0072")]
-    [Requirement("REQ-QUIC-RFC9463-0073")]
+    [Requirement("RFC9463-S5-2-P2-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void DecodeReturnsSeparateInstancesSortedByServicePriority()
@@ -302,9 +302,9 @@ public sealed class EncryptedDnsDiscoveryDhcpv4OptionTests
 
     [Fact]
     [Requirement("REQ-QUIC-RFC9463-0049")]
-    [Requirement("REQ-QUIC-RFC9463-0071")]
+    [Requirement("RFC9463-S5-2-P2-R01")]
     [Requirement("REQ-QUIC-RFC9463-0072")]
-    [Requirement("REQ-QUIC-RFC9463-0073")]
+    [Requirement("RFC9463-S5-2-P2-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void DecodeIgnoresNonDnrDhcpv4Options()
@@ -318,7 +318,7 @@ public sealed class EncryptedDnsDiscoveryDhcpv4OptionTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9463-0074")]
+    [Requirement("RFC9463-S5-2-P3-R01")]
     [Requirement("REQ-QUIC-RFC9463-0075")]
     [Requirement("REQ-QUIC-RFC9463-0076")]
     [CoverageType(RequirementCoverageType.Positive)]
@@ -338,7 +338,7 @@ public sealed class EncryptedDnsDiscoveryDhcpv4OptionTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9463-0074")]
+    [Requirement("RFC9463-S5-2-P3-R01")]
     [Requirement("REQ-QUIC-RFC9463-0075")]
     [Requirement("REQ-QUIC-RFC9463-0076")]
     [CoverageType(RequirementCoverageType.Negative)]

@@ -9,7 +9,7 @@ namespace Incursa.Quic.Tests;
 public sealed class Http3ConnectUdpTunnelSetupPolicyTests
 {
     [Fact]
-    [Requirement("REQ-QUIC-RFC9298-0036")]
+    [Requirement("RFC9298-S3-1-P2-2-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void TunnelSetup_ExtractsDecodedTargetAndUdpSocketEndpoint()
@@ -29,7 +29,7 @@ public sealed class Http3ConnectUdpTunnelSetupPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9298-0036")]
+    [Requirement("RFC9298-S3-1-P2-2-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void TunnelSetup_RejectsRequestsThatDoNotMatchTemplate()
@@ -44,7 +44,7 @@ public sealed class Http3ConnectUdpTunnelSetupPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9298-0037")]
+    [Requirement("RFC9298-S3-1-P3-S2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void TunnelSetup_CanRespondWithoutWaitingForTargetPacket()
@@ -67,7 +67,7 @@ public sealed class Http3ConnectUdpTunnelSetupPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9298-0037")]
+    [Requirement("RFC9298-S3-1-P3-S2-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void TunnelSetup_DoesNotRespondBeforeSocketOpen()
@@ -82,7 +82,7 @@ public sealed class Http3ConnectUdpTunnelSetupPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9298-0038")]
+    [Requirement("RFC9298-S3-1-P3-S3-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void TunnelSetup_RequiresDnsResolutionBeforeResponseForDnsTargets()
@@ -98,7 +98,7 @@ public sealed class Http3ConnectUdpTunnelSetupPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9298-0038")]
+    [Requirement("RFC9298-S3-1-P3-S3-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void TunnelSetup_DoesNotRequireDnsResolutionForIpLiteralTargets()
@@ -114,7 +114,7 @@ public sealed class Http3ConnectUdpTunnelSetupPolicyTests
     }
 
     [Theory]
-    [Requirement("REQ-QUIC-RFC9298-0039")]
+    [Requirement("RFC9298-S3-1-P4-S5-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     [InlineData(true, false)]
@@ -125,7 +125,7 @@ public sealed class Http3ConnectUdpTunnelSetupPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9298-0039")]
+    [Requirement("RFC9298-S3-1-P4-S5-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void TunnelSetup_DoesNotRejectRequestWithoutSetupErrors()

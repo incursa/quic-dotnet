@@ -4,6 +4,27 @@ title: "Current Repository Status"
 
 # Current Repository Status
 
+## Requirements restart, 2026-09-07
+
+For the RFC requirements migration, SpecTrace Manager project `quic` is the
+authority. This checkout contains a partial local projection; local product and
+runtime requirements still need separate reconciliation. Eight RFC 9000
+requirements now use Manager identities, with fresh local proof in
+[`VER-QUIC-MIGRATION-0001`](../specs/verification/quic/VER-QUIC-MIGRATION-0001.json)
+and [`VER-QUIC-MIGRATION-0002`](../specs/verification/quic/VER-QUIC-MIGRATION-0002.json).
+Their Manager records remain draft at version 1. Overall repository validation
+still fails; these bounded results do not establish release readiness.
+
+The dated status entries below retain the IDs used at the time. Resolve their
+current identities through the
+[`retired requirement ledger`](../specs/generated/quic/rfc9000-migration-retired-requirements.json),
+which includes aliases for all eight migrations. In particular, the historical
+S19P13 receiver closeout `RFC9000-S19-13-P2-R01` now resolves to
+`REQ-RFC9000-S19-N13-P2-R-0001`, and the historical triage entry
+`RFC9000-S19-13-P1-R01` now resolves to `REQ-RFC9000-S19-N13-P1-R-0001`.
+
+## Historical implementation status
+
 Last verified: 2026-06-18 bounded QUIC interop-runner `http3` adapter build/unit/dry-run proof plus live local quic-go/quic-go `http3` runner proof, RFC9368 compatible-version runtime-selection closeout, RFC9221 QUIC DATAGRAM transport-floor closure, RFC9000 repeated MAX_STREAM_DATA/MAX_DATA runtime proof, RFC9220 WebSocket application-close, protocol-error close, manual server-ping helper, handler-exception close, opt-in keepalive scheduler proof, TCP forwarder proof, TCP forwarder bounded-buffer proof, client-side WebSocket tunnel proof, WebSocket tunnel metadata proof, keepalive payload proof, handler-exception close-policy proof, and dynamic handler-exception close-policy proof, xquic captured-packet and credit-burst proof, non-promoting xquic runner diagnostic proof, the June 18 local xquic `transfer`/`keyupdate`/`chacha20` refresh, 2026-05-22 local simulator promotion review, regenerated RFC requirement coverage triage, advisory peer-characterization report closeout, the 2026-05-20 hosted `connectionmigration-server-proof` run `26174181713`, the May 22 focused xquic transfer rerun, and the May 22 `rebind-addr` server-trace-shim rerun. HTTP/3 is now present as a bounded interop-runner adapter over the standalone HTTP/3/QPACK modules; broader HTTP/3 production hosting, dynamic-QPACK-dependent support, server push, trailers, CONNECT, HTTP Datagrams, and MASQUE remain intentionally out of scope. Core SpecTrace JSON validation passes for 906 artifacts, and generated QUIC requirement coverage reports 2,674/2,674 requirements as `trace_clean`. The latest focused RFC9220 WebSocket filter passed 48/48, the latest focused RFC9221/API filter passed 106/106, the latest focused RFC9368 filter passed 20/20, the targeted v2 interop sanity checks passed 2/2, the full test project passed 5,530/5,530, the RFC9221 DATAGRAM frame benchmark dry run executed all 4 parse/format benchmarks with `--inProcess`, the focused RFC9000 MAX credit publication filter passed 7/7, the focused xquic/runner diagnostic proof set passed 30/30, the focused simulator-accounting verification passed 9/9, and the June 18 Release/full-suite floor passed 7,483/7,488 with 5 skipped. The remaining QUIC-only open/advisory work is evidence-scoped, not an RFC requirement coverage gap: RFC9221 now has bounded public send/receive DATAGRAM support with transport-parameter negotiation, DATAGRAM frame codec support, 1-RTT protection, congestion/drop, non-retransmission, flow-control exclusion, and benchmark evidence; HTTP Datagrams, CONNECT-UDP, MASQUE, application-facing DATAGRAM ACK/loss callbacks, and 0-RTT DATAGRAM transmission remain separate future work. `REQ-QUIC-INT-0030` owns the runner-facing `http3` Docker endpoint cell; the 2026-06-16 live local quic-go/quic-go `http3` runner succeeded under `.artifacts/interop-runner/http3-local-live-current/20260616-184828293-both-quic-go`, with `runner-report.json` recording `result: succeeded`. `REQ-QUIC-INT-0025` connectionmigration hosted corroboration is green for the bounded `connectionmigration` profile, `VER-QUIC-INT-0020` now accepts the preserved baseline and deterministic-loss simulator evidence as bounded proof for the mapped requirements, `VER-QUIC-INT-0016` closes the advisory peer-characterization reporting surface as non-promoting evidence, `REQ-QUIC-INT-0029` now owns the remaining xquic client-role all-upstream `transfer`/`keyupdate`/`chacha20` residual, proves the managed client emitted a decryptable ACK through xquic response packet 17 plus repeated increasing MAX_DATA/MAX_STREAM_DATA updates through client packet 28, and adds a non-promoting runner diagnostic for the preserved timeout shape plus xquic's server-log packet-processing ceiling through packets 0..3; the rebind cells now have June 11, 2026 direct quic-go/chrome runner proof and are supported/executed inventory cells rather than prerequisite-blocked cells. RFC9000 reference reconciliation should use the derived crosswalk and retired-ID ledger in `specs/generated/quic` before changing live requirement references.
 
 `REQ-QUIC-INT-0031` now owns the advisory external HTTP/3 peer harness shape: Docker Compose targets, Windows/POSIX runners, JSONL results, peer-tool acquisition manifests, and Markdown report generation for Incursa, curl, aioquic, quiche/h3i, and ngtcp2/nghttp3 target cells. This is a characterization surface with explicit `skip` rows for unwired peer/scenario cells, not proof of broad HTTP/3 peer interoperability.
@@ -246,40 +267,40 @@ closed for `REQ-QUIC-RFC9000-S22P4-0001`, `REQ-QUIC-RFC9000-S22P4-0002`, and
 rest of the blocked tail is still policy, registry, and deployment heavy.
 
 The bounded deployment-policy proof surface is now closed for
-`REQ-QUIC-RFC9000-S21P11-0001` and `REQ-QUIC-RFC9000-S21P11-0002`.
+`RFC9000-S21-11-P2-R01` and `RFC9000-S21-11-P3-R01`.
 
 The stream-fragmentation guidance proof surface is now closed for
-`REQ-QUIC-RFC9000-1476`.
+`RFC9000-S21-7-P4-R01`.
 
 The Slowloris mitigation guidance proof surface is now closed for
-`REQ-QUIC-RFC9000-S21P6-0001`.
+`RFC9000-S21-6-P2-R01`.
 
 The packet-processing-cost guidance proof surface is now closed for
-`REQ-QUIC-RFC9000-S21P9-0001` and `REQ-QUIC-RFC9000-S21P9-0002`.
+`RFC9000-S21-9-P4-R01` and `RFC9000-S21-9-P4-R02`.
 
 The request-forgery guidance proof surface is now closed for
 `REQ-QUIC-RFC9000-S21P5-0001`.
 
 The ingress-filtering deployment guidance proof surface is now closed for
-`REQ-QUIC-RFC9000-S21P5-0002`.
+`RFC9000-S21-5-P7-S2-R01`.
 
 The future server-migration forgery-countermeasures guidance proof surface is
-now closed for `REQ-QUIC-RFC9000-1454`.
+now closed for `RFC9000-S21-5-P8-S2-R01`.
 
 The port-hygiene and problematic-CID guidance proof surface is now closed for
-`REQ-QUIC-RFC9000-S21P5P6-0005` and `REQ-QUIC-RFC9000-1473`.
+`RFC9000-S21-5-6-P5-S3-R01` and `RFC9000-S21-5-6-P5-S4-R01`.
 
 The loopback-hygiene and address-use guidance proof surface is now closed for
-`REQ-QUIC-RFC9000-1469` and `REQ-QUIC-RFC9000-1470`.
+`RFC9000-S21-5-6-P2-S2-R01` and `RFC9000-S21-5-6-P3-S3-R01`.
 
 The transport-parameter registry policy slice is now closed for
-`REQ-QUIC-RFC9000-S22P3-0001` and `REQ-QUIC-RFC9000-S22P3-0002`.
+`REQ-QUIC-RFC9000-S22P3-0001` and `RFC9000-S22-3-P2-R02`.
 
 The codepoint-reclamation policy slice is now closed for
-`REQ-QUIC-RFC9000-1498` through `REQ-QUIC-RFC9000-1501`.
+`RFC9000-S22-1-3-P2-S1-R01` through `RFC9000-S22-1-3-P4-S1-R01`.
 
 The codepoint-selection policy slice is now closed for
-`REQ-QUIC-RFC9000-S22P1P2-0001` through `REQ-QUIC-RFC9000-S22P1P2-0007`.
+`RFC9000-S22-1-2-P1-R01` through `RFC9000-S22-1-2-P4-S2-R01`.
 
 The permanent-registration policy slice is now closed for
 `REQ-QUIC-RFC9000-S22P1P4-0001` through `REQ-QUIC-RFC9000-S22P1P4-0008`.
@@ -523,7 +544,7 @@ generated-triage CRLF normalization warnings.
 
 ## 2026-05-08 S6 Reserved-Version Ignore Topoff Closure Note
 
-`REQ-QUIC-RFC9000-6321` is now `trace_clean` under the baseline RFC 9000
+`RFC9000-S6-3-P2-R01` is now `trace_clean` under the baseline RFC 9000
 artifact family `ARC-QUIC-RFC9000-0001`, `WI-QUIC-RFC9000-0001`, and
 `VER-QUIC-RFC9000-0001`. The closure adds direct focused negative proof that
 client-side Version Negotiation processing ignores a reserved-version
@@ -597,7 +618,7 @@ native/control-message receive path or equivalent platform-specific proof.
 
 ## 2026-05-08 S13 ECN Continuation-After-Success Topoff Closure Note
 
-`REQ-QUIC-RFC9000-S13P4P2P2-0004` is now `trace_clean` under the existing
+`RFC9000-S13-4-2-2-P3-S1-R01` is now `trace_clean` under the existing
 ECN validation artifact family `ARC-QUIC-RFC9000-0011`,
 `WI-QUIC-RFC9000-0011`, and `VER-QUIC-RFC9000-0011`, alongside the baseline
 ownership. The closure adds direct focused positive proof that successful
@@ -640,7 +661,7 @@ generated-triage CRLF normalization warnings.
 
 ## 2026-05-08 S13 ECT(1)+CE Too-Small Validation Topoff Closure Note
 
-`REQ-QUIC-RFC9000-S13P4P2P1-0005` is now `trace_clean` under the existing
+`RFC9000-S13-4-2-1-P3-S2-R01` is now `trace_clean` under the existing
 ECN validation artifact family `ARC-QUIC-RFC9000-0011`,
 `WI-QUIC-RFC9000-0011`, and `VER-QUIC-RFC9000-0011`, alongside the baseline
 ownership. The closure adds direct focused positive proof that an ECT(1)
@@ -662,7 +683,7 @@ generated-triage CRLF normalization warnings.
 
 ## 2026-05-08 S13 ECT(0)+CE Too-Small Validation Topoff Closure Note
 
-`REQ-QUIC-RFC9000-S13P4P2P1-0004` is now `trace_clean` under the existing
+`RFC9000-S13-4-2-1-P3-S1-R01` is now `trace_clean` under the existing
 ECN validation artifact family `ARC-QUIC-RFC9000-0011`,
 `WI-QUIC-RFC9000-0011`, and `VER-QUIC-RFC9000-0011`, alongside the baseline
 ownership. The closure adds direct focused positive proof that an ECT(0)
@@ -684,7 +705,7 @@ generated-triage CRLF normalization warnings.
 
 ## 2026-05-08 S13 ECN Validation-Before-Use Topoff Closure Note
 
-`REQ-QUIC-RFC9000-S13P4P2P1-0001` is now `trace_clean` under the existing
+`RFC9000-S13-4-2-1-P1-S2-R01` is now `trace_clean` under the existing
 ECN validation artifact family `ARC-QUIC-RFC9000-0011`,
 `WI-QUIC-RFC9000-0011`, and `VER-QUIC-RFC9000-0011`, alongside the baseline
 ownership. The closure adds direct focused positive, negative, and edge proof
@@ -794,7 +815,7 @@ generated-triage CRLF normalization warnings.
 
 ## 2026-05-08 S13 Packet-Number-Space ACK Separation Closure Note
 
-`REQ-QUIC-RFC9000-S13P2P6-0001` is now `trace_clean` under the existing
+`RFC9000-S13-2-6-P1-S1-R01` is now `trace_clean` under the existing
 `ARC-QUIC-RFC9000-0001`, `WI-QUIC-RFC9000-0001`, and
 `VER-QUIC-RFC9000-0001` ownership. The closure adds direct positive,
 negative, and edge proof that ACK-generation state builds ACK frames from only
@@ -816,7 +837,7 @@ no-build suite 4,838/4,838, regenerated QUIC requirement coverage triage, and
 
 ## 2026-05-08 S13 Multiple-Packet ACK-Decision Closure Note
 
-`REQ-QUIC-RFC9000-1324` is now `trace_clean` under the existing
+`RFC9000-S13-2-2-P5-S1-R01` is now `trace_clean` under the existing
 `ARC-QUIC-RFC9000-0001`, `WI-QUIC-RFC9000-0001`,
 `VER-QUIC-RFC9000-0001`, `ARC-QUIC-RFC9000-0024`,
 `WI-QUIC-RFC9000-0024`, and `VER-QUIC-RFC9000-0024` ownership. The closure
@@ -864,7 +885,7 @@ warnings.
 
 ## 2026-05-08 S13 ACK-Only Feedback-Loop Edge Closure Note
 
-`REQ-QUIC-RFC9000-S13P2P1-0009` is now `trace_clean` under the existing
+`RFC9000-S13-2-1-P5-S1-R02` is now `trace_clean` under the existing
 `ARC-QUIC-RFC9000-0018`, `WI-QUIC-RFC9000-0018`, and
 `VER-QUIC-RFC9000-0018` ownership. The edge-proof topoff shows that a local
 ACK-only packet remains non-ack-eliciting and non-retransmittable, and that a
@@ -886,13 +907,13 @@ no-build suite 4,831/4,831, regenerated QUIC requirement coverage triage, and
 
 ## 2026-05-08 S13 Periodic ACK-Probe Closure Note
 
-`REQ-QUIC-RFC9000-S13P2P7-0001` and `REQ-QUIC-RFC9000-S13-0002` are now
+`RFC9000-S13-2-7-P1-S3-R01` and `RFC9000-S13-P2-S2-R01` are now
 `trace_clean` under `ARC-QUIC-RFC9000-0088`, `WI-QUIC-RFC9000-0088`, and
 `VER-QUIC-RFC9000-0088`. The closure proves that an active 1-RTT path can send
 a non-retransmittable, ack-eliciting PING probe when no retransmittable payload
 is available, does not emit a padding-only probe before an active path and 1-RTT
 keys exist, and does not delay application data at the small-packet threshold.
-`REQ-QUIC-RFC9000-S13P2P1-0009` remains the adjacent explicit edge-proof gap for
+`RFC9000-S13-2-1-P5-S1-R02` remains the adjacent explicit edge-proof gap for
 ACK-only feedback-loop behavior.
 
 Current generated RFC requirement triage reports 1,476 of 1,771 requirements
@@ -915,7 +936,7 @@ requirement-home proof and canonical `trace.x_test_refs` for the remaining
 S3/S4/S7/S9 tail, including behavioral proof for `REQ-QUIC-RFC9001-S3-0011`
 and `REQ-QUIC-RFC9001-S4-0008` through `REQ-QUIC-RFC9001-S4-0010`, plus
 canonical-ownership proof for policy/document-scope clauses such as
-`REQ-QUIC-RFC9001-S7-0001` and `REQ-QUIC-RFC9001-S9-0001`.
+`RFC9001-S7-P2-S3-R01` and `REQ-QUIC-RFC9001-S9-0001`.
 
 Current generated RFC requirement triage reports 1,474 of 1,771 requirements
 `trace_clean`, leaving 297 non-clean: 55 metadata-only missing-xref items, 13
@@ -956,13 +977,13 @@ trace-clean.
 
 Follow-on metadata cleanup moved nine already-proved requirements from
 `covered_but_missing_xrefs` to `trace_clean` by attaching focused
-requirement-home evidence under `trace.x_test_refs`: `REQ-QUIC-RFC9000-0580`,
+requirement-home evidence under `trace.x_test_refs`: `RFC9000-S10-2-1-P5-R01`,
 `REQ-QUIC-RFC9000-0659`, `REQ-QUIC-RFC9000-0658`,
-`REQ-QUIC-RFC9000-S11P1-0003`, `REQ-QUIC-RFC9000-S12P1-0006`,
-`REQ-QUIC-RFC9000-S12P1-0007`, `REQ-QUIC-RFC9000-0685`,
+`RFC9000-S11-1-P2-S2-R01`, `REQ-QUIC-RFC9000-S12P1-0006`,
+`REQ-QUIC-RFC9000-S12P1-0007`, `RFC9000-S12-2-P4-S1-R01`,
 `REQ-QUIC-RFC9000-S12P3-0009`, and `REQ-QUIC-RFC9000-0710`.
-Adjacent stale refs for `REQ-QUIC-RFC9000-S11-0001`,
-`REQ-QUIC-RFC9000-S11P1-0001`, and `REQ-QUIC-RFC9000-0663` were
+Adjacent stale refs for `RFC9000-S11-P1-S1-R01`,
+`RFC9000-S11-1-P1-S1-R01`, and `RFC9000-S11-1-P2-S1-R01` were
 corrected to their direct requirement homes without changing their clean
 state.
 
@@ -1009,8 +1030,8 @@ claim broad S19 frame-family closure, public API widening, hosted interop
 readiness, or closure of unrelated deferred fuzz obligations.
 
 Follow-on S8P1P4 Retry token source binding and lifetime closure on
-2026-05-06 closes `REQ-QUIC-RFC9000-0409`,
-`REQ-QUIC-RFC9000-S8P1P4-0007`, and
+2026-05-06 closes `RFC9000-S8-1-4-P3-S2-R01`,
+`RFC9000-S8-1-4-P5-S3-R01`, and
 `REQ-QUIC-RFC9000-0412` under `ARC-QUIC-RFC9000-0085`,
 `WI-QUIC-RFC9000-0085`, and `VER-QUIC-RFC9000-0085`. The proof
 covers listener Retry replay admission from the issuing source address and
@@ -1032,8 +1053,8 @@ restarts, public token-management APIs, hosted interop readiness, or closure of
 unrelated deferred fuzz obligations.
 
 Follow-on S17P1 packet-number encoding completion on 2026-05-06 closes
-`REQ-QUIC-RFC9000-S17P1-0002`, `REQ-QUIC-RFC9000-S17P1-0003`,
-and `REQ-QUIC-RFC9000-0925` under
+`RFC9000-S17-1-P3-R01`, `RFC9000-S17-1-P4-R01`,
+and `RFC9000-S17-1-P4-S2-R01` under
 `ARC-QUIC-RFC9000-0084`, `WI-QUIC-RFC9000-0084`, and
 `VER-QUIC-RFC9000-0084`. The proof covers protected packet behavior for
 full four-byte Initial and Handshake packet numbers before acknowledgment,
@@ -1050,13 +1071,13 @@ arbitrary reordered receive windows, hosted interop readiness, or closure of
 deferred fuzz obligations.
 
 Follow-on S17P4 spin-bit per-path state closure on 2026-05-06 closes
-`REQ-QUIC-RFC9000-S17P4-0008`, `REQ-QUIC-RFC9000-S17P4-0009`,
-and `REQ-QUIC-RFC9000-1098` under `ARC-QUIC-RFC9000-0083`,
+`REQ-QUIC-RFC9000-S17P4-0008`, `RFC9000-S17-4-P7-R01`,
+and `RFC9000-S17-4-P8-S1-R01` under `ARC-QUIC-RFC9000-0083`,
 `WI-QUIC-RFC9000-0083`, and `VER-QUIC-RFC9000-0083`. The proof covers
 protected 1-RTT runtime/wire behavior for emitting the stored path spin
 value, server receive-side storage of the received spin bit when the packet
 number advances, and client receive-side storage of the inverse spin bit when
-the packet number advances. `REQ-QUIC-RFC9000-S17P4-0005` also gained the
+the packet number advances. `RFC9000-S17-4-P4-S2-R01` also gained the
 missing zero-length connection-ID randomized-disablement edge proof.
 Regenerated coverage triage marks all four requirements as `trace_clean` and
 reports 1,320 of 1,771 QUIC requirements trace-clean overall, leaving 451
@@ -1082,7 +1103,7 @@ multipath support, hosted interop readiness, or closure of deferred fuzz
 obligations.
 
 Follow-on S9P6P1 preferred-address validation-failure policy closure on
-2026-05-06 closes `REQ-QUIC-RFC9000-S9P6P1-0005` under
+2026-05-06 closes `RFC9000-S9-6-1-P4-S2-R01` under
 `ARC-QUIC-RFC9000-0081`, `WI-QUIC-RFC9000-0081`, and
 `VER-QUIC-RFC9000-0081`. The proof covers preferred-address validation
 failure abandoning the failed preferred path without promotion, not recording
@@ -1113,7 +1134,7 @@ address validation. Regenerated coverage triage marks all four requirements
 as `trace_clean` and reports 1,312 of 1,771 QUIC requirements trace-clean
 overall, leaving 459 non-clean. `S9P6P1` still has four remaining non-clean
 requirements: `REQ-QUIC-RFC9000-S9P6P1-0001`,
-`REQ-QUIC-RFC9000-S9P6P1-0005`,
+`RFC9000-S9-6-1-P4-S2-R01`,
 `REQ-QUIC-RFC9000-S9P6P1-0006`, and
 `REQ-QUIC-RFC9000-S9P6P1-0007`. This closure does not claim complete
 S9P6P1 closure, preferred-address validation-failure policy proof, server
@@ -1134,8 +1155,8 @@ behavior, automatic stream-limit autotuning, public stream API widening,
 broader stream-management parity, or hosted interop readiness.
 
 Follow-on S4P6 max_streams oversized close-policy tail closure on 2026-05-06
-closes `REQ-QUIC-RFC9000-S4P6-0006` and
-`REQ-QUIC-RFC9000-S4P6-0007` under `ARC-QUIC-RFC9000-0078`,
+closes `RFC9000-S4-6-P2-S1-R01` and
+`RFC9000-S4-6-P2-S2-R01` under `ARC-QUIC-RFC9000-0078`,
 `WI-QUIC-RFC9000-0078`, and `VER-QUIC-RFC9000-0078`. The proof covers valid
 `2^60` initial max_streams transport-parameter values committing without
 closing, typed oversized initial max_streams inputs closing with
@@ -1179,16 +1200,16 @@ reports 1,301 of 1,771 QUIC requirements trace-clean overall, leaving 470
 non-clean. `S4P6` now has seven remaining non-clean requirements:
 metadata-only xref cleanup for `REQ-QUIC-RFC9000-S4P6-0002` through
 `REQ-QUIC-RFC9000-S4P6-0005`, and missing-proof work for
-`REQ-QUIC-RFC9000-S4P6-0001`, `REQ-QUIC-RFC9000-S4P6-0006`, and
-`REQ-QUIC-RFC9000-S4P6-0007`. This closure does not claim automatic
+`REQ-QUIC-RFC9000-S4P6-0001`, `RFC9000-S4-6-P2-S1-R01`, and
+`RFC9000-S4-6-P2-S2-R01`. This closure does not claim automatic
 stream-limit autotuning, public stream API widening, broader stream-credit
 policy, hosted interop readiness, or closure of the deferred S4P6-0010 fuzz
 expectation.
 
 Follow-on S4P6 stream-limit enforcement and blocked-open tail closure on
-2026-05-06 closes `REQ-QUIC-RFC9000-0200`,
-`REQ-QUIC-RFC9000-0201`, and
-`REQ-QUIC-RFC9000-0203` under `ARC-QUIC-RFC9000-0076`,
+2026-05-06 closes `RFC9000-S4-6-P3-R01`,
+`RFC9000-S4-6-P3-S1-R01`, and
+`RFC9000-S4-6-P6-R01` under `ARC-QUIC-RFC9000-0076`,
 `WI-QUIC-RFC9000-0076`, and `VER-QUIC-RFC9000-0076`. The proof covers local
 bidirectional and unidirectional opens staying within the peer's current stream
 limit, inbound STREAM frames at the advertised limit being accepted, zero
@@ -1201,7 +1222,7 @@ QUIC requirements trace-clean overall, leaving 472 non-clean. `S4P6` now has
 nine remaining non-clean requirements: metadata-only xref cleanup for
 `REQ-QUIC-RFC9000-S4P6-0002` through `REQ-QUIC-RFC9000-S4P6-0005`, and
 missing-proof work for `REQ-QUIC-RFC9000-S4P6-0001`,
-`REQ-QUIC-RFC9000-S4P6-0006`, `REQ-QUIC-RFC9000-S4P6-0007`,
+`RFC9000-S4-6-P2-S1-R01`, `RFC9000-S4-6-P2-S2-R01`,
 `REQ-QUIC-RFC9000-S4P6-0010`, and `REQ-QUIC-RFC9000-S4P6-0011`. This closure
 does not claim automatic stream-limit autotuning, public stream API widening,
 broader stream-management parity, hosted interop readiness, or closure of the
@@ -1209,7 +1230,7 @@ deferred S4P6-0009 fuzz expectation.
 
 Follow-on S5P1P1 Retry sequencing and migration pool tail closure on
 2026-05-06 closes `REQ-QUIC-RFC9000-S5P1P1-0007` and
-`REQ-QUIC-RFC9000-S5P1P1-0019` under `ARC-QUIC-RFC9000-0075`,
+`RFC9000-S5-1-1-P7-S1-R01` under `ARC-QUIC-RFC9000-0075`,
 `WI-QUIC-RFC9000-0075`, and `VER-QUIC-RFC9000-0075`. The proof covers
 first client-selected Destination Connection IDs and Retry Source Connection
 IDs not consuming peer CID sequence numbers, the observed peer Initial Source
@@ -1228,8 +1249,8 @@ Follow-on S5P1P1 connection-ID sequence and active-set floor closure on
 2026-05-06 closes `REQ-QUIC-RFC9000-0220`,
 `REQ-QUIC-RFC9000-0221`, `REQ-QUIC-RFC9000-0222`,
 `REQ-QUIC-RFC9000-S5P1P1-0008`, `REQ-QUIC-RFC9000-S5P1P1-0009`,
-`REQ-QUIC-RFC9000-0229`, `REQ-QUIC-RFC9000-S5P1P1-0013`,
-and `REQ-QUIC-RFC9000-0233` under `ARC-QUIC-RFC9000-0074`,
+`RFC9000-S5-1-1-P4-S2-R01`, `RFC9000-S5-1-1-P4-S4-R01`,
+and `RFC9000-S5-1-1-P6-S1-R01` under `ARC-QUIC-RFC9000-0074`,
 `WI-QUIC-RFC9000-0074`, and `VER-QUIC-RFC9000-0074`. The proof covers
 initial CID sequence 0 retirement, preferred-address CID sequence 1 retirement,
 local replacement CID sequence increment and max-varint non-wrap behavior,
@@ -1240,7 +1261,7 @@ CID supply after peer retirement. Regenerated coverage triage marks those eight
 requirements as `trace_clean` and reports 1,294 of 1,771 QUIC requirements
 trace-clean overall, leaving 477 non-clean. `S5P1P1` then had two remaining
 non-clean requirements: `REQ-QUIC-RFC9000-S5P1P1-0007` and
-`REQ-QUIC-RFC9000-S5P1P1-0019`; the later S5P1P1 tail closure under
+`RFC9000-S5-1-1-P7-S1-R01`; the later S5P1P1 tail closure under
 `ARC-QUIC-RFC9000-0075` now closes that generated triage tail. This closure
 does not claim Retry integrity validation changes, public API widening, or
 hosted interop readiness.
@@ -1266,7 +1287,7 @@ Negotiation behavior changes, public API widening, or hosted interop readiness.
 Follow-on S5P2 packet classification and connection association floor closure
 on 2026-05-06 closes `REQ-QUIC-RFC9000-S5P2-0001` through
 `REQ-QUIC-RFC9000-S5P2-0006`, `REQ-QUIC-RFC9000-S5P2-0008`,
-`REQ-QUIC-RFC9000-S5P2-0009`, and `REQ-QUIC-RFC9000-0258`
+`REQ-QUIC-RFC9000-S5P2-0009`, and `RFC9000-S5-2-P6-S1-R01`
 under `ARC-QUIC-RFC9000-0072`, `WI-QUIC-RFC9000-0072`, and
 `VER-QUIC-RFC9000-0072`. The proof covers packet classification on receipt,
 existing connection association before unroutable handling, conforming Initial
@@ -1301,7 +1322,7 @@ anti-replay behavior, 0-RTT decryption, application-data delivery, or hosted
 interop readiness.
 
 Follow-on S7P4P1 client 0-RTT handshake-value supersession policy closure on
-2026-05-06 closes `REQ-QUIC-RFC9000-0345` under
+2026-05-06 closes `RFC9000-S7-4-1-P4-S2-R01` under
 `ARC-QUIC-RFC9000-0070`, `WI-QUIC-RFC9000-0070`, and
 `VER-QUIC-RFC9000-0070`. The proof covers ignoring prohibited remembered
 transport-parameter values in favor of the server's new handshake values and
@@ -1317,7 +1338,7 @@ application-data delivery. Later S7P4P1 tail closure under
 `ARC-QUIC-RFC9000-0071` closes the remaining S7P4P1 generated triage gap.
 
 Follow-on S7P4P1 server 0-RTT transport-parameter acceptance policy closure
-on 2026-05-06 closes `REQ-QUIC-RFC9000-S7P4P1-0005` through
+on 2026-05-06 closes `RFC9000-S7-4-1-P6-R01` through
 `REQ-QUIC-RFC9000-0351` under `ARC-QUIC-RFC9000-0069`,
 `WI-QUIC-RFC9000-0069`, and `VER-QUIC-RFC9000-0069`. The proof covers an
 internal server acceptance decision over remembered and current transport
@@ -1328,7 +1349,7 @@ missing current server-parameter rejection. At that closure point, regenerated
 coverage triage marked those five requirements as `trace_clean` and reported
 1,269 of 1,771 QUIC requirements trace-clean overall, leaving 502 non-clean.
 `S7P4P1` then had five
-remaining non-clean requirements: `REQ-QUIC-RFC9000-0345` and
+remaining non-clean requirements: `RFC9000-S7-4-1-P4-S2-R01` and
 `REQ-QUIC-RFC9000-S7P4P1-0010` through
 `REQ-QUIC-RFC9000-0356`. This closure does not claim public early-data
 APIs, TLS `early_data` extension admission wiring, server anti-replay behavior,
@@ -1336,9 +1357,9 @@ application-data delivery, or updated-value-in-0-RTT protocol-violation
 enforcement.
 
 Follow-on S7P4P1 client 0-RTT remembered transport-parameter policy closure
-on 2026-05-06 closes `REQ-QUIC-RFC9000-S7P4P1-0001`,
-`REQ-QUIC-RFC9000-S7P4P1-0002`, and
-`REQ-QUIC-RFC9000-0346` under `ARC-QUIC-RFC9000-0068`,
+on 2026-05-06 closes `RFC9000-S7-4-1-P3-S1-R01`,
+`RFC9000-S7-4-1-P4-S1-R01`, and
+`RFC9000-S7-4-1-P5-R01` under `ARC-QUIC-RFC9000-0068`,
 `WI-QUIC-RFC9000-0068`, and `VER-QUIC-RFC9000-0068`. The proof covers an
 internal 0-RTT transport-parameter storage classification table, exclusion of
 prohibited remembered values, retention of processable peer transport
@@ -1347,7 +1368,7 @@ parameters in the detached-ticket 0-RTT subset, and failure to enable dormant
 that closure point, regenerated coverage triage marked those three requirements
 as `trace_clean` and reported 1,264 of 1,771 QUIC requirements trace-clean
 overall, leaving 507 non-clean. `S7P4P1` then had ten remaining non-clean requirements:
-`REQ-QUIC-RFC9000-0345` and `REQ-QUIC-RFC9000-S7P4P1-0005` through
+`RFC9000-S7-4-1-P4-S2-R01` and `RFC9000-S7-4-1-P6-R01` through
 `REQ-QUIC-RFC9000-0356`. This closure does not claim server 0-RTT
 acceptance or rejection policy, restored transport-parameter support checks,
 updated transport-parameter violation handling, TLS `early_data` extension
@@ -1410,7 +1431,7 @@ parameter test refs so the canonical `x_test_refs` point only at the
 requirement-owned max_idle_timeout tests. It did not add new runtime behavior.
 
 Follow-on S22P1P1 closure on 2026-05-05 closes
-`REQ-QUIC-RFC9000-S22P1P1-0001` through
+`RFC9000-S22-1-1-P1-R01` through
 `REQ-QUIC-RFC9000-S22P1P1-0014` under
 `ARC-QUIC-RFC9000-0064`, `WI-QUIC-RFC9000-0064`, and
 `VER-QUIC-RFC9000-0064`. The proof covers the bounded RFC 9000 IANA
@@ -1426,7 +1447,7 @@ reopening the Section 18.2 tail without new evidence.
 ## 2026-05-05 Restart Note
 
 Follow-on S17P2P5P2/P3 closure on 2026-05-05 closes
-`REQ-QUIC-RFC9000-1036` through
+`RFC9000-S17-2-5-2-P1-R01` through
 `REQ-QUIC-RFC9000-S17P2P5P2-0009` and
 `REQ-QUIC-RFC9000-S17P2P5P3-0001` through
 `REQ-QUIC-RFC9000-S17P2P5P3-0007` under
@@ -1439,7 +1460,7 @@ post-Retry 0-RTT destination connection ID selection, packet-number continuity,
 and protected 0-RTT payload confidentiality. Regenerated coverage triage marks
 those claimed S17P2P5P2/P3 requirements as `trace_clean` and reports 1,226 of
 1,771 QUIC requirements trace-clean overall, leaving 545 non-clean.
-`REQ-QUIC-RFC9000-1055` remains optional server abort behavior and
+`RFC9000-S17-2-5-3-P4-S6-R01` remains optional server abort behavior and
 is deliberately not claimed by this closure.
 
 Follow-on S7P3 closure on 2026-05-05 closes
@@ -1512,8 +1533,8 @@ disable_active_migration beyond the existing `0062` lane, public migration
 APIs, multipath, or hosted interop readiness.
 
 Follow-on S5P2P2 closure on 2026-05-05 closes
-`REQ-QUIC-RFC9000-0272` and
-`REQ-QUIC-RFC9000-0273` under
+`RFC9000-S5-2-2-P5-S1-R01` and
+`RFC9000-S5-2-2-P6-S1-R01` under
 `ARC-QUIC-RFC9000-0056`, `WI-QUIC-RFC9000-0056`, and
 `VER-QUIC-RFC9000-0056`. The proof covers protected Initial
 `CONNECTION_REFUSED` emission when the listener application deliberately
@@ -1529,7 +1550,7 @@ This note is intentionally narrow for handoff. The just-finished slices close
 the RFC 9000 S19P13 STREAM_DATA_BLOCKED parser/field-shape topoff for
 `REQ-QUIC-RFC9000-S19P13-0003` through
 `REQ-QUIC-RFC9000-S19P13-0008`, and the receiver-side send-only closeout for
-`REQ-QUIC-RFC9000-1299`. The S19P13 proof now covers type `0x15`,
+`RFC9000-S19-13-P2-R01`. The S19P13 proof now covers type `0x15`,
 Stream ID and Maximum Stream Data varint encoding, truncation/out-of-range
 rejection, frame-boundary consumption, blocked-stream identity preservation,
 blocked-offset preservation, receive-capable stream acceptance, and protected
@@ -1568,18 +1589,18 @@ Current triage reminders after the S17P2P5P2/P3 closure:
 2. Regenerated coverage triage marks `REQ-QUIC-RFC9000-S7P3-0001` through
    `REQ-QUIC-RFC9000-0332` as `trace_clean`; S7P3 no longer needs to be
    the next local lane.
-3. Regenerated coverage triage marks `REQ-QUIC-RFC9000-1036`
+3. Regenerated coverage triage marks `RFC9000-S17-2-5-2-P1-R01`
    through `REQ-QUIC-RFC9000-S17P2P5P2-0009` and
    `REQ-QUIC-RFC9000-S17P2P5P3-0001` through
    `REQ-QUIC-RFC9000-S17P2P5P3-0007` as `trace_clean`.
-4. `REQ-QUIC-RFC9000-1055` remains optional, unclaimed server abort
+4. `RFC9000-S17-2-5-3-P4-S6-R01` remains optional, unclaimed server abort
    behavior and should not be treated as proven by the Retry client-processing
    closure.
 5. Do not describe S19P13 closure as new STREAM_DATA_BLOCKED emission
    scheduling, flow-control autotuning, asynchronous credit waiting,
    sender/recovery behavior, public flow-control APIs, S19P14 STREAMS_BLOCKED
    behavior, or interop readiness.
-6. Regenerated coverage triage marks `REQ-QUIC-RFC9000-1298` through
+6. Regenerated coverage triage marks `RFC9000-S19-13-P1-R01` through
    `REQ-QUIC-RFC9000-S19P13-0008` as `trace_clean`.
 7. Regenerated coverage triage marks `REQ-QUIC-RFC9000-S19P14-0002` and
    `REQ-QUIC-RFC9000-S19P14-0004` through
@@ -1587,8 +1608,8 @@ Current triage reminders after the S17P2P5P2/P3 closure:
 8. Regenerated coverage triage marks `REQ-QUIC-RFC9000-S19P14-0001` and
    `REQ-QUIC-RFC9000-S19P14-0003` as `trace_clean`; S19P14 no longer needs to
    be the next local lane.
-9. Regenerated coverage triage marks `REQ-QUIC-RFC9000-S5P2P2-0001` through
-   `REQ-QUIC-RFC9000-0275` as `trace_clean`; S5P2P2 no longer needs to
+9. Regenerated coverage triage marks `RFC9000-S5-2-2-P1-S1-R01` through
+   `RFC9000-S5-2-2-P7-R01` as `trace_clean`; S5P2P2 no longer needs to
    be the next local lane.
 
 Focused triage command:
@@ -1878,9 +1899,9 @@ The next useful lanes are:
   `REQ-QUIC-RFC9000-S21P12-0001`.
 - If the goal is harder protocol proof, start with the 221 new-test-needed
   requirements or the 45 partially-covered requirements, for example
-  `REQ-QUIC-RFC9000-S10P2P1-0006`,
-  `REQ-QUIC-RFC9000-S10P2P1-0009`, or
-  `REQ-QUIC-RFC9000-0708`.
+  `RFC9000-S10-2-1-P5-S3-R01`,
+  `RFC9000-S10-2-1-P2-S1-R01`, or
+  `RFC9000-S12-3-P10-S1-R01`.
 - Resolve the 54 blocked requirements only through the recorded gap families,
   notably connection close, stateless reset, migration/path-validation, and
   RFC 9001 TLS/packet-space work.
@@ -1916,3 +1937,7 @@ before editing code.
 ## 2026-05-15 INT Major Peer Evidence
 
 The advisory major-peer inventory now has both the generated inventory report `interop-major-peer-matrix-inventory` and the dedicated evidence report `interop-major-peer-matrix-evidence-25904716076`. That completed hosted `major-peer-matrix` run covered the full `REQ-QUIC-INT-0019` cell set with mixed advisory results: 11 cells passed and 9 failed. The inspected failures still split across peers instead of converging on one Incursa-side symptom, with the only credible local candidate being the quic-go client `transfer`/`keyupdate` drain path that stalls after partial body reads while the server logs `MaxStreamDataFrame`, `StreamDataBlockedFrame`, and then idle timeout. The `msquic` client-handshake, retry, transfer, keyupdate, and resumption failures still read as peer-side `TLS alert 50` / termination noise. The matrix remains advisory characterization evidence rather than support evidence.
+
+## 2026-07-10 Public Resumption Slice
+
+`REQ-QUIC-API-0017` now owns the transport-only resumption API slice. The public surface exposes opaque ticket import/export, `QuicConnection.ResumptionOutcome`, and the minimal `QuicServerConnectionOptions.EnableResumptionTickets` switch, while keeping public early-data and 0-RTT toggles inaccessible by design. The implementation reuses the existing detached resumption snapshot, PSK, and server-ticket validation paths and keeps the default full-handshake behavior unchanged when no ticket is supplied.

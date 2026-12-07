@@ -6,7 +6,7 @@ namespace Incursa.Quic.Tests;
 public sealed class DnsServiceBindingClientPolicyTests
 {
     [Fact]
-    [Requirement("REQ-QUIC-RFC9461-0017")]
+    [Requirement("RFC9461-S5-P3-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void DohPathEndpointDoesNotQueryHttpsRecords()
@@ -18,7 +18,7 @@ public sealed class DnsServiceBindingClientPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9461-0017")]
+    [Requirement("RFC9461-S5-P3-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void EndpointWithoutDohPathCanQueryHttpsRecords()
@@ -30,7 +30,7 @@ public sealed class DnsServiceBindingClientPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9461-0019")]
+    [Requirement("RFC9461-S5-P3-S3-R01")]
     [Requirement("REQ-QUIC-RFC9461-0020")]
     [Requirement("REQ-QUIC-RFC9461-0021")]
     [CoverageType(RequirementCoverageType.Positive)]
@@ -46,7 +46,7 @@ public sealed class DnsServiceBindingClientPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9461-0019")]
+    [Requirement("RFC9461-S5-P3-S3-R01")]
     [Requirement("REQ-QUIC-RFC9461-0020")]
     [Requirement("REQ-QUIC-RFC9461-0021")]
     [CoverageType(RequirementCoverageType.Negative)]
@@ -64,8 +64,8 @@ public sealed class DnsServiceBindingClientPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9461-0022")]
-    [Requirement("REQ-QUIC-RFC9461-0023")]
+    [Requirement("RFC9461-S8-1-P2-R01")]
+    [Requirement("RFC9461-S8-1-2-P3-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void SecurePlanAuthenticatesServerNameAndSuppressesDnsQueryIdentity()
@@ -80,8 +80,8 @@ public sealed class DnsServiceBindingClientPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9461-0022")]
-    [Requirement("REQ-QUIC-RFC9461-0023")]
+    [Requirement("RFC9461-S8-1-P2-R01")]
+    [Requirement("RFC9461-S8-1-2-P3-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void KnownSafeEndpointCanAllowDnsQueryClientIdentity()
@@ -95,8 +95,8 @@ public sealed class DnsServiceBindingClientPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9461-0024")]
-    [Requirement("REQ-QUIC-RFC9461-0025")]
+    [Requirement("RFC9461-S8-1-2-P3-S1-R01")]
+    [Requirement("RFC9461-S8-1-2-P3-S1-R02")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void InvalidResponseStopsFurtherQueriesAndMayBeLogged()
@@ -110,8 +110,8 @@ public sealed class DnsServiceBindingClientPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9461-0024")]
-    [Requirement("REQ-QUIC-RFC9461-0025")]
+    [Requirement("RFC9461-S8-1-2-P3-S1-R01")]
+    [Requirement("RFC9461-S8-1-2-P3-S1-R02")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void EndpointWithoutInvalidResponseCanContinueWithoutErrorLog()
@@ -123,8 +123,8 @@ public sealed class DnsServiceBindingClientPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9461-0026")]
-    [Requirement("REQ-QUIC-RFC9461-0027")]
+    [Requirement("RFC9461-S8-2-P2-S3-R01")]
+    [Requirement("RFC9461-S8-2-P2-S4-R01")]
     [Requirement("REQ-QUIC-RFC9461-0031")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
@@ -140,8 +140,8 @@ public sealed class DnsServiceBindingClientPolicyTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9461-0026")]
-    [Requirement("REQ-QUIC-RFC9461-0027")]
+    [Requirement("RFC9461-S8-2-P2-S3-R01")]
+    [Requirement("RFC9461-S8-2-P2-S4-R01")]
     [Requirement("REQ-QUIC-RFC9461-0031")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]

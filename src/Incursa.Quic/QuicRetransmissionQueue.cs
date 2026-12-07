@@ -9,8 +9,34 @@ namespace Incursa.Quic;
 internal sealed class QuicRetransmissionQueue
 {
     private readonly Queue<QuicConnectionRetransmissionPlan> pendingRetransmissions = [];
+    private long retainedBufferCount;
+    private long retainedByteCount;
+    private ulong? oldestSentAtMicros;
+    private IQuicBufferCopyOperationObserver? bufferCopyOperationObserver;
 
     public int Count => pendingRetransmissions.Count;
+
+    internal void ConfigureBufferCopyOperationObserver(
+        IQuicBufferCopyOperationObserver observer)
+    {
+        ArgumentNullException.ThrowIfNull(observer);
+        if (Interlocked.CompareExchange(
+                ref bufferCopyOperationObserver,
+                observer,
+                comparand: null) is not null)
+        {
+            throw new InvalidOperationException(
+                "The buffer-copy operation observer has already been configured.");
+        }
+    }
+
+    internal QuicRetentionSnapshot CaptureRetentionSnapshot(ulong nowMicros)
+    {
+        return new QuicRetentionSnapshot(
+            retainedBufferCount,
+            retainedByteCount,
+            QuicRetentionSnapshot.GetOldestAgeMilliseconds(nowMicros, oldestSentAtMicros));
+    }
 
     public bool HasPendingRetransmission(QuicPacketNumberSpace packetNumberSpace)
     {
@@ -49,6 +75,7 @@ internal sealed class QuicRetransmissionQueue
     public void QueueRetransmission(QuicConnectionRetransmissionPlan retransmission)
     {
         pendingRetransmissions.Enqueue(retransmission);
+        RecordEnqueue(retransmission);
     }
 
     // CONTEXT: retransmission scans preserve queue order
@@ -68,13 +95,18 @@ internal sealed class QuicRetransmissionQueue
         }
 
         bool removed = false;
+        bool removedOldest = false;
         for (int index = 0; index < pendingCount; index++)
         {
             QuicConnectionRetransmissionPlan retransmission = pendingRetransmissions.Dequeue();
             if (retransmission.PacketNumberSpace == key.PacketNumberSpace
                 && retransmission.PacketNumber == key.PacketNumber)
             {
-                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(retransmission);
+                removedOldest |= RecordRemoval(retransmission);
+                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                    retransmission,
+                    bufferCopyOperationObserver,
+                    QuicBufferReleaseReason.Completed);
                 removed = true;
                 continue;
             }
@@ -82,6 +114,7 @@ internal sealed class QuicRetransmissionQueue
             pendingRetransmissions.Enqueue(retransmission);
         }
 
+        RefreshOldestSentAtMicros(removedOldest);
         return removed;
     }
 
@@ -94,12 +127,17 @@ internal sealed class QuicRetransmissionQueue
         }
 
         bool updated = false;
+        bool removedOldest = false;
         for (int index = 0; index < pendingCount; index++)
         {
             QuicConnectionRetransmissionPlan retransmission = pendingRetransmissions.Dequeue();
             if (retransmission.PacketNumberSpace == packetNumberSpace)
             {
-                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(retransmission);
+                removedOldest |= RecordRemoval(retransmission);
+                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                    retransmission,
+                    bufferCopyOperationObserver,
+                    QuicBufferReleaseReason.Terminal);
                 updated = true;
                 continue;
             }
@@ -107,6 +145,7 @@ internal sealed class QuicRetransmissionQueue
             pendingRetransmissions.Enqueue(retransmission);
         }
 
+        RefreshOldestSentAtMicros(removedOldest);
         return updated;
     }
 
@@ -119,12 +158,17 @@ internal sealed class QuicRetransmissionQueue
         }
 
         bool updated = false;
+        bool removedOldest = false;
         for (int index = 0; index < pendingCount; index++)
         {
             QuicConnectionRetransmissionPlan retransmission = pendingRetransmissions.Dequeue();
             if (retransmission.PacketProtectionLevel == packetProtectionLevel)
             {
-                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(retransmission);
+                removedOldest |= RecordRemoval(retransmission);
+                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                    retransmission,
+                    bufferCopyOperationObserver,
+                    QuicBufferReleaseReason.Terminal);
                 updated = true;
                 continue;
             }
@@ -132,6 +176,7 @@ internal sealed class QuicRetransmissionQueue
             pendingRetransmissions.Enqueue(retransmission);
         }
 
+        RefreshOldestSentAtMicros(removedOldest);
         return updated;
     }
 
@@ -144,13 +189,18 @@ internal sealed class QuicRetransmissionQueue
         }
 
         bool updated = false;
+        bool removedOldest = false;
         for (int index = 0; index < pendingCount; index++)
         {
             QuicConnectionRetransmissionPlan retransmission = pendingRetransmissions.Dequeue();
             if (retransmission.PacketProtectionLevel == QuicTlsEncryptionLevel.OneRtt
                 && retransmission.OneRttKeyPhase == keyPhase)
             {
-                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(retransmission);
+                removedOldest |= RecordRemoval(retransmission);
+                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                    retransmission,
+                    bufferCopyOperationObserver,
+                    QuicBufferReleaseReason.Terminal);
                 updated = true;
                 continue;
             }
@@ -158,6 +208,7 @@ internal sealed class QuicRetransmissionQueue
             pendingRetransmissions.Enqueue(retransmission);
         }
 
+        RefreshOldestSentAtMicros(removedOldest);
         return updated;
     }
 
@@ -170,12 +221,17 @@ internal sealed class QuicRetransmissionQueue
         }
 
         bool updated = false;
+        bool removedOldest = false;
         for (int index = 0; index < pendingCount; index++)
         {
             QuicConnectionRetransmissionPlan retransmission = pendingRetransmissions.Dequeue();
             if (retransmission.SentAtMicros < discardBeforeSentAtMicros)
             {
-                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(retransmission);
+                removedOldest |= RecordRemoval(retransmission);
+                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                    retransmission,
+                    bufferCopyOperationObserver,
+                    QuicBufferReleaseReason.Terminal);
                 updated = true;
                 continue;
             }
@@ -183,6 +239,7 @@ internal sealed class QuicRetransmissionQueue
             pendingRetransmissions.Enqueue(retransmission);
         }
 
+        RefreshOldestSentAtMicros(removedOldest);
         return updated;
     }
 
@@ -195,6 +252,7 @@ internal sealed class QuicRetransmissionQueue
         }
 
         bool updated = false;
+        bool removedOldest = false;
         for (int index = 0; index < pendingCount; index++)
         {
             QuicConnectionRetransmissionPlan retransmission = pendingRetransmissions.Dequeue();
@@ -208,9 +266,14 @@ internal sealed class QuicRetransmissionQueue
             }
 
             updated = true;
-            QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(retransmission);
+            removedOldest |= RecordRemoval(retransmission);
+            QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                retransmission,
+                bufferCopyOperationObserver,
+                QuicBufferReleaseReason.Reset);
         }
 
+        RefreshOldestSentAtMicros(removedOldest);
         return updated;
     }
 
@@ -223,6 +286,7 @@ internal sealed class QuicRetransmissionQueue
         }
 
         bool updated = false;
+        bool removedOldest = false;
         for (int index = 0; index < pendingCount; index++)
         {
             QuicConnectionRetransmissionPlan retransmission = pendingRetransmissions.Dequeue();
@@ -233,9 +297,14 @@ internal sealed class QuicRetransmissionQueue
             }
 
             updated = true;
-            QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(retransmission);
+            removedOldest |= RecordRemoval(retransmission);
+            QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                retransmission,
+                bufferCopyOperationObserver,
+                QuicBufferReleaseReason.Reset);
         }
 
+        RefreshOldestSentAtMicros(removedOldest);
         return updated;
     }
 
@@ -248,6 +317,7 @@ internal sealed class QuicRetransmissionQueue
         }
 
         bool updated = false;
+        bool removedOldest = false;
         for (int index = 0; index < pendingCount; index++)
         {
             QuicConnectionRetransmissionPlan retransmission = pendingRetransmissions.Dequeue();
@@ -258,9 +328,14 @@ internal sealed class QuicRetransmissionQueue
             }
 
             updated = true;
-            QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(retransmission);
+            removedOldest |= RecordRemoval(retransmission);
+            QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                retransmission,
+                bufferCopyOperationObserver,
+                QuicBufferReleaseReason.Reset);
         }
 
+        RefreshOldestSentAtMicros(removedOldest);
         return updated;
     }
 
@@ -273,7 +348,83 @@ internal sealed class QuicRetransmissionQueue
         }
 
         retransmission = pendingRetransmissions.Dequeue();
+        RefreshOldestSentAtMicros(RecordRemoval(retransmission));
         return true;
+    }
+
+    internal bool Clear(
+        QuicBufferReleaseReason releaseReason =
+            QuicBufferReleaseReason.Terminal)
+    {
+        if (pendingRetransmissions.Count == 0)
+        {
+            return false;
+        }
+
+        while (pendingRetransmissions.TryDequeue(
+            out QuicConnectionRetransmissionPlan retransmission))
+        {
+            _ = RecordRemoval(retransmission);
+            QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                retransmission,
+                bufferCopyOperationObserver,
+                releaseReason);
+        }
+
+        oldestSentAtMicros = null;
+        return true;
+    }
+
+    private void RecordEnqueue(QuicConnectionRetransmissionPlan retransmission)
+    {
+        QuicRetentionSnapshot.AddOwners(
+            retransmission.PlaintextPayloadOwner,
+            retransmission.PacketBytesOwner,
+            ref retainedBufferCount,
+            ref retainedByteCount);
+        if (!oldestSentAtMicros.HasValue
+            || retransmission.SentAtMicros < oldestSentAtMicros.Value)
+        {
+            oldestSentAtMicros = retransmission.SentAtMicros;
+        }
+    }
+
+    private bool RecordRemoval(QuicConnectionRetransmissionPlan retransmission)
+    {
+        if (retransmission.PlaintextPayloadOwner is not null)
+        {
+            retainedBufferCount--;
+            retainedByteCount -= retransmission.PlaintextPayloadOwner.Length;
+        }
+
+        if (retransmission.PacketBytesOwner is not null
+            && !ReferenceEquals(
+                retransmission.PlaintextPayloadOwner,
+                retransmission.PacketBytesOwner))
+        {
+            retainedBufferCount--;
+            retainedByteCount -= retransmission.PacketBytesOwner.Length;
+        }
+
+        return oldestSentAtMicros == retransmission.SentAtMicros;
+    }
+
+    private void RefreshOldestSentAtMicros(bool removedOldest)
+    {
+        if (!removedOldest)
+        {
+            return;
+        }
+
+        oldestSentAtMicros = null;
+        foreach (QuicConnectionRetransmissionPlan retained in pendingRetransmissions)
+        {
+            if (!oldestSentAtMicros.HasValue
+                || retained.SentAtMicros < oldestSentAtMicros.Value)
+            {
+                oldestSentAtMicros = retained.SentAtMicros;
+            }
+        }
     }
 
     internal void CaptureBuildableApplicationRetransmissions(
@@ -289,7 +440,7 @@ internal sealed class QuicRetransmissionQueue
                 continue;
             }
 
-            (retainedRetransmissions ??= []).Add(new QuicConnectionRetransmissionPlan(
+            QuicConnectionRetransmissionPlan retained = new(
                 packet.PacketNumberSpace,
                 packet.PacketNumber,
                 packet.PayloadBytes,
@@ -302,7 +453,13 @@ internal sealed class QuicRetransmissionQueue
                 packet.StreamIds,
                 packet.PlaintextPayload,
                 packet.OneRttKeyPhase,
-                packet.PlaintextPayloadOwner));
+                PlaintextPayloadOwner: packet.PlaintextPayloadOwner,
+                PacketBytesOwner: packet.PacketBytesOwner,
+                PlaintextPayloadLifetimeToken:
+                    packet.PlaintextPayloadLifetimeToken,
+                PacketBytesLifetimeToken:
+                    packet.PacketBytesLifetimeToken);
+            AddClonedRetainedPlan(retained, ref retainedRetransmissions);
         }
 
         foreach (QuicConnectionRetransmissionPlan retransmission in pendingRetransmissions)
@@ -313,13 +470,104 @@ internal sealed class QuicRetransmissionQueue
                 continue;
             }
 
-            (retainedRetransmissions ??= []).Add(retransmission with
+            AddClonedRetainedPlan(retransmission, ref retainedRetransmissions);
+        }
+    }
+
+    private void AddClonedRetainedPlan(
+        QuicConnectionRetransmissionPlan retransmission,
+        ref List<QuicConnectionRetransmissionPlan>? retainedRetransmissions)
+    {
+        retainedRetransmissions ??= [];
+        QuicConnectionRetransmissionPlan retained = CloneOwnedPlaintext(retransmission);
+        try
+        {
+            retained = retained with
+            {
+                PlaintextPayloadLifetimeToken =
+                    TryObserveRetransmissionClone(
+                        retransmission,
+                        retained),
+            };
+            retainedRetransmissions.Add(retained);
+        }
+        catch
+        {
+            QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
+                retained,
+                bufferCopyOperationObserver,
+                QuicBufferReleaseReason.Failed);
+            throw;
+        }
+    }
+
+    private QuicBufferCopyLifetimeToken TryObserveRetransmissionClone(
+        QuicConnectionRetransmissionPlan source,
+        QuicConnectionRetransmissionPlan retained)
+    {
+        IQuicBufferCopyOperationObserver? observer =
+            bufferCopyOperationObserver;
+        if (observer is null
+            || retained.PlaintextPayloadOwner is null
+            || ReferenceEquals(
+                source.PlaintextPayloadOwner,
+                retained.PlaintextPayloadOwner))
+        {
+            return default;
+        }
+
+        try
+        {
+            return observer.ObserveBufferCopy(
+                QuicBufferCopyPath.RetransmissionClone,
+                QuicBufferCopyOperation.Clone,
+                QuicBufferCopyDecisionBoundary.RetransmissionClone,
+                source.PacketNumber <= long.MaxValue
+                    ? (long)source.PacketNumber
+                    : null,
+                source.PlaintextPayload.Length,
+                source.PlaintextPayload.Length,
+                sourceSegmentCount: 1,
+                requestedCapacityBytes: source.PlaintextPayload.Length,
+                retainedCapacityBytes:
+                    retained.PlaintextPayloadOwner.Length,
+                trackTerminalRelease: true);
+        }
+        catch (Exception)
+        {
+            // Copy evidence is diagnostic-only. A failed observer cannot
+            // interrupt migration retention or change clone ownership.
+            return default;
+        }
+    }
+
+    private static QuicConnectionRetransmissionPlan CloneOwnedPlaintext(
+        QuicConnectionRetransmissionPlan retransmission)
+    {
+        if (retransmission.PlaintextPayloadOwner is null
+            && retransmission.PacketBytesOwner is null)
+        {
+            return retransmission with
             {
                 PacketBytes = default,
-                PlaintextPayloadOwner = retransmission.PlaintextPayloadOwner,
                 PacketBytesOwner = null,
-            });
+            };
         }
+
+        int payloadLength = retransmission.PlaintextPayload.Length;
+        byte[] payloadOwner = QuicBufferPool.RentBytes(
+            payloadLength,
+            QuicBufferPoolOwner.Retransmission);
+        retransmission.PlaintextPayload.CopyTo(payloadOwner);
+        return retransmission with
+        {
+            PacketBytes = default,
+            PlaintextPayload = payloadOwner.AsMemory(0, payloadLength),
+            PlaintextPayloadOwner = payloadOwner,
+            PacketBytesOwner = null,
+            PlaintextPayloadLifetimeToken = default,
+            PacketBytesLifetimeToken = default,
+        };
     }
 
     internal bool ContainsStreamDataForStream(ulong streamId)

@@ -3,6 +3,7 @@
 
 using System.Security.Cryptography;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using Incursa.Http3.Samples.ObjectStore;
@@ -142,6 +143,20 @@ public sealed class Http3SampleApplicationTests
         Assert.Contains(json.Headers, header => header.Name == "content-type" && header.Value == "application/json");
     }
 
+    [Fact]
+    public async Task TechEmpowerPlaintext_HeadersOnlyFastPathUsesExactPayload()
+    {
+        TechEmpowerHandler handler = new();
+        Http3HeadersOnlyRequest request = CreateHeadersOnlyRequest("GET", "/plaintext");
+
+        Http3ServerResponse response = await handler.HandleHeadersOnlyAsync(request);
+
+        Assert.Equal(200, response.StatusCode);
+        Assert.Equal("Hello, World!", Encoding.UTF8.GetString(response.Body.Span));
+        Assert.Contains(response.Headers, header => header.Name == "server" && header.Value == "Incursa.Http3");
+        Assert.True(response.CacheEncodedHeaders);
+    }
+
     [Theory]
     [InlineData("/bytes/1024", 1024)]
     [InlineData("/bytes/65536", 64 * 1024)]
@@ -157,6 +172,48 @@ public sealed class Http3SampleApplicationTests
         Assert.Contains(response.Headers, header => header.Name == "content-type" && header.Value == "application/octet-stream");
         Assert.Contains(response.Headers, header => header.Name == "content-length" && header.Value == expectedLength.ToString(CultureInfo.InvariantCulture));
         Assert.Equal(CreateDeterministicBytes(expectedLength), response.Body.ToArray());
+    }
+
+    [Fact]
+    public async Task TechEmpowerPayloadRoutes_BorrowStaticPayloadBodyMemory()
+    {
+        TechEmpowerHandler handler = new();
+
+        Http3ServerResponse first = await handler.HandleAsync(CreateRequest("GET", "/bytes/1024"));
+        Http3ServerResponse second = await handler.HandleAsync(CreateRequest("GET", "/bytes/1024"));
+
+        Assert.True(first.CacheEncodedHeaders);
+        Assert.True(second.CacheEncodedHeaders);
+        Assert.True(MemoryMarshal.TryGetArray(first.Body, out ArraySegment<byte> firstSegment));
+        Assert.True(MemoryMarshal.TryGetArray(second.Body, out ArraySegment<byte> secondSegment));
+        Assert.Same(firstSegment.Array, secondSegment.Array);
+    }
+
+    [Fact]
+    public async Task TechEmpowerStreamRoute_ReturnsDeterministicStreamingChunks()
+    {
+        TechEmpowerHandler handler = new();
+
+        Http3ServerResponse response = await handler.HandleHeadersOnlyAsync(
+            CreateHeadersOnlyRequest("GET", "/stream/bytes?chunks=100&size=16384&delayMs=0"));
+
+        Assert.Equal(200, response.StatusCode);
+        Assert.True(response.Body.IsEmpty);
+        Assert.NotNull(response.StreamingBody);
+        Assert.Contains(response.Headers, header => header.Name == "content-type" && header.Value == "application/octet-stream");
+
+        int chunkCount = 0;
+        int byteCount = 0;
+        await foreach (ReadOnlyMemory<byte> chunk in response.StreamingBody!)
+        {
+            chunkCount++;
+            byteCount += chunk.Length;
+            Assert.Equal(16 * 1024, chunk.Length);
+            Assert.True(chunk.Span.SequenceEqual(TechEmpowerPayloads.StreamChunk16Kb.Span));
+        }
+
+        Assert.Equal(100, chunkCount);
+        Assert.Equal(100 * 16 * 1024, byteCount);
     }
 
     [Theory]
@@ -195,6 +252,27 @@ public sealed class Http3SampleApplicationTests
         }
 
         return new Http3Request(method, "https", "localhost", path, headers, body);
+    }
+
+    private static Http3HeadersOnlyRequest CreateHeadersOnlyRequest(
+        string method,
+        string path,
+        IReadOnlyList<QPackFieldLine>? extraHeaders = null)
+    {
+        List<QPackFieldLine> headers =
+        [
+            new QPackFieldLine(":method", method),
+            new QPackFieldLine(":scheme", "https"),
+            new QPackFieldLine(":authority", "localhost"),
+            new QPackFieldLine(":path", path),
+        ];
+
+        if (extraHeaders is not null)
+        {
+            headers.AddRange(extraHeaders);
+        }
+
+        return new Http3HeadersOnlyRequest(method, "https", "localhost", path, protocol: null, headers);
     }
 
     private static byte[] CreateDeterministicBytes(int length)

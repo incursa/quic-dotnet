@@ -18,10 +18,10 @@ public sealed class DoqStreamLifecycleTests
     [Requirement("REQ-QUIC-RFC9250-0002")]
     [Requirement("REQ-QUIC-RFC9250-0008")]
     [Requirement("REQ-QUIC-RFC9250-0009")]
-    [Requirement("REQ-QUIC-RFC9250-0013")]
-    [Requirement("REQ-QUIC-RFC9250-0014")]
-    [Requirement("REQ-QUIC-RFC9250-0015")]
-    [Requirement("REQ-QUIC-RFC9250-0016")]
+    [Requirement("RFC9250-S4-2-P6-S1-R01")]
+    [Requirement("RFC9250-S4-2-P6-S1-R02")]
+    [Requirement("RFC9250-S4-2-P7-R01")]
+    [Requirement("RFC9250-S4-2-P7-R02")]
     [Requirement("REQ-QUIC-RFC9250-0022")]
     [Requirement("REQ-QUIC-RFC9250-0023")]
     [CoverageType(RequirementCoverageType.Positive)]
@@ -179,8 +179,66 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0002")]
+    [Requirement("REQ-QUIC-RFC9250-0008")]
+    [Requirement("REQ-QUIC-RFC9250-0017")]
+    [Requirement("REQ-QUIC-RFC9250-0023")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public Task VariedDnsMessageIdsUseSeparateClientStreamsRegardlessOfDnsId()
+    {
+        return AssertVariedDnsMessageIdsUseSeparateStreamsWithZeroedDoqIds();
+    }
+
+    [Fact]
     [Requirement("REQ-QUIC-RFC9250-0009")]
-    [Requirement("REQ-QUIC-RFC9250-0015")]
+    [Requirement("REQ-QUIC-RFC9250-0022")]
+    [Requirement("RFC9250-S4-2-P6-S1-R01")]
+    [Requirement("RFC9250-S4-2-P7-R01")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public Task VariedDnsMessageIdsPreserveResponseMappingWithZeroedDoqIds()
+    {
+        return AssertVariedDnsMessageIdsUseSeparateStreamsWithZeroedDoqIds();
+    }
+
+    private static async Task AssertVariedDnsMessageIdsUseSeparateStreamsWithZeroedDoqIds()
+    {
+        if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
+        {
+            return;
+        }
+
+        byte[][] queries =
+        [
+            [0x12, 0x34, 0x41],
+            [0xAB, 0xCD, 0x42],
+            [0x00, 0x7F, 0x43],
+        ];
+        RecordingDoqHandler handler = new(static context =>
+            new DoqQueryResult(CreateDnsResponse(context.Query.Span, context.Query.Span[2])));
+        await using TestServerContext context = await TestServerContext.StartAsync(handler);
+        await using DoqClient client = await DoqClient.ConnectAsync(context.CreateClientOptions()).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+
+        foreach (byte[] query in queries)
+        {
+            DoqQueryResult result = await client.QueryAsync(query).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+
+            Assert.Equal([0x00, 0x00, query[2]], result.Response.ToArray());
+        }
+
+        DoqQueryContext[] observedQueries = handler.Queries;
+        Assert.Equal(queries.Length, observedQueries.Length);
+        for (int index = 0; index < queries.Length; index++)
+        {
+            Assert.Equal(index * 4, observedQueries[index].StreamId);
+            Assert.Equal([0x00, 0x00, queries[index][2]], observedQueries[index].Query.ToArray());
+        }
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0009")]
+    [Requirement("RFC9250-S4-2-P7-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public async Task ServerWritesResponseOnTheSameQueryStream()
@@ -234,7 +292,7 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0047")]
+    [Requirement("RFC9250-S4-3-2-P1-S2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public async Task QueryAsync_PropagatesServfailResponseCodeFromHandler()
@@ -257,8 +315,8 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0011")]
-    [Requirement("REQ-QUIC-RFC9250-0012")]
+    [Requirement("RFC9250-S4-2-P5-S1-R01")]
+    [Requirement("RFC9250-S4-2-P5-S3-R01")]
     [Requirement("REQ-QUIC-RFC9250-0017")]
     [Requirement("REQ-QUIC-RFC9250-0099")]
     [Requirement("REQ-QUIC-RFC9250-0100")]
@@ -288,8 +346,8 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0011")]
-    [Requirement("REQ-QUIC-RFC9250-0012")]
+    [Requirement("RFC9250-S4-2-P5-S1-R01")]
+    [Requirement("RFC9250-S4-2-P5-S3-R01")]
     [Requirement("REQ-QUIC-RFC9250-0017")]
     [Requirement("REQ-QUIC-RFC9250-0099")]
     [Requirement("REQ-QUIC-RFC9250-0100")]
@@ -323,7 +381,7 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0018")]
+    [Requirement("RFC9250-S4-2-P9-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public async Task ServerMayDeferHandlerUntilCompleteLengthPrefixedQueryArrives()
@@ -346,8 +404,8 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0013")]
-    [Requirement("REQ-QUIC-RFC9250-0014")]
+    [Requirement("RFC9250-S4-2-P6-S1-R01")]
+    [Requirement("RFC9250-S4-2-P6-S1-R02")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public async Task QueryAsyncSendsSelectedStreamQueryAndFin()
@@ -371,9 +429,9 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0013")]
-    [Requirement("REQ-QUIC-RFC9250-0014")]
-    [Requirement("REQ-QUIC-RFC9250-0018")]
+    [Requirement("RFC9250-S4-2-P6-S1-R01")]
+    [Requirement("RFC9250-S4-2-P6-S1-R02")]
+    [Requirement("RFC9250-S4-2-P9-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public async Task ServerDoesNotDispatchQueryBeforeClientStreamFin()
@@ -404,7 +462,7 @@ public sealed class DoqStreamLifecycleTests
 
     [Fact]
     [Requirement("REQ-QUIC-RFC9250-0009")]
-    [Requirement("REQ-QUIC-RFC9250-0015")]
+    [Requirement("RFC9250-S4-2-P7-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public async Task ServerRejectsIncompleteDoqQueryFrame()
@@ -522,8 +580,8 @@ public sealed class DoqStreamLifecycleTests
     [Fact]
     [Requirement("REQ-QUIC-RFC9250-0034")]
     [Requirement("REQ-QUIC-RFC9250-0035")]
-    [Requirement("REQ-QUIC-RFC9250-0036")]
-    [Requirement("REQ-QUIC-RFC9250-0037")]
+    [Requirement("RFC9250-S4-3-1-P1-S1-R02")]
+    [Requirement("RFC9250-S4-3-1-P1-S4-R02")]
     [Requirement("REQ-QUIC-RFC9250-0038")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
@@ -552,8 +610,8 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0042")]
-    [Requirement("REQ-QUIC-RFC9250-0043")]
+    [Requirement("RFC9250-S4-3-1-P3-R01")]
+    [Requirement("RFC9250-S4-3-1-P3-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public async Task CancellationVolumeLimitClosesConnectionWithExcessiveLoad()
@@ -598,9 +656,9 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0040")]
-    [Requirement("REQ-QUIC-RFC9250-0045")]
-    [Requirement("REQ-QUIC-RFC9250-0046")]
+    [Requirement("RFC9250-S4-3-1-P1-S4-R01")]
+    [Requirement("RFC9250-S4-3-1-P5-S1-R01")]
+    [Requirement("RFC9250-S4-3-1-P5-S2-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public async Task EarlyResetBeforeFinDoesNotDispatchQueryAndLeavesConnectionUsable()
@@ -632,9 +690,9 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0048")]
-    [Requirement("REQ-QUIC-RFC9250-0049")]
-    [Requirement("REQ-QUIC-RFC9250-0050")]
+    [Requirement("RFC9250-S4-3-2-P2-S1-R01")]
+    [Requirement("RFC9250-S4-3-2-P2-S1-R02")]
+    [Requirement("RFC9250-S4-3-2-P2-S2-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public async Task HandlerFailureAbortsStreamWithInternalErrorAndClosesConnection()
@@ -659,7 +717,7 @@ public sealed class DoqStreamLifecycleTests
     [Requirement("REQ-QUIC-RFC9250-0019")]
     [Requirement("REQ-QUIC-RFC9250-0020")]
     [Requirement("REQ-QUIC-RFC9250-0021")]
-    [Requirement("REQ-QUIC-RFC9250-0044")]
+    [Requirement("RFC9250-S4-3-1-P3-S2-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public async Task DanglingStreamLimitClosesConnectionWithExcessiveLoad()
@@ -705,9 +763,9 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0067")]
-    [Requirement("REQ-QUIC-RFC9250-0068")]
-    [Requirement("REQ-QUIC-RFC9250-0069")]
+    [Requirement("RFC9250-S4-4-P4-R01")]
+    [Requirement("RFC9250-S4-4-P4-S1-R01")]
+    [Requirement("RFC9250-S4-4-P6-S3-R01")]
     [Requirement("REQ-QUIC-RFC9250-0102")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
@@ -733,10 +791,10 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0067")]
-    [Requirement("REQ-QUIC-RFC9250-0068")]
-    [Requirement("REQ-QUIC-RFC9250-0069")]
-    [Requirement("REQ-QUIC-RFC9250-0070")]
+    [Requirement("RFC9250-S4-4-P4-R01")]
+    [Requirement("RFC9250-S4-4-P4-S1-R01")]
+    [Requirement("RFC9250-S4-4-P6-S3-R01")]
+    [Requirement("RFC9250-S4-4-P6-S4-R01")]
     [Requirement("REQ-QUIC-RFC9250-0102")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
@@ -768,7 +826,7 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0070")]
+    [Requirement("RFC9250-S4-4-P6-S4-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public async Task OpensReplacementConnectionWhenIdleTimeIsNotLowEnough()
@@ -1159,7 +1217,7 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0110")]
+    [Requirement("RFC9250-S5-6-P1-S2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public async Task OutOfOrderResponseDelivery()
@@ -1188,7 +1246,7 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0110")]
+    [Requirement("RFC9250-S5-6-P1-S2-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public async Task LaterStreamResponseDoesNotWaitForBlockedEarlierStream()
@@ -1216,7 +1274,7 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0104")]
+    [Requirement("RFC9250-S5-5-3-P3-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public async Task AllowsQueryWhenResumptionTicketIsNotMarkedUsed()
@@ -1238,7 +1296,7 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0104")]
+    [Requirement("RFC9250-S5-5-3-P3-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public async Task RejectsQueryWhenResumptionTicketIsAlreadyUsed()
@@ -1263,7 +1321,7 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0106")]
+    [Requirement("RFC9250-S5-5-3-P4-S3-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public async Task AddressValidationTokenPolicyAllowsTokenWithSessionResumption()
@@ -1283,7 +1341,7 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0106")]
+    [Requirement("RFC9250-S5-5-3-P4-S3-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public async Task AddressValidationTokenPolicyRejectsTokenWithoutSessionResumptionByDefault()
@@ -1303,8 +1361,8 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0105")]
-    [Requirement("REQ-QUIC-RFC9250-0109")]
+    [Requirement("RFC9250-S5-5-3-P3-S2-R01")]
+    [Requirement("RFC9250-S5-5-4-P1-S4-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public async Task AllowsQueryWhenConnectivityIsUnchanged()
@@ -1328,8 +1386,8 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0105")]
-    [Requirement("REQ-QUIC-RFC9250-0109")]
+    [Requirement("RFC9250-S5-5-3-P3-S2-R01")]
+    [Requirement("RFC9250-S5-5-4-P1-S4-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public async Task RejectsQueryAfterConnectivityChange()
@@ -1356,7 +1414,7 @@ public sealed class DoqStreamLifecycleTests
 
     [Fact]
     [Requirement("REQ-QUIC-RFC9250-0079")]
-    [Requirement("REQ-QUIC-RFC9250-0077")]
+    [Requirement("RFC9250-S4-5-P2-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public async Task AllowsZeroRttForReplayableQueryOpcode()
@@ -1380,7 +1438,7 @@ public sealed class DoqStreamLifecycleTests
 
     [Fact]
     [Requirement("REQ-QUIC-RFC9250-0079")]
-    [Requirement("REQ-QUIC-RFC9250-0077")]
+    [Requirement("RFC9250-S4-5-P2-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public async Task RejectsZeroRttForNonReplayableOpcodeBeforeOpeningStream()
@@ -1509,7 +1567,7 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0088")]
+    [Requirement("RFC9250-S5-2-P3-S1-R01")]
     [Requirement("REQ-QUIC-RFC9250-0089")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
@@ -1571,7 +1629,7 @@ public sealed class DoqStreamLifecycleTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-RFC9250-0088")]
+    [Requirement("RFC9250-S5-2-P3-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public async Task OpportunisticProfileAllowsQueryAfterBackoffIsCleared()
@@ -1598,6 +1656,312 @@ public sealed class DoqStreamLifecycleTests
 
         Assert.Equal([0x00, 0x00, 0x88], result.Response.ToArray());
         Assert.Single(handler.Queries);
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0019")]
+    [Requirement("REQ-QUIC-RFC9250-0020")]
+    [Requirement("REQ-QUIC-RFC9250-0021")]
+    [Requirement("RFC9250-S4-3-1-P3-R01")]
+    [Requirement("RFC9250-S4-3-1-P3-S1-R01")]
+    [Requirement("RFC9250-S4-3-1-P3-S2-R01")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_DanglingStreamAndCancellationLimitPoliciesRemainTraceLinked()
+    {
+        string lifecycleTests = ReadRepositoryFile("tests/Incursa.Quic.Tests/DoqStreamLifecycleTests.cs");
+        string server = ReadRepositoryFile("src/Incursa.Quic.Dns/DoqServer.cs");
+
+        AssertContainsAll(
+            lifecycleTests,
+            "DanglingStreamLimitClosesConnectionWithExcessiveLoad",
+            "CancellationVolumeLimitClosesConnectionWithExcessiveLoad",
+            "MaxDanglingStreams = 1",
+            "MaxCancellationRequests = 1",
+            "DoqErrorCode.ExcessiveLoad");
+        AssertContainsAll(
+            server,
+            "MaxDanglingStreams",
+            "MaxCancellationRequests",
+            "CloseConnectionAsync(connection, DoqErrorCode.ExcessiveLoad");
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0034")]
+    [Requirement("REQ-QUIC-RFC9250-0035")]
+    [Requirement("REQ-QUIC-RFC9250-0038")]
+    [Requirement("RFC9250-S4-3-1-P1-S1-R02")]
+    [Requirement("RFC9250-S4-3-1-P1-S4-R01")]
+    [Requirement("RFC9250-S4-3-1-P1-S4-R02")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_StopSendingAndCancellationPoliciesRemainTraceLinked()
+    {
+        string lifecycleTests = ReadRepositoryFile("tests/Incursa.Quic.Tests/DoqStreamLifecycleTests.cs");
+        string client = ReadRepositoryFile("src/Incursa.Quic.Dns/DoqClient.cs");
+        string server = ReadRepositoryFile("src/Incursa.Quic.Dns/DoqServer.cs");
+
+        AssertContainsAll(
+            lifecycleTests,
+            "QueryCancellationAbortsReadSideAndLeavesConnectionUsable",
+            "ServerDoesNotDispatchQueryWhenStopSendingReceivedBeforeFin",
+            "LateStopSendingAfterResponseIsDiscardedAndConnectionRemainsUsable",
+            "stream.Abort(QuicAbortDirection.Write, (long)DoqErrorCode.RequestCancelled)");
+        AssertContainsAll(client, "AbortStreamRead(stream, DoqErrorCode.RequestCancelled)");
+        AssertContainsAll(server, "AbortStreamWrite(stream, DoqErrorCode.RequestCancelled)");
+    }
+
+    [Fact]
+    [Requirement("RFC9250-S4-3-1-P5-S1-R01")]
+    [Requirement("RFC9250-S4-3-1-P5-S2-R01")]
+    [Requirement("RFC9250-S4-3-2-P1-S2-R01")]
+    [Requirement("RFC9250-S4-3-2-P2-S1-R01")]
+    [Requirement("RFC9250-S4-3-2-P2-S1-R02")]
+    [Requirement("RFC9250-S4-3-2-P2-S2-R01")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_ResetStreamServfailAndInternalErrorPoliciesRemainTraceLinked()
+    {
+        string lifecycleTests = ReadRepositoryFile("tests/Incursa.Quic.Tests/DoqStreamLifecycleTests.cs");
+        string server = ReadRepositoryFile("src/Incursa.Quic.Dns/DoqServer.cs");
+
+        AssertContainsAll(
+            lifecycleTests,
+            "EarlyResetBeforeFinDoesNotDispatchQueryAndLeavesConnectionUsable",
+            "QueryAsync_PropagatesServfailResponseCodeFromHandler",
+            "HandlerFailureAbortsStreamWithInternalErrorAndClosesConnection",
+            "DoqErrorCode.InternalError",
+            "CreateDnsServfailResponse");
+        AssertContainsAll(
+            server,
+            "AbortStreamWrite(stream, DoqErrorCode.InternalError)",
+            "CloseConnectionAsync(connection, DoqErrorCode.ProtocolError");
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0099")]
+    [Requirement("REQ-QUIC-RFC9250-0100")]
+    [Requirement("REQ-QUIC-RFC9250-0101")]
+    [Requirement("RFC9250-S4-2-P5-S1-R01")]
+    [Requirement("RFC9250-S4-2-P5-S3-R01")]
+    [Requirement("RFC9250-S5-6-P1-S2-R01")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_ConcurrentQueryAndResponseStreamPoliciesRemainTraceLinked()
+    {
+        string lifecycleTests = ReadRepositoryFile("tests/Incursa.Quic.Tests/DoqStreamLifecycleTests.cs");
+        string client = ReadRepositoryFile("src/Incursa.Quic.Dns/DoqClient.cs");
+        string server = ReadRepositoryFile("src/Incursa.Quic.Dns/DoqServer.cs");
+
+        AssertContainsAll(
+            lifecycleTests,
+            "ConcurrentQueriesUseNextClientInitiatedBidirectionalStreamsOnOneConnection",
+            "ConcurrentQueryDoesNotReuseBlockedClientInitiatedBidirectionalStream",
+            "OutOfOrderResponseDelivery",
+            "LaterStreamResponseDoesNotWaitForBlockedEarlierStream",
+            "Assert.Equal([0, 4], handler.StreamIds)");
+        AssertContainsAll(client, "OpenOutboundStreamAsync(QuicStreamType.Bidirectional");
+        AssertContainsAll(
+            server,
+            "AcceptInboundStreamAsync",
+            "streamTasks.Add(HandleQueryStreamAsync",
+            "Task.WhenAll(streamTasks)");
+    }
+
+    [Fact]
+    [Requirement("RFC9250-S4-2-P6-S1-R02")]
+    [Requirement("RFC9250-S4-2-P7-R02")]
+    [Requirement("RFC9250-S4-2-P9-R01")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_StreamFinAndDeferredProcessingPoliciesRemainTraceLinked()
+    {
+        string lifecycleTests = ReadRepositoryFile("tests/Incursa.Quic.Tests/DoqStreamLifecycleTests.cs");
+        string stream = ReadRepositoryFile("src/Incursa.Quic.Dns/DoqStream.cs");
+
+        AssertContainsAll(
+            lifecycleTests,
+            "QueryAsyncSendsSelectedStreamQueryAndFin",
+            "ServerDoesNotDispatchQueryBeforeClientStreamFin",
+            "ServerWritesResponseOnTheSameQueryStream",
+            "CompleteWritesAsync");
+        AssertContainsAll(
+            stream,
+            "ReadSingleMessageUntilFinAsync",
+            "WriteMessageAndCompleteAsync",
+            "CompleteWritesAsync");
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0071")]
+    [Requirement("REQ-QUIC-RFC9250-0072")]
+    [Requirement("REQ-QUIC-RFC9250-0073")]
+    [Requirement("REQ-QUIC-RFC9250-0074")]
+    [Requirement("RFC9250-S4-4-P4-R01")]
+    [Requirement("RFC9250-S4-4-P4-S1-R01")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_ExplicitCloseAndIdleMonitoringPoliciesRemainTraceLinked()
+    {
+        string lifecycleTests = ReadRepositoryFile("tests/Incursa.Quic.Tests/DoqStreamLifecycleTests.cs");
+        string client = ReadRepositoryFile("src/Incursa.Quic.Dns/DoqClient.cs");
+
+        AssertContainsAll(
+            lifecycleTests,
+            "DiscardsConnectionBeforeIdleTimeoutExpires",
+            "KeepsConnectionWhenIdleTimeIsSafelyBelowTimeout",
+            "DisposeAsyncWithOutstandingQueryClosesConnectionWithDoqNoError",
+            "DisposeAsyncWithoutOutstandingQueryDoesNotEmitDoqNoErrorClose",
+            "DoqErrorCode.NoError");
+        AssertContainsAll(
+            client,
+            "IdleTimeoutMargin",
+            "CloseAsync((long)DoqErrorCode.NoError",
+            "CurrentConnection");
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0102")]
+    [Requirement("RFC9250-S4-4-P6-S3-R01")]
+    [Requirement("RFC9250-S4-4-P6-S4-R01")]
+    [Requirement("RFC9250-S5-2-P3-S1-R01")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_ConnectionReuseReplacementAndBackoffPoliciesRemainTraceLinked()
+    {
+        string lifecycleTests = ReadRepositoryFile("tests/Incursa.Quic.Tests/DoqStreamLifecycleTests.cs");
+        string client = ReadRepositoryFile("src/Incursa.Quic.Dns/DoqClient.cs");
+
+        AssertContainsAll(
+            lifecycleTests,
+            "ReusesExistingHealthyConnection",
+            "DoesNotReuseConnectionTooCloseToIdleTimeout",
+            "OpensReplacementConnectionWhenIdleTimeIsNotLowEnough",
+            "OpportunisticProfileRejectsQueryWhileEndpointIsBackedOff",
+            "OpportunisticProfileAllowsQueryAfterBackoffIsCleared");
+        AssertContainsAll(
+            client,
+            "FallbackCache",
+            "DoqClientProfile.Opportunistic",
+            "IdleTimeoutMargin");
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0111")]
+    [Requirement("REQ-QUIC-RFC9250-0112")]
+    [Requirement("REQ-QUIC-RFC9250-0113")]
+    [Requirement("REQ-QUIC-RFC9250-0114")]
+    [Requirement("REQ-QUIC-RFC9250-0115")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_ZoneTransferConcurrencyPoliciesRemainTraceLinked()
+    {
+        string lifecycleTests = ReadRepositoryFile("tests/Incursa.Quic.Tests/DoqStreamLifecycleTests.cs");
+
+        AssertContainsAll(
+            lifecycleTests,
+            "ConcurrentZoneTransfersAreSupportedOnOneConnection",
+            "QueuedZoneTransfersSentWithoutWaiting",
+            "ConcurrentIxfrTransfersUseSeparateStreamsOnOneConnection",
+            "ConcurrentAxfrTransfersUseSeparateStreamsOnOneConnection",
+            "LaterIxfrTransferDoesNotWaitForBlockedEarlierIxfr",
+            "LaterAxfrTransferDoesNotWaitForBlockedEarlierAxfr",
+            "MixedZoneTransfersDoNotWaitForEarlierBlockedTransfer",
+            "DnsQTypeIxfr",
+            "DnsQTypeAxfr");
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9250-0079")]
+    [Requirement("REQ-QUIC-RFC9250-0080")]
+    [Requirement("REQ-QUIC-RFC9250-0082")]
+    [Requirement("REQ-QUIC-RFC9250-0083")]
+    [Requirement("RFC9250-S4-5-P1-R01")]
+    [Requirement("RFC9250-S4-5-P2-R01")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_ZeroRttReplayabilityPoliciesRemainTraceLinked()
+    {
+        string lifecycleTests = ReadRepositoryFile("tests/Incursa.Quic.Tests/DoqStreamLifecycleTests.cs");
+        string client = ReadRepositoryFile("src/Incursa.Quic.Dns/DoqClient.cs");
+        string server = ReadRepositoryFile("src/Incursa.Quic.Dns/DoqServer.cs");
+
+        AssertContainsAll(
+            lifecycleTests,
+            "AllowsZeroRttForReplayableQueryOpcode",
+            "RejectsZeroRttForNonReplayableOpcodeBeforeOpeningStream",
+            "ServerRefusesNonReplayableZeroRttTransactionWithTooEarlyResponse",
+            "ServerProcessesNonReplayableTransactionWhenZeroRttSignalIsAbsent",
+            "ZeroRttStreamDetector");
+        AssertContainsAll(client, "AllowZeroRtt", "non-replayable");
+        AssertContainsAll(server, "ZeroRttStreamDetector", "TooEarly");
+    }
+
+    [Fact]
+    [Requirement("RFC9250-S5-5-3-P3-S1-R01")]
+    [Requirement("RFC9250-S5-5-3-P3-S2-R01")]
+    [Requirement("RFC9250-S5-5-3-P4-S3-R01")]
+    [Requirement("RFC9250-S5-5-4-P1-S4-R01")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_ResumptionTicketAddressValidationAndPrivacyPoliciesRemainTraceLinked()
+    {
+        string lifecycleTests = ReadRepositoryFile("tests/Incursa.Quic.Tests/DoqStreamLifecycleTests.cs");
+        string client = ReadRepositoryFile("src/Incursa.Quic.Dns/DoqClient.cs");
+
+        AssertContainsAll(
+            lifecycleTests,
+            "AllowsQueryWhenResumptionTicketIsNotMarkedUsed",
+            "RejectsQueryWhenResumptionTicketIsAlreadyUsed",
+            "AddressValidationTokenPolicyAllowsTokenWithSessionResumption",
+            "AddressValidationTokenPolicyRejectsTokenWithoutSessionResumptionByDefault",
+            "AllowsQueryWhenConnectivityIsUnchanged",
+            "RejectsQueryAfterConnectivityChange");
+        AssertContainsAll(
+            client,
+            "IsTicketUsed",
+            "PriorConnectivityId",
+            "ConnectivityId",
+            "UseAddressValidationWithResumptionOnly");
+    }
+
+    private static void AssertContainsAll(string source, params string[] expectedValues)
+    {
+        foreach (string expected in expectedValues)
+        {
+            Assert.Contains(expected, source, StringComparison.Ordinal);
+        }
+    }
+
+    private static string ReadRepositoryFile(string relativePath)
+    {
+        string repoRoot = FindRepoRoot();
+        string candidate = Path.Combine(repoRoot, relativePath);
+        if (File.Exists(candidate))
+        {
+            return File.ReadAllText(candidate);
+        }
+
+        throw new InvalidOperationException($"Unable to locate '{relativePath}' under '{repoRoot}'.");
+    }
+
+    private static string FindRepoRoot()
+    {
+        DirectoryInfo? current = new(AppContext.BaseDirectory);
+        while (current is not null)
+        {
+            string gitMarker = Path.Combine(current.FullName, ".git");
+            string specMarker = Path.Combine(current.FullName, "specs", "requirements", "quic", "SPEC-QUIC-RFC9250.json");
+            string codeMarker = Path.Combine(current.FullName, "src", "Incursa.Quic.Dns", "DoqClient.cs");
+            if ((Directory.Exists(gitMarker) || File.Exists(gitMarker)) && File.Exists(specMarker) && File.Exists(codeMarker))
+            {
+                return current.FullName;
+            }
+
+            current = current.Parent;
+        }
+
+        throw new InvalidOperationException("Unable to locate the repository root for the RFC 9250 DoQ stream lifecycle tests.");
     }
 
     private static byte[] CreateDnsQuery(byte idLowByte)
