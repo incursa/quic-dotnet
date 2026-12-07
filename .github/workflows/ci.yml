@@ -20,6 +20,7 @@ jobs:
     env:
       SPEC_TRACE_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
       SPEC_TRACE_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      SPEC_TRACE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
 
     steps:
       - name: Checkout
@@ -39,10 +40,22 @@ jobs:
         id: spectrace
         shell: pwsh
         run: |
-          $baseSha = '${{ env.SPEC_TRACE_BASE_SHA }}'
-          $headSha = '${{ env.SPEC_TRACE_HEAD_SHA }}'
-          if ([string]::IsNullOrWhiteSpace($baseSha) -or $baseSha -eq '0000000000000000000000000000000000000000') {
-            $baseSha = (git rev-list --max-parents=0 $headSha | Select-Object -First 1)
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $baseSha = $env:SPEC_TRACE_BASE_SHA
+          $headSha = $env:SPEC_TRACE_HEAD_SHA
+
+          # Check PR and topic-branch changes without revalidating files inherited from the base branch.
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
+            $baseSha = git merge-base $baseSha $headSha
+          } elseif ($env:GITHUB_REF_NAME -ne $env:SPEC_TRACE_DEFAULT_BRANCH) {
+            $baseSha = git merge-base "refs/remotes/origin/$env:SPEC_TRACE_DEFAULT_BRANCH" $headSha
+          } elseif ([string]::IsNullOrWhiteSpace($baseSha) -or $baseSha -eq '0000000000000000000000000000000000000000') {
+            $baseSha = git rev-list --max-parents=0 $headSha | Select-Object -First 1
+          }
+
+          if ([string]::IsNullOrWhiteSpace($baseSha)) {
+            throw 'Could not resolve the SpecTrace comparison base.'
           }
 
           $scopes = @(
