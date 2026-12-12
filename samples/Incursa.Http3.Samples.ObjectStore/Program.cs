@@ -349,6 +349,16 @@ public sealed class ObjectStoreHandler : IHttp3RequestHandler
             return TextAsset("text/css; charset=utf-8", AppCss);
         }
 
+        if (target.Path == "/assets/tokens.css")
+        {
+            return Bytes(StatusOk, LoadEmbeddedAsset("tokens.css"), "text/css; charset=utf-8");
+        }
+
+        if (target.Path == "/assets/favicon.svg")
+        {
+            return SvgAsset("favicon.svg");
+        }
+
         if (target.Path == "/assets/app.js")
         {
             return TextAsset("text/javascript; charset=utf-8", AppJs);
@@ -361,12 +371,12 @@ public sealed class ObjectStoreHandler : IHttp3RequestHandler
 
         if (target.Path == "/assets/incursa.svg")
         {
-            return SvgAsset("incursa-logo-dark.svg");
+            return SvgAsset("incursa-logo-primary.svg");
         }
 
         if (target.Path == "/assets/incursa-icon.svg")
         {
-            return SvgAsset("incursa-icon-dark.svg");
+            return SvgAsset("incursa-icon-black.svg");
         }
 
         if (target.Path == "/assets/incursa-logo-indigo.svg")
@@ -588,13 +598,19 @@ public sealed class ObjectStoreHandler : IHttp3RequestHandler
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Incursa HTTP/3 ObjectStore</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/tokens.css">
   <link rel="stylesheet" href="/assets/app.css">
   <script src="/assets/app.js" defer></script>
 </head>
 <body>
   <main>
-    <img class="brand-logo" src="/assets/incursa.svg" width="249" height="41" alt="Incursa">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="/assets/incursa-logo-white.svg">
+      <img class="brand-logo" src="/assets/incursa.svg" width="228" height="50" alt="Incursa">
+    </picture>
     <h1>Incursa HTTP/3 ObjectStore</h1>
     <p>This page is served by Incursa HTTP/3 over the repository QUIC transport.</p>
     <section class="grid" aria-label="HTTP/3 stream assets">
@@ -617,18 +633,23 @@ public sealed class ObjectStoreHandler : IHttp3RequestHandler
 """;
 
     private const string AppCss = """
-body { font-family: system-ui, sans-serif; margin: 2rem; background: #f7f7f4; color: #1d2525; }
+body { font-family: system-ui, sans-serif; margin: 2rem; background: var(--incursa-surface-canvas); color: var(--incursa-text-primary); }
 main { max-width: 920px; }
-.brand-logo { display: block; width: min(249px, 70vw); height: auto; margin-bottom: 2rem; }
+.brand-logo { display: block; width: min(228px, 70vw); height: auto; margin-bottom: 2rem; }
 h1 { margin-bottom: .25rem; }
 .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 1.5rem; }
-.card { border: 1px solid #cbd8d4; border-radius: 8px; background: #ffffff; padding: 1rem; }
+.card { border: 1px solid var(--incursa-border-default); border-radius: 8px; background: var(--incursa-surface-base); padding: 1rem; }
 .card h2 { font-size: 1rem; margin: 0 0 .75rem; }
-pre { min-height: 7rem; margin: 0; padding: 1rem; background: #101818; color: #d8f6e4; overflow: auto; }
-#asset-status { margin: 0; font-weight: 600; color: #0b6f86; }
+pre { min-height: 7rem; margin: 0; padding: 1rem; background: var(--incursa-surface-inverse); color: var(--incursa-text-inverse); overflow: auto; }
+#asset-status { margin: 0; font-weight: 600; color: var(--incursa-status-info-foreground); }
 """;
 
     private const string AppJs = """
+const theme = window.matchMedia('(prefers-color-scheme: dark)');
+const applyTheme = () => { document.documentElement.dataset.theme = theme.matches ? 'dark' : 'light'; };
+applyTheme();
+theme.addEventListener('change', applyTheme);
+
 window.incursaObjectStoreReady = false;
 window.incursaObjectStoreScriptLoaded = true;
 document.getElementById('asset-status').textContent = 'app.js running over Incursa HTTP/3';

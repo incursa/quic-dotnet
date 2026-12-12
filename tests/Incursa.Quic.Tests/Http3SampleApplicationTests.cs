@@ -25,17 +25,39 @@ public sealed class Http3SampleApplicationTests
         Assert.Contains("body", Encoding.UTF8.GetString(response.Body.Span), StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task ObjectStoreRoutes_ReturnEmbeddedIncursaLogo()
+    [Theory]
+    [InlineData("incursa.svg", "0 0 456.05 100")]
+    [InlineData("incursa-logo-indigo.svg", "0 0 456.05 100")]
+    [InlineData("incursa-logo-white.svg", "0 0 456.05 100")]
+    [InlineData("incursa-icon.svg", "0 0 100 100")]
+    [InlineData("incursa-icon-indigo.svg", "0 0 100 100")]
+    [InlineData("incursa-icon-white.svg", "0 0 100 100")]
+    public async Task ObjectStoreRoutes_ReturnEmbeddedIncursaLogo(string asset, string viewBox)
     {
         ObjectStoreHandler handler = new(new InMemoryUploadStore(), new ObjectStoreMetrics());
-        Http3ServerResponse response = await handler.HandleAsync(CreateRequest("GET", "/assets/incursa.svg"));
+        Http3ServerResponse response = await handler.HandleAsync(CreateRequest("GET", "/assets/" + asset));
 
         Assert.Equal(200, response.StatusCode);
         Assert.Contains(response.Headers, header => header.Name == "content-type" && header.Value == "image/svg+xml");
         Assert.Contains(response.Headers, header => header.Name == "content-length");
         Assert.Contains("<svg", Encoding.UTF8.GetString(response.Body.Span), StringComparison.Ordinal);
-        Assert.Contains("viewBox=\"0 0 498 82\"", Encoding.UTF8.GetString(response.Body.Span), StringComparison.Ordinal);
+        Assert.Contains("viewBox=\"" + viewBox + "\"", Encoding.UTF8.GetString(response.Body.Span), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ObjectStoreRoutes_EmbedThemeTokensAndFavicon()
+    {
+        ObjectStoreHandler handler = new(new InMemoryUploadStore(), new ObjectStoreMetrics());
+        var page = await handler.HandleAsync(CreateRequest("GET", "/"));
+        var html = Encoding.UTF8.GetString(page.Body.Span);
+        Assert.Contains("/assets/tokens.css", html, StringComparison.Ordinal);
+        Assert.Contains("/assets/favicon.svg", html, StringComparison.Ordinal);
+        var tokens = await handler.HandleAsync(CreateRequest("GET", "/assets/tokens.css"));
+        Assert.Contains(tokens.Headers, header => header.Name == "content-type" && header.Value.StartsWith("text/css", StringComparison.Ordinal));
+        Assert.Contains("--incursa-surface-canvas:", Encoding.UTF8.GetString(tokens.Body.Span), StringComparison.Ordinal);
+        var icon = await handler.HandleAsync(CreateRequest("GET", "/assets/favicon.svg"));
+        Assert.Contains(icon.Headers, header => header.Name == "content-type" && header.Value == "image/svg+xml");
+        Assert.Contains("<svg", Encoding.UTF8.GetString(icon.Body.Span), StringComparison.Ordinal);
     }
 
     [Fact]

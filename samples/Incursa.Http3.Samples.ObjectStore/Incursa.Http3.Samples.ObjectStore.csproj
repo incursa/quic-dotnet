@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="assets\*.svg" LogicalName="Incursa.Http3.Samples.ObjectStore.Assets.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="assets\tokens.css" LogicalName="Incursa.Http3.Samples.ObjectStore.Assets.tokens.css" />
   </ItemGroup>
 
 </Project>

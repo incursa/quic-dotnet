@@ -6,7 +6,6 @@
     <Authors>Incursa LLC</Authors>
     <Company>Incursa LLC</Company>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <PackageIcon Condition="Exists('$(MSBuildThisFileDirectory)assets\package-icon.png')">package-icon.png</PackageIcon>
     <PackageProjectUrl>https://github.com/incursa/quic-dotnet</PackageProjectUrl>
     <RepositoryUrl>https://github.com/incursa/quic-dotnet</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
@@ -29,4 +28,6 @@
   <PropertyGroup>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
+
+  <Import Project="NuGet/PackageIcon.props" />
 </Project>
