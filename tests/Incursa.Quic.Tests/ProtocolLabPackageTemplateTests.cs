@@ -1508,14 +1508,18 @@ public sealed class ProtocolLabPackageTemplateTests
     }
 
     [Fact]
-    public void Package_icon_metadata_is_conditional_on_asset_presence()
+    public void Packages_share_one_embedded_icon_at_the_package_root()
     {
         var repoRoot = FindRepoRoot();
-        var props = File.ReadAllText(Path.Combine(repoRoot, "Directory.Build.props"));
-        var targets = File.ReadAllText(Path.Combine(repoRoot, "Directory.Build.targets"));
-
-        Assert.Contains("PackageIcon Condition=\"Exists('$(MSBuildThisFileDirectory)assets\\package-icon.png')\"", props);
-        Assert.Contains("'$(IsPackable)' == 'true' And Exists('$(MSBuildThisFileDirectory)assets\\package-icon.png')", targets);
+        var props = XDocument.Load(Path.Combine(repoRoot, "Directory.Build.props"));
+        Assert.Contains(props.Descendants("Import"), import => (string?)import.Attribute("Project") == "NuGet/PackageIcon.props");
+        var icon = XDocument.Load(Path.Combine(repoRoot, "NuGet", "PackageIcon.props"));
+        var file = Assert.Single(icon.Descendants("PackageIcon")).Value;
+        Assert.Equal("icon.png", file);
+        var item = Assert.Single(icon.Descendants("None"), node => (string?)node.Attribute("Pack") == "true");
+        Assert.Equal("$(MSBuildThisFileDirectory)" + file, (string?)item.Attribute("Include"));
+        Assert.Equal("/", (string?)item.Attribute("PackagePath"));
+        Assert.True(File.Exists(Path.Combine(repoRoot, "NuGet", file)));
     }
 
     private static void AssertPackageEnvironment(JsonElement[] environments, string os, string arch)

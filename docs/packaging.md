@@ -23,7 +23,7 @@ dotnet pack src/Incursa.Quic.Qlog/Incursa.Quic.Qlog.csproj -c Release
 ## Package Contents
 
 - Package readmes come from the project-local `README.md` files.
-- The package icon comes from [`assets/package-icon.png`](../assets/package-icon.png).
+- The shared [NuGet import](../NuGet/PackageIcon.props) packs the [Incursa icon](../NuGet/icon.png) at the root of every package. Verify that the embedded manifest names `icon.png` and that the archive contains one copy matching the source image.
 - Symbols are emitted as `snupkg` files through the shared build configuration.
 
 ## Release Checks
