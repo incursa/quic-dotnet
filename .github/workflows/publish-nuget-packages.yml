@@ -1,164 +1,134 @@
-name: Publish NuGet Packages
+name: Qualify NuGet packages
 
 on:
-  push:
-    tags:
-      - "v*.*.*"
   workflow_dispatch:
     inputs:
-      request_signed_promotion:
-        description: Request separate approval to promote the signed packages to public NuGet
-        type: boolean
-        default: false
-      sign_only:
-        description: Stage an attested signing request without publishing or tagging
-        type: boolean
-        default: false
       version:
-        description: Version to publish, for example 1.0.0
+        description: Stable candidate version from Directory.Build.props
         required: true
         type: string
+      sign_only:
+        description: Prepare the complete candidate for sign-only review
+        required: true
+        default: true
+        type: boolean
+      request_signed_promotion:
+        description: Request separate approval for public NuGet promotion after attestation
+        required: true
+        default: false
+        type: boolean
 
 jobs:
-  publish:
+  qualify:
+    if: >-
+      github.repository == 'incursa/quic-dotnet' && github.repository_id == '1200007383' &&
+      github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == '1' &&
+      github.workflow_sha == github.sha && vars.SIGNED_RELEASES_ONLY == 'true' &&
+      inputs.sign_only != inputs.request_signed_promotion
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       contents: read
     concurrency:
-      group: publish-packages-${{ github.ref }}
+      group: qualify-nuget-main
       cancel-in-progress: false
+    env:
+      VERSION: ${{ inputs.version }}
+      SIGNED_ONLY: ${{ vars.SIGNED_RELEASES_ONLY }}
+      SIGN_ONLY: ${{ inputs.sign_only }}
+      PROMOTION: ${{ inputs.request_signed_promotion }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
           global-json-file: global.json
 
-      - name: Validate NuGet credentials
-        if: inputs.sign_only != true && inputs.request_signed_promotion != true && vars.SIGNED_RELEASES_ONLY != 'true'
-        shell: pwsh
-        env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
-        run: |
-          if ([string]::IsNullOrWhiteSpace($env:NUGET_API_KEY)) {
-            throw "NUGET_API_KEY secret is required to publish packages."
-          }
-
-      - name: Resolve package version
-        id: version
-        shell: pwsh
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-          MANUAL_VERSION: ${{ inputs.version }}
-        run: |
-          if (-not [string]::IsNullOrWhiteSpace($env:MANUAL_VERSION)) {
-            $version = $env:MANUAL_VERSION.Trim().TrimStart("v")
-          }
-          elseif ($env:RELEASE_TAG.StartsWith("v", [System.StringComparison]::OrdinalIgnoreCase)) {
-            $version = $env:RELEASE_TAG.Substring(1)
-          }
-          else {
-            throw "A version is required when the workflow is not triggered by a version tag."
-          }
-
-          if ($version -cnotmatch '\A[0-9]+(?:\.[0-9]+){2,3}(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?\z') {
-            throw 'Expected a NuGet version.'
-          }
-          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8NoBOM
-
-      - name: Restore
-        run: dotnet restore Incursa.Quic.slnx
-
-      - name: Build
-        run: dotnet build Incursa.Quic.slnx --no-restore --configuration Release -p:Version=${{ steps.version.outputs.version }} -p:ContinuousIntegrationBuild=true
-
-      - name: Validate release/version policy
-        shell: pwsh
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-          MANUAL_VERSION: ${{ inputs.version }}
-        run: |
-          $tag = if ($env:MANUAL_VERSION) {
-            "v$($env:MANUAL_VERSION.Trim().TrimStart('v'))"
-          } else {
-            $env:RELEASE_TAG
-          }
-          if (-not $tag) {
-            throw "Manual publish requires 'version' input."
-          }
-          & "$env:GITHUB_WORKSPACE/scripts/release/validate-public-api-versioning.ps1" -Tag $tag
-
-      - name: Pack packages
+      - name: Validate the candidate against the latest stable tag
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force artifacts/packages | Out-Null
-          dotnet pack src/Incursa.Quic/Incursa.Quic.csproj --configuration Release --no-build --output artifacts/packages --include-symbols --include-source /p:Version=${{ steps.version.outputs.version }} /p:ContinuousIntegrationBuild=true
-          dotnet pack src/Incursa.Quic.Dns/Incursa.Quic.Dns.csproj --configuration Release --no-build --output artifacts/packages --include-symbols --include-source /p:Version=${{ steps.version.outputs.version }} /p:ContinuousIntegrationBuild=true
-          dotnet pack src/Incursa.Quic.Qlog/Incursa.Quic.Qlog.csproj --configuration Release --no-build --output artifacts/packages --include-symbols --include-source /p:Version=${{ steps.version.outputs.version }} /p:ContinuousIntegrationBuild=true
-          dotnet pack src/Incursa.Qpack/Incursa.Qpack.csproj --configuration Release --no-build --output artifacts/packages --include-symbols --include-source /p:Version=${{ steps.version.outputs.version }} /p:ContinuousIntegrationBuild=true
-          dotnet pack src/Incursa.Quic.Http3/Incursa.Quic.Http3.csproj --configuration Release --no-build --output artifacts/packages --include-symbols --include-source /p:Version=${{ steps.version.outputs.version }} /p:ContinuousIntegrationBuild=true
-
-      - name: Validate ProtocolLab internal fixture token
-        shell: pwsh
-        env:
-          PROTOCOL_LAB_INTERNAL_READ_TOKEN: ${{ secrets.PROTOCOL_LAB_INTERNAL_READ_TOKEN }}
-        run: |
-          if ([string]::IsNullOrWhiteSpace($env:PROTOCOL_LAB_INTERNAL_READ_TOKEN)) {
-            throw "PROTOCOL_LAB_INTERNAL_READ_TOKEN secret is required for package-backed Raw QUIC release conformance."
+          $configured = ([xml](Get-Content Directory.Build.props -Raw)).SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+          if ($env:VERSION -cne $configured -or $configured -cnotmatch '^\d+\.\d+\.\d+$') {
+            throw "Expected the stable version from Directory.Build.props."
           }
+          $prior = git tag --list | Where-Object { $_ -cmatch '^v\d+\.\d+\.\d+$' } |
+            Sort-Object { [version]$_.Substring(1) } | Select-Object -Last 1
+          if (!$prior -or [version]$configured -le [version]$prior.Substring(1)) {
+            throw "Expected a version newer than the last stable release."
+          }
+          "BASELINE=$($prior.Substring(1))" >> $env:GITHUB_ENV
+          ./scripts/release/validate-public-api-versioning.ps1 -Tag "v$configured"
+
+      - name: Build and check all five package APIs
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet restore Incursa.Quic.slnx
+          dotnet build Incursa.Quic.slnx -c Release --no-restore -p:ContinuousIntegrationBuild=true
+          $profile = Get-Content .github/signing/producer-profile.json -Raw | ConvertFrom-Json
+          foreach ($package in $profile.packages) {
+            dotnet pack $package.project -c Release --output artifacts/packages `
+              -p:ContinuousIntegrationBuild=true -p:IncludeSymbols=false -p:EnablePackageValidation=true `
+              "-p:PackageValidationBaselineVersion=$env:BASELINE"
+            $member = $package.members[0]
+            $file = Join-Path (Split-Path $package.project) "bin/Release/$($member.framework)/$($member.assembly).dll"
+            $assembly = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $file))
+            if ($assembly.Name -cne $member.assembly -or $assembly.Version.ToString() -cne "$env:VERSION.0") {
+              throw "Unexpected assembly identity for $($package.id)."
+            }
+          }
+
+      - name: Test candidate contents and rejection cases
+        run: python3 -B scripts/release/test_qualify_packages.py artifacts/packages "$GITHUB_SHA"
 
       - name: Checkout ProtocolLab internal conformance fixture
-        uses: actions/checkout@v7
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: incursa/protocol-lab-internal
           token: ${{ secrets.PROTOCOL_LAB_INTERNAL_READ_TOKEN }}
           path: protocol-lab-internal
+          persist-credentials: false
           fetch-depth: 1
 
-      - name: Run package-backed Raw QUIC conformance before publish
+      - name: Require package-backed Raw QUIC conformance
         shell: pwsh
         run: |
-          ./scripts/release/Test-IncursaQuicPackageConformance.ps1 `
-            -PackagePath "artifacts/packages/Incursa.Quic.${{ steps.version.outputs.version }}.nupkg" `
-            -PackageVersion "${{ steps.version.outputs.version }}" `
-            -ProtocolLabInternalRoot "protocol-lab-internal" `
-            -ArtifactsRoot "artifacts/release/package-backed-raw-quic-conformance"
+          try {
+            ./scripts/release/Test-IncursaQuicPackageConformance.ps1 `
+              -PackagePath "artifacts/packages/Incursa.Quic.$env:VERSION.nupkg" `
+              -PackageVersion $env:VERSION `
+              -ProtocolLabInternalRoot "protocol-lab-internal" `
+              -ArtifactsRoot "artifacts/release/conformance" *> "$env:RUNNER_TEMP/conformance.log"
+          } catch {
+            throw "Package-backed Raw QUIC conformance failed."
+          }
 
-      - name: Upload package-backed Raw QUIC conformance evidence
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: package-backed-raw-quic-conformance-${{ steps.version.outputs.version }}
-          path: artifacts/release/package-backed-raw-quic-conformance/
-          if-no-files-found: error
-          retention-days: 30
+      - name: Bind the qualification manifest to the tested package
+        run: >-
+          python3 -I -B scripts/release/qualify_packages.py artifacts/packages
+          artifacts/release/conformance/package-backed-raw-quic-conformance.json
 
-      - name: Push to NuGet
-        if: inputs.sign_only != true && inputs.request_signed_promotion != true && vars.SIGNED_RELEASES_ONLY != 'true'
-        run: |
-          dotnet nuget push artifacts/packages/*.nupkg --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
-          dotnet nuget push artifacts/packages/*.snupkg --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
-
-      - name: Retain the qualified signing input
-        if: inputs.sign_only || inputs.request_signed_promotion
+      - name: Retain qualified packages and their hash manifest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: qualified-packages
-          path: artifacts/packages/*.nupkg
+          path: artifacts/packages/
           if-no-files-found: error
           retention-days: 7
 
   construct-nuget:
     if: >-
-      github.event_name == 'workflow_dispatch' && (inputs.sign_only || inputs.request_signed_promotion) &&
+      github.event_name == 'workflow_dispatch' && inputs.sign_only != inputs.request_signed_promotion &&
       github.repository_id == '1200007383' && github.ref == 'refs/heads/main' &&
       github.ref_protected && github.run_attempt == '1'
-    needs: publish
+    needs: qualify
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -172,6 +142,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          ref: ${{ github.sha }}
           sparse-checkout: .github/signing
       - name: Bind the qualified payloads to this run
         env:

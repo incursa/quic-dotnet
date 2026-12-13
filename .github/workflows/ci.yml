@@ -110,8 +110,16 @@ jobs:
       - name: Test correctness suite
         run: dotnet test Incursa.Quic.slnx --no-build --configuration Release --filter "Category!=Performance"
 
-      - name: Pack
-        run: dotnet pack src/Incursa.Quic/Incursa.Quic.csproj --configuration Release --no-build /p:ContinuousIntegrationBuild=true
+      - name: Check the five public packages
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $profile = Get-Content .github/signing/producer-profile.json -Raw | ConvertFrom-Json
+          foreach ($package in $profile.packages) {
+            dotnet pack $package.project -c Release --no-build --output artifacts/packages `
+              -p:ContinuousIntegrationBuild=true -p:IncludeSymbols=false
+          }
+          python3 -B scripts/release/test_qualify_packages.py artifacts/packages $env:GITHUB_SHA
 
   protocol-lab-package-smoke:
     runs-on: ubuntu-latest

@@ -94,18 +94,18 @@ def prepare(source, target, kind, identities, limit):
         items.append({"file": output.name, "metadata": metadata, "sha256": digest(output)})
     require(not expected and len(versions) == 1, "Missing payloads or mixed versions")
     requested = ENV.get("REQUESTED_VERSION", "").strip().removeprefix("v")
-    require(not requested or requested in versions, "Package differs from the requested version")
-    if (source / MANIFEST).exists():
-        qualified = json.loads((source / MANIFEST).read_text(encoding="utf-8-sig"))
-        require(qualified["artifactKind"] == kind
-                and not any(k.casefold() == "signing" for k in qualified.get("artifactMetadata", {}))
-                and qualified["sourceCommitSha"] == ENV["GITHUB_SHA"]
-                and qualified["sourceRepository"].lower() == ENV["GITHUB_REPOSITORY"].lower()
-                and qualified["releaseVersion"] in versions
-                and len(qualified["artifacts"]) == len(items)
-                and package_index(qualified["artifacts"])
-                == package_index(items),
-                "Qualified manifest disagrees with the package bytes or source")
+    require(requested in versions, "Package differs from the requested version")
+    require({p.name for p in source.iterdir()} == {MANIFEST},
+            "Expected only the qualification manifest after collecting the packages")
+    qualified = json.loads((source / MANIFEST).read_text(encoding="utf-8-sig"))
+    require(qualified["schemaVersion"] == 1 and qualified["artifactKind"] == kind
+            and qualified["artifactMetadata"] == {} and qualified["evidence"] == []
+            and qualified["sourceCommitSha"] == ENV["GITHUB_SHA"]
+            and qualified["sourceRepository"] == ENV["GITHUB_REPOSITORY"]
+            and qualified["releaseVersion"] in versions
+            and len(qualified["artifacts"]) == len(items)
+            and package_index(qualified["artifacts"]) == package_index(items),
+            "Qualified manifest disagrees with the package bytes or source")
     require(len(items) <= 64, "Atomic set exceeds signing service capacity")
     manifest = {
         "schemaVersion": 1, "artifactKind": kind, "releaseVersion": versions.pop(),
@@ -113,9 +113,9 @@ def prepare(source, target, kind, identities, limit):
         "createdAt": datetime.now(timezone.utc).isoformat(), "artifacts": items,
         "artifactMetadata": {}, "evidence": [],
     }
-    if ENV.get("PROMOTION") == "true":
-        require(ENV.get("SIGN_ONLY") == "false" and ENV.get("SIGNED_ONLY") == "true",
-                "Promotion requires explicit cutover and cannot be combined with sign-only")
+    require(ENV.get("SIGNED_ONLY") == "true" and (ENV.get("SIGN_ONLY"), ENV.get("PROMOTION"))
+            in {("true", "false"), ("false", "true")}, "Choose exactly one signed release mode")
+    if ENV["PROMOTION"] == "true":
         manifest["artifactMetadata"]["publicationDestination"] = "public"
     (target / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     require(sum(p.stat().st_size for p in target.iterdir()) <= limit, "Candidate exceeds size limit")

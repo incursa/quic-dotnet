@@ -1022,8 +1022,8 @@ public sealed class Http3Server : IAsyncDisposable
             return false;
         }
 
-        Http3HeaderValidationResult result = Http3HeaderValidator.ValidateRequestHeaders(headers, validateContentLength: false);
-        if (result.Method != "GET" && !Http3ExtendedConnect.IsExtendedConnect(result))
+        Http3HeaderValidator.RequestFields result = Http3HeaderValidator.ValidateRequestFields(headers, validateContentLength: false);
+        if (result.Method != "GET" && !result.IsExtendedConnect)
         {
             return false;
         }
@@ -1284,7 +1284,7 @@ public sealed class Http3Server : IAsyncDisposable
 
         private static Http3Request CreateOwnedRequest(IReadOnlyList<QPackFieldLine> headers, ReadOnlyMemory<byte> body)
         {
-            Http3HeaderValidationResult result = Http3HeaderValidator.ValidateRequestHeaders(headers, checked((ulong)body.Length));
+            Http3HeaderValidator.RequestFields result = Http3HeaderValidator.ValidateRequestFields(headers, checked((ulong)body.Length));
             return new Http3Request(
                 result.Method!,
                 result.Scheme ?? string.Empty,
@@ -1413,7 +1413,7 @@ public sealed class Http3Server : IAsyncDisposable
                             headersFrame.EncodedFieldSection,
                             cancellationToken).ConfigureAwait(false);
                     validator.ReceiveOwnedHeaders(headers);
-                    Http3HeaderValidationResult result = Http3HeaderValidator.ValidateRequestHeaders(headers, validateContentLength: false);
+                    Http3HeaderValidator.RequestFields result = Http3HeaderValidator.ValidateRequestFields(headers, validateContentLength: false);
                     Request = new Http3StreamingRequest(
                         result.Method!,
                         result.Scheme ?? string.Empty,
