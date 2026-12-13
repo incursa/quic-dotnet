@@ -446,6 +446,7 @@ public sealed class DoqFatalProtocolErrorTests
         }
 
         int resetCount = 0;
+        TaskCompletionSource secondResetRecorded = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource<object?> clientDone = new(TaskCreationOptions.RunContinuationsAsynchronously);
         await using RawServerContext context = await RawServerContext.StartAsync(async (connection, cancellationToken) =>
         {
@@ -459,7 +460,10 @@ public sealed class DoqFatalProtocolErrorTests
                         .WaitAsync(TimeSpan.FromSeconds(10));
 
                     stream.Abort(QuicAbortDirection.Write, (long)DoqErrorCode.InternalError);
-                    Interlocked.Increment(ref resetCount);
+                    if (Interlocked.Increment(ref resetCount) == 2)
+                    {
+                        secondResetRecorded.TrySetResult();
+                    }
                 }
             }
             catch (QuicException) when (Volatile.Read(ref resetCount) >= 2)
@@ -483,6 +487,9 @@ public sealed class DoqFatalProtocolErrorTests
             client.QueryAsync(CreateDnsQuery(0x63)).AsTask().WaitAsync(TimeSpan.FromSeconds(10)));
 
         Assert.Contains("Cannot access", disposed.Message, StringComparison.Ordinal);
+
+        // The client may observe the reset before the server returns from Abort.
+        await secondResetRecorded.Task.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Equal(2, Volatile.Read(ref resetCount));
 
         clientDone.TrySetResult(null);
