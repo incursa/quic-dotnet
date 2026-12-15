@@ -7,6 +7,16 @@ namespace Incursa.Quic.Tests;
 
 internal static class QuicCrtLifecycleRequirementTestSupport
 {
+    internal static byte[] BuildProtectedHandshakeDatagram()
+    {
+        byte[] destination = [0x30, 0x31];
+        byte[] source = [0x40, 0x41];
+        var sender = new QuicHandshakeFlowCoordinator(destination, source);
+        Assert.True(QuicS12P3TestSupport.TryCreatePacketProtectionMaterial(QuicTlsEncryptionLevel.Handshake, out var keys));
+        Assert.True(sender.TryBuildProtectedHandshakeControlPacket([1, 0, 0, 0], keys, out _, out var packet));
+        return packet;
+    }
+
     internal static QuicConnectionRuntime CreateRuntime(QuicCrtLifecycleClock clock)
     {
         QuicConnectionRuntime runtime = new(

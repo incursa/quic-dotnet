@@ -198,6 +198,8 @@ public sealed class REQ_QUIC_RFC9000_S6P2_0001
     public void Runtime_AbandonsUnsupportedVersionNegotiationAttempts()
     {
         using QuicConnectionRuntime runtime = new(QuicConnectionStreamStateTestHelpers.CreateState(), new FakeMonotonicClock(0));
+        Assert.True(runtime.TryConfigureInitialPacketProtection([0x03]));
+        Assert.True(runtime.TrySetHandshakeSourceConnectionId([0x01, 0x02]));
 
         byte[] packet = QuicHeaderTestData.BuildVersionNegotiation(
             0x4C,

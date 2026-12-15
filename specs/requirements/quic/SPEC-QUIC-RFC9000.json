@@ -3395,25 +3395,34 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RFC9000-0058"
+          "ARC-QUIC-RFC9000-0058",
+          "ARC-QUIC-ATTEMPT-0001"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RFC9000-0058"
+          "WI-QUIC-RFC9000-0058",
+          "WI-QUIC-ATTEMPT-0001"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
-          "VER-QUIC-RFC9000-0058"
+          "VER-QUIC-RFC9000-0058",
+          "VER-QUIC-ATTEMPT-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0317.cs::ClientContinuesTheConnectionForSubsequentInitialPacketsWithTheSameServerSourceConnectionId",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0317.cs::ClientDiscardsSubsequentInitialPacketsWithADifferentServerSourceConnectionId",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0317.cs::ClientDoesNotBufferSubsequentHandshakePacketsWithADifferentServerSourceConnectionId"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0317.cs::ClientDoesNotBufferSubsequentHandshakePacketsWithADifferentServerSourceConnectionId",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::ForeignAttemptCannotConsumeCurrentKeys"
         ],
         "upstream_refs": [
           "RFC9000 section 7.2 source units RFC9000-S7P2-B7-P7-S3 and RFC9000-S7P2-B8-P8-S3",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-7.2"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S7-N2-P7-S3-R-0001",
+          "requirement_version": 1
+        }
       },
       "notes": [
         "Canonical home for the shared discard invariant also restated in RFC9000-S7P2-B8-P8-S3."
@@ -6762,20 +6771,24 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RECEIVE-0001"
+          "ARC-QUIC-RECEIVE-0001",
+          "ARC-QUIC-ATTEMPT-0001"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RECEIVE-0001"
+          "WI-QUIC-RECEIVE-0001",
+          "WI-QUIC-ATTEMPT-0001"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
-          "VER-QUIC-RECEIVE-0001"
+          "VER-QUIC-RECEIVE-0001",
+          "VER-QUIC-ATTEMPT-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0682.cs::TryParseLongHeader_AllowsReceiversToProcessTwoLengthDelimitedPacketsInTheSameDatagram",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0682.cs::TryGetPacketLength_RejectsCoalescedDatagramWhenLeadingLengthExceedsAvailableBytes",
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::CoalescedMembersAreIndependent"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::CoalescedMembersAreIndependent",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::BoundedInvalidMemberDoesNotHideNextPacket"
         ],
         "upstream_refs": [
           "RFC 9000 section 12.2 RFC9000-S12P2-B2-P2-S3",
@@ -9473,25 +9486,34 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RFC9000-0060"
+          "ARC-QUIC-RFC9000-0060",
+          "ARC-QUIC-ATTEMPT-0001"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RFC9000-0060"
+          "WI-QUIC-RFC9000-0060",
+          "WI-QUIC-ATTEMPT-0001"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
-          "VER-QUIC-RFC9000-0060"
+          "VER-QUIC-RFC9000-0060",
+          "VER-QUIC-ATTEMPT-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S17-2-5-2-P1-R01.cs::ClientAcceptsAndProcessesTheFirstRetryPacketForAConnectionAttempt",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S17-2-5-2-P1-R01.cs::ClientRejectsRetryPacketsMissingRequiredSourceConnectionIdOrToken",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S17-2-5-2-P1-R01.cs::ClientProcessesRetryWithMaximumSourceConnectionIdAndMinimumToken"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S17-2-5-2-P1-R01.cs::ClientProcessesRetryWithMaximumSourceConnectionIdAndMinimumToken",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::RetryReplayUsesOriginalVersion"
         ],
         "upstream_refs": [
           "RFC 9000 17.2.5.2 RFC9000-S17P2P5P2-B1-P1-S1",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-17.2.5.2"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S17-N2-N5-N2-P1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -9507,25 +9529,34 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RFC9000-0060"
+          "ARC-QUIC-RFC9000-0060",
+          "ARC-QUIC-ATTEMPT-0001"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RFC9000-0060"
+          "WI-QUIC-RFC9000-0060",
+          "WI-QUIC-ATTEMPT-0001"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
-          "VER-QUIC-RFC9000-0060"
+          "VER-QUIC-RFC9000-0060",
+          "VER-QUIC-ATTEMPT-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S17-2-5-2-P1-S1-R01.cs::ClientDiscardsSubsequentRetryPacketsAfterProcessingTheFirstRetryPacket",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S17-2-5-2-P1-S1-R01.cs::ClientKeepsTheFirstRetryOutcomeWhenASecondRetryArrives",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S17-2-5-2-P1-S1-R01.cs::ClientDiscardsSubsequentRetryPacketsWithDifferentRetryValues"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S17-2-5-2-P1-S1-R01.cs::ClientDiscardsSubsequentRetryPacketsWithDifferentRetryValues",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::LateRetryDoesNotResetHistory"
         ],
         "upstream_refs": [
           "RFC 9000 Section 17.2.5.2 RFC9000-S17P2P5P2-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-17.2.5.2"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S17-N2-N5-N2-P1-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -13093,23 +13124,32 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-ATTEMPT-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-ATTEMPT-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-ATTEMPT-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S6-2-P2-S2-R01.cs::ShouldDiscardVersionNegotiation_RespectsPreviouslyProcessedPacketsAndSelectedVersions",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S6-2-P2-S2-R01.cs::ShouldKeepVersionNegotiationWhenNoEarlierPacketWasProcessedAndTheSelectedVersionIsNotListed",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S6P2-0001.cs::ShouldAbandonConnectionAttempt_ReturnsFalseAfterAnotherPacketHasAlreadyBeenProcessed"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S6P2-0001.cs::ShouldAbandonConnectionAttempt_ReturnsFalseAfterAnotherPacketHasAlreadyBeenProcessed",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::NegotiationIgnoredAfterReceipt"
         ],
         "upstream_refs": [
           "RFC 9000 section 6.2 RFC9000-S6P2-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-6.2"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S6-N2-P2-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -13124,23 +13164,32 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-ATTEMPT-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-ATTEMPT-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-ATTEMPT-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S6P2-0001.cs::ShouldAbandonConnectionAttempt_OnlyWhenTheSelectedVersionIsNotAdvertised",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S6-2-P2-S2-R01.cs::ShouldDiscardVersionNegotiation_RespectsPreviouslyProcessedPacketsAndSelectedVersions",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S6-2-P2-S2-R01.cs::ShouldKeepVersionNegotiationWhenNoEarlierPacketWasProcessedAndTheSelectedVersionIsNotListed"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S6-2-P2-S2-R01.cs::ShouldKeepVersionNegotiationWhenNoEarlierPacketWasProcessedAndTheSelectedVersionIsNotListed",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::NegotiationRequiresBothEchoedIds"
         ],
         "upstream_refs": [
           "RFC 9000 section 6.2 RFC9000-S6P2-B2-P2-S3",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-6.2"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S6-N2-P2-S2-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -25215,13 +25264,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-ATTEMPT-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-ATTEMPT-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-ATTEMPT-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §17.2.5.1 RFC9000-S17.2.5.1-B3-P2-S3",
@@ -25230,8 +25282,14 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S17-2-5-1-P2-S2-R01.cs::RetryMetadataParserAcceptsRetryPacketsWithDistinctSourceConnectionIds",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S17-2-5-1-P2-S2-R01.cs::RetryMetadataParserRejectsRetryPacketsThatReuseTheInitialDestinationConnectionId",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S17-2-5-1-P2-S2-R01.cs::RetryMetadataParserRejectsRetryPacketsWithZeroLengthMatchingConnectionIds"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S17-2-5-1-P2-S2-R01.cs::RetryMetadataParserRejectsRetryPacketsWithZeroLengthMatchingConnectionIds",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::RetryCannotReuseTheOriginalDestination"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S17-N2-N5-N1-P2-S2-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -40018,20 +40076,24 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-ATTEMPT-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-ATTEMPT-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-ATTEMPT-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §5.1 RFC9000-S5.1-B8-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-5.1"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S5P1-0012.cs::TryFormatVersionNegotiationResponse_EchoesTheClientsConnectionIds"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S5P1-0012.cs::TryFormatVersionNegotiationResponse_EchoesTheClientsConnectionIds",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::NegotiationRequiresBothEchoedIds"
         ]
       }
     },
@@ -41751,13 +41813,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-ATTEMPT-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-ATTEMPT-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-ATTEMPT-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §6.2 RFC9000-S6.2-B3-P2-S1",
@@ -41769,8 +41834,14 @@
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S6P2-0001.cs::ShouldAbandonConnectionAttempt_OnlyWhenTheSelectedVersionIsNotAdvertised",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S6P2-0001.cs::ShouldAbandonConnectionAttempt_ReturnsFalseWhenTheClientSupportsMultipleVersions",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S6P2-0001.cs::ShouldAbandonConnectionAttempt_ReturnsFalseAfterAnotherPacketHasAlreadyBeenProcessed",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S6P2-0001.cs::Runtime_AbandonsUnsupportedVersionNegotiationAttempts"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S6P2-0001.cs::Runtime_AbandonsUnsupportedVersionNegotiationAttempts",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::FailedOpenDoesNotSuppressNegotiation"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S6-N2-P2-R-0001",
+          "requirement_version": 2
+        }
       },
       "notes": [
         "This clause consolidates the lead rule and both exception sentences into one atomic rule."

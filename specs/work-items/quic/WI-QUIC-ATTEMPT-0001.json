@@ -1,0 +1,52 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "WI-QUIC-ATTEMPT-0001",
+  "artifact_type": "work_item",
+  "title": "Packet boundaries and QUIC handshake attempt identity",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0270",
+    "REQ-QUIC-CRT-0271",
+    "REQ-QUIC-CRT-0272",
+    "REQ-QUIC-CRT-0273",
+    "REQ-QUIC-CRT-0274",
+    "REQ-QUIC-CRT-0275",
+    "REQ-QUIC-CRT-0276",
+    "REQ-QUIC-CRT-0277",
+    "REQ-QUIC-CRT-0278",
+    "REQ-QUIC-CRT-0279",
+    "REQ-QUIC-CRT-0280",
+    "REQ-QUIC-CRT-0281",
+    "REQ-QUIC-CRT-0282",
+    "REQ-QUIC-RFC9000-0682",
+    "REQ-QUIC-RFC9000-S5P1-0012",
+    "REQ-QUIC-RFC9000-S6P2-0001",
+    "RFC9000-S6-2-P2-S1-R01",
+    "RFC9000-S6-2-P2-S2-R01",
+    "RFC9000-S17-2-5-1-P2-S2-R01",
+    "RFC9000-S17-2-5-2-P1-R01",
+    "RFC9000-S17-2-5-2-P1-S1-R01",
+    "REQ-QUIC-RFC9000-0317",
+    "REQ-QUIC-CRT-0146"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-ATTEMPT",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-ATTEMPT-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-ATTEMPT-0001"
+  ],
+  "summary": "Separate received bytes from successful packet processing.",
+  "planned_changes": "Check datagram boundaries at the endpoint and on the connection, gate version changes and bind Retry and queued packets to the current client attempt.",
+  "verification_plan": "Exercise protected v1/v2 flights, vary response IDs and length fields, test the opt-in reset, and run header and Retry benchmarks.",
+  "out_of_scope": [
+    "Opening a new connection for incompatible versions",
+    "Server token issuance"
+  ]
+}

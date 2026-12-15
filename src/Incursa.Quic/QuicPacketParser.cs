@@ -206,6 +206,21 @@ internal static class QuicPacketParser
         ReadOnlySpan<byte> datagram,
         bool allowClearedFixedBit,
         out int packetLength)
+        => TryGetPacketLength(datagram, allowClearedFixedBit, validateHeader: true, out packetLength);
+
+    // A damaged packet can still have a reliable end. Header protection masks the
+    // packet number width, so it cannot determine the next member's offset.
+    internal static bool TryGetDatagramMemberLength(
+        ReadOnlySpan<byte> datagram,
+        out int packetLength,
+        bool allowClearedFixedBit = false)
+        => TryGetPacketLength(datagram, allowClearedFixedBit, validateHeader: false, out packetLength);
+
+    private static bool TryGetPacketLength(
+        ReadOnlySpan<byte> datagram,
+        bool allowClearedFixedBit,
+        bool validateHeader,
+        out int packetLength)
     {
         packetLength = default;
 
@@ -242,14 +257,17 @@ internal static class QuicPacketParser
             + 1
             + sourceConnectionId.Length;
 
-        if (!QuicVersionNegotiation.IsVersionNegotiationVersion(version)
+        // A long header can delimit the next packet even when its fixed bit is
+        // invalid. The per-packet parser still enforces the negotiated policy.
+        if (validateHeader
+            && !QuicVersionNegotiation.IsVersionNegotiationVersion(version)
             && !allowClearedFixedBit
             && (headerControlBits & QuicPacketHeaderBits.FixedBitMask) == 0)
         {
             return false;
         }
 
-        if (!QuicPacketParsing.TryValidateVersionSpecificLongHeaderFields(
+        if (validateHeader && !QuicPacketParsing.TryValidateVersionSpecificLongHeaderFields(
                 headerControlBits,
                 version,
                 destinationConnectionId.Length,
@@ -299,7 +317,6 @@ internal static class QuicPacketParser
         {
             case QuicLongPacketType.Initial:
                 if (!TryGetInitialVersionSpecificLength(
-                        headerControlBits,
                         versionSpecificData,
                         out int initialVersionSpecificLength))
                 {
@@ -312,7 +329,6 @@ internal static class QuicPacketParser
             case QuicLongPacketType.ZeroRtt:
             case QuicLongPacketType.Handshake:
                 if (!TryGetLengthDelimitedVersionSpecificLength(
-                        headerControlBits,
                         versionSpecificData,
                         out int lengthDelimitedVersionSpecificLength))
                 {
@@ -369,7 +385,6 @@ internal static class QuicPacketParser
     }
 
     private static bool TryGetInitialVersionSpecificLength(
-        byte headerControlBits,
         ReadOnlySpan<byte> versionSpecificData,
         out int versionSpecificLength)
     {
@@ -389,7 +404,6 @@ internal static class QuicPacketParser
 
         int tokenSectionLength = tokenLengthBytes + checked((int)tokenLength);
         if (!TryGetLengthDelimitedVersionSpecificLength(
-                headerControlBits,
                 versionSpecificData[tokenSectionLength..],
                 out int remainingVersionSpecificLength))
         {
@@ -401,20 +415,12 @@ internal static class QuicPacketParser
     }
 
     private static bool TryGetLengthDelimitedVersionSpecificLength(
-        byte headerControlBits,
         ReadOnlySpan<byte> versionSpecificData,
         out int versionSpecificLength)
     {
         versionSpecificLength = default;
 
         if (!QuicVariableLengthInteger.TryParse(versionSpecificData, out ulong lengthFieldValue, out int lengthFieldBytes))
-        {
-            return false;
-        }
-
-        int packetNumberLength = (headerControlBits & QuicPacketHeaderBits.PacketNumberLengthBitsMask) + 1;
-        if (lengthFieldValue < (ulong)packetNumberLength
-            || lengthFieldValue > (ulong)(int.MaxValue - lengthFieldBytes))
         {
             return false;
         }

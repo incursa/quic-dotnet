@@ -67,7 +67,6 @@ internal sealed partial class QuicConnectionRuntime
         {
             if (stateChanged)
             {
-                hasSuccessfullyProcessedAnotherPacket = true;
                 AppendLifecycleTimerEffects(ref effects);
             }
 
@@ -116,7 +115,6 @@ internal sealed partial class QuicConnectionRuntime
 
         if (stateChanged)
         {
-            hasSuccessfullyProcessedAnotherPacket = true;
             AppendLifecycleTimerEffects(ref effects);
         }
 
@@ -230,10 +228,10 @@ internal sealed partial class QuicConnectionRuntime
         while (packetOffset < packetReceivedEvent.Datagram.Length)
         {
             ReadOnlyMemory<byte> remainingDatagram = packetReceivedEvent.Datagram[packetOffset..];
-            if (!QuicPacketParser.TryGetPacketLength(
+            if (!QuicPacketParser.TryGetDatagramMemberLength(
                     remainingDatagram.Span,
-                    CanReceiveGreasedQuicBitPackets,
-                    out int packetLength)
+                    out int packetLength,
+                    CanReceiveGreasedQuicBitPackets)
                 || packetLength <= 0)
             {
                 if (ApplicationReceiveDebugEnabled)

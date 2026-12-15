@@ -249,6 +249,7 @@ internal sealed partial class QuicConnectionRuntime :
     private readonly TaskCompletionSource discardedCompletion =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool hasSuccessfullyProcessedAnotherPacket;
+    private bool clientVersionNegotiated;
 
     private int consumerStarted;
     private int disposed;
@@ -3658,6 +3659,10 @@ internal sealed partial class QuicConnectionRuntime :
 
     private bool diagnosticsEnabled => diagnosticsState.IsEnabled;
 
+    internal ReadOnlyMemory<byte>? AcceptedRetryToken => retryToken;
+
+    internal ReadOnlyMemory<byte>? AcceptedRetrySourceConnectionId => retrySourceConnectionId;
+
     internal ReadOnlyMemory<byte>? InitialBootstrapClientHelloBytes => initialBootstrapClientHelloBytes;
 
     internal ReadOnlyMemory<byte> CurrentPeerDestinationConnectionId
@@ -5008,40 +5013,43 @@ internal sealed partial class QuicConnectionRuntime :
         return true;
     }
 
+    private bool CanSelectCompatibleVersion(uint version)
+        => tlsState.Role == QuicTlsRole.Client
+            && phase == QuicConnectionPhase.Establishing
+            && !clientVersionNegotiated
+            && !tlsState.IsTerminal
+            && initialPacketProtection is not null
+            && !handshakeFlowCoordinator.InitialDestinationConnectionId.IsEmpty
+            && QuicVersionNegotiation.AreCompatibleVersions(versionProfile.SelectedVersion, version)
+            && versionProfile.SupportedVersions.Span.Contains(version);
+
     internal bool TryAdoptNegotiatedVersion(uint negotiatedVersion)
     {
-        if (tlsState.Role != QuicTlsRole.Client
-            || phase != QuicConnectionPhase.Establishing
-            || tlsState.IsTerminal
-            || negotiatedVersion == versionProfile.SelectedVersion)
+        if (negotiatedVersion == versionProfile.SelectedVersion)
         {
-            return negotiatedVersion == versionProfile.SelectedVersion;
+            return true;
         }
 
-        if (!QuicVersionNegotiation.AreCompatibleVersions(versionProfile.SelectedVersion, negotiatedVersion)
-            || initialPacketProtection is null
-            || handshakeFlowCoordinator.InitialDestinationConnectionId.IsEmpty
+        return CanSelectCompatibleVersion(negotiatedVersion)
+            && TryGetIncomingInitialPacketProtection(negotiatedVersion, out var candidate)
+            && TryCommitClientVersion(candidate);
+    }
+
+    private bool TryCommitClientVersion(QuicInitialPacketProtection candidate)
+    {
+        uint version = candidate.Version;
+        if (!CanSelectCompatibleVersion(version)
             || !QuicVersionNegotiation.TryMoveVersionToFront(
-                versionProfile.SupportedVersions.Span,
-                negotiatedVersion,
-                out uint[] reorderedSupportedVersions))
-        {
-            return false;
-        }
-
-        if (!handshakeFlowCoordinator.TrySetPacketVersion(negotiatedVersion)
-            || !tlsBridgeDriver.TryUpdateTransportVersion(negotiatedVersion)
-            || !QuicInitialPacketProtection.TryCreate(
-                tlsState.Role,
-                negotiatedVersion,
-                handshakeFlowCoordinator.InitialDestinationConnectionId.Span,
-                out QuicInitialPacketProtection negotiatedProtection))
+                versionProfile.SupportedVersions.Span, version, out uint[] reorderedSupportedVersions)
+            || !tlsBridgeDriver.TryUpdateTransportVersion(version)
+            || !handshakeFlowCoordinator.TrySetPacketVersion(version))
         {
             return false;
         }
 
         versionProfile = new QuicConnectionVersionProfile(reorderedSupportedVersions);
-        initialPacketProtection = negotiatedProtection;
+        initialPacketProtection = candidate;
+        clientVersionNegotiated = true;
         return true;
     }
 
@@ -5077,14 +5085,14 @@ internal sealed partial class QuicConnectionRuntime :
             return true;
         }
 
-        if (!TryAdoptNegotiatedVersion(packetVersion)
-            || initialPacketProtection is not { } adoptedProtection)
-        {
-            return false;
-        }
-
-        protection = adoptedProtection;
-        return true;
+        // Stage only. The header is still unprotected, and the current attempt
+        // must survive an open failure. Retry changes the derivation ID only.
+        return CanSelectCompatibleVersion(packetVersion)
+            && QuicInitialPacketProtection.TryCreate(
+                tlsState.Role,
+                packetVersion,
+                (retrySourceConnectionId ?? handshakeFlowCoordinator.InitialDestinationConnectionId).Span,
+                out protection);
     }
 
     internal bool TryConfigureRetryInitialPacketProtection(ReadOnlySpan<byte> retrySelectedDestinationConnectionId)
@@ -6628,7 +6636,7 @@ internal sealed partial class QuicConnectionRuntime :
             QuicConnectionPeerHandshakeTranscriptCompletedEvent peerHandshakeTranscriptCompletedEvent
                 => HandlePeerHandshakeTranscriptCompleted(peerHandshakeTranscriptCompletedEvent, nowTicks, ref effects),
             QuicConnectionRetryReceivedEvent retryReceivedEvent
-                => HandleRetryReceived(retryReceivedEvent, nowTicks, ref effects),
+                => HandleRetryReceived(retryReceivedEvent, ref effects),
             QuicConnectionHandshakeBootstrapRequestedEvent handshakeBootstrapRequestedEvent
                 => HandleHandshakeBootstrapRequested(handshakeBootstrapRequestedEvent, nowTicks, ref effects),
             QuicConnectionTransportParametersCommittedEvent transportParametersCommittedEvent

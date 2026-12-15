@@ -521,7 +521,8 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
                 null);
         }
 
-        if (!QuicPacketParser.TryParseLongHeader(packet, allowClearedFixedBit: true, out QuicLongHeaderPacket longHeader))
+        bool validHeader = QuicPacketParser.TryParseLongHeader(packet, allowClearedFixedBit: true, out QuicLongHeaderPacket longHeader);
+        if (!validHeader && !TryReadBoundedLeadingHeader(packet, out longHeader))
         {
             if (TryDispatchStatelessReset(datagram, pathIdentity, out QuicConnectionIngressResult parseFailureResetResult))
             {
@@ -614,9 +615,26 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
         }
 
         return new QuicConnectionIngressResult(
-            QuicConnectionIngressDisposition.Unroutable,
+            validHeader ? QuicConnectionIngressDisposition.Unroutable : QuicConnectionIngressDisposition.Malformed,
             QuicConnectionEndpointHandlingKind.None,
             null);
+    }
+
+    // Use only the invariant fields for an existing route. The connection
+    // validates each member separately, including the damaged first packet.
+    private static bool TryReadBoundedLeadingHeader(ReadOnlySpan<byte> packet, out QuicLongHeaderPacket header)
+    {
+        if (QuicPacketParser.TryGetDatagramMemberLength(packet, out int length)
+            && length > 0 && length < packet.Length
+            && QuicPacketParsing.TryParseLongHeaderFields(
+                packet[..length], out byte bits, out uint version, out var destination, out var source, out var data))
+        {
+            header = new QuicLongHeaderPacket(bits, version, destination, source, data);
+            return true;
+        }
+
+        header = default;
+        return false;
     }
 
     internal bool TryGetRetainedVersionProfile(
