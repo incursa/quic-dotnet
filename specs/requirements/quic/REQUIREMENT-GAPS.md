@@ -13,6 +13,8 @@ This ledger tracks open questions, ambiguities, and follow-up decisions for QUIC
 
 ## Open Gaps
 
+- `tls-processing-deferral` — RFC 9001 §4.1.4 covers more than the client Handshake queue in SPEC-QUIC-CRT-RECEIVE. Define which other levels and roles can receive packets during asynchronous TLS processing, what each may buffer, and when a response is due. Distinguish unavailable keys from failed authentication and discarded keys.
+
 - `immediate-close-source-review` — Use the [RFC 9000 §10.2 source
   map](../../../docs/testing/immediate-close-source-map.md) to review the
   cumulative limit after dropping keys and the no-state exception. Check

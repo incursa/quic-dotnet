@@ -206,7 +206,8 @@ internal sealed class QuicHandshakeFlowCoordinator
         bool allowClearedFixedBit,
         out QuicBufferLease openedPacket,
         out int payloadOffset,
-        out int payloadLength)
+        out int payloadLength,
+        ulong? expectedPacketNumber = null)
     {
         openedPacket = default;
         payloadOffset = default;
@@ -233,7 +234,8 @@ internal sealed class QuicHandshakeFlowCoordinator
                     protectedPacket,
                     openedPacket.Span,
                     allowClearedFixedBit,
-                    out int openedBytesWritten))
+                    out int openedBytesWritten,
+                    expectedPacketNumber))
             {
                 return false;
             }
@@ -1324,7 +1326,8 @@ internal sealed class QuicHandshakeFlowCoordinator
         QuicTlsPacketProtectionMaterial material,
         out QuicBufferLease openedPacket,
         out int payloadOffset,
-        out int payloadLength)
+        out int payloadLength,
+        ulong? expectedPacketNumber = null)
     {
         openedPacket = default;
         payloadOffset = default;
@@ -1340,7 +1343,8 @@ internal sealed class QuicHandshakeFlowCoordinator
             material,
             out openedPacket,
             out payloadOffset,
-            out payloadLength);
+            out payloadLength,
+            expectedPacketNumber);
     }
 
     internal bool TryBuildHandshakePlaintextPacketForTest(
@@ -1477,7 +1481,8 @@ internal sealed class QuicHandshakeFlowCoordinator
         bool allowClearedFixedBit,
         out QuicBufferLease openedPacket,
         out int payloadOffset,
-        out int payloadLength)
+        out int payloadLength,
+        ulong? expectedPacketNumber = null)
     {
         openedPacket = default;
         payloadOffset = default;
@@ -1499,7 +1504,8 @@ internal sealed class QuicHandshakeFlowCoordinator
                     protectedPacket,
                     openedPacket.Span,
                     allowClearedFixedBit,
-                    out int openedBytesWritten))
+                    out int openedBytesWritten,
+                    expectedPacketNumber))
             {
                 return false;
             }
@@ -2681,7 +2687,7 @@ internal sealed class QuicHandshakeFlowCoordinator
         plaintextPacket[..(packetNumberOffset + packetNumberLength)].CopyTo(protectedPacketBuffer);
 
         Span<byte> nonce = stackalloc byte[QuicInitialPacketProtection.AeadNonceLength];
-        BuildNonce(
+        QuicPacketNumberEncoding.BuildNonce(
             material.AeadIvBytes,
             ReadPacketNumber(plaintextPacket, packetNumberOffset, packetNumberLength),
             nonce);
@@ -2740,7 +2746,7 @@ internal sealed class QuicHandshakeFlowCoordinator
             plaintextPacket[..(packetNumberOffset + packetNumberLength)].CopyTo(protectedPacketBuffer);
 
             Span<byte> nonce = stackalloc byte[QuicInitialPacketProtection.AeadNonceLength];
-            BuildNonce(
+            QuicPacketNumberEncoding.BuildNonce(
                 material.AeadIvBytes,
                 ReadPacketNumber(plaintextPacket, packetNumberOffset, packetNumberLength),
                 nonce);
@@ -2810,7 +2816,7 @@ internal sealed class QuicHandshakeFlowCoordinator
         plaintextPacket[..(packetNumberOffset + packetNumberLength)].CopyTo(protectedPacketBuffer);
 
         Span<byte> nonce = stackalloc byte[QuicInitialPacketProtection.AeadNonceLength];
-        BuildNonce(
+        QuicPacketNumberEncoding.BuildNonce(
             material.AeadIvBytes,
             ReadPacketNumber(plaintextPacket, packetNumberOffset, packetNumberLength),
             nonce);
@@ -2920,7 +2926,7 @@ internal sealed class QuicHandshakeFlowCoordinator
         }
 
         Span<byte> nonce = stackalloc byte[QuicInitialPacketProtection.AeadNonceLength];
-        BuildNonce(
+        QuicPacketNumberEncoding.BuildNonce(
             material.AeadIvBytes,
             packetNumber,
             nonce);
@@ -3029,7 +3035,7 @@ internal sealed class QuicHandshakeFlowCoordinator
             }
 
             Span<byte> nonce = stackalloc byte[QuicInitialPacketProtection.AeadNonceLength];
-            BuildNonce(
+            QuicPacketNumberEncoding.BuildNonce(
                 material.AeadIvBytes,
                 packetNumber,
                 nonce);
@@ -3090,7 +3096,8 @@ internal sealed class QuicHandshakeFlowCoordinator
         QuicTlsPacketProtectionMaterial material,
         out QuicBufferLease openedPacket,
         out int payloadOffset,
-        out int payloadLength)
+        out int payloadLength,
+        ulong? expectedPacketNumber)
     {
         openedPacket = default;
         payloadOffset = default;
@@ -3178,9 +3185,9 @@ internal sealed class QuicHandshakeFlowCoordinator
             }
 
             Span<byte> nonce = stackalloc byte[QuicInitialPacketProtection.AeadNonceLength];
-            BuildNonce(
+            QuicPacketNumberEncoding.BuildNonce(
                 material.AeadIvBytes,
-                ReadPacketNumber(openedPacketBuffer, packetNumberOffset, packetNumberLength),
+                QuicPacketNumberEncoding.Decode(openedPacketBuffer.Slice(packetNumberOffset, packetNumberLength), expectedPacketNumber),
                 nonce);
 
             if (!TryDecryptPacketPayload(
@@ -3257,21 +3264,6 @@ internal sealed class QuicHandshakeFlowCoordinator
         }
 
         return true;
-    }
-
-    private static void BuildNonce(
-        ReadOnlySpan<byte> iv,
-        ulong packetNumber,
-        Span<byte> nonce)
-    {
-        iv.CopyTo(nonce);
-
-        int packetNumberOffset = nonce.Length - sizeof(ulong);
-        for (int i = 0; i < sizeof(ulong); i++)
-        {
-            int shift = (sizeof(ulong) - 1 - i) * BitsPerByte;
-            nonce[packetNumberOffset + i] ^= (byte)(packetNumber >> shift);
-        }
     }
 
     private static ulong ReadPacketNumber(

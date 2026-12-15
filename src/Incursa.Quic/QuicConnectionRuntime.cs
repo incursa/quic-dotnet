@@ -276,7 +276,9 @@ internal sealed partial class QuicConnectionRuntime :
     private ulong currentProbeTimeoutMicros;
     private long lastTransitionTicks;
     private ulong transitionSequence;
-    private ulong largestObservedApplicationPacketNumber;
+    private QuicReceivedPacketHistory initialHistory;
+    private QuicReceivedPacketHistory handshakeHistory;
+    private QuicReceivedPacketHistory applicationHistory;
     private ulong lowestObservedCurrentOneRttKeyPhasePacketNumber;
     private ulong observedCurrentOneRttKeyPhase;
     private long nextStreamActionRequestId;
@@ -294,11 +296,6 @@ internal sealed partial class QuicConnectionRuntime :
     private bool scheduledPeerStreamCapacityReleaseEventPending;
     private bool scheduledFlowControlCreditUpdatePending;
     private long? pendingApplicationSendDelayDueTicks;
-    private ulong largestObservedInitialPacketNumber;
-    private ulong largestObservedHandshakePacketNumber;
-    private bool hasObservedApplicationPacketNumber;
-    private bool hasObservedInitialPacketNumber;
-    private bool hasObservedHandshakePacketNumber;
     private bool hasObservedCurrentOneRttKeyPhasePacketNumber;
     private bool pendingClientHandshakeAckProbeOnPto;
     private long? pendingPathMtuProbeDueTicks;

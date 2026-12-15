@@ -298,7 +298,8 @@ public sealed class REQ_QUIC_CRT_0117
         byte[] finishedPacket = BuildProtectedHandshakePacket(
             runtimeHandshakePacketMaterial,
             CreateFinishedTranscript(expectedFinishedVerifyData),
-            cryptoOffset: (ulong)clientHelloTranscript.Length);
+            cryptoOffset: (ulong)clientHelloTranscript.Length,
+            packetNumber: 1);
 
         QuicConnectionTransitionResult finishedResult = runtime.Transition(
             new QuicConnectionPacketReceivedEvent(
@@ -401,9 +402,11 @@ public sealed class REQ_QUIC_CRT_0117
     private static byte[] BuildProtectedHandshakePacket(
         QuicTlsPacketProtectionMaterial material,
         ReadOnlySpan<byte> cryptoPayload,
-        ulong cryptoOffset = 0)
+        ulong cryptoOffset = 0,
+        ulong packetNumber = 0)
     {
         QuicHandshakeFlowCoordinator coordinator = new();
+        coordinator.SetNextPacketNumberForTests(packetNumber);
         Assert.True(coordinator.TryBuildProtectedHandshakePacket(
             cryptoPayload,
             cryptoOffset,

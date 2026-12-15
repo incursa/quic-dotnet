@@ -128,6 +128,7 @@ public sealed class REQ_QUIC_RFC9000_0815
             out int challengeFrameBytesWritten));
 
         QuicHandshakeFlowCoordinator coordinator = new(PacketConnectionId);
+        coordinator.ContinueApplicationSequence(runtime);
         Assert.True(coordinator.TryBuildProtectedApplicationDataPacket(
             challengeFrameBuffer[..challengeFrameBytesWritten],
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value,
@@ -141,6 +142,7 @@ public sealed class REQ_QUIC_RFC9000_0815
     {
         byte[] payload = new byte[payloadLength];
         QuicHandshakeFlowCoordinator coordinator = new(PacketConnectionId);
+        coordinator.ContinueApplicationSequence(runtime);
         Assert.True(coordinator.TryBuildProtectedApplicationDataPacket(
             payload,
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value,

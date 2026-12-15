@@ -216,6 +216,36 @@ public sealed class REQ_QUIC_CRT_0153
         }
     }
 
+    [Fact]
+    [Requirement("REQ-QUIC-CRT-0265")]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
+    public void OneRttCannotReuseAnAdmittedZeroRttPacketNumber()
+    {
+        var early = QuicS17P2P3TestSupport.CreatePacketProtectionMaterial(QuicTlsEncryptionLevel.ZeroRtt);
+        using var runtime = CreateServerRuntimeWithZeroRttOpenMaterial(early);
+        byte[] ping = BuildProtectedZeroRttPacket([1, 0, 0, 0], early);
+        runtime.Transition(new QuicConnectionPacketReceivedEvent(2, PacketPathIdentity, ping), 2);
+        Assert.Equal(1UL, runtime.GetExpectedReceivedPacketNumber(QuicPacketNumberSpace.ApplicationData));
+
+        var keys = QuicS17P2P3TestSupport.CreatePacketProtectionMaterial(QuicTlsEncryptionLevel.OneRtt);
+        runtime.TlsState.SetPeerFinishedVerifiedForTests(true);
+        runtime.Transition(new QuicConnectionTlsStateUpdatedEvent(3,
+            new QuicTlsStateUpdate(QuicTlsUpdateKind.KeysAvailable, QuicTlsEncryptionLevel.OneRtt)), 3);
+        runtime.Transition(new QuicConnectionTlsStateUpdatedEvent(4,
+            new QuicTlsStateUpdate(QuicTlsUpdateKind.OneRttOpenPacketProtectionMaterialAvailable,
+                PacketProtectionMaterial: keys)), 4);
+        Assert.True(runtime.TlsState.OneRttReceiveAuthorized);
+        var sender = new QuicHandshakeFlowCoordinator(PacketSourceConnectionId);
+        byte[] close = [0x1c, 0, 0, 0];
+        Assert.True(sender.TryBuildProtectedApplicationDataPacket(close, keys, false, out var duplicate));
+        Assert.True(sender.TryBuildProtectedApplicationDataPacket(close, keys, false, out var fresh));
+        runtime.Transition(new QuicConnectionPacketReceivedEvent(5, PacketPathIdentity, duplicate), 5);
+        Assert.Equal(QuicConnectionPhase.Establishing, runtime.Phase);
+        runtime.Transition(new QuicConnectionPacketReceivedEvent(6, PacketPathIdentity, fresh), 6);
+        Assert.Equal(QuicConnectionPhase.Draining, runtime.Phase);
+    }
+
     private static QuicConnectionRuntime CreateServerRuntimeWithZeroRttOpenMaterial(
         QuicTlsPacketProtectionMaterial zeroRttMaterial)
     {

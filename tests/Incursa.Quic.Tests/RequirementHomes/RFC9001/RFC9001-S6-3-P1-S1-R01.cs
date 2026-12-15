@@ -42,7 +42,7 @@ public sealed class REQ_QUIC_RFC9001_S6P3_0001
         byte[] protectedPacket = QuicRfc9001KeyPhaseTestSupport.BuildProtectedApplicationPacket(
             currentOpenMaterial,
             keyPhase: true,
-            QuicRfc9001KeyPhaseTestSupport.CreatePingPayload());
+            QuicRfc9001KeyPhaseTestSupport.CreatePingPayload(), runtime);
 
         QuicConnectionTransitionResult result = ReceivePacket(runtime, protectedPacket, observedAtTicks: 1);
 
@@ -69,7 +69,7 @@ public sealed class REQ_QUIC_RFC9001_S6P3_0001
         byte[] protectedPacket = QuicRfc9001KeyPhaseTestSupport.BuildProtectedApplicationPacket(
             successorOpenMaterial,
             keyPhase: false,
-            QuicRfc9001KeyPhaseTestSupport.CreatePingPayload());
+            QuicRfc9001KeyPhaseTestSupport.CreatePingPayload(), runtime);
 
         QuicConnectionTransitionResult result = ReceivePacket(runtime, protectedPacket, observedAtTicks: 1);
 
@@ -108,7 +108,7 @@ public sealed class REQ_QUIC_RFC9001_S6P3_0001
             byte[] protectedPacket = QuicRfc9001KeyPhaseTestSupport.BuildProtectedApplicationPacket(
                 material,
                 invalidKeyPhase,
-                CreateAckElicitingPayload(random.Next(1, 96)));
+                CreateAckElicitingPayload(random.Next(1, 96)), runtime);
 
             QuicConnectionTransitionResult result = ReceivePacket(
                 runtime,
@@ -136,7 +136,7 @@ public sealed class REQ_QUIC_RFC9001_S6P3_0001
         byte[] protectedPacket = QuicRfc9001KeyPhaseTestSupport.BuildProtectedApplicationPacket(
             successorOpenMaterial,
             keyPhase: true,
-            QuicRfc9001KeyPhaseTestSupport.CreatePingPayload());
+            QuicRfc9001KeyPhaseTestSupport.CreatePingPayload(), runtime);
 
         QuicConnectionTransitionResult result = ReceivePacket(runtime, protectedPacket, observedAtTicks: 1);
 

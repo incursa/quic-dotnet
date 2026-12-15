@@ -36,10 +36,15 @@ internal static class QuicRfc9001KeyPhaseTestSupport
         Assert.True(runtime.TrySetHandshakeDestinationConnectionId(KeyPhaseDestinationConnectionId));
     }
 
-    internal static QuicHandshakeFlowCoordinator CreatePacketCoordinator()
+    internal static QuicHandshakeFlowCoordinator CreatePacketCoordinator(QuicConnectionRuntime? runtime = null)
     {
         QuicHandshakeFlowCoordinator coordinator = new(KeyPhaseDestinationConnectionId);
         Assert.True(coordinator.TrySetDestinationConnectionId(KeyPhaseDestinationConnectionId));
+        if (runtime is not null)
+        {
+            coordinator.ContinueApplicationSequence(runtime);
+        }
+
         return coordinator;
     }
 
@@ -144,20 +149,22 @@ internal static class QuicRfc9001KeyPhaseTestSupport
         return usageLimits;
     }
 
-    internal static byte[] CreateSuccessorPhaseOneApplicationPacket(QuicTlsPacketProtectionMaterial openMaterial)
+    internal static byte[] CreateSuccessorPhaseOneApplicationPacket(QuicTlsPacketProtectionMaterial openMaterial, QuicConnectionRuntime? runtime = null)
     {
         return BuildProtectedApplicationPacket(
             openMaterial,
             keyPhase: true,
-            CreatePingPayload());
+            CreatePingPayload(),
+            runtime);
     }
 
     internal static byte[] BuildProtectedApplicationPacket(
         QuicTlsPacketProtectionMaterial material,
         bool keyPhase,
-        byte[] payload)
+        byte[] payload,
+        QuicConnectionRuntime? runtime = null)
     {
-        QuicHandshakeFlowCoordinator coordinator = CreatePacketCoordinator();
+        QuicHandshakeFlowCoordinator coordinator = CreatePacketCoordinator(runtime);
         Assert.True(coordinator.TryBuildProtectedApplicationDataPacket(
             payload,
             material,

@@ -2175,6 +2175,7 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
         });
 
         QuicHandshakeFlowCoordinator coordinator = new(destinationConnectionId.ToArray());
+        coordinator.ContinueApplicationSequence(runtime);
         Assert.True(coordinator.TryBuildProtectedApplicationDataPacket(
             ackPayload,
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value,
@@ -2267,6 +2268,7 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
         ReadOnlySpan<byte> payload)
     {
         QuicHandshakeFlowCoordinator coordinator = new(PacketConnectionId);
+        coordinator.ContinueApplicationSequence(runtime);
         Assert.True(coordinator.TryBuildProtectedApplicationDataPacket(
             payload,
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value,
@@ -2291,6 +2293,7 @@ public sealed class REQ_QUIC_RFC9002_SAP9_0003
             offset: offset);
 
         QuicHandshakeFlowCoordinator coordinator = new(runtime.CurrentHandshakeSourceConnectionId);
+        coordinator.ContinueApplicationSequence(runtime);
         Assert.True(coordinator.TryBuildProtectedApplicationDataPacket(
             payload,
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value,

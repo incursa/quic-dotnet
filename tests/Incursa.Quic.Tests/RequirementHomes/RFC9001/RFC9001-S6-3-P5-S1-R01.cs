@@ -42,10 +42,11 @@ public sealed class REQ_QUIC_RFC9001_S6P3_0002
             out QuicTlsPacketProtectionMaterial successorOpenMaterial,
             out _));
 
-        byte[] tamperedPacket = BuildProtectedApplicationPacket(
+        byte[] tamperedPacket = QuicRfc9001KeyPhaseTestSupport.BuildProtectedApplicationPacket(
             successorOpenMaterial,
             keyPhase: true,
-            payload: QuicRfc9001KeyPhaseTestSupport.CreatePingPayload());
+            payload: QuicRfc9001KeyPhaseTestSupport.CreatePingPayload(),
+            runtime);
         tamperedPacket[^1] ^= 0x40;
 
         QuicConnectionTransitionResult tamperedResult = runtime.Transition(
@@ -60,10 +61,11 @@ public sealed class REQ_QUIC_RFC9001_S6P3_0002
         Assert.True(successorOpenMaterial.Matches(
             runtime.TlsState.RetainedNextOneRttOpenPacketProtectionMaterial!.Value));
 
-        byte[] validPacket = BuildProtectedApplicationPacket(
+        byte[] validPacket = QuicRfc9001KeyPhaseTestSupport.BuildProtectedApplicationPacket(
             successorOpenMaterial,
             keyPhase: true,
-            payload: QuicRfc9001KeyPhaseTestSupport.CreatePingPayload());
+            payload: QuicRfc9001KeyPhaseTestSupport.CreatePingPayload(),
+            runtime);
 
         QuicConnectionTransitionResult validResult = runtime.Transition(
             new QuicConnectionPacketReceivedEvent(
@@ -92,10 +94,11 @@ public sealed class REQ_QUIC_RFC9001_S6P3_0002
 
         QuicTlsPacketProtectionMaterial currentPhaseOneMaterial =
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value;
-        byte[] tamperedPacket = BuildProtectedApplicationPacket(
+        byte[] tamperedPacket = QuicRfc9001KeyPhaseTestSupport.BuildProtectedApplicationPacket(
             secondSuccessorOpenMaterial,
             keyPhase: false,
-            payload: QuicRfc9001KeyPhaseTestSupport.CreatePingPayload());
+            payload: QuicRfc9001KeyPhaseTestSupport.CreatePingPayload(),
+            runtime);
         tamperedPacket[^1] ^= 0x40;
 
         QuicConnectionTransitionResult result = runtime.Transition(
@@ -148,10 +151,11 @@ public sealed class REQ_QUIC_RFC9001_S6P3_0002
                 out QuicTlsPacketProtectionMaterial successorOpenMaterial,
                 out _));
 
-            byte[] protectedPacket = BuildProtectedApplicationPacket(
+            byte[] protectedPacket = QuicRfc9001KeyPhaseTestSupport.BuildProtectedApplicationPacket(
                 successorOpenMaterial,
                 keyPhase: true,
-                payload: CreateAckElicitingPayload(random.Next(1, 96)));
+                payload: CreateAckElicitingPayload(random.Next(1, 96)),
+                runtime);
             protectedPacket[^1] ^= checked((byte)(1 + (iteration % 0x7F)));
 
             QuicConnectionTransitionResult result = runtime.Transition(
@@ -185,10 +189,11 @@ public sealed class REQ_QUIC_RFC9001_S6P3_0002
             out QuicTlsPacketProtectionMaterial successorOpenMaterial,
             out _));
 
-        byte[] protectedPacket = BuildProtectedApplicationPacket(
+        byte[] protectedPacket = QuicRfc9001KeyPhaseTestSupport.BuildProtectedApplicationPacket(
             successorOpenMaterial,
             keyPhase: true,
-            payload: QuicRfc9001KeyPhaseTestSupport.CreatePingPayload());
+            payload: QuicRfc9001KeyPhaseTestSupport.CreatePingPayload(),
+            runtime);
         protectedPacket[^1] ^= 0x80;
 
         QuicConnectionTransitionResult result = runtime.Transition(
@@ -205,21 +210,6 @@ public sealed class REQ_QUIC_RFC9001_S6P3_0002
         Assert.True(successorOpenMaterial.Matches(
             runtime.TlsState.RetainedNextOneRttOpenPacketProtectionMaterial!.Value));
         Assert.DoesNotContain(result.Effects, static effect => effect is QuicConnectionSendDatagramEffect);
-    }
-
-    private static byte[] BuildProtectedApplicationPacket(
-        QuicTlsPacketProtectionMaterial material,
-        bool keyPhase,
-        byte[] payload)
-    {
-        QuicHandshakeFlowCoordinator coordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
-        Assert.True(coordinator.TryBuildProtectedApplicationDataPacket(
-            payload,
-            material,
-            keyPhase,
-            out byte[] protectedPacket));
-
-        return protectedPacket;
     }
 
     private static byte[] CreateAckElicitingPayload(int payloadLength)

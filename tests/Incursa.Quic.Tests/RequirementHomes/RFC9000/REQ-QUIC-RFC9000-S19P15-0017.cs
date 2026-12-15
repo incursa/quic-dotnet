@@ -104,10 +104,8 @@ public sealed class REQ_QUIC_RFC9000_S19P15_0017
             statelessResetToken));
 
         Assert.True(runtime.TlsState.OneRttOpenPacketProtectionMaterial.HasValue);
-        byte[] protectedPacket = QuicS17P2P3TestSupport.BuildExpectedOneRttPacket(
-            payload,
-            runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value,
-            keyPhase: false);
+        byte[] protectedPacket = QuicConnectionIdLifecycleTestSupport.BuildOneRttPacket(
+            runtime, QuicS17P2P3TestSupport.PacketConnectionId, payload);
 
         return runtime.Transition(
             new QuicConnectionPacketReceivedEvent(

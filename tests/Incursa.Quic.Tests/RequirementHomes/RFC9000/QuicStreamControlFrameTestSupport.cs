@@ -130,6 +130,7 @@ internal static class QuicStreamControlFrameTestSupport
         long nowTicks = 1)
     {
         QuicHandshakeFlowCoordinator coordinator = new(PacketConnectionId);
+        coordinator.ContinueApplicationSequence(runtime);
         Assert.True(coordinator.TryBuildProtectedApplicationDataPacket(
             payload,
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value,

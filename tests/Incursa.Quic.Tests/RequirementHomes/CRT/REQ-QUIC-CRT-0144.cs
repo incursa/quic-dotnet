@@ -64,7 +64,7 @@ public sealed class REQ_QUIC_CRT_0144
             out _));
 
         byte[] protectedPacket = BuildProtectedApplicationPacket(
-            CreatePacketCoordinator(),
+            QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime),
             successorOpenMaterial,
             keyPhase: true);
 
@@ -133,7 +133,7 @@ public sealed class REQ_QUIC_CRT_0144
         Assert.Equal(0UL, runtime.TlsState.CurrentOneRttKeyPhase);
 
         byte[] protectedPacket = BuildProtectedApplicationPacket(
-            CreatePacketCoordinator(),
+            QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime),
             CreateOneRttPacketProtectionMaterial(),
             keyPhase: true);
 

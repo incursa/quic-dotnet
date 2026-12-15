@@ -10,6 +10,26 @@ internal static class QuicPacketNumberEncoding
 {
     private const int BitsPerByte = 8;
 
+    internal static ulong Decode(ReadOnlySpan<byte> encoded, ulong? expected)
+    {
+        ulong value = 0;
+        foreach (byte part in encoded)
+        {
+            value = (value << BitsPerByte) | part;
+        }
+
+        return expected.HasValue ? ExpandTruncatedPacketNumber(value, encoded.Length, expected.Value) : value;
+    }
+
+    internal static void BuildNonce(ReadOnlySpan<byte> iv, ulong packetNumber, Span<byte> nonce)
+    {
+        iv.CopyTo(nonce);
+        for (int i = 0; i < sizeof(ulong); i++)
+        {
+            nonce[^(i + 1)] ^= (byte)(packetNumber >> (i * BitsPerByte));
+        }
+    }
+
     internal static ulong ExpandTruncatedPacketNumber(
         ulong truncatedPacketNumber,
         int packetNumberLength,
@@ -22,7 +42,7 @@ internal static class QuicPacketNumberEncoding
         ulong candidatePacketNumber = (expectedPacketNumber & ~packetNumberMask) | truncatedPacketNumber;
 
         if (candidatePacketNumber + packetNumberHalfWindow <= expectedPacketNumber
-            && candidatePacketNumber <= ulong.MaxValue - packetNumberWindow)
+            && candidatePacketNumber <= QuicVariableLengthInteger.MaxValue - packetNumberWindow)
         {
             candidatePacketNumber += packetNumberWindow;
         }

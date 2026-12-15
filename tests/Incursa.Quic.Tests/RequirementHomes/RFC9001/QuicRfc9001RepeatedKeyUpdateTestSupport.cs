@@ -20,7 +20,7 @@ internal static class QuicRfc9001RepeatedKeyUpdateTestSupport
     {
         QuicTlsPacketProtectionMaterial currentOpenMaterial =
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value;
-        QuicHandshakeFlowCoordinator coordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+        QuicHandshakeFlowCoordinator coordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
         Assert.True(coordinator.TryBuildProtectedApplicationDataPacket(
             CreateAckPayload(largestAcknowledged, ackDelay),
             currentOpenMaterial,
@@ -350,7 +350,7 @@ internal static class QuicRfc9001RepeatedKeyUpdateTestSupport
         byte[] protectedPacket = QuicRfc9001KeyPhaseTestSupport.BuildProtectedApplicationPacket(
             openMaterial,
             keyPhase,
-            payload);
+            payload, runtime);
 
         return runtime.Transition(
             new QuicConnectionPacketReceivedEvent(

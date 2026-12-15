@@ -69,7 +69,7 @@ internal static class QuicRfc9001KeyUpdateRetentionTestSupport
     {
         QuicTlsPacketProtectionMaterial currentOpenMaterial =
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value;
-        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
         Assert.True(peerCoordinator.TryBuildProtectedApplicationDataPacket(
             QuicRfc9001KeyPhaseTestSupport.CreatePingPayload(),
             currentOpenMaterial,

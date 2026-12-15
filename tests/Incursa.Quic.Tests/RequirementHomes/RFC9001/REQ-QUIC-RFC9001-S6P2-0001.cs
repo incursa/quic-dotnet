@@ -45,10 +45,11 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0001
             out QuicTlsPacketProtectionMaterial successorOpenMaterial,
             out _));
 
-        byte[] protectedPacket = BuildProtectedApplicationPacket(
+        byte[] protectedPacket = QuicRfc9001KeyPhaseTestSupport.BuildProtectedApplicationPacket(
             successorOpenMaterial,
             keyPhase: false,
-            payload: QuicRfc9001KeyPhaseTestSupport.CreatePingPayload());
+            payload: QuicRfc9001KeyPhaseTestSupport.CreatePingPayload(),
+            runtime);
 
         QuicConnectionTransitionResult result = runtime.Transition(
             new QuicConnectionPacketReceivedEvent(
@@ -399,10 +400,11 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0001
                 out QuicTlsPacketProtectionMaterial successorOpenMaterial,
                 out _));
 
-            byte[] protectedPacket = BuildProtectedApplicationPacket(
+            byte[] protectedPacket = QuicRfc9001KeyPhaseTestSupport.BuildProtectedApplicationPacket(
                 successorOpenMaterial,
                 keyPhase: true,
-                payload: CreateAckElicitingPayload(random.Next(1, 96)));
+                payload: CreateAckElicitingPayload(random.Next(1, 96)),
+                runtime);
 
             QuicConnectionTransitionResult result = runtime.Transition(
                 new QuicConnectionPacketReceivedEvent(
@@ -461,10 +463,11 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0001
             out QuicTlsPacketProtectionMaterial successorOpenMaterial,
             out QuicTlsPacketProtectionMaterial successorProtectMaterial));
 
-        byte[] protectedPacket = BuildProtectedApplicationPacket(
+        byte[] protectedPacket = QuicRfc9001KeyPhaseTestSupport.BuildProtectedApplicationPacket(
             successorOpenMaterial,
             keyPhase: true,
-            payload: QuicRfc9001KeyPhaseTestSupport.CreatePingPayload());
+            payload: QuicRfc9001KeyPhaseTestSupport.CreatePingPayload(),
+            runtime);
 
         QuicConnectionTransitionResult result = runtime.Transition(
             new QuicConnectionPacketReceivedEvent(
@@ -479,21 +482,6 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0001
         Assert.True(successorOpenMaterial.Matches(runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value));
         Assert.True(successorProtectMaterial.Matches(runtime.TlsState.OneRttProtectPacketProtectionMaterial!.Value));
         Assert.NotNull(runtime.TlsState.RetainedOldOneRttOpenPacketProtectionMaterial);
-    }
-
-    private static byte[] BuildProtectedApplicationPacket(
-        QuicTlsPacketProtectionMaterial material,
-        bool keyPhase,
-        byte[] payload)
-    {
-        QuicHandshakeFlowCoordinator coordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
-        Assert.True(coordinator.TryBuildProtectedApplicationDataPacket(
-            payload,
-            material,
-            keyPhase,
-            out byte[] protectedPacket));
-
-        return protectedPacket;
     }
 
     private static byte[] CreateAckElicitingPayload(int payloadLength)

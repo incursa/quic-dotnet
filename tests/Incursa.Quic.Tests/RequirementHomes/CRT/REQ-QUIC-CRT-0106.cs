@@ -389,7 +389,7 @@ public sealed class REQ_QUIC_CRT_0106
         Assert.False(runtime.PeerHandshakeTranscriptCompleted);
         Assert.Equal(QuicTlsTranscriptPhase.AwaitingPeerHandshakeMessage, runtime.TlsState.HandshakeTranscriptPhase);
 
-        byte[] secondPacket = BuildProtectedHandshakePacket(material, serverHelloTranscript.AsSpan(5), cryptoOffset: 5);
+        byte[] secondPacket = BuildProtectedHandshakePacket(material, serverHelloTranscript.AsSpan(5), cryptoOffset: 5, packetNumber: 1);
         QuicConnectionTransitionResult secondResult = runtime.Transition(
             new QuicConnectionPacketReceivedEvent(
                 ObservedAtTicks: 12,
@@ -631,11 +631,13 @@ public sealed class REQ_QUIC_CRT_0106
     private static byte[] BuildProtectedHandshakePacket(
         QuicTlsPacketProtectionMaterial material,
         ReadOnlySpan<byte> cryptoPayload,
-        ulong cryptoOffset = 0)
+        ulong cryptoOffset = 0,
+        ulong packetNumber = 0)
     {
         QuicHandshakeFlowCoordinator coordinator = new(
             HandshakeDestinationConnectionId,
             HandshakeSourceConnectionId);
+        coordinator.SetNextPacketNumberForTests(packetNumber);
         Assert.True(coordinator.TryBuildProtectedHandshakePacket(
             cryptoPayload,
             cryptoOffset,

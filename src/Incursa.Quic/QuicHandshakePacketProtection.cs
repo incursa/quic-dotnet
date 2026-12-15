@@ -191,7 +191,8 @@ internal sealed class QuicHandshakePacketProtection
         ReadOnlySpan<byte> protectedPacket,
         Span<byte> destination,
         bool allowClearedFixedBit,
-        out int bytesWritten)
+        out int bytesWritten,
+        ulong? expectedPacketNumber = null)
     {
         bytesWritten = default;
 
@@ -260,10 +261,9 @@ internal sealed class QuicHandshakePacketProtection
             }
 
             Span<byte> nonce = stackalloc byte[AeadNonceLength];
-            BuildNonce(
-                material.AeadIvBytes,
-                destination.Slice(packetNumberOffset, packetNumberLength),
-                nonce);
+            ulong number = QuicPacketNumberEncoding.Decode(
+                destination.Slice(packetNumberOffset, packetNumberLength), expectedPacketNumber);
+            QuicPacketNumberEncoding.BuildNonce(material.AeadIvBytes, number, nonce);
 
             if (!TryDecryptPacketPayload(
                 nonce,

@@ -26,7 +26,7 @@ public sealed class RFC9001_S6_P3_S2_R01
             runtime,
             out QuicTlsPacketProtectionMaterial runtimeSuccessorOpenMaterial,
             out QuicTlsPacketProtectionMaterial runtimeSuccessorProtectMaterial));
-        byte[] protectedPacket = QuicRfc9001KeyPhaseTestSupport.CreateSuccessorPhaseOneApplicationPacket(runtimeSuccessorOpenMaterial);
+        byte[] protectedPacket = QuicRfc9001KeyPhaseTestSupport.CreateSuccessorPhaseOneApplicationPacket(runtimeSuccessorOpenMaterial, runtime);
         Assert.False(coordinator.TryOpenProtectedApplicationDataPacket(
             protectedPacket,
             priorOpenMaterial,
@@ -69,7 +69,7 @@ public sealed class RFC9001_S6_P3_S2_R01
             runtime,
             out QuicTlsPacketProtectionMaterial runtimeSuccessorOpenMaterial,
             out QuicTlsPacketProtectionMaterial runtimeSuccessorProtectMaterial));
-        byte[] protectedPacket = QuicRfc9001KeyPhaseTestSupport.CreateSuccessorPhaseOneApplicationPacket(runtimeSuccessorOpenMaterial);
+        byte[] protectedPacket = QuicRfc9001KeyPhaseTestSupport.CreateSuccessorPhaseOneApplicationPacket(runtimeSuccessorOpenMaterial, runtime);
         Assert.False(coordinator.TryOpenProtectedApplicationDataPacket(
             protectedPacket,
             priorOpenMaterial,
