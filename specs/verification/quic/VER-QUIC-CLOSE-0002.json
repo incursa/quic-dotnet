@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-CLOSE-0002",
+  "artifact_type": "verification",
+  "title": "Final reply ordering and terminal send suppression",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-RFC9000-S10P2P2-0001",
+    "RFC9000-S10-2-2-P2-S1-R01",
+    "RFC9000-S10-2-2-P2-S2-R01",
+    "REQ-QUIC-CRT-0076"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-CLOSE-0002",
+    "WI-QUIC-CLOSE-0002"
+  ],
+  "scope": "Peer close from a confirmed connection, before confirmation, while Closing and after Draining.",
+  "verification_method": "Check explicit reducer effects, dispatch observations and protected packets.",
+  "procedure": [
+    "Run the RFC 9000 section 10.2.2 requirement homes and lifecycle tests in Release.",
+    "Check the first reply for transport NO_ERROR. Observe the phase during handoff and after it, including a failing sender. Verify silence on duplicate close, with no eligible reply and after Draining.",
+    "Vary preceding frames and repeated terminal inputs. Verify queued responses cannot escape and the inherited deadline remains unchanged."
+  ],
+  "expected_result": "At most one protected reply before Draining. No packets after the handoff, including across later events.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/QuicConnectionEffectAccumulatorTests.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0026.cs",
+    "benchmarks/QuicConnectionEffectAccumulatorBenchmarks.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2P2-0001.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-2-P2-S1-R01.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-2-P2-S2-R01.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0076.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0078.cs"
+  ],
+  "status_summary": "All 43 focused Release cases passed. Both roles produced a single protected reply. Shard and inbox observers saw the handoff in Active, then Draining with no duplicate send. The sender exception, unconfirmed connection, exhausted path budget, inherited deadline and seeded challenge sequences passed. The 18 BenchmarkDotNet Dry cases exercised the accumulator and cancellation paths. No performance or peer-delivery claim is made."
+}

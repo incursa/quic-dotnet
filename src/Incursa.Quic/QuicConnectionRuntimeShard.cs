@@ -800,7 +800,7 @@ internal sealed class QuicConnectionRuntimeShard : IAsyncDisposable, IDisposable
             QuicConnectionTransitionResult result = workItem.Kind switch
             {
                 QuicConnectionRuntimeShardWorkItemKind.PacketReceived
-                    => runtime.TransitionPacketReceived(
+                    => runtime.ReducePacketReceived(
                         workItem.PacketReceived,
                         clock.Ticks,
                         deferApplicationAckFinalization),
@@ -819,8 +819,22 @@ internal sealed class QuicConnectionRuntimeShard : IAsyncDisposable, IDisposable
                         workItem.StreamDataSuffix,
                         clock.Ticks,
                         finalizePendingApplicationAck),
-                _ => runtime.Transition(workItem.ConnectionEvent!, clock.Ticks),
+                _ => runtime.ReduceEvent(workItem.ConnectionEvent!, clock.Ticks),
             };
+            if (result.PendingPeerClose is { } pending)
+            {
+                // Keep I/O outside the reducer and finish the same turn before
+                // publishing the terminal state or servicing another event.
+                try
+                {
+                    effectObserver?.Invoke(workItem.Handle, pending.Reply);
+                }
+                finally
+                {
+                    result = runtime.CompletePeerClose(result, includeReply: false);
+                }
+            }
+
             transitionCompleted = true;
             effectCount = result.EffectCount;
             transitionObserver?.Invoke(workItem.Handle, result);

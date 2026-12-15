@@ -16,7 +16,7 @@ public class QuicConnectionEffectAccumulatorBenchmarks
     /// <summary>
     /// Number of effects appended during a transition.
     /// </summary>
-    [Params(0, 1, 2, 4)]
+    [Params(0, 1, 2, 4, 8, 9)]
     public int EffectCount { get; set; }
 
     /// <summary>
@@ -62,6 +62,24 @@ public class QuicConnectionEffectAccumulatorBenchmarks
             accumulator.Add(effects[index]);
         }
 
+        return accumulator.Count;
+    }
+
+    /// <summary>
+    /// Measures cancellation of queued datagrams during peer close.
+    /// </summary>
+    [Benchmark]
+    public int CancelPendingSends()
+    {
+        QuicConnectionEffectAccumulator accumulator = default;
+        for (int index = 0; index < EffectCount; index++)
+        {
+            accumulator.Add((index & 1) == 0
+                ? QuicConnectionHostedSendDatagramMarkerEffect.Instance
+                : effects[index]);
+        }
+
+        accumulator.CancelPendingSends();
         return accumulator.Count;
     }
 }

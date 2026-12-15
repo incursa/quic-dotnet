@@ -74,6 +74,8 @@ public sealed class REQ_QUIC_RFC9000_0531
             preferredPath,
             runtime: runtime);
 
+        QuicS9P6P1PreferredAddressTestSupport.ConfirmHandshake(runtime, observedAtTicks: 29);
+
         QuicConnectionTransitionResult replyResult = runtime.Transition(
             new QuicConnectionConnectionCloseFrameReceivedEvent(
                 ObservedAtTicks: 30,

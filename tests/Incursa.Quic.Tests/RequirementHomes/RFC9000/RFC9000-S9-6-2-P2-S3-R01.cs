@@ -41,6 +41,8 @@ public sealed class RFC9000_S9_6_2_P2_S3_R01
         Assert.True(runtime.CandidatePaths.TryGetValue(PreferredPath, out QuicConnectionCandidatePathRecord candidatePath));
         Assert.False(candidatePath.Validation.IsValidated);
 
+        QuicS9P6P1PreferredAddressTestSupport.ConfirmHandshake(runtime, observedAtTicks: 29);
+
         QuicConnectionTransitionResult closeResult = runtime.Transition(
             new QuicConnectionConnectionCloseFrameReceivedEvent(
                 ObservedAtTicks: 30,
@@ -98,6 +100,8 @@ public sealed class RFC9000_S9_6_2_P2_S3_R01
             && promoteActivePathEffect.PathIdentity == PreferredPath
             && !promoteActivePathEffect.RestoreSavedState);
 
+        QuicS9P6P1PreferredAddressTestSupport.ConfirmHandshake(runtime, observedAtTicks: 39);
+
         QuicConnectionTransitionResult closeResult = runtime.Transition(
             new QuicConnectionConnectionCloseFrameReceivedEvent(
                 ObservedAtTicks: 40,
@@ -152,6 +156,8 @@ public sealed class RFC9000_S9_6_2_P2_S3_R01
             effect is QuicConnectionPromoteActivePathEffect promoteActivePathEffect
             && promoteActivePathEffect.PathIdentity == PreferredIpv6Path
             && !promoteActivePathEffect.RestoreSavedState);
+
+        QuicS9P6P1PreferredAddressTestSupport.ConfirmHandshake(runtime, observedAtTicks: 39);
 
         QuicConnectionTransitionResult closeResult = runtime.Transition(
             new QuicConnectionConnectionCloseFrameReceivedEvent(
@@ -227,6 +233,8 @@ public sealed class RFC9000_S9_6_2_P2_S3_R01
             effect is QuicConnectionPromoteActivePathEffect promoteActivePathEffect
             && promoteActivePathEffect.PathIdentity == preferredPath
             && !promoteActivePathEffect.RestoreSavedState);
+
+        QuicS9P6P1PreferredAddressTestSupport.ConfirmHandshake(runtime, observedAtTicks: closeTicks - 1);
 
         QuicConnectionTransitionResult closeResult = runtime.Transition(
             new QuicConnectionConnectionCloseFrameReceivedEvent(

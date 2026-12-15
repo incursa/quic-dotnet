@@ -1,0 +1,34 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-CLOSE-0002",
+  "artifact_type": "architecture",
+  "title": "Dispatch the optional peer close reply before Draining",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-RFC9000-S10P2P2-0001",
+    "RFC9000-S10-2-2-P2-S1-R01",
+    "RFC9000-S10-2-2-P2-S2-R01",
+    "REQ-QUIC-CRT-0076"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-CRT-0004"
+  ],
+  "purpose": "Enforce the last permitted send at the owner boundary without invoking transport callbacks inside the reducer.",
+  "design_summary": "Drop any earlier sends accumulated in the same receive turn. A confirmed connection can reserve budget for one protected NO_ERROR packet. The connection owner dispatches this effect once before terminal notifications and commits Draining even if dispatch fails. Standalone transitions expose the same order as explicit effects. The external dispatcher never sees a second copy.",
+  "key_components": [
+    "src/Incursa.Quic/QuicConnectionRuntime.Routing.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.Lifecycle.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.cs",
+    "src/Incursa.Quic/QuicConnectionRuntimeShard.cs",
+    "src/Incursa.Quic/QuicConnectionRuntimeEventModels.cs"
+  ],
+  "edge_cases_and_constraints": [
+    "A peer close during Closing retains the original deadline and cannot trigger another send.",
+    "No reply before confirmation, without a usable path or sufficient send budget, or without 1-RTT protection. Local close packet selection is independent.",
+    "The dispatch boundary describes handoff to the socket. Network delivery and peer processing can occur later."
+  ]
+}

@@ -15,11 +15,12 @@ This ledger tracks open questions, ambiguities, and follow-up decisions for QUIC
 
 - `immediate-close-source-review` — Use the [RFC 9000 §10.2 source
   map](../../../docs/testing/immediate-close-source-map.md) to review the
-  optional last reply before Draining, address-dependent response limits,
+  address-dependent response limits,
   pre-confirmation packet protection and the no-state exception. Check
   whether the two general peer-close clauses need qualification for an
   endpoint already in Closing. `VER-QUIC-CLOSE-0001` covers stream effects
-  and deadline inheritance only.
+  and deadline inheritance. `VER-QUIC-CLOSE-0002` covers peer reply
+  ordering. Keep local close protection-level selection separate.
 
 - `send-turn-forcing-during-shadow` — `REQ-QUIC-CRT-0173`,
   `ARC-QUIC-CRT-0063`, `WI-QUIC-CRT-0064`, and `VER-QUIC-CRT-0065`

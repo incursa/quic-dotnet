@@ -233,7 +233,7 @@ public sealed class REQ_QUIC_RFC9000_0481
     {
         QuicConnectionPathIdentity activePath = new("203.0.113.72", RemotePort: 443);
         QuicConnectionPathIdentity migratedPath = new("203.0.113.73", RemotePort: 443);
-        QuicConnectionRuntime runtime = QuicPathMigrationRecoveryTestSupport.CreateRuntimeWithActivePath(activePath);
+        using QuicConnectionRuntime runtime = QuicPathMigrationRecoveryTestSupport.CreateRuntimeWithConfirmedHandshakeAndActivePath(activePath);
         byte[] datagram = new byte[QuicVersionNegotiation.Version1MinimumDatagramPayloadSize];
 
         Assert.True(runtime.Transition(

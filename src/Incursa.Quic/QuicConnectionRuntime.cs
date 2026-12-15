@@ -6585,6 +6585,12 @@ internal sealed partial class QuicConnectionRuntime :
 
     public QuicConnectionTransitionResult Transition(QuicConnectionEvent connectionEvent, long nowTicks)
     {
+        QuicConnectionTransitionResult result = ReduceEvent(connectionEvent, nowTicks);
+        return result.PendingPeerClose is null ? result : CompletePeerClose(result, includeReply: true);
+    }
+
+    internal QuicConnectionTransitionResult ReduceEvent(QuicConnectionEvent connectionEvent, long nowTicks)
+    {
         ArgumentNullException.ThrowIfNull(connectionEvent);
 
         long actorServiceStartedTicks = BeginApplicationSendTurnActorServiceObservation();
@@ -6661,6 +6667,15 @@ internal sealed partial class QuicConnectionRuntime :
         QuicConnectionPacketReceivedContext packetReceived,
         long nowTicks,
         bool deferApplicationAckFinalization = false)
+    {
+        QuicConnectionTransitionResult result = ReducePacketReceived(packetReceived, nowTicks, deferApplicationAckFinalization);
+        return result.PendingPeerClose is null ? result : CompletePeerClose(result, includeReply: true);
+    }
+
+    internal QuicConnectionTransitionResult ReducePacketReceived(
+        QuicConnectionPacketReceivedContext packetReceived,
+        long nowTicks,
+        bool deferApplicationAckFinalization)
     {
         long actorServiceStartedTicks = BeginApplicationSendTurnActorServiceObservation();
         QuicConnectionPhase previousPhase = phase;
@@ -6876,7 +6891,19 @@ internal sealed partial class QuicConnectionRuntime :
                         QuicActorServiceDisposition.Completed;
                     try
                     {
-                        QuicConnectionTransitionResult result = Transition(connectionEvent);
+                        QuicConnectionTransitionResult result = ReduceEvent(connectionEvent, clock.Ticks);
+                        if (result.PendingPeerClose is { } pending)
+                        {
+                            try
+                            {
+                                effectObserver?.Invoke(pending.Reply);
+                            }
+                            finally
+                            {
+                                result = CompletePeerClose(result, includeReply: false);
+                            }
+                        }
+
                         transitionCompleted = true;
                         transitionObserver?.Invoke(result);
 

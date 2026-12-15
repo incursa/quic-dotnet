@@ -45,7 +45,7 @@ and the [verified errata](https://www.rfc-editor.org/rfc/inline-errata/rfc9000.h
 | 10.2.1-7 | `N1-P7-S1-R-0001` | `RFC9000-S10-2-1-P7-S1-R01` | An unvalidated address has a separate discard or per-address limit rule. Verify this separately from the connection-wide limit. |
 | 10.2.1-8 | — | — | Context. A key update can prevent recognition of peer close. It creates no new obligation to update keys in Closing. |
 | 10.2.2-1 | `N2-P1-S1-R-0001` | `REQ-QUIC-RFC9000-S10P2P2-0001`, `REQ-QUIC-RFC9000-S10P2P2-0005`, `REQ-QUIC-CRT-0076` | Distinguish entering Draining from its no-send invariant. Check the duplicate peer-entry statements against the optional transition from Closing. |
-| 10.2.2-2 | `N2-P2-S1-R-0001`, `N2-P2-S2-R-0001` | `RFC9000-S10-2-2-P2-S1-R01`, `RFC9000-S10-2-2-P2-S2-R01` | Review ordering of the optional single reply and the ban on subsequent sends. Audit dispatch at the phase boundary as well as reducer effects. |
+| 10.2.2-2 | `N2-P2-S1-R-0001`, `N2-P2-S2-R-0001` | `RFC9000-S10-2-2-P2-S1-R01`, `RFC9000-S10-2-2-P2-S2-R01`, `REQ-QUIC-CRT-0076` | The endpoint may send one reply before Draining. The prohibition on further sends applies even when the endpoint chooses silence. |
 | 10.2.2-3 | `N2-P3-S1-R-0001`, `N2-P3-S2-R-0001` | `RFC9000-S10-2-2-P3-S1-R01`, `REQ-QUIC-CRT-0078` | Two separate decisions. Entering Draining from Closing is permitted. Taking the transition preserves the previous deadline. |
 | 10.2.3-1 | `N3-P1-S3-R-0001`, `N3-P1-S4-R-0001` | `REQ-QUIC-RFC9000-S10P2P3-0001`, `REQ-QUIC-RFC9000-S10P2P3-0002`, `REQ-QUIC-RFC9000-S10P2P3-0008`, `REQ-QUIC-RFC9000-S10P2P3-0009` | Keep the confirmed 1-RTT rule separate from pre-confirmation fallback. Review the two pairs of overlapping local clauses before retirement. |
 | 10.2.3-2.1 | `N3-P2-N1-S2-R-0001` | `REQ-QUIC-RFC9000-S10P2P3-0003` | Server recommendation is conditional on uncertainty about client Handshake keys. Preserve the condition in isolation. |
@@ -69,5 +69,12 @@ infer a per-stream RESET_STREAM frame or bound peer delivery time.
 For a closing endpoint that takes the transition to Draining, measure the original
 terminal deadline, the new phase entry time and the actual expiry independently.
 Repeat peer close and verify that neither timer generation nor deadline changes.
-Other rows in the table need their own evidence. In particular, check the order of
-the last allowed reply relative to Draining with the dispatch layer included.
+
+[VER-QUIC-CLOSE-0002](../../specs/verification/quic/VER-QUIC-CLOSE-0002.json)
+checks the phase at send handoff in the shard and inbox consumers. The local
+policy selects one protected NO_ERROR packet after handshake confirmation when
+the path and budget permit. An unconfirmed connection or a connection already
+in Closing stays silent. Earlier unsent datagrams from the receive turn are
+canceled, including path responses. Verify that even a failed handoff leaves
+the connection in Draining. Local initiation of close has separate rules for
+packet protection. Socket handoff cannot establish peer receipt.

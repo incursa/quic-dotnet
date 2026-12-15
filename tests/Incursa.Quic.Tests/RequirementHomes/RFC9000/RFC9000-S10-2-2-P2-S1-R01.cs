@@ -8,20 +8,17 @@ namespace Incursa.Quic.Tests;
 [Requirement("RFC9000-S10-2-2-P2-S1-R01")]
 public sealed class RFC9000_S10_2_2_P2_S1_R01
 {
-    [Fact]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
-    public void ReceivedConnectionCloseFrame_EmitsANoErrorReplyBeforeDraining()
+    public void ReceivedConnectionCloseFrame_EmitsANoErrorReplyBeforeDraining(bool isServer)
     {
-        QuicConnectionRuntime runtime = CreateRuntime();
         QuicConnectionPathIdentity path = new("203.0.113.40", RemotePort: 443);
-
-        runtime.Transition(
-            new QuicConnectionPacketReceivedEvent(
-                ObservedAtTicks: 0,
-                path,
-                new byte[QuicVersionNegotiation.Version1MinimumDatagramPayloadSize]),
-            nowTicks: 0);
+        using QuicConnectionRuntime runtime = isServer
+            ? QuicPathMigrationRecoveryTestSupport.CreateServerRuntimeWithConfirmedHandshakeAndActivePath(path)
+            : QuicPathMigrationRecoveryTestSupport.CreateRuntimeWithConfirmedHandshakeAndActivePath(path);
 
         Assert.True(runtime.ActivePath.HasValue);
 
@@ -33,15 +30,10 @@ public sealed class RFC9000_S10_2_2_P2_S1_R01
 
         QuicConnectionTransitionResult result = runtime.Transition(
             new QuicConnectionConnectionCloseFrameReceivedEvent(
-                ObservedAtTicks: 1,
+                ObservedAtTicks: 10,
                 closeMetadata),
-            nowTicks: 1);
+            nowTicks: 10);
 
-        QuicConnectionCloseFrame expectedReply = new(
-            QuicTransportErrorCode.NoError,
-            triggeringFrameType: 0x1c,
-            []);
-        byte[] expectedDatagram = QuicFrameTestData.BuildConnectionCloseFrame(expectedReply);
         QuicConnectionSendDatagramEffect send = Assert.IsType<QuicConnectionSendDatagramEffect>(
             Assert.Single(result.Effects, effect => effect is QuicConnectionSendDatagramEffect));
 
@@ -53,7 +45,7 @@ public sealed class RFC9000_S10_2_2_P2_S1_R01
         Assert.Null(runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.IdleTimeout));
         Assert.NotNull(runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.DrainLifetime));
         Assert.Equal(path, send.PathIdentity);
-        Assert.True(expectedDatagram.AsSpan().SequenceEqual(send.Datagram.Span));
+        QuicPeerCloseTestSupport.AssertProtectedReply(runtime, send);
         Assert.Contains(result.Effects, effect => effect is QuicConnectionNotifyStreamsOfTerminalStateEffect);
         Assert.Contains(result.Effects, effect => effect is QuicConnectionArmTimerEffect arm && arm.TimerKind == QuicConnectionTimerKind.DrainLifetime);
     }
@@ -102,15 +94,8 @@ public sealed class RFC9000_S10_2_2_P2_S1_R01
     [Trait("Category", "Edge")]
     public void ReceivedConnectionCloseFrame_WithoutAmplificationBudgetStillEntersDrainingWithoutReply()
     {
-        QuicConnectionRuntime runtime = CreateRuntime();
         QuicConnectionPathIdentity path = new("203.0.113.42", RemotePort: 443);
-
-        runtime.Transition(
-            new QuicConnectionPacketReceivedEvent(
-                ObservedAtTicks: 0,
-                path,
-                ReadOnlyMemory<byte>.Empty),
-            nowTicks: 0);
+        using QuicConnectionRuntime runtime = QuicPathMigrationRecoveryTestSupport.CreateServerRuntimeWithConfirmedHandshakeAndActivePath(path, receivedBytes: 0);
 
         Assert.True(runtime.ActivePath.HasValue);
 
@@ -145,17 +130,8 @@ public sealed class RFC9000_S10_2_2_P2_S1_R01
             (3, 0, QuicTransportErrorCode.FlowControlError, "no amplification budget", false),
         })
         {
-            QuicConnectionRuntime runtime = CreateRuntime();
             QuicConnectionPathIdentity path = new($"203.0.113.{50 + index}", RemotePort: 443 + index);
-
-            runtime.Transition(
-                new QuicConnectionPacketReceivedEvent(
-                    ObservedAtTicks: 0,
-                    path,
-                    receivedDatagramLength == 0
-                        ? ReadOnlyMemory<byte>.Empty
-                        : new byte[receivedDatagramLength]),
-                nowTicks: 0);
+            using QuicConnectionRuntime runtime = QuicPathMigrationRecoveryTestSupport.CreateServerRuntimeWithConfirmedHandshakeAndActivePath(path, receivedBytes: receivedDatagramLength);
 
             QuicConnectionCloseMetadata closeMetadata = new(
                 peerErrorCode,
@@ -184,13 +160,8 @@ public sealed class RFC9000_S10_2_2_P2_S1_R01
             if (expectReply)
             {
                 QuicConnectionSendDatagramEffect send = Assert.Single(firstCloseSends);
-                QuicConnectionCloseFrame expectedReply = new(
-                    QuicTransportErrorCode.NoError,
-                    triggeringFrameType: 0x1c,
-                    []);
-                byte[] expectedDatagram = QuicFrameTestData.BuildConnectionCloseFrame(expectedReply);
                 Assert.Equal(path, send.PathIdentity);
-                Assert.True(expectedDatagram.AsSpan().SequenceEqual(send.Datagram.Span));
+                QuicPeerCloseTestSupport.AssertProtectedReply(runtime, send);
             }
             else
             {
@@ -237,5 +208,26 @@ public sealed class RFC9000_S10_2_2_P2_S1_R01
         public long Ticks { get; }
 
         public double Seconds => Ticks / (double)TimeSpan.TicksPerSecond;
+    }
+}
+
+internal static class QuicPeerCloseTestSupport
+{
+    internal static void AssertProtectedReply(
+        QuicConnectionRuntime runtime,
+        QuicConnectionSendDatagramEffect send)
+    {
+        QuicHandshakeFlowCoordinator coordinator = new(runtime.CurrentPeerDestinationConnectionId);
+        Assert.True(coordinator.TryOpenProtectedApplicationDataPacket(
+            send.Datagram.Span,
+            runtime.TlsState.OneRttProtectPacketProtectionMaterial!.Value,
+            out byte[] opened,
+            out int offset,
+            out int length));
+        byte[] expected = QuicFrameTestData.BuildConnectionCloseFrame(
+            new QuicConnectionCloseFrame(QuicTransportErrorCode.NoError, triggeringFrameType: 0x1c, []));
+        ReadOnlySpan<byte> payload = opened.AsSpan(offset, length);
+        Assert.True(payload.StartsWith(expected));
+        Assert.False(payload[expected.Length..].ContainsAnyExcept((byte)0), "Only PADDING may follow the reply.");
     }
 }
