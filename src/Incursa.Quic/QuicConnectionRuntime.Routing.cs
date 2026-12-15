@@ -97,6 +97,10 @@ internal sealed partial class QuicConnectionRuntime
                 nowTicks,
                 deferApplicationAckFinalization,
                 ref effects);
+            if (HasDeferredPackets)
+            {
+                stateChanged |= ReplayReadyPackets(nowTicks, ref effects);
+            }
         }
 
         if (effects.PendingPeerClose is not null || !CanSendOrdinaryPackets)

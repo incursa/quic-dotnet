@@ -35,6 +35,13 @@ internal sealed partial class QuicConnectionRuntime
     {
         _ = peerHandshakeTranscriptCompletedEvent;
 
+        if (originalVersionPreferences is not null
+            && !QuicVersionNegotiation.IsAuthenticatedRestart(originalVersionPreferences,
+                versionProfile.SelectedVersion, tlsState.PeerTransportParameters?.VersionInformation))
+        {
+            return RejectVersionRestart(nowTicks, ref effects);
+        }
+
         bool stateChanged = tlsState.TryMarkPeerHandshakeTranscriptCompleted();
 
         if (!peerHandshakeTranscriptCompleted)
@@ -42,6 +49,7 @@ internal sealed partial class QuicConnectionRuntime
             peerHandshakeTranscriptCompleted = true;
             stateChanged = true;
             ClearBufferedEstablishmentHandshakePackets();
+            ReleaseDeferred(deferredEarlyData);
             EmitDiagnostic(ref effects, QuicDiagnostics.PeerHandshakeTranscriptCompleted());
 
             if (phase == QuicConnectionPhase.Establishing)
@@ -203,7 +211,7 @@ internal sealed partial class QuicConnectionRuntime
         retryToken = token.ToArray();
         initialAddressValidationToken = null;
         observedPeerInitialCryptoFrameData = null;
-        ClearBufferedEstablishmentHandshakePackets();
+        ClearDeferredPackets();
         retryBootstrapPendingReplay = true;
         hasSuccessfullyProcessedAnotherPacket = true;
 
@@ -246,14 +254,15 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        if (!QuicVersionNegotiation.ShouldAbandonConnectionAttempt(
-                versionNegotiationPacket,
-                versionProfile.SelectedVersion,
-                versionProfile.SupportedVersions.Span,
-                hasSuccessfullyProcessedAnotherPacket))
+        if (originalVersionPreferences is not null
+            || QuicVersionNegotiation.ShouldDiscardVersionNegotiation(
+                versionNegotiationPacket, versionProfile.SelectedVersion, hasSuccessfullyProcessedAnotherPacket))
         {
             return false;
         }
+
+        RestartVersion = QuicVersionNegotiation.SelectRestartVersion(
+            versionProfile.SupportedVersions.Span, versionNegotiationPacket);
 
         if (diagnosticsEnabled)
         {
@@ -577,6 +586,7 @@ internal sealed partial class QuicConnectionRuntime
         }
 
         ResetRecoveryStateForRetry();
+        ReleaseDeferred(deferredOneRtt);
         for (int i = bufferedEstablishmentHandshakePackets.Count - 1; i >= 0; i--)
         {
             if (!bufferedEstablishmentHandshakePackets[i].SourceConnectionId.Span.SequenceEqual(replacementSourceConnectionId))
@@ -662,7 +672,7 @@ internal sealed partial class QuicConnectionRuntime
             // A replacement must prove its identity with a distinct Initial first.
             if (allowDeferredBuffering && allowClientPeerInitialReplacementBeforeTranscript)
             {
-                _ = TryBufferEstablishmentHandshakePacketForDeferredRetry(packetReceivedEvent);
+                TryBufferEstablishmentHandshakePacketForDeferredRetry(packetReceivedEvent);
             }
 
             return false;
@@ -685,7 +695,7 @@ internal sealed partial class QuicConnectionRuntime
 
             if (allowDeferredBuffering)
             {
-                _ = TryBufferEstablishmentHandshakePacketForDeferredRetry(packetReceivedEvent);
+                TryBufferEstablishmentHandshakePacketForDeferredRetry(packetReceivedEvent);
             }
 
             return false;
@@ -706,13 +716,6 @@ internal sealed partial class QuicConnectionRuntime
                     packetReceivedEvent.PathIdentity,
                     "decrypt-or-layout-failed",
                     datagram.Span));
-            }
-
-            if (allowDeferredBuffering
-                && (observedPeerInitialSourceConnectionId is null
-                    || !observedPeerInitialSourceConnectionId.Value.Span.SequenceEqual(sourceConnectionId.Span)))
-            {
-                _ = TryBufferEstablishmentHandshakePacketForDeferredRetry(packetReceivedEvent);
             }
 
             return false;
@@ -783,10 +786,10 @@ internal sealed partial class QuicConnectionRuntime
         }
     }
 
-    private bool TryBufferEstablishmentHandshakePacketForDeferredRetry(
+    private void TryBufferEstablishmentHandshakePacketForDeferredRetry(
         QuicConnectionPacketReceivedContext packetReceivedEvent)
     {
-        if (tlsState.Role != QuicTlsRole.Client
+        if (handshakeReadRetired
             || phase != QuicConnectionPhase.Establishing
             || tlsState.IsTerminal
             || peerHandshakeTranscriptCompleted
@@ -798,46 +801,15 @@ internal sealed partial class QuicConnectionRuntime
                 out ReadOnlyMemory<byte> sourceConnectionId,
                 out var body)
             || !QuicVariableLengthInteger.TryParse(body.Span, out ulong length, out _)
-            || length < QuicInitialPacketProtection.HeaderProtectionSampleOffset + QuicInitialPacketProtection.HeaderProtectionSampleLength
+            || length < MinimumProtectedBody
             || (observedPeerInitialSourceConnectionId is not null
                 && !allowClientPeerInitialReplacementBeforeTranscript
                 && !observedPeerInitialSourceConnectionId.Value.Span.SequenceEqual(sourceConnectionId.Span)))
         {
-            return false;
+            return;
         }
 
-        foreach (BufferedEstablishmentHandshakePacket bufferedPacket in bufferedEstablishmentHandshakePackets)
-        {
-            if (bufferedPacket.SourceConnectionId.Span.SequenceEqual(sourceConnectionId.Span)
-                && bufferedPacket.Datagram.Span.SequenceEqual(packetReceivedEvent.Datagram.Span))
-            {
-                return true;
-            }
-        }
-
-        if (bufferedEstablishmentHandshakePackets.Count >= MaximumBufferedEstablishmentHandshakePackets)
-        {
-            RemoveBufferedEstablishmentHandshakePacketAt(0);
-        }
-
-        byte[] sourceConnectionIdBuffer = QuicBufferPool.RentBytes(
-            sourceConnectionId.Length,
-            QuicBufferPoolOwner.InboundDatagram);
-        sourceConnectionId.CopyTo(sourceConnectionIdBuffer);
-        byte[] datagramBuffer = QuicBufferPool.RentBytes(
-            packetReceivedEvent.Datagram.Length,
-            QuicBufferPoolOwner.InboundDatagram);
-        packetReceivedEvent.Datagram.CopyTo(datagramBuffer);
-
-        bufferedEstablishmentHandshakePackets.Add(new BufferedEstablishmentHandshakePacket(
-            packetReceivedEvent.PathIdentity,
-            sourceConnectionIdBuffer,
-            sourceConnectionId.Length,
-            datagramBuffer,
-            packetReceivedEvent.Datagram.Length,
-            packetReceivedEvent.EcnCounts));
-
-        return true;
+        RetainPacket(bufferedEstablishmentHandshakePackets, packetReceivedEvent, sourceConnectionId);
     }
 
     private bool TryReplayBufferedEstablishmentHandshakePackets(
@@ -855,8 +827,9 @@ internal sealed partial class QuicConnectionRuntime
         bool stateChanged = false;
         for (int index = 0; index < bufferedEstablishmentHandshakePackets.Count;)
         {
-            BufferedEstablishmentHandshakePacket bufferedPacket = bufferedEstablishmentHandshakePackets[index];
-            if (!bufferedPacket.SourceConnectionId.Span.SequenceEqual(acceptedPeerInitialSourceConnectionId))
+            DeferredPacket bufferedPacket = bufferedEstablishmentHandshakePackets[index];
+            if (tlsState.Role == QuicTlsRole.Client
+                && !bufferedPacket.SourceConnectionId.Span.SequenceEqual(acceptedPeerInitialSourceConnectionId))
             {
                 index++;
                 continue;
@@ -871,6 +844,7 @@ internal sealed partial class QuicConnectionRuntime
                         nowTicks,
                         bufferedPacket.PathIdentity,
                         bufferedPacket.Datagram,
+                        bufferedPacket.RoutedConnectionId,
                         EcnCounts: bufferedPacket.EcnCounts),
                     nowTicks,
                     allowDeferredBuffering: false,
@@ -892,20 +866,13 @@ internal sealed partial class QuicConnectionRuntime
 
     private void RemoveBufferedEstablishmentHandshakePacketAt(int index)
     {
-        BufferedEstablishmentHandshakePacket bufferedPacket = bufferedEstablishmentHandshakePackets[index];
+        DeferredPacket bufferedPacket = bufferedEstablishmentHandshakePackets[index];
         bufferedEstablishmentHandshakePackets.RemoveAt(index);
         bufferedPacket.Dispose();
     }
 
     private void ClearBufferedEstablishmentHandshakePackets()
-    {
-        foreach (BufferedEstablishmentHandshakePacket bufferedPacket in bufferedEstablishmentHandshakePackets)
-        {
-            bufferedPacket.Dispose();
-        }
-
-        bufferedEstablishmentHandshakePackets.Clear();
-    }
+        => ReleaseDeferred(bufferedEstablishmentHandshakePackets);
 
     internal bool TryProcessHandshakePacketPayload(
         ReadOnlySpan<byte> payload,
@@ -1199,7 +1166,24 @@ internal sealed partial class QuicConnectionRuntime
     {
         if (IsVersion1ZeroRttPacket(packetReceivedEvent.Datagram))
         {
+            if (earlyReadRetired)
+            {
+                return false;
+            }
+
+            if (canDeferEarlyData && phase == QuicConnectionPhase.Establishing && !IsEarlyDataAdmissionOpen)
+            {
+                DeferEarlyPacket(packetReceivedEvent);
+                return false;
+            }
+
             return TryHandleZeroRttApplicationPacketReceived(packetReceivedEvent, nowTicks, ref effects);
+        }
+
+        if (!tlsState.OneRttReceiveAuthorized && phase == QuicConnectionPhase.Establishing)
+        {
+            DeferShortPacket(packetReceivedEvent);
+            return false;
         }
 
         if ((phase != QuicConnectionPhase.Active && phase != QuicConnectionPhase.Establishing)
@@ -4540,7 +4524,9 @@ internal sealed partial class QuicConnectionRuntime
         if (terminalState.Close.TransportErrorCode.HasValue)
         {
             return new QuicException(
-                QuicError.TransportError,
+                terminalState.Close.TransportErrorCode == QuicVersionNegotiation.NegotiationError
+                    ? QuicError.VersionNegotiationError
+                    : QuicError.TransportError,
                 null,
                 (long)terminalState.Close.TransportErrorCode.Value,
                 terminalState.Close.ReasonPhrase ?? "The connection terminated.");
@@ -4783,6 +4769,13 @@ internal sealed partial class QuicConnectionRuntime
             ? ReadOnlyMemory<byte>.Empty
             : this.retrySourceConnectionId.Value;
 
+        if (originalVersionPreferences is not null
+            && !QuicVersionNegotiation.IsAuthenticatedRestart(originalVersionPreferences,
+                versionProfile.SelectedVersion, peerTransportParameters.VersionInformation))
+        {
+            return RejectVersionRestart(nowTicks, ref effects);
+        }
+
         if (peerTransportParameters.VersionInformation is QuicVersionInformation peerVersionInformation)
         {
             if (tlsState.Role == QuicTlsRole.Server)
@@ -4942,6 +4935,8 @@ internal sealed partial class QuicConnectionRuntime
                     resetProbeTimeoutBackoff: true);
                 break;
             case QuicTlsEncryptionLevel.Handshake:
+                handshakeReadRetired = true;
+                ClearBufferedEstablishmentHandshakePackets();
                 // Keep ACK history available after Handshake keys are discarded for the same
                 // reason as Initial: the runtime still owns the receipt history even though it
                 // can no longer send more long-header packets in that space.
@@ -4953,10 +4948,14 @@ internal sealed partial class QuicConnectionRuntime
                     resetProbeTimeoutBackoff: true);
                 break;
             case QuicTlsEncryptionLevel.ZeroRtt:
+                earlyReadRetired = true;
+                ReleaseDeferred(deferredEarlyData);
                 stateChanged |= sendRuntime.TryDiscardPacketProtectionLevel(QuicTlsEncryptionLevel.ZeroRtt);
                 stateChanged |= recoveryController.TryDiscardPacketProtectionLevel(QuicTlsEncryptionLevel.ZeroRtt);
                 break;
             case QuicTlsEncryptionLevel.OneRtt:
+                oneRttReadRetired = true;
+                ReleaseDeferred(deferredOneRtt);
                 break;
         }
 
@@ -4976,6 +4975,10 @@ internal sealed partial class QuicConnectionRuntime
 
         return ApplyTlsStateUpdates(updates, nowTicks, nowTicks, ref effects);
     }
+
+    private bool RejectVersionRestart(long nowTicks, ref QuicConnectionEffectAccumulator effects)
+        => HandleFatalTlsSignal(nowTicks, QuicVersionNegotiation.NegotiationError,
+            "Server Version Information did not authenticate the restarted connection.", ref effects);
 
     private bool HandleFatalTlsSignal(
         long observedAtTicks,

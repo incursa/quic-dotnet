@@ -38,7 +38,7 @@ internal sealed partial class QuicConnectionRuntime
     private void ReleaseEstablishmentAndMigrationState()
     {
         idleTimeoutState = null;
-        ClearBufferedEstablishmentHandshakePackets();
+        ClearDeferredPackets();
         pathState.ReleaseMigrationState(keepReplyPath: phase == QuicConnectionPhase.Closing);
         pendingPathMtuProbeDueTicks = null;
     }

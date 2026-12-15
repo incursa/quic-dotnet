@@ -124,7 +124,7 @@ internal static class QuicClientConnectionOptionsValidator
         {
             _ = addressValidationToken.TryConsume(
                 remoteEndPoint,
-                QuicVersionNegotiation.Version1,
+                supportedVersions is { Length: > 0 } ? supportedVersions[0] : QuicVersionNegotiation.Version1,
                 out initialAddressValidationToken);
         }
 
@@ -277,6 +277,18 @@ internal sealed record QuicClientConnectionSettings(
     ReadOnlyMemory<byte> InitialAddressValidationToken = default,
     QuicTlsCipherSuite? SelectedCipherSuite = null,
     uint[]? SupportedVersions = null,
-    bool AllowClientPeerInitialReplacementBeforeTranscript = false);
+    bool AllowClientPeerInitialReplacementBeforeTranscript = false,
+    uint[]? OriginalVersionPreferences = null)
+{
+    internal QuicClientConnectionSettings Restart(uint version) => this with
+    {
+        OriginalVersionPreferences = SupportedVersions,
+        SupportedVersions = [version],
+        DetachedResumptionTicketSnapshot = null,
+        ResumptionTicketProvided = false,
+        LocalHandshakePrivateKey = default,
+        InitialAddressValidationToken = default,
+    };
+}
 
 #pragma warning restore CA1416

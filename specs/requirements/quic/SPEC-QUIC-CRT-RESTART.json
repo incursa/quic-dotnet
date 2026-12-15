@@ -1,0 +1,518 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "SPEC-QUIC-CRT-RESTART",
+  "artifact_type": "specification",
+  "title": "Client version restart and pending TLS receive levels",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-RESTART-0001",
+    "WI-QUIC-RESTART-0001",
+    "VER-QUIC-RESTART-0001"
+  ],
+  "capability": "restart-and-tls-deferral",
+  "purpose": "Select a fresh client attempt after Version Negotiation and preserve eligible receive work during key transitions.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0283",
+      "title": "Search the response",
+      "statement": "For an eligible Version Negotiation packet the client MUST search its supported versions for a match in the response.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::SelectionFollowsOriginalPreference"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9368-S2-N1-P3-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0284",
+      "title": "Empty intersection",
+      "statement": "The client MUST fail the attempt with VersionNegotiationError if no offered version is supported.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::NoCommonVersionTerminates"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9368-S2-N1-P3-S1-R-0001",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0285",
+      "title": "Preference order",
+      "statement": "The client MUST choose the first mutually supported transport version in its configured preference order.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::SelectionFollowsOriginalPreference"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9368-S2-N1-P3-S2-R-0001",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0286",
+      "title": "Fresh first flight",
+      "statement": "The client MUST start a fresh connection using the selected version and new connection IDs.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::RestartSendsFreshFlightOnce",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::RestartAuthenticatesAgainstSingleVersionListener"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9368-S2-N1-P3-S2-R-0002",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0287",
+      "title": "Ignore the original version",
+      "statement": "The client MUST ignore a Version Negotiation packet advertising the attempted version.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::OriginalVersionIsIgnored"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9368-S4-P2-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0288",
+      "title": "One restart",
+      "statement": "The replacement attempt MUST ignore all further Version Negotiation packets.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::RestartSendsFreshFlightOnce",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::OriginalVersionIsIgnored"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9368-S4-P2-S2-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0289",
+      "title": "Require authenticated parameters",
+      "statement": "The restarted client MUST NOT become active before receiving authenticated server Version Information.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::RestartRequiresAuthentication"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9368-S4-P7-S2-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0290",
+      "title": "Missing version information",
+      "statement": "The restarted client MUST close with VERSION_NEGOTIATION_ERROR (0x11) if server Version Information is missing.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::RestartRequiresAuthentication"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9368-S4-P8-S2-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0291",
+      "title": "Reconstruct the selection",
+      "statement": "The restarted client MUST repeat its original preference search over the authenticated Available Versions plus the negotiated version.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::ReconstructSelection"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9368-S4-P9-S1-R-0001",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0292",
+      "title": "Inconsistent preferences",
+      "statement": "When authenticated reselection would change the version, the client MUST close with VERSION_NEGOTIATION_ERROR.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::ReconstructSelection",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::AuthenticatedOriginalVersionClosesRestart"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9368-S4-P9-S4-R-0001",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0293",
+      "title": "No authenticated alternatives",
+      "statement": "An empty Available Versions list on restart MUST cause VERSION_NEGOTIATION_ERROR.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::ReconstructSelection"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9368-S4-P9-S5-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0294",
+      "title": "Wait for receive keys",
+      "statement": "During establishment an endpoint SHOULD retain packets awaiting future read keys for Handshake, 1-RTT and, on a server with early data enabled, 0-RTT pending admission.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9001 §4.1.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::OneRttWaitsForReadKeys",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::ServerHandshakeWaitsForKeys",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::ServerEarlyDataWaitsForAdmission"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9001-S4-N1-N4-P3-S3-R-0001",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0295",
+      "title": "One deadline",
+      "statement": "Restart MUST preserve caller cancellation and the original handshake timeout budget, including time spent disposing the previous connection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::RestartSendsFreshFlightOnce",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::DeadlineDoesNotRenew"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0296",
+      "title": "Attempt isolation",
+      "statement": "The replacement MUST NOT reuse the original token, PSK, handshake private key override or packet history.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::RestartDropsAttemptState",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::RestartSendsFreshFlightOnce"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0297",
+      "title": "Bounded ownership",
+      "statement": "Each pending encryption level MUST own at most eight distinct packets, evicting the oldest on overflow and clearing outstanding copies on termination or attempt reset.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9001 §4.1.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::BoundedDeferral",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::OneRttReplayStopsOnCloseAndReleasesTheRest"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0298",
+      "title": "Replay once",
+      "statement": "A ready level MUST replay retained packets once in arrival order through normal packet processing without counting the datagram twice.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9001 §4.1.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::OneRttWaitsForReadKeys",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::ServerHandshakeWaitsForKeys",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::OneRttReplayStopsOnCloseAndReleasesTheRest"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0299",
+      "title": "Ineligible packets",
+      "statement": "A receiver MUST NOT defer packets for discarded levels, rejected early data, or a failed open with available keys.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9001 §4.1.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::DiscardAndFailedOpenDoNotRequeue",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::ServerEarlyDataWaitsForAdmission",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::OneRttReplayStopsOnCloseAndReleasesTheRest"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0300",
+      "title": "Chosen version",
+      "statement": "The restarted client MUST compare the authenticated Chosen Version to the version of the replacement flight.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::ReconstructSelection"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9368-S4-P13-S2-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0301",
+      "title": "Chosen version mismatch",
+      "statement": "If the authenticated Chosen Version differs from the replacement version the client MUST close with VERSION_NEGOTIATION_ERROR.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESTART-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESTART-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESTART-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9368 §4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::ReconstructSelection"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9368-S4-P13-S2-R-0002",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}
