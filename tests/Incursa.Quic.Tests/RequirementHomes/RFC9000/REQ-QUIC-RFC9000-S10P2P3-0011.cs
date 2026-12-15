@@ -307,6 +307,53 @@ public sealed class REQ_QUIC_RFC9000_S10P2P3_0011
             expectReasonPhrase: !string.IsNullOrEmpty(reasonPhrase));
     }
 
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9000-S10P2P3-0008")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
+    public void ConfirmedClientSendsOnlyProtectedApplicationClose()
+    {
+        using QuicConnectionRuntime client = QuicS13ApplicationSendDelayTestSupport.CreateConfirmedClientRuntimeWithValidatedActivePath();
+        QuicConnectionSendDatagramEffect send = Assert.Single(RequestClientClose(client));
+        AssertApplicationClosePayload(OpenApplicationClosePayload(client, send.Datagram));
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9000-S10P2P3-0009")]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public void UnconfirmedClientCanSendProtectedApplicationClose()
+    {
+        using QuicConnectionRuntime client = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+        Assert.False(client.HandshakeConfirmed);
+        QuicConnectionSendDatagramEffect send = Assert.Single(RequestClientClose(client), d => (d.Datagram.Span[0] & 0x80) == 0);
+        AssertApplicationClosePayload(OpenApplicationClosePayload(client, send.Datagram));
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-RFC9000-S10P2P3-0008")]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
+    public void ConfirmedServerWithoutProtectionDoesNotSendBareFrame()
+    {
+        using QuicConnectionRuntime server = new(QuicConnectionStreamStateTestHelpers.CreateState(), tlsRole: QuicTlsRole.Server);
+        QuicCrtLifecycleRequirementTestSupport.ObservePath(server, new("203.0.113.94", RemotePort: 443));
+        server.Transition(new QuicConnectionPeerHandshakeTranscriptCompletedEvent(2), 2);
+        Assert.True(server.HandshakeConfirmed);
+        Assert.Null(server.TlsState.OneRttProtectPacketProtectionMaterial);
+        var result = QuicCrtLifecycleRequirementTestSupport.RequestLocalClose(server, 3);
+        Assert.Equal(QuicConnectionPhase.Closing, server.Phase);
+        Assert.DoesNotContain(result.Effects, e => e is QuicConnectionSendDatagramEffect);
+    }
+
+    private static IEnumerable<QuicConnectionSendDatagramEffect> RequestClientClose(QuicConnectionRuntime client)
+    {
+        QuicConnectionCloseMetadata close = new(null, 42, null, "client close");
+        var result = client.Transition(new QuicConnectionLocalCloseRequestedEvent(10, close), 10);
+        Assert.Equal(QuicConnectionPhase.Closing, client.Phase);
+        return result.Effects.OfType<QuicConnectionSendDatagramEffect>();
+    }
+
     private static PreConfirmationCloseSend CreatePreConfirmationApplicationCloseSend()
     {
         return CreatePreConfirmationApplicationCloseSend(

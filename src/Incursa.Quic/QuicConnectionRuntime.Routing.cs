@@ -100,7 +100,7 @@ internal sealed partial class QuicConnectionRuntime
                 ref effects);
         }
 
-        if (effects.PendingPeerClose is not null || phase is QuicConnectionPhase.Draining or QuicConnectionPhase.Discarded)
+        if (effects.PendingPeerClose is not null || !CanSendOrdinaryPackets)
         {
             return stateChanged;
         }
@@ -964,6 +964,12 @@ internal sealed partial class QuicConnectionRuntime
         long nowTicks,
         ref QuicConnectionEffectAccumulator effects)
     {
+        if (timerExpiredEvent.TimerKind is QuicConnectionTimerKind.CloseLifetime or QuicConnectionTimerKind.DrainLifetime
+            && nowTicks < lifecycleTimerState.TerminalEndTicks)
+        {
+            return false;
+        }
+
         if (!lifecycleTimerState.TryConsumeTimerExpiration(timerExpiredEvent.TimerKind, timerExpiredEvent.Generation))
         {
             return false;
@@ -1934,7 +1940,7 @@ internal sealed partial class QuicConnectionRuntime
         System.Diagnostics.Debug.WriteLine($"[QUIC] {nameof(DiscardConnection)} phase={phase}->Discarded origin={origin} reason='{closeMetadata.ReasonPhrase}'");
         phase = QuicConnectionPhase.Discarded;
         discardedCompletion.TrySetResult();
-        idleTimeoutState = null;
+        ReleaseEstablishmentAndMigrationState();
         lifecycleTimerState.ClearTerminalEndTicks();
         terminalState = new QuicConnectionTerminalState(
             QuicConnectionPhase.Discarded,

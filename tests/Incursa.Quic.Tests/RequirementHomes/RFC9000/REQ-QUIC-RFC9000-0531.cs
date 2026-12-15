@@ -83,8 +83,9 @@ public sealed class REQ_QUIC_RFC9000_0531
             nowTicks: 30);
 
         Assert.True(replyResult.StateChanged);
-        Assert.True(runtime.ActivePath.HasValue);
-        Assert.Equal(activePath, runtime.ActivePath!.Value.Identity);
+        Assert.Equal(QuicConnectionPhase.Draining, runtime.Phase);
+        Assert.Null(runtime.ActivePath);
+        Assert.Empty(runtime.CandidatePaths);
         Assert.Contains(replyResult.Effects, effect =>
             effect is QuicConnectionSendDatagramEffect sendDatagramEffect
             && sendDatagramEffect.PathIdentity == activePath);

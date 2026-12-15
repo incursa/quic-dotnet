@@ -97,6 +97,8 @@ public sealed class REQ_QUIC_RFC9000_S19P18_0003
         Assert.True(runtime.CandidatePaths.TryGetValue(ValidationPath, out QuicConnectionCandidatePathRecord candidatePath));
         byte[] challengeData = candidatePath.Validation.ChallengePayload.ToArray();
         byte[] mismatchedResponseData = challengeData.ToArray();
+        Assert.False(candidatePath.Validation.IsValidated);
+        Assert.False(candidatePath.Validation.IsAbandoned);
         mismatchedResponseData[0] ^= 0xFF;
         byte[] responsePacket = BuildProtectedPathResponsePacket(runtime, mismatchedResponseData);
 
@@ -117,9 +119,8 @@ public sealed class REQ_QUIC_RFC9000_S19P18_0003
         Assert.DoesNotContain(result.Effects, effect =>
             effect is QuicConnectionPromoteActivePathEffect promote
             && promote.PathIdentity == ValidationPath);
-        Assert.True(runtime.CandidatePaths.TryGetValue(ValidationPath, out QuicConnectionCandidatePathRecord failedCandidatePath));
-        Assert.False(failedCandidatePath.Validation.IsValidated);
-        Assert.False(failedCandidatePath.Validation.IsAbandoned);
+        Assert.Empty(runtime.CandidatePaths);
+        Assert.NotEqual(ValidationPath, runtime.ActivePath!.Value.Identity);
     }
 
     [Fact]

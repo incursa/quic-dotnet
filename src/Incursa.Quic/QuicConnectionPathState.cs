@@ -25,6 +25,19 @@ internal sealed class QuicConnectionPathState
 
     internal QuicConnectionPathIdentity? PreferredAddressOldPathIdentity { get; set; }
 
+    internal void ReleaseMigrationState(bool keepReplyPath)
+    {
+        CandidatePaths.Clear();
+        RecentlyValidatedPaths.Clear();
+        PreferredAddressOldPathIdentity = null;
+        ActivePath = keepReplyPath && ActivePath is { } path
+            ? path with { RecoverySnapshot = null }
+            : null;
+        LastValidatedRemoteAddress = ActivePath is { IsValidated: true } validated
+            ? validated.Identity.RemoteAddress
+            : null;
+    }
+
     internal bool HasValidatedPath
     {
         get

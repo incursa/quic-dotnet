@@ -6602,6 +6602,15 @@ internal sealed partial class QuicConnectionRuntime :
 
         bool stateChanged = connectionEvent switch
         {
+            // Events already queued before shutdown cannot restart handshake or path work.
+            QuicConnectionPeerHandshakeTranscriptCompletedEvent
+                or QuicConnectionTransportParametersCommittedEvent
+                or QuicConnectionTlsStateUpdatedEvent
+                or QuicConnectionCryptoFrameReceivedEvent
+                or QuicConnectionPathValidationSucceededEvent
+                or QuicConnectionPathValidationFailedEvent
+                or QuicConnectionIcmpMaximumDatagramSizeReductionEvent
+                when terminalState.HasValue => false,
             QuicConnectionPeerHandshakeTranscriptCompletedEvent peerHandshakeTranscriptCompletedEvent
                 => HandlePeerHandshakeTranscriptCompleted(peerHandshakeTranscriptCompletedEvent, nowTicks, ref effects),
             QuicConnectionRetryReceivedEvent retryReceivedEvent

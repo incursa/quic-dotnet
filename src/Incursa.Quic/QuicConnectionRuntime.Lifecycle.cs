@@ -23,7 +23,7 @@ internal sealed partial class QuicConnectionRuntime
         phase = nextPhase;
         lifecycleTimerState.UpdateTerminalEndTicks(nowTicks, currentProbeTimeoutMicros, preserveTerminalEndTicks);
 
-        idleTimeoutState = null;
+        ReleaseEstablishmentAndMigrationState();
         terminalState = new QuicConnectionTerminalState(
             nextPhase,
             origin,
@@ -33,6 +33,14 @@ internal sealed partial class QuicConnectionRuntime
         Exception terminalException = CreateTerminalException(terminalState.Value);
         CompletePendingStreamOperations(terminalException);
         NotifyAllStreamObservers(terminalException);
+    }
+
+    private void ReleaseEstablishmentAndMigrationState()
+    {
+        idleTimeoutState = null;
+        ClearBufferedEstablishmentHandshakePackets();
+        pathState.ReleaseMigrationState(keepReplyPath: phase == QuicConnectionPhase.Closing);
+        pendingPathMtuProbeDueTicks = null;
     }
 
     private void AppendTerminalEffects(ref QuicConnectionEffectAccumulator effects, bool emitClosePacket)
@@ -63,7 +71,8 @@ internal sealed partial class QuicConnectionRuntime
         }
 
         List<ReadOnlyMemory<byte>> closeDatagrams = [];
-        if (!TryFormatConnectionCloseDatagrams(closeMetadata, ref effects, closeDatagrams))
+        if (!TryFormatConnectionCloseDatagrams(closeMetadata, ref effects, closeDatagrams)
+            || phase != QuicConnectionPhase.Closing)
         {
             return;
         }
@@ -94,21 +103,15 @@ internal sealed partial class QuicConnectionRuntime
         ref QuicConnectionEffectAccumulator effects,
         List<ReadOnlyMemory<byte>> closeDatagrams)
     {
-        // CONTEXT: The close path intentionally emits whichever protection level the peer may still be
-        // able to decrypt, then falls back to the least-protected payload if no protected datagram can
-        // be built. That keeps CONNECTION_CLOSE observable during teardown instead of assuming a single
-        // key phase.
-        // SEE: code:src/Incursa.Quic/QuicConnectionRuntime.Lifecycle.cs#TryFormatOneRttConnectionCloseDatagram
-        // SEE: code:src/Incursa.Quic/QuicConnectionRuntime.Lifecycle.cs#TryFormatInitialConnectionCloseDatagram
+        // RFC 9000 §10.2.3 permits lower protection only before confirmation.
         if (HandshakeConfirmed)
         {
-            if (TryFormatOneRttConnectionCloseDatagram(closeMetadata, ref effects, out ReadOnlyMemory<byte> oneRttCloseDatagram))
+            if (!TryFormatOneRttConnectionCloseDatagram(closeMetadata, ref effects, out ReadOnlyMemory<byte> oneRttCloseDatagram))
             {
-                closeDatagrams.Add(oneRttCloseDatagram);
-                return true;
+                return false;
             }
 
-            closeDatagrams.Add(FormatConnectionClosePayload(closeMetadata));
+            closeDatagrams.Add(oneRttCloseDatagram);
             return true;
         }
 

@@ -98,6 +98,7 @@ public sealed class RFC9000_S10_2_2_P2_S1_R01
         using QuicConnectionRuntime runtime = QuicPathMigrationRecoveryTestSupport.CreateServerRuntimeWithConfirmedHandshakeAndActivePath(path, receivedBytes: 0);
 
         Assert.True(runtime.ActivePath.HasValue);
+        Assert.Equal(0UL, runtime.ActivePath.Value.AmplificationState.RemainingSendBudget);
 
         QuicConnectionCloseMetadata closeMetadata = new(
             TransportErrorCode: QuicTransportErrorCode.ProtocolViolation,
@@ -114,7 +115,7 @@ public sealed class RFC9000_S10_2_2_P2_S1_R01
         Assert.Equal(QuicConnectionPhase.Draining, runtime.Phase);
         Assert.Equal(closeMetadata, runtime.TerminalState?.Close);
         Assert.DoesNotContain(result.Effects, effect => effect is QuicConnectionSendDatagramEffect);
-        Assert.Equal(0UL, runtime.ActivePath!.Value.AmplificationState.SentPayloadBytes);
+        Assert.Null(runtime.ActivePath);
     }
 
     [Fact]

@@ -369,6 +369,67 @@ public sealed class REQ_QUIC_API_0008
         return Assert.IsType<Func<QuicConnectionEvent, bool>>(runtime.LocalApiEventDispatcher);
     }
 
+    [Fact]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
+    public async Task PreCanceledListenerOperationsDoNotStartWork()
+    {
+        CancellationToken canceled = new(canceled: true);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await QuicListener.ListenAsync(CreateListenerOptions(), canceled));
+        await using QuicListener listener = await QuicListener.ListenAsync(CreateListenerOptions());
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await listener.AcceptConnectionAsync(canceled));
+    }
+
+    [Fact]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public async Task ListenerShutdownCancelsPendingOptionsCallback()
+    {
+        TimeSpan timeout = TimeSpan.FromSeconds(10);
+        TaskCompletionSource<CancellationToken> entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        QuicListenerOptions options = CreateListenerOptions();
+        options.ListenEndPoint = QuicLoopbackEstablishmentTestSupport.GetUnusedLoopbackEndPoint();
+        options.ConnectionOptionsCallback = async (_, _, token) =>
+        {
+            entered.TrySetResult(token);
+            await released.Task.WaitAsync(token);
+            return new QuicServerConnectionOptions();
+        };
+
+        await using QuicListener listener = await QuicListener.ListenAsync(options);
+        using CancellationTokenSource stop = new(timeout);
+        Task<QuicConnection> connect = QuicConnection.ConnectAsync(
+            QuicLoopbackEstablishmentTestSupport.CreateSupportedClientOptions(
+                new IPEndPoint(IPAddress.Loopback, options.ListenEndPoint.Port)), stop.Token).AsTask();
+        try
+        {
+            CancellationToken token = await entered.Task.WaitAsync(timeout);
+            Assert.True(token.CanBeCanceled);
+            Assert.False(token.IsCancellationRequested);
+            await listener.DisposeAsync().AsTask().WaitAsync(timeout);
+            Assert.True(token.IsCancellationRequested);
+        }
+        finally
+        {
+            released.TrySetResult();
+            await stop.CancelAsync();
+            try
+            {
+                await using QuicConnection connection = await connect.WaitAsync(timeout);
+            }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested)
+            {
+            }
+            catch (QuicException)
+            {
+                // The pending connection can also observe listener shutdown before cancellation.
+            }
+        }
+    }
+
     private static QuicListenerOptions CreateListenerOptions()
     {
         return new QuicListenerOptions

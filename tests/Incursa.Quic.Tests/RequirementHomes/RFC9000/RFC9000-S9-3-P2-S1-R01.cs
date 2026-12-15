@@ -245,15 +245,19 @@ public sealed class REQ_QUIC_RFC9000_0481
             migratedPath,
             observedAtTicks: 30);
 
+        Assert.True(runtime.ActivePath.HasValue);
+        Assert.Equal(migratedPath, runtime.ActivePath!.Value.Identity);
+        Assert.Equal(migratedPath.RemoteAddress, runtime.LastValidatedRemoteAddress);
+
         QuicConnectionTransitionResult replyResult = runtime.Transition(
             new QuicConnectionConnectionCloseFrameReceivedEvent(
                 ObservedAtTicks: 40,
                 QuicPathMigrationRecoveryTestSupport.CreateConnectionCloseMetadata()),
             nowTicks: 40);
 
-        Assert.True(runtime.ActivePath.HasValue);
-        Assert.Equal(migratedPath, runtime.ActivePath!.Value.Identity);
-        Assert.Equal(migratedPath.RemoteAddress, runtime.LastValidatedRemoteAddress);
+        Assert.Equal(QuicConnectionPhase.Draining, runtime.Phase);
+        Assert.Null(runtime.ActivePath);
+        Assert.Empty(runtime.RecentlyValidatedPaths);
         Assert.Contains(replyResult.Effects, effect =>
             effect is QuicConnectionSendDatagramEffect send
             && send.PathIdentity == migratedPath);

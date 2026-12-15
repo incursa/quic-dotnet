@@ -13,6 +13,43 @@ public sealed class REQ_QUIC_CRT_0107
     private const ushort SupportedGroupsExtensionType = 0x000A;
 
     [Fact]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_TranscriptFragmentationPreservesStaging()
+    {
+        byte[] hello = CreateServerHelloTranscript(QuicTlsCipherSuite.TlsAes128GcmSha256);
+        byte[] extensions = CreateEncryptedExtensionsTranscript(CreateServerTransportParameters());
+        Random random = new(107);
+        for (int i = 0; i < 32; i++)
+        {
+            QuicTlsTranscriptProgress progress = new(QuicTlsRole.Client);
+            foreach (byte[] message in new[] { hello, extensions })
+            {
+                int offset = 0;
+                while (offset < message.Length)
+                {
+                    int count = Math.Min(message.Length - offset, random.Next(1, 18));
+                    progress.AppendCryptoBytes(progress.IngressCursor, message[offset..(offset + count)]);
+                    offset += count;
+                    QuicTlsTranscriptStep step = progress.Advance(QuicTlsRole.Client);
+                    if (offset < message.Length)
+                    {
+                        Assert.Equal(QuicTlsTranscriptStepKind.None, step.Kind);
+                        Assert.Null(progress.StagedPeerTransportParameters);
+                    }
+                    else
+                    {
+                        Assert.Equal(message == hello ? QuicTlsTranscriptStepKind.Progressed : QuicTlsTranscriptStepKind.PeerTransportParametersStaged, step.Kind);
+                    }
+                }
+            }
+
+            Assert.Equal((ulong)(hello.Length + extensions.Length), progress.IngressCursor);
+            Assert.Equal(30UL, progress.StagedPeerTransportParameters!.MaxIdleTimeout);
+        }
+    }
+
+    [Fact]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void ClientRoleConsumesAnOrderedHandshakeTranscriptAndStagesPeerTransportParametersFromEncryptedExtensions()

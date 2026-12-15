@@ -7,6 +7,22 @@ namespace Incursa.Quic.Tests;
 public sealed class REQ_QUIC_CRT_0022
 {
     [Fact]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public void ClientTranscriptCompletionPrecedesConfirmation()
+    {
+        using QuicConnectionRuntime client = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+        Assert.True(client.PeerHandshakeTranscriptCompleted);
+        Assert.False(client.HandshakeConfirmed);
+        Assert.True(QuicPostHandshakeTicketTestSupport.ReceiveProtectedHandshakeDonePacket(client, observedAtTicks: 9).StateChanged);
+        Assert.True(client.HandshakeConfirmed);
+
+        using QuicConnectionRuntime server = QuicPostHandshakeTicketTestSupport.CreateFinishedServerRuntime();
+        Assert.True(server.PeerHandshakeTranscriptCompleted);
+        Assert.True(server.HandshakeConfirmed);
+    }
+
+    [Fact]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void RuntimeConsumesTlsTransportParametersAndHandshakeCompletion()

@@ -44,6 +44,7 @@ public sealed class REQ_QUIC_RFC9000_0495
         Assert.Empty(runtime.CandidatePaths);
 
         QuicConnectionPathIdentity failedPath = new("203.0.113.21", RemotePort: 443);
+        Assert.Equal("203.0.113.20", runtime.ActivePath!.Value.Identity.RemoteAddress);
 
         QuicConnectionTransitionResult failureResult = runtime.Transition(
             new QuicConnectionPathValidationFailedEvent(
@@ -58,8 +59,7 @@ public sealed class REQ_QUIC_RFC9000_0495
         Assert.False(runtime.CanSendOrdinaryPackets);
         Assert.True(runtime.TerminalState.HasValue);
         Assert.Equal(QuicConnectionPhase.Discarded, runtime.TerminalState.Value.Phase);
-        Assert.True(runtime.ActivePath.HasValue);
-        Assert.Equal("203.0.113.20", runtime.ActivePath!.Value.Identity.RemoteAddress);
+        Assert.Null(runtime.ActivePath);
         Assert.DoesNotContain(failureResult.Effects, effect => effect is QuicConnectionPromoteActivePathEffect);
         Assert.Contains(failureResult.Effects, effect => effect is QuicConnectionDiscardConnectionStateEffect);
     }

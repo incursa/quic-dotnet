@@ -262,6 +262,19 @@
         "upstream_refs": [
           "connection-runtime-state-machine.md",
           "RFC 9000 Section 10.2"
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-CLOSE-0004"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLOSE-0004"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLOSE-0004"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0021.cs::ConnectionMovesThroughAllFivePhases",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0021.cs::Fuzz_LateInputsCannotReviveTerminalPhases"
         ]
       }
     },
@@ -271,7 +284,23 @@
       "statement": "Connection-owned state MUST include peer handshake transcript completed status and transport flags that influence migration and closing behavior.",
       "notes": [
         "Examples include disable-active-migration and whether peer parameters required for idle-timeout calculation have been committed."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLOSE-0004"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLOSE-0004"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLOSE-0004"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0022.cs::RuntimeConsumesTlsTransportParametersAndHandshakeCompletion",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0022.cs::InitialAndHandshakeKeyDiscardsCleanSenderRuntimeState",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0022.cs::ClientTranscriptCompletionPrecedesConfirmation"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0023",
@@ -378,8 +407,24 @@
       "trace": {
         "upstream_refs": [
           "RFC 9000 Section 10.2.1"
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-CLOSE-0004"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLOSE-0004"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLOSE-0004"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0028.cs::ClosingReleasesCandidatesButKeepsReplyPath",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0028.cs::ClosingDropsDeferredHandshakePackets"
         ]
-      }
+      },
+      "notes": [
+        "Discard deferred handshake packets and migration candidates on entry. Late handshake and path validation work must not replace the terminal state or rearm ordinary processing."
+      ]
     },
     {
       "id": "REQ-QUIC-CRT-0029",
@@ -389,8 +434,24 @@
         "upstream_refs": [
           "RFC 9000 Section 10.2.2",
           "RFC 9000 Section 10.3.1"
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-CLOSE-0004"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLOSE-0004"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLOSE-0004"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0029.cs::DrainingDropsPathStateAndIgnoresValidation",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0029.cs::DrainingDropsDeferredHandshakePackets"
         ]
-      }
+      },
+      "notes": [
+        "Discard deferred handshake packets and migration candidates on entry. Late handshake and path validation work must not replace the terminal state or rearm ordinary processing."
+      ]
     },
     {
       "id": "REQ-QUIC-CRT-0030",
@@ -561,7 +622,23 @@
     {
       "id": "REQ-QUIC-CRT-0043",
       "title": "Map internal errors to explicit lifecycle events",
-      "statement": "Protocol and runtime errors MUST be converted into explicit close, drain, or discard events rather than ad hoc control flow."
+      "statement": "Protocol and runtime errors MUST be converted into explicit close, drain, or discard events rather than ad hoc control flow.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLOSE-0004"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLOSE-0004"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLOSE-0004"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0043.cs::FatalTlsAlertsAreConvertedIntoConnectionCloseLifecycleTransitions",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0043.cs::ProhibitedKeyUpdateViolationsAreConvertedIntoConnectionCloseLifecycleTransitions",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0043.cs::LateFatalAlertCannotReplaceTerminalOutcome"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0044",
@@ -1529,8 +1606,25 @@
       "trace": {
         "upstream_refs": [
           "RFC 9000 Section 10.2"
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-CLOSE-0004"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLOSE-0004"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLOSE-0004"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0101.cs::DeadlineUsesThreePtosWithoutIntermediateOverflow",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0101.cs::EarlyLifetimeNotificationCannotConsumeTheArmedTimer",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0101.cs::Fuzz_DeadlineRoundsUpAndSaturatesAtTheClockLimit"
         ]
-      }
+      },
+      "notes": [
+        "Use the current PTO on first entry. Round the interval up to clock ticks and saturate the absolute deadline only at the clock limit. Moving from Closing to Draining preserves the original deadline."
+      ]
     },
     {
       "id": "REQ-QUIC-CRT-0102",
@@ -1557,7 +1651,27 @@
         "1-RTT open/protect packet-protection material is directional bridge-visible state, distinct from 1-RTT key availability, and is published only through explicit update kinds.",
         "`PeerHandshakeTranscriptCompleted` remains a transcript milestone; on the client role it is only emitted after both peer proof states exist, and on the server role it is only emitted after inbound client Finished verification succeeds; it is not the commit gate for peer transport parameters.",
         "Peer transport-parameter commit stays explicit and role-aware rather than implied by construction."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0006",
+          "ARC-QUIC-CLOSE-0004"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0006",
+          "WI-QUIC-CLOSE-0004"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0006",
+          "VER-QUIC-CLOSE-0004"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0103.cs::TlsBridgeStateSnapshotsTransportParametersAndTracksKeyLifecycleOutputs",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0103.cs::BridgeDriverEmitsCommittedPeerTransportParametersOnlyAfterTranscriptCompletion",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0103.cs::ProhibitedKeyUpdatesMarkTheBridgeTerminal",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0103.cs::FatalAlertBridgeUpdatesRouteThroughTheExistingRuntimeSeam"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0104",
@@ -1608,6 +1722,24 @@
           "RFC 8446 Section 4.2.7",
           "RFC 9001 Sections 5 and 8",
           "connection-runtime-state-machine.md"
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0007",
+          "ARC-QUIC-CLOSE-0004"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0007",
+          "WI-QUIC-CLOSE-0004"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0007",
+          "VER-QUIC-CLOSE-0004"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0107.cs::ClientRoleConsumesAnOrderedHandshakeTranscriptAndStagesPeerTransportParametersFromEncryptedExtensions",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0107.cs::ServerRoleStagesPeerTransportParametersOnlyFromClientHello",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0107.cs::FatalTranscriptStateBlocksFurtherProgression",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0107.cs::Fuzz_TranscriptFragmentationPreservesStaging"
         ]
       },
       "notes": [

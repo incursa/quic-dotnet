@@ -42,6 +42,7 @@ public sealed class RFC9000_S9_6_2_P2_S3_R01
         Assert.False(candidatePath.Validation.IsValidated);
 
         QuicS9P6P1PreferredAddressTestSupport.ConfirmHandshake(runtime, observedAtTicks: 29);
+        Assert.Equal(OriginalPath, runtime.ActivePath!.Value.Identity);
 
         QuicConnectionTransitionResult closeResult = runtime.Transition(
             new QuicConnectionConnectionCloseFrameReceivedEvent(
@@ -56,8 +57,9 @@ public sealed class RFC9000_S9_6_2_P2_S3_R01
         Assert.DoesNotContain(closeResult.Effects, effect =>
             effect is QuicConnectionSendDatagramEffect sendDatagramEffect
             && sendDatagramEffect.PathIdentity == PreferredPath);
-        Assert.True(runtime.ActivePath.HasValue);
-        Assert.Equal(OriginalPath, runtime.ActivePath!.Value.Identity);
+        Assert.Equal(QuicConnectionPhase.Draining, runtime.Phase);
+        Assert.Null(runtime.ActivePath);
+        Assert.Empty(runtime.CandidatePaths);
     }
 
     [Fact]
@@ -261,8 +263,9 @@ public sealed class RFC9000_S9_6_2_P2_S3_R01
             nowTicks: oldAddressTicks);
 
         Assert.False(oldAddressResult.StateChanged);
-        Assert.True(runtime.ActivePath.HasValue);
-        Assert.Equal(preferredPath, runtime.ActivePath!.Value.Identity);
+        Assert.Equal(QuicConnectionPhase.Draining, runtime.Phase);
+        Assert.Null(runtime.ActivePath);
+        Assert.Empty(runtime.RecentlyValidatedPaths);
         Assert.False(runtime.CandidatePaths.ContainsKey(OriginalPath));
         Assert.DoesNotContain(oldAddressResult.Effects, effect =>
             effect is QuicConnectionPromoteActivePathEffect promoteActivePathEffect
