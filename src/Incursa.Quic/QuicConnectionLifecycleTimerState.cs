@@ -104,59 +104,12 @@ internal sealed class QuicConnectionLifecycleTimerState
         };
     }
 
-    private long ComputeTerminalEndTicks(long nowTicks, ulong currentProbeTimeoutMicros)
+    private static long ComputeTerminalEndTicks(long nowTicks, ulong currentProbeTimeoutMicros)
     {
-        ulong terminalLifetimeMicros = MultiplySaturating(currentProbeTimeoutMicros, TerminalLifetimePtoMultiplier);
-        return SaturatingAdd(nowTicks, ConvertMicrosToTicks(terminalLifetimeMicros));
-    }
-
-    private static ulong MultiplySaturating(ulong value, ulong multiplier)
-    {
-        if (value == 0 || multiplier == 0)
-        {
-            return 0;
-        }
-
-        if (value > ulong.MaxValue / multiplier)
-        {
-            return ulong.MaxValue;
-        }
-
-        return value * multiplier;
-    }
-
-    private static long ConvertMicrosToTicks(ulong micros)
-    {
-        if (micros == 0)
-        {
-            return 0;
-        }
-
-        ulong frequency = (ulong)Stopwatch.Frequency;
-        ulong wholeTicks = micros > ulong.MaxValue / frequency
-            ? ulong.MaxValue
-            : micros * frequency;
-
-        ulong roundedUp = wholeTicks == ulong.MaxValue
-            ? wholeTicks
-            : wholeTicks + (MicrosecondsPerSecond - 1);
-
-        ulong ticks = roundedUp / MicrosecondsPerSecond;
-        return ticks >= long.MaxValue ? long.MaxValue : (long)ticks;
-    }
-
-    private static long SaturatingAdd(long left, long right)
-    {
-        if (right <= 0)
-        {
-            return left;
-        }
-
-        if (left > long.MaxValue - right)
-        {
-            return long.MaxValue;
-        }
-
-        return left + right;
+        // Scale before dividing so a long but representable interval is never shortened.
+        Int128 scaled = (Int128)currentProbeTimeoutMicros * TerminalLifetimePtoMultiplier * Stopwatch.Frequency;
+        Int128 duration = (scaled + MicrosecondsPerSecond - 1) / MicrosecondsPerSecond;
+        Int128 deadline = nowTicks + duration;
+        return deadline >= long.MaxValue ? long.MaxValue : (long)deadline;
     }
 }

@@ -31,17 +31,20 @@ public sealed class REQ_QUIC_RFC9000_0476
                 datagram),
             nowTicks: 20).StateChanged);
 
+        Assert.True(runtime.ActivePath.HasValue);
+        Assert.Equal(activePath, runtime.ActivePath!.Value.Identity);
+        Assert.True(runtime.CandidatePaths.TryGetValue(migratedPath, out QuicConnectionCandidatePathRecord candidatePath));
+        Assert.False(candidatePath.Validation.IsValidated);
+        Assert.False(candidatePath.Validation.IsAbandoned);
+
         QuicConnectionTransitionResult replyResult = runtime.Transition(
             new QuicConnectionConnectionCloseFrameReceivedEvent(
                 ObservedAtTicks: 30,
                 QuicPathMigrationRecoveryTestSupport.CreateConnectionCloseMetadata()),
             nowTicks: 30);
 
-        Assert.True(runtime.ActivePath.HasValue);
-        Assert.Equal(activePath, runtime.ActivePath!.Value.Identity);
-        Assert.True(runtime.CandidatePaths.TryGetValue(migratedPath, out QuicConnectionCandidatePathRecord candidatePath));
-        Assert.False(candidatePath.Validation.IsValidated);
-        Assert.False(candidatePath.Validation.IsAbandoned);
+        Assert.Null(runtime.ActivePath);
+        Assert.Empty(runtime.CandidatePaths);
         Assert.Contains(replyResult.Effects, effect =>
             effect is QuicConnectionSendDatagramEffect send
             && send.PathIdentity == activePath);

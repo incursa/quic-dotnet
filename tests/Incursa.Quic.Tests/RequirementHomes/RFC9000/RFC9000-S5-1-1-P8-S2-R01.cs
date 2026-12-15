@@ -57,9 +57,9 @@ public sealed class RFC9000_S5_1_1_P8_S2_R01
     [Trait("Category", "Edge")]
     public void CurrentPeerDestinationConnectionId_WhenPeerZeroLengthModeHasPreferredAddress_StillUsesZeroLengthDestinationConnectionId()
     {
-        using QuicConnectionRuntime runtime = CreateActiveRuntime(
-            peerInitialSourceConnectionId: [],
-            preferredAddress: new QuicPreferredAddress
+        using QuicConnectionRuntime runtime = CreateRuntimeWithPeerParameters(
+            [],
+            new QuicPreferredAddress
             {
                 IPv4Address =
                 [
@@ -73,6 +73,13 @@ public sealed class RFC9000_S5_1_1_P8_S2_R01
                 StatelessResetToken = QuicConnectionIdLifecycleTestSupport.CreateStatelessResetToken(0xA0),
             });
 
+        Assert.Equal(QuicConnectionPhase.Closing, runtime.Phase);
+        Assert.Equal(QuicTransportErrorCode.TransportParameterError, runtime.TerminalState?.Close.TransportErrorCode);
+        var late = runtime.Transition(
+            new QuicConnectionTlsStateUpdatedEvent(7, new QuicTlsStateUpdate(
+                QuicTlsUpdateKind.KeysAvailable, EncryptionLevel: QuicTlsEncryptionLevel.OneRtt)), 7);
+        Assert.False(late.StateChanged);
+        Assert.False(runtime.TlsState.OneRttKeysAvailable);
         Assert.True(runtime.CurrentPeerDestinationConnectionId.IsEmpty);
     }
 
@@ -101,7 +108,7 @@ public sealed class RFC9000_S5_1_1_P8_S2_R01
         }
     }
 
-    private static QuicConnectionRuntime CreateActiveRuntime(
+    private static QuicConnectionRuntime CreateRuntimeWithPeerParameters(
         ReadOnlySpan<byte> peerInitialSourceConnectionId,
         QuicPreferredAddress? preferredAddress = null)
     {
@@ -112,12 +119,12 @@ public sealed class RFC9000_S5_1_1_P8_S2_R01
         QuicTransportParameters peerTransportParameters = QuicPostHandshakeTicketTestSupport.CreatePeerTransportParameters();
         peerTransportParameters.InitialSourceConnectionId = peerInitialSourceConnectionId.ToArray();
         peerTransportParameters.PreferredAddress = preferredAddress;
-        CommitPeerTransportParametersThroughRuntimeAndSeedOneRttPacketProtectionMaterial(runtime, peerTransportParameters);
+        CommitPeerTransportParametersThroughRuntime(runtime, peerTransportParameters);
 
         return runtime;
     }
 
-    private static void CommitPeerTransportParametersThroughRuntimeAndSeedOneRttPacketProtectionMaterial(
+    private static void CommitPeerTransportParametersThroughRuntime(
         QuicConnectionRuntime runtime,
         QuicTransportParameters peerTransportParameters)
     {
@@ -178,7 +185,11 @@ public sealed class RFC9000_S5_1_1_P8_S2_R01
 
         Assert.True(runtime.TlsState.PeerTransportParametersCommitted);
         Assert.NotNull(runtime.TlsState.PeerTransportParameters);
+    }
 
+    private static QuicConnectionRuntime CreateActiveRuntime(ReadOnlySpan<byte> peerInitialSourceConnectionId)
+    {
+        QuicConnectionRuntime runtime = CreateRuntimeWithPeerParameters(peerInitialSourceConnectionId);
         using QuicConnectionRuntime materialRuntime = QuicPostHandshakeTicketTestSupport.CreateFinishedClientRuntime();
         Assert.True(runtime.Transition(
             new QuicConnectionTlsStateUpdatedEvent(
@@ -205,6 +216,7 @@ public sealed class RFC9000_S5_1_1_P8_S2_R01
         Assert.True(runtime.TlsState.OneRttKeysAvailable);
         Assert.True(runtime.TlsState.OneRttOpenPacketProtectionMaterial.HasValue);
         Assert.True(runtime.TlsState.OneRttProtectPacketProtectionMaterial.HasValue);
+        return runtime;
     }
 
     private static async Task<QuicConnectionSendDatagramEffect> OpenStreamAndCaptureSendAsync(

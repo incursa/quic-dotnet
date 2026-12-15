@@ -33,7 +33,7 @@ and the [verified errata](https://www.rfc-editor.org/rfc/inline-errata/rfc9000.h
 | 10.2-2 | `P2-S1-R-0001`, `P2-S2-R-0001` | `RFC9000-S10-2-P2-S1-R01`, `RFC9000-S10-2-P2-S2-R01`, `REQ-QUIC-CRT-0025`, `REQ-QUIC-CRT-0026` | Separate send and receive transitions. Apply the no-state and already-closing qualifications below. |
 | 10.2-3 | `P3-S1-R-0001` | `RFC9000-S10-2-P3-S1-R01` | Read together with §11 and §10.2.3. Do not generalize a protocol violation into a requirement to reply to every unauthenticated packet. |
 | 10.2-4 | — | `REQ-QUIC-RFC9000-S10P2-0012` | Local option. Graceful negotiation belongs to the application. Track the supplied error through close and the handshake conversion exception. |
-| 10.2-5 | `P5-S2-R-0001` | `RFC9000-S10-2-P5-S2-R01` | Three PTOs is a recommended minimum. Timer inheritance is separate from initial lifetime selection. |
+| 10.2-5 | `P5-S2-R-0001` | `RFC9000-S10-2-P5-S2-R01`, `REQ-QUIC-CRT-0101` | Three PTOs is a recommended minimum. Timer inheritance is separate from initial lifetime selection. |
 | 10.2-6 | `P6-S2-R-0001`, `P6-S3-R-0001` | `RFC9000-S10-2-P6-S2-R01`, `RFC9000-S10-2-P6-S3-R01` | Separate alternative suppression of late responses from the advice against early exit on an open listening socket. |
 | 10.2-7 | `P7-S1-R-0001`, `P7-S2-R-0001` | `RFC9000-S10-2-P7-S1-R01`, `RFC9000-S10-2-P7-S2-R01`, `REQ-QUIC-CRT-0030` | Distinguish endpoint disposal from the optional reset after the period. Generation of stateless resets belongs to §10.3. |
 | 10.2.1-1 | — | `REQ-QUIC-RFC9000-0572`, `REQ-QUIC-CRT-0025` | Restates the start of Closing. Cross-check the send transition at 10.2-2 and the no-state exception. |
@@ -87,3 +87,25 @@ attributed datagram establishes it. On an unvalidated retained path, count the
 actual bytes sent, including the initial close and later replies, against three
 times the bytes received there. A different path cannot supply credit or
 trigger validation.
+
+## Handshake and lifecycle boundaries
+
+[VER-QUIC-CLOSE-0004](../../specs/verification/quic/VER-QUIC-CLOSE-0004.json)
+connects the public cancellation contract and runtime ownership rules to
+the narrower protocol decisions. The product IDs below use the `REQ-QUIC-`
+prefix. They do not extend the scope of the corresponding Manager clauses.
+
+| Product contract | What to observe |
+| --- | --- |
+| CRT-0021, CRT-0022, CRT-0103, CRT-0107 | Drive the TLS bridge with ordered fragments in both roles. Keep staging, commitment, transcript completion and confirmation distinct. A confirmed local close requires a protected 1-RTT packet. Suppress the send if it cannot be built. |
+| CRT-0028, CRT-0029, CRT-0043 | Inspect pending candidates before the transition and the actual destination of any final send. On entry release migration records and deferred Handshake packets. Retain the reply path in Closing and drop it in Draining. Late TLS or validation events cannot replace the terminal outcome. |
+| CRT-0101 | Compare the absolute deadline with three probe timeouts rounded up to ticks. An early notification must leave the timer armed. Transitioning to Draining preserves the deadline. |
+| API-0008 | Check cancellation before and during pending work, the listener-owned callback token, the client handshake timeout and disposal. During terminal publication, optional accept returns no stream and public accept reports a QUIC error. Once a close has been submitted, cancellation only stops that caller's wait. |
+| API-0020 | Separate rejection by a stopped host from a live dispatcher failure. An explicit close reports the rejection. Disposal still releases the connection and waits for any admitted work. |
+
+The two local pairs 0001 and 0008, and 0002 and 0009 under
+`REQ-QUIC-RFC9000-S10P2P3-` share their respective source clauses.
+The shorter forms carry the version mappings. Preserve the longer forms'
+context and separate tests when reviewing duplicates. Before confirmation
+the additional lower protection level is optional under paragraph 1.
+Check the conditional recommendations in paragraph 2 separately.

@@ -284,6 +284,7 @@ internal sealed partial class QuicConnectionRuntime :
     private Exception? inboundStreamQueueCompletionException;
     private Exception? inboundDatagramQueueCompletionException;
     private Func<QuicConnectionEvent, bool>? localApiEventDispatcher;
+    private QuicConnectionRuntimeHost? localApiHost;
     private Func<bool>? streamCapacityReleaseDispatcher;
     private Func<bool>? flowControlCreditUpdateDispatcher;
     private Func<long, QuicStreamType, bool>? streamOpenDispatcher;
@@ -4923,6 +4924,8 @@ internal sealed partial class QuicConnectionRuntime :
 
     internal Func<QuicConnectionEvent, bool>? LocalApiEventDispatcher => localApiEventDispatcher;
 
+    internal bool IsLocalApiHostStopped => localApiHost?.IsDisposed == true;
+
     internal Action<int, int>? StreamCapacityObserver => streamCapacityObserver;
 
     internal QuicInitialPacketProtection? InitialPacketProtection => initialPacketProtection;
@@ -5207,9 +5210,10 @@ internal sealed partial class QuicConnectionRuntime :
         return localApiEventDispatcher?.Invoke(localApiEvent) ?? TryPostEvent(localApiEvent);
     }
 
-    internal void SetLocalApiEventDispatcher(Func<QuicConnectionEvent, bool> dispatcher)
+    internal void SetLocalApiEventDispatcher(Func<QuicConnectionEvent, bool> dispatcher, QuicConnectionRuntimeHost? host = null)
     {
         localApiEventDispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+        localApiHost = host;
         streamCapacityReleaseDispatcher = null;
         flowControlCreditUpdateDispatcher = null;
         streamOpenDispatcher = null;
@@ -5478,15 +5482,21 @@ internal sealed partial class QuicConnectionRuntime :
     {
         ThrowIfDisposed();
 
+        QuicConnectionPhase observedPhase = phase;
         if (terminalState is QuicConnectionTerminalState terminalStateValue)
         {
             throw CreateTerminalException(terminalStateValue);
         }
 
-        if (phase != QuicConnectionPhase.Active)
+        if (observedPhase == QuicConnectionPhase.Establishing)
         {
-            throw new InvalidOperationException(
-                $"The connection is not established. Phase={phase} TerminalState={(terminalState.HasValue ? terminalState.Value.ToString() : "null")}");
+            throw new InvalidOperationException("The connection is not established.");
+        }
+
+        if (observedPhase != QuicConnectionPhase.Active)
+        {
+            // The actor can enter a terminal phase before it has published the close metadata.
+            throw CreateLocalOperationAbortedException("The connection is shutting down.");
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -5554,15 +5564,16 @@ internal sealed partial class QuicConnectionRuntime :
 
     internal ValueTask<QuicStream?> TryAcceptInboundStreamAsync(CancellationToken cancellationToken = default)
     {
-        if (IsDisposed || terminalState is not null)
+        QuicConnectionPhase observedPhase = phase;
+        if (IsDisposed || terminalState is not null
+            || observedPhase is QuicConnectionPhase.Closing or QuicConnectionPhase.Draining or QuicConnectionPhase.Discarded)
         {
             return new ValueTask<QuicStream?>((QuicStream?)null);
         }
 
-        if (phase != QuicConnectionPhase.Active)
+        if (observedPhase != QuicConnectionPhase.Active)
         {
-            throw new InvalidOperationException(
-                $"The connection is not established. Phase={phase} TerminalState={(terminalState.HasValue ? terminalState.Value.ToString() : "null")}");
+            throw new InvalidOperationException("The connection is not established.");
         }
 
         if (cancellationToken.IsCancellationRequested)
@@ -6602,6 +6613,15 @@ internal sealed partial class QuicConnectionRuntime :
 
         bool stateChanged = connectionEvent switch
         {
+            // Events already queued before shutdown cannot restart handshake or path work.
+            QuicConnectionPeerHandshakeTranscriptCompletedEvent
+                or QuicConnectionTransportParametersCommittedEvent
+                or QuicConnectionTlsStateUpdatedEvent
+                or QuicConnectionCryptoFrameReceivedEvent
+                or QuicConnectionPathValidationSucceededEvent
+                or QuicConnectionPathValidationFailedEvent
+                or QuicConnectionIcmpMaximumDatagramSizeReductionEvent
+                when terminalState.HasValue => false,
             QuicConnectionPeerHandshakeTranscriptCompletedEvent peerHandshakeTranscriptCompletedEvent
                 => HandlePeerHandshakeTranscriptCompleted(peerHandshakeTranscriptCompletedEvent, nowTicks, ref effects),
             QuicConnectionRetryReceivedEvent retryReceivedEvent

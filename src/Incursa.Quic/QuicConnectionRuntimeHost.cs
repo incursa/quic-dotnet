@@ -72,6 +72,8 @@ internal sealed class QuicConnectionRuntimeHost : IAsyncDisposable, IDisposable
     /// </summary>
     public int ShardCount => shards.Length;
 
+    internal bool IsDisposed => Volatile.Read(ref disposed) != 0;
+
     /// <summary>
     /// Allocates a new connection handle owned by this host.
     /// </summary>

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-CLOSE-0004",
+  "artifact_type": "architecture",
+  "title": "Terminal state and handshake ownership",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-API-0008",
+    "REQ-QUIC-API-0020",
+    "REQ-QUIC-CRT-0021",
+    "REQ-QUIC-CRT-0022",
+    "REQ-QUIC-CRT-0028",
+    "REQ-QUIC-CRT-0029",
+    "REQ-QUIC-CRT-0043",
+    "REQ-QUIC-CRT-0101",
+    "REQ-QUIC-CRT-0103",
+    "REQ-QUIC-CRT-0107",
+    "RFC9000-S10-2-P5-S2-R01",
+    "RFC9000-S10-2-1-P2-S1-R01",
+    "REQ-QUIC-RFC9000-S10P2P3-0008",
+    "REQ-QUIC-RFC9000-S10P2P3-0009"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-API",
+    "SPEC-QUIC-RFC9000",
+    "ARC-QUIC-CRT-0006",
+    "ARC-QUIC-CRT-0007",
+    "ARC-QUIC-API-0001",
+    "SPEC-QUIC-API-CLOSE"
+  ],
+  "purpose": "End handshake and migration work without disturbing the retained reply path, terminal outcome or deadline. Observe a single phase for accept. Distinguish a stopped host before admission from failure of an admitted close.",
+  "design_summary": "The connection owner tracks the transcript and transport flags. TLS bridge updates and ordered CRYPTO fragments drive progression until shutdown. The client distinguishes transcript completion from handshake confirmation. The server confirms on completion. After confirmation only protected 1-RTT close packets can leave the connection. Local errors select an explicit terminal transition. The first terminal transition drops deferred establishment packets and migration state. Closing can still answer on the retained path. Draining is silent. Compute one three-PTO deadline across these phases. Public cancellation stops a pending wait without withdrawing committed close work. During shutdown optional accept returns no stream. Public accept uses published terminal metadata when available and otherwise reports an aborted operation. The dispatcher identifies its host so disposal can distinguish refusal during shutdown from failure after admission.",
+  "key_components": [
+    "src/Incursa.Quic/QuicConnectionRuntime.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.Lifecycle.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.Routing.cs",
+    "src/Incursa.Quic/QuicConnectionPathState.cs",
+    "src/Incursa.Quic/QuicConnectionLifecycleTimerState.cs",
+    "src/Incursa.Quic/QuicTlsTranscriptProgress.cs",
+    "src/Incursa.Quic/QuicConnection.cs",
+    "src/Incursa.Quic/QuicListenerHost.cs",
+    "src/Incursa.Quic/QuicClientConnectionHost.cs",
+    "src/Incursa.Quic/QuicConnectionRuntimeHost.cs"
+  ],
+  "edge_cases_and_constraints": [
+    "Ignore delayed handshake and validation events after entering a terminal phase. Keep lifetime expiration and legitimate Closing to Draining transitions available.",
+    "The listener owns the options callback. Its lifetime and an individual public accept wait are distinct.",
+    "The local retention rule is stronger than the descriptive RFC wording. Check the lifetime of other owners separately."
+  ]
+}

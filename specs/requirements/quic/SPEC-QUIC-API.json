@@ -223,6 +223,35 @@
           "C:\\src\\dotnet\\runtime\\src\\libraries\\System.Net.Quic\\tests\\FunctionalTests\\QuicConnectionTests.cs",
           "C:\\src\\dotnet\\runtime\\src\\libraries\\System.Net.Quic\\tests\\FunctionalTests\\QuicStreamTests.cs",
           "C:\\src\\dotnet\\runtime\\src\\libraries\\System.Net.Quic\\tests\\FunctionalTests\\MsQuicTests.cs"
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-API-0001",
+          "ARC-QUIC-API-0002",
+          "ARC-QUIC-CLOSE-0004"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0001",
+          "WI-QUIC-API-0002",
+          "WI-QUIC-CLOSE-0004"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0001",
+          "VER-QUIC-API-0002",
+          "VER-QUIC-CLOSE-0004"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0008.cs::AcceptConnectionAsync_HonorsCancellationWhilePending",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0008.cs::ConnectAsync_HonorsHandshakeTimeoutWhilePending",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0008.cs::OpenOutboundStreamAsync_HonorsCancellationWhilePending",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0008.cs::WriteAsync_HonorsCancellationWhilePendingOnASupportedLoopbackStream",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0008.cs::DisposeAsync_SuppressesStreamCapacityCallback",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0008.cs::PreCanceledListenerOperationsDoNotStartWork",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0008.cs::ListenerShutdownCancelsPendingOptionsCallback",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0021.cs::CancellationDoesNotWithdrawClose",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0019.cs::Fuzz_CloseCancellationAndDisposalOrdering",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0008.cs::OptionalAcceptDuringTerminalPublicationReturnsNoStream",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0008.cs::AcceptBeforeEstablishmentRemainsInvalid",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0008.cs::PublicAcceptDuringShutdownReportsQuicError"
         ]
       },
       "notes": [
@@ -230,7 +259,8 @@
         "Cancellation does not retroactively undo a committed connection, accepted stream, or completed close.",
         "Pending connect cancellation, timeout, and disposal must not fabricate handshake completion.",
         "Stream-capacity callback dispatch must not revive a disposed public connection facade.",
-        "Idempotent close and dispose semantics are consumer-facing terminal behavior, not a hidden runtime optimization."
+        "Idempotent close and dispose semantics are consumer-facing terminal behavior, not a hidden runtime optimization.",
+        "Once Closing, Draining or Discarded is visible, an internal optional stream accept MUST return no stream even if terminal metadata is still being published. Establishing remains an invalid phase for accept. Public accept MUST report a QUIC terminal exception, preserving published error metadata or indicating an aborted operation if it is unavailable."
       ]
     },
     {

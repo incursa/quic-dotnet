@@ -21,7 +21,11 @@ This ledger tracks open questions, ambiguities, and follow-up decisions for QUIC
   endpoint already in Closing. `VER-QUIC-CLOSE-0001` covers stream effects
   and deadline inheritance. `VER-QUIC-CLOSE-0002` covers peer reply
   ordering. `VER-QUIC-CLOSE-0003` covers the per-address limit and
-  discarding changed paths. Keep local close protection-level selection separate.
+  discarding changed paths. `VER-QUIC-CLOSE-0004` covers terminal path and
+  deferred packet ownership, deadlines, confirmation and cancellation.
+  Check remaining state owners separately. Before confirmation, determine
+  whether a bare fallback can reach the socket without usable keys and
+  review §10.2.3 paragraph 2 for each role and peer key state.
 
 - `send-turn-forcing-during-shadow` — `REQ-QUIC-CRT-0173`,
   `ARC-QUIC-CRT-0063`, `WI-QUIC-CRT-0064`, and `VER-QUIC-CRT-0065`

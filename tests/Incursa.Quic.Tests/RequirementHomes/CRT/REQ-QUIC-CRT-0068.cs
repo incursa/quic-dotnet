@@ -21,6 +21,8 @@ public sealed class REQ_QUIC_CRT_0068
         runtime.Transition(
             new QuicConnectionPacketReceivedEvent(ObservedAtTicks: 10, activePath, datagram),
             nowTicks: 10);
+        // Keep a viable path so abandonment can be observed before connection disposal.
+        Assert.True(runtime.TryMarkActivePathValidated(11));
 
         runtime.Transition(
             new QuicConnectionPacketReceivedEvent(ObservedAtTicks: 20, changedPath, datagram),

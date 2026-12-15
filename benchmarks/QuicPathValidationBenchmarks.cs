@@ -43,6 +43,19 @@ public class QuicPathValidationBenchmarks
     public void CleanupClosingPath() => closingRuntime.Dispose();
 
     /// <summary>
+    /// Measures establishing a path, starting validation and closing with a candidate outstanding.
+    /// </summary>
+    [Benchmark]
+    public long CloseDuringCandidateValidation()
+    {
+        using QuicConnectionRuntime runtime = CreateRuntimeWithActivePath();
+        runtime.Transition(new QuicConnectionPacketReceivedEvent(3, MigratedPath, new byte[1200]), nowTicks: 3);
+        QuicConnectionCloseMetadata close = new(QuicTransportErrorCode.NoError, null, null, null);
+        runtime.Transition(new QuicConnectionLocalCloseRequestedEvent(4, close), nowTicks: 4);
+        return runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.CloseLifetime)!.Value;
+    }
+
+    /// <summary>
     /// Measures generating and formatting a PATH_CHALLENGE frame.
     /// </summary>
     [Benchmark]

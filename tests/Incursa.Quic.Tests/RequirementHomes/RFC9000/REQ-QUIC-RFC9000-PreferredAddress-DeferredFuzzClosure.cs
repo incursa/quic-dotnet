@@ -92,6 +92,7 @@ public sealed class REQ_QUIC_RFC9000_PreferredAddress_DeferredFuzzClosure
                 runtime: runtime);
 
             QuicS9P6P1PreferredAddressTestSupport.ConfirmHandshake(runtime, observedAtTicks: 39 + iteration);
+            Assert.Equal(activePath, runtime.ActivePath!.Value.Identity);
 
             QuicConnectionTransitionResult replyResult = runtime.Transition(
                 new QuicConnectionConnectionCloseFrameReceivedEvent(
@@ -100,7 +101,9 @@ public sealed class REQ_QUIC_RFC9000_PreferredAddress_DeferredFuzzClosure
                 nowTicks: 40 + iteration);
 
             Assert.True(replyResult.StateChanged);
-            Assert.Equal(activePath, runtime.ActivePath!.Value.Identity);
+            Assert.Equal(QuicConnectionPhase.Draining, runtime.Phase);
+            Assert.Null(runtime.ActivePath);
+            Assert.Empty(runtime.CandidatePaths);
             Assert.Contains(replyResult.Effects, effect =>
                 effect is QuicConnectionSendDatagramEffect send
                 && send.PathIdentity == activePath);

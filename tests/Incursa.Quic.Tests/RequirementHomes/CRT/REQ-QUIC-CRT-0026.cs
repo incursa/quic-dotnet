@@ -28,7 +28,7 @@ public sealed class REQ_QUIC_CRT_0026
                 closeMetadata),
             nowTicks: MicrosecondsToTicks(75));
 
-        Assert.True(runtime.ActivePath.HasValue);
+        Assert.Null(runtime.ActivePath);
 
         QuicConnectionSendDatagramEffect send = Assert.IsType<QuicConnectionSendDatagramEffect>(
             Assert.Single(result.Effects, effect => effect is QuicConnectionSendDatagramEffect));

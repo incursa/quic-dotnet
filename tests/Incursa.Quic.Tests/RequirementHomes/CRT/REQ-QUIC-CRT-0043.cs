@@ -54,6 +54,22 @@ public sealed class REQ_QUIC_CRT_0043
         Assert.Contains(result.Effects, effect => effect is QuicConnectionSendDatagramEffect);
     }
 
+    [Fact]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
+    public void LateFatalAlertCannotReplaceTerminalOutcome()
+    {
+        using QuicConnectionRuntime runtime = CreateRuntimeWithActivePath();
+        QuicCrtLifecycleRequirementTestSupport.ReceivePeerClose(runtime);
+        var terminal = runtime.TerminalState;
+        QuicConnectionTransitionResult late = runtime.Transition(
+            new QuicConnectionTlsStateUpdatedEvent(3, new QuicTlsStateUpdate(QuicTlsUpdateKind.FatalAlert, AlertDescription: 42)), 3);
+        Assert.False(late.StateChanged);
+        Assert.Empty(late.Effects);
+        Assert.Null(runtime.TlsState.FatalAlertCode);
+        Assert.Equal(terminal, runtime.TerminalState);
+    }
+
     private static QuicConnectionRuntime CreateRuntimeWithActivePath()
     {
         FakeMonotonicClock clock = new(0);

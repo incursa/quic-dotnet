@@ -227,10 +227,11 @@ public sealed class REQ_QUIC_RFC9000_0583
         QuicConnectionCandidatePathRecord candidate = runtime.CandidatePaths[other];
         Assert.False(candidate.Validation.IsValidated);
         Close(runtime);
+        Assert.Empty(runtime.CandidatePaths);
         QuicConnectionActivePathRecord retained = runtime.ActivePath!.Value;
 
         Assert.Empty(Receive(runtime, other, 1200, 3).Effects);
-        Assert.Equal(candidate, runtime.CandidatePaths[other]);
+        Assert.Empty(runtime.CandidatePaths);
         Assert.Null(runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.PathValidation));
         Assert.Equal(retained, runtime.ActivePath);
     }

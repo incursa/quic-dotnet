@@ -1,0 +1,46 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-CLOSE-0004",
+  "artifact_type": "work_item",
+  "title": "Enforce terminal boundaries during handshake and cancellation",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-API-0008",
+    "REQ-QUIC-API-0020",
+    "REQ-QUIC-CRT-0021",
+    "REQ-QUIC-CRT-0022",
+    "REQ-QUIC-CRT-0028",
+    "REQ-QUIC-CRT-0029",
+    "REQ-QUIC-CRT-0043",
+    "REQ-QUIC-CRT-0101",
+    "REQ-QUIC-CRT-0103",
+    "REQ-QUIC-CRT-0107",
+    "RFC9000-S10-2-P5-S2-R01",
+    "RFC9000-S10-2-1-P2-S1-R01",
+    "REQ-QUIC-RFC9000-S10P2P3-0008",
+    "REQ-QUIC-RFC9000-S10P2P3-0009"
+  ],
+  "design_links": [
+    "ARC-QUIC-CLOSE-0004"
+  ],
+  "verification_links": [
+    "VER-QUIC-CLOSE-0004"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-API",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-API-CLOSE"
+  ],
+  "summary": "Trace phase ownership, TLS state, terminal lifetime and public cancellation together.",
+  "planned_changes": "Stop stale work, release deferred packets and migration records, preserve protected close selection and calculate the deadline without narrowing intermediate results.",
+  "verification_plan": "Exercise client and server, delayed callbacks, large timeouts and fragmented transcripts. Test public cancellation before and after commitment and keep existing callback and timeout tests. Exercise the interval before terminal metadata publication and contrast stopped, rejecting and failing dispatchers.",
+  "out_of_scope": [
+    "Changing the public API",
+    "New packet protection levels",
+    "Changing the optional final peer reply policy"
+  ],
+  "completion_notes": "Terminal entry releases deferred Handshake packets and migration state. Late handshake and validation events cannot change the outcome. The deadline uses wide intermediate arithmetic and early wakeups leave the timer armed. A confirmed endpoint without usable protection suppresses the send. VER-QUIC-CLOSE-0004 records the scope of the tests. Accept distinguishes shutdown from establishment. A stopped host cannot prevent cleanup by rejecting a request before admission."
+}

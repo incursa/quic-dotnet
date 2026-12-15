@@ -86,13 +86,16 @@
       "statement": "DisposeAsync MUST wait for an outstanding local close dispatch or its own configured default close dispatch to settle before releasing the runtime and its lifetime owner.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-API-0009"
+          "ARC-QUIC-API-0009",
+          "ARC-QUIC-CLOSE-0004"
         ],
         "implemented_by": [
-          "WI-QUIC-API-0009"
+          "WI-QUIC-API-0009",
+          "WI-QUIC-CLOSE-0004"
         ],
         "verified_by": [
-          "VER-QUIC-API-0009"
+          "VER-QUIC-API-0009",
+          "VER-QUIC-CLOSE-0004"
         ],
         "upstream_refs": [
           "QuicConnection.CloseAsync",
@@ -103,14 +106,20 @@
           "REQ-QUIC-API-0008"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0020.cs::DisposeWaitsForDispatch"
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0020.cs::DisposeWaitsForDispatch",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0020.cs::StoppedHostCannotPreventDisposal",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0020.cs::LiveRejectionIsNotHostShutdown",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0020.cs::AdmittedDispatchFailureRemainsObservable"
         ],
         "x_code_refs": [
           "src/Incursa.Quic/QuicConnection.cs",
           "src/Incursa.Quic/QuicConnectionRuntimeEventModels.cs",
           "src/Incursa.Quic/QuicConnectionRuntimeShard.cs"
         ]
-      }
+      },
+      "notes": [
+        "If host shutdown prevents admission, an explicit close MUST report the failure. Disposal MUST release ownership without replaying that rejection. Rejection by a live dispatcher and failures after admission remain observable."
+      ]
     },
     {
       "id": "REQ-QUIC-API-0021",

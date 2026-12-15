@@ -59,17 +59,20 @@ public sealed class REQ_QUIC_RFC9000_S9P3_0001
             new QuicConnectionPacketReceivedEvent(ObservedAtTicks: 20, migratedPath, datagram),
             nowTicks: 20).StateChanged);
 
+        Assert.True(runtime.ActivePath.HasValue);
+        Assert.Equal(activePath, runtime.ActivePath!.Value.Identity);
+        Assert.True(runtime.CandidatePaths.TryGetValue(migratedPath, out QuicConnectionCandidatePathRecord candidatePath));
+        Assert.False(candidatePath.Validation.IsValidated);
+        Assert.False(candidatePath.Validation.IsAbandoned);
+
         QuicConnectionTransitionResult closeResult = runtime.Transition(
             new QuicConnectionLocalCloseRequestedEvent(
                 ObservedAtTicks: 30,
                 QuicPathMigrationRecoveryTestSupport.CreateConnectionCloseMetadata()),
             nowTicks: 30);
 
-        Assert.True(runtime.ActivePath.HasValue);
         Assert.Equal(activePath, runtime.ActivePath!.Value.Identity);
-        Assert.True(runtime.CandidatePaths.TryGetValue(migratedPath, out QuicConnectionCandidatePathRecord candidatePath));
-        Assert.False(candidatePath.Validation.IsValidated);
-        Assert.False(candidatePath.Validation.IsAbandoned);
+        Assert.Empty(runtime.CandidatePaths);
         Assert.Contains(closeResult.Effects, effect =>
             effect is QuicConnectionSendDatagramEffect send
             && send.PathIdentity == activePath);
