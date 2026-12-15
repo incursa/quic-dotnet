@@ -13514,49 +13514,68 @@
       "statement": "A CONNECTION_CLOSE frame MUST cause all streams to immediately become closed.",
       "coverage": {
         "positive": "required",
-        "negative": "optional",
-        "edge": "optional",
-        "fuzz": "deferred"
+        "negative": "required",
+        "edge": "required",
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-CLOSE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-CLOSE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-CLOSE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §10.2 RFC9000-S10.2-B2-P1-S2",
-          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.2"
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.2",
+          "RFC9000:section-10.2-1",
+          "RFC9000:section-19.19-2",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-19.19"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2-0007.cs::ConnectionClose_ClosesBothEndsOfAnOpenStream",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2-0007.cs::OpenStreamSidesRemainPendingBeforeConnectionClose"
-        ]
-      }
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2-0007.cs::OpenStreamSidesRemainPendingBeforeConnectionClose",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2-0007.cs::ConnectionClose_TerminatesAllOpenDirectionsAndPreservesCompletedFin",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2-0007.cs::Fuzz_ConnectionCloseClosesOpenStreamsAcrossCloseInitiatorsAndErrorCodes"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S10-N2-P1-S2-R-0001",
+          "requirement_version": 1
+        }
+      },
+      "notes": [
+        "This invariant follows from the stream effects in §§10.2 and 19.19. It applies at each endpoint when it closes the connection. Local API completion and remote delivery can occur at different times."
+      ]
     },
     {
       "id": "REQ-QUIC-RFC9000-S10P2-0008",
-      "title": "Reset open streams implicitly",
-      "statement": "Open streams MUST be implicitly reset when a CONNECTION_CLOSE frame is sent.",
+      "title": "Report application connection termination to stream observers",
+      "statement": "On application connection close, Incursa.Quic MUST notify observers of each open stream of connection termination with the application error code.",
       "coverage": {
         "positive": "required",
-        "negative": "optional",
+        "negative": "required",
         "edge": "optional",
-        "fuzz": "deferred"
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-CLOSE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-CLOSE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-CLOSE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §10.2 RFC9000-S10.2-B2-P1-S2",
@@ -13564,11 +13583,16 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2-0008.cs::ConnectionClose_EmitsConnectionTerminatedNotificationsForOpenStreams",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2-0008.cs::OpenStreamsRemainUnterminatedBeforeConnectionClose"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2-0008.cs::OpenStreamsRemainUnterminatedBeforeConnectionClose",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2-0008.cs::Fuzz_ConnectionCloseEmitsTerminationNotificationsAcrossCloseInitiatorsAndErrorCodes"
+        ],
+        "related": [
+          "REQ-QUIC-RFC9000-S10P2-0007",
+          "REQ-QUIC-CRT-0087"
         ]
       },
       "notes": [
-        "Split from one sentence that also states that all streams become closed."
+        "Local observer contract derived from stream closure. RFC 9000 §10.2 permits treating open streams as implicitly reset. It does not mandate a RESET_STREAM frame per stream or prescribe the local exception type."
       ]
     },
     {

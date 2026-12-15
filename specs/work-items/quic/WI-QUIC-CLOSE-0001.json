@@ -1,0 +1,32 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-CLOSE-0001",
+  "artifact_type": "work_item",
+  "title": "Reconcile the stream effects and timer inheritance of immediate close",
+  "status": "complete",
+  "completion_notes": "Mapped both source rules to versioned drafts, isolated the application observer contract and verified the stream and timer edge cases in VER-QUIC-CLOSE-0001.",
+  "addresses": [
+    "REQ-QUIC-RFC9000-S10P2-0007",
+    "REQ-QUIC-RFC9000-S10P2-0008",
+    "REQ-QUIC-CRT-0078"
+  ],
+  "design_links": [
+    "ARC-QUIC-CLOSE-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-CLOSE-0001"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "summary": "Preserve the original local identifiers and trace two source-derived invariants to SpecAttest independently of the Incursa observer API.",
+  "planned_changes": "Separate the observer promise from implicit reset semantics. Exercise concurrent live streams, one completed direction, repeated peer close and near-expiry transitions.",
+  "verification_plan": "Use both loopback endpoint roles and deterministic reducer timing. Verify successful FIN completion, remaining terminal outcomes and discarded state at the original deadline. Check the complete core graph and compare traceable and auditable findings.",
+  "out_of_scope": [
+    "Changing protocol or API behavior",
+    "Certifying all handshake and closing-state conditions"
+  ]
+}

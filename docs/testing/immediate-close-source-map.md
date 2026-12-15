@@ -1,0 +1,73 @@
+---
+title: "Immediate close source map"
+---
+
+# Immediate close source map
+
+Use this map to review the connection termination behavior of a QUIC v1 endpoint. Read
+[RFC 9000 §10.2](https://www.rfc-editor.org/rfc/rfc9000.html#section-10.2)
+together with [§19.19](https://www.rfc-editor.org/rfc/rfc9000.html#section-19.19)
+and the [verified errata](https://www.rfc-editor.org/rfc/inline-errata/rfc9000.html).
+
+## How to read the mapping
+
+- Block numbers follow the RFC XML paragraph IDs. Prefix each block with
+  `RFC9000:section-` to look up its source record.
+- The Manager column uses the `quic` project. Append each suffix to
+  `REQ-RFC9000-S10-N2-`. These mappings refer to requirement history version 1.
+  Recheck the mappings when the source or a requirement changes.
+- Local IDs refer to [transport](../../specs/requirements/quic/SPEC-QUIC-RFC9000.json)
+  and [runtime](../../specs/requirements/quic/SPEC-QUIC-CRT.json) clauses.
+  A row identifies related behavior. It does not transfer proof between records.
+  A dash indicates no separate entry in this comparison. Context, restatements
+  and alternatives can share an obligation.
+- Keep the local [hosted CloseAsync guarantees](../../specs/requirements/quic/SPEC-QUIC-API.json)
+  (`REQ-QUIC-API-0018` through `0024`) separate from peer receipt and
+  protocol lifetime. The local caller can stop waiting while dispatch continues.
+
+## Source decisions
+
+| Block | Manager suffix | Local requirements | Interpretation |
+| --- | --- | --- | --- |
+| 10.2-1 | `P1-S2-R-0001` | `REQ-QUIC-RFC9000-0562`, `REQ-QUIC-RFC9000-S10P2-0007`, `REQ-QUIC-RFC9000-S10P2-0008` | Separate the immediate-close mechanism, the effect on every live stream and the local observer promise. The implicit-reset interpretation permits an implementation choice. |
+| 10.2-2 | `P2-S1-R-0001`, `P2-S2-R-0001` | `RFC9000-S10-2-P2-S1-R01`, `RFC9000-S10-2-P2-S2-R01`, `REQ-QUIC-CRT-0025`, `REQ-QUIC-CRT-0026` | Separate send and receive transitions. Apply the no-state and already-closing qualifications below. |
+| 10.2-3 | `P3-S1-R-0001` | `RFC9000-S10-2-P3-S1-R01` | Read together with §11 and §10.2.3. Do not generalize a protocol violation into a requirement to reply to every unauthenticated packet. |
+| 10.2-4 | — | `REQ-QUIC-RFC9000-S10P2-0012` | Local option. Graceful negotiation belongs to the application. Track the supplied error through close and the handshake conversion exception. |
+| 10.2-5 | `P5-S2-R-0001` | `RFC9000-S10-2-P5-S2-R01` | Three PTOs is a recommended minimum. Timer inheritance is separate from initial lifetime selection. |
+| 10.2-6 | `P6-S2-R-0001`, `P6-S3-R-0001` | `RFC9000-S10-2-P6-S2-R01`, `RFC9000-S10-2-P6-S3-R01` | Separate alternative suppression of late responses from the advice against early exit on an open listening socket. |
+| 10.2-7 | `P7-S1-R-0001`, `P7-S2-R-0001` | `RFC9000-S10-2-P7-S1-R01`, `RFC9000-S10-2-P7-S2-R01`, `REQ-QUIC-CRT-0030` | Distinguish endpoint disposal from the optional reset after the period. Generation of stateless resets belongs to §10.3. |
+| 10.2.1-1 | — | `REQ-QUIC-RFC9000-0572`, `REQ-QUIC-CRT-0025` | Restates the start of Closing. Cross-check the send transition at 10.2-2 and the no-state exception. |
+| 10.2.1-2 | `N1-P2-S1-R-0001`, `N1-P2-S2-R-0001` | `RFC9000-S10-2-1-P2-S1-R01`, `RFC9000-S10-2-1-P2-S2-R01`, `REQ-QUIC-CRT-0028` | Review the two local MUST statements against the descriptive source. Retention and reply policy vary independently. Apply the rate constraint below. |
+| 10.2.1-3 | `N1-P3-S1-R-0001` | `RFC9000-S10-2-1-P3-S1-R01` | Retain the rate recommendation. The example backoff schedule is one possible implementation. |
+| 10.2.1-4 | `N1-P4-S1-R-0001`, `N1-P4-S2-R-0001`, `N1-P4-S3-R-0001` | `RFC9000-S10-2-1-P4-S1-R01`, `RFC9000-S10-2-1-P4-S3-R01` | Discarding state and retaining keys are options. No corresponding local obligation to process arbitrary frames follows. Do not invent one for the permission to ignore them. |
+| 10.2.1-5 | `N1-P5-R-0001`, `N1-P5-S2-R-0001`, `N1-P5-S3-R-0001` | `RFC9000-S10-2-1-P5-R01`, `RFC9000-S10-2-1-P5-S2-R01`, `RFC9000-S10-2-1-P5-S3-R01` | Scope the cumulative limit to a closer that dropped protection keys. Reusing the exact final packet is optional. |
+| 10.2.1-6.1 | — | `RFC9000-S10-2-1-P5-S3-R01` | The packet number exception explains the retransmission option. Do not apply it to normal sends. |
+| 10.2.1-7 | `N1-P7-S1-R-0001` | `RFC9000-S10-2-1-P7-S1-R01` | An unvalidated address has a separate discard or per-address limit rule. Verify this separately from the connection-wide limit. |
+| 10.2.1-8 | — | — | Context. A key update can prevent recognition of peer close. It creates no new obligation to update keys in Closing. |
+| 10.2.2-1 | `N2-P1-S1-R-0001` | `REQ-QUIC-RFC9000-S10P2P2-0001`, `REQ-QUIC-RFC9000-S10P2P2-0005`, `REQ-QUIC-CRT-0076` | Distinguish entering Draining from its no-send invariant. Check the duplicate peer-entry statements against the optional transition from Closing. |
+| 10.2.2-2 | `N2-P2-S1-R-0001`, `N2-P2-S2-R-0001` | `RFC9000-S10-2-2-P2-S1-R01`, `RFC9000-S10-2-2-P2-S2-R01` | Review ordering of the optional single reply and the ban on subsequent sends. Audit dispatch at the phase boundary as well as reducer effects. |
+| 10.2.2-3 | `N2-P3-S1-R-0001`, `N2-P3-S2-R-0001` | `RFC9000-S10-2-2-P3-S1-R01`, `REQ-QUIC-CRT-0078` | Two separate decisions. Entering Draining from Closing is permitted. Taking the transition preserves the previous deadline. |
+| 10.2.3-1 | `N3-P1-S3-R-0001`, `N3-P1-S4-R-0001` | `REQ-QUIC-RFC9000-S10P2P3-0001`, `REQ-QUIC-RFC9000-S10P2P3-0002`, `REQ-QUIC-RFC9000-S10P2P3-0008`, `REQ-QUIC-RFC9000-S10P2P3-0009` | Keep the confirmed 1-RTT rule separate from pre-confirmation fallback. Review the two pairs of overlapping local clauses before retirement. |
+| 10.2.3-2.1 | `N3-P2-N1-S2-R-0001` | `REQ-QUIC-RFC9000-S10P2P3-0003` | Server recommendation is conditional on uncertainty about client Handshake keys. Preserve the condition in isolation. |
+| 10.2.3-2.2 | — | — | Context on uncertain 0-RTT acceptance. An Initial packet can improve reachability. No guaranteed application-code delivery follows. |
+| 10.2.3-2.3 | `N3-P2-N3-S1-R-0001`, `N3-P2-N3-S2-R-0001` | `REQ-QUIC-RFC9000-S10P2P3-0004`, `REQ-QUIC-RFC9000-S10P2P3-0005`, `REQ-QUIC-RFC9000-S10P2P3-0010` | Before confirmation, distinguish general dual-level advice from the additional server Initial recommendation. Preserve the parent condition. |
+| 10.2.3-3 | `N3-P3-S2-R-0001`, `N3-P3-S4-R-0001`, `N3-P3-S4-R-0002` | `RFC9000-S10-2-3-P3-S2-R01`, `REQ-QUIC-RFC9000-S10P2P3-0011`, `REQ-QUIC-RFC9000-S10P2P3-0012`, `REQ-QUIC-RFC9000-S10P2P3-0013` | Review the duplicate conversion clauses. Keep mandatory type conversion and reason clearing distinct from the recommended error code. |
+| 10.2.3-4 | — | — | Permitted coalescing is governed by §12.2. It does not mandate packing all levels into one datagram. |
+| 10.2.3-5 | `N3-P5-S6-R-0001` | `REQ-QUIC-RFC9000-S10P2P3-0007` | Discard of unauthenticated errors is permitted. Constrain the general immediate-close wording at 10.2-3 accordingly. |
+| 10.2.3-6 | `N3-P6-S1-R-0001`, `N3-P6-S2-R-0001` | — | Manager-only within this comparison. An endpoint lacking state starts neither lifetime. Verify stateless response paths outside the connection actor. |
+| 19.19-2 | — | `REQ-QUIC-RFC9000-S10P2-0007`, `REQ-QUIC-RFC9000-S10P2-0008` | Corroborates closure of outstanding streams. Local error representation is a product choice. |
+
+## Proof boundaries
+
+[VER-QUIC-CLOSE-0001](../../specs/verification/quic/VER-QUIC-CLOSE-0001.json)
+covers three local obligations. For either endpoint initiating an application close,
+observe both sides of two bidirectional streams. A direction already completed by FIN
+keeps its successful result. The remaining directions close with the connection error.
+The observer test checks the local application error separately. These tests do not
+infer a per-stream RESET_STREAM frame or bound peer delivery time.
+
+For a closing endpoint that takes the transition to Draining, measure the original
+terminal deadline, the new phase entry time and the actual expiry independently.
+Repeat peer close and verify that neither timer generation nor deadline changes.
+Other rows in the table need their own evidence. In particular, check the order of
+the last allowed reply relative to Draining with the dispatch layer included.
