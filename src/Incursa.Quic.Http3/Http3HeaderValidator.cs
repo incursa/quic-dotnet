@@ -32,6 +32,15 @@ public static class Http3HeaderValidator
         ulong receivedDataLength = 0,
         bool validateContentLength = true)
     {
+        RequestFields fields = ValidateRequestFields(headers, receivedDataLength, validateContentLength);
+        return new Http3HeaderValidationResult(fields.Method, fields.Scheme, fields.Authority, fields.Path, null, fields.Protocol);
+    }
+
+    internal static RequestFields ValidateRequestFields(
+        IReadOnlyList<QPackFieldLine> headers,
+        ulong receivedDataLength = 0,
+        bool validateContentLength = true)
+    {
         ArgumentNullException.ThrowIfNull(headers);
         ValidateCommonFields(headers, Http3MessageType.Request, trailers: false);
 
@@ -149,13 +158,22 @@ public static class Http3HeaderValidator
             ValidateContentLength(hasContentLength, expectedContentLength, receivedDataLength);
         }
 
-        return new Http3HeaderValidationResult(method, scheme, authority ?? host, path, statusCode: null, protocol);
+        return new RequestFields(method, scheme, authority ?? host, path, protocol);
     }
 
     /// <summary>
     /// Validates a response header section.
     /// </summary>
     public static Http3HeaderValidationResult ValidateResponseHeaders(
+        IReadOnlyList<QPackFieldLine> headers,
+        ulong receivedDataLength = 0,
+        bool validateContentLength = true)
+    {
+        int statusCode = ValidateResponseFields(headers, receivedDataLength, validateContentLength);
+        return new Http3HeaderValidationResult(null, null, null, null, statusCode);
+    }
+
+    internal static int ValidateResponseFields(
         IReadOnlyList<QPackFieldLine> headers,
         ulong receivedDataLength = 0,
         bool validateContentLength = true)
@@ -202,7 +220,7 @@ public static class Http3HeaderValidator
             ValidateContentLength(hasContentLength, expectedContentLength, receivedDataLength);
         }
 
-        return new Http3HeaderValidationResult(null, null, null, null, statusCode);
+        return statusCode.Value;
     }
 
     /// <summary>
@@ -369,5 +387,10 @@ public static class Http3HeaderValidator
     private static Http3Exception MessageError(string message)
     {
         return new Http3Exception(Http3ErrorCode.MessageError, message);
+    }
+
+    internal readonly record struct RequestFields(string? Method, string? Scheme, string? Authority, string? Path, string? Protocol)
+    {
+        internal bool IsExtendedConnect => Method == "CONNECT" && Protocol is not null;
     }
 }

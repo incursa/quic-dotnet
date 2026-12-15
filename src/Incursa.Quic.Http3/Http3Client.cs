@@ -927,7 +927,7 @@ public sealed class Http3Client : IAsyncDisposable
         }
         else
         {
-            Http3HeaderValidator.ValidateResponseHeaders(headers, checked((ulong)body.WrittenCount));
+            Http3HeaderValidator.ValidateResponseFields(headers, checked((ulong)body.WrittenCount));
         }
 
         int statusCode = validator.FinalStatusCode!.Value;

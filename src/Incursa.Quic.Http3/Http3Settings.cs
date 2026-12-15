@@ -11,6 +11,14 @@ public sealed class Http3Settings
     /// <summary>
     /// Initializes a new instance of the <see cref="Http3Settings" /> class.
     /// </summary>
+    public Http3Settings(ulong qpackMaxTableCapacity, ulong qpackBlockedStreams, ulong? maxFieldSectionSize)
+        : this(qpackMaxTableCapacity, qpackBlockedStreams, maxFieldSectionSize, 0, 0)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="Http3Settings" /> class with optional extension settings.
+    /// </summary>
     public Http3Settings(
         ulong qpackMaxTableCapacity = 0,
         ulong qpackBlockedStreams = 0,

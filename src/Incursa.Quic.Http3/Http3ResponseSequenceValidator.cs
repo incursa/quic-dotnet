@@ -60,10 +60,9 @@ public sealed class Http3ResponseSequenceValidator
 
         if (!finalResponseSeen)
         {
-            Http3HeaderValidationResult result = Http3HeaderValidator.ValidateResponseHeaders(
+            int statusCode = Http3HeaderValidator.ValidateResponseFields(
                 headers,
                 validateContentLength: false);
-            int statusCode = result.StatusCode!.Value;
             if (statusCode is >= MinimumInformationalStatusCode and <= MaximumInformationalStatusCode)
             {
                 return false;
@@ -108,6 +107,6 @@ public sealed class Http3ResponseSequenceValidator
             throw new Http3Exception(Http3ErrorCode.MessageError, "HTTP/3 response stream ended without a final response.");
         }
 
-        Http3HeaderValidator.ValidateResponseHeaders(finalResponseHeaders, finalResponseDataLength);
+        Http3HeaderValidator.ValidateResponseFields(finalResponseHeaders, finalResponseDataLength);
     }
 }

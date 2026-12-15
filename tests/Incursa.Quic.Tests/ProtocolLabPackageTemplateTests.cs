@@ -56,22 +56,44 @@ public sealed class ProtocolLabPackageTemplateTests
     ];
 
     [Fact]
-    public void Nuget_publish_workflow_runs_package_backed_raw_quic_conformance_before_push()
+    public void Http3_preserves_constructor_and_header_result_binary_contracts()
+    {
+        var reader = Activator.CreateInstance<Http3FrameReader>();
+        Assert.Equal(0, reader.PendingByteCount);
+        var settings = Assert.IsType<Http3Settings>(Activator.CreateInstance(typeof(Http3Settings), 1UL, 2UL, (ulong?)3UL));
+        Assert.Equal(1UL, settings.QPackMaxTableCapacity);
+        Assert.Equal(2UL, settings.QPackBlockedStreams);
+        Assert.Equal(3UL, settings.MaxFieldSectionSize);
+        Assert.Equal(0UL, settings.EnableConnectProtocol);
+        Assert.Equal(0UL, settings.H3Datagram);
+        Assert.True(typeof(Http3HeaderValidationResult).IsClass);
+        Assert.Throws<ArgumentNullException>(() => Http3ExtendedConnect.IsExtendedConnect(null!));
+    }
+
+    [Fact]
+    public void Nuget_candidate_requires_conformance_and_has_no_direct_publisher()
     {
         var repoRoot = FindRepoRoot();
         var workflow = File.ReadAllText(Path.Combine(repoRoot, ".github", "workflows", "publish-nuget-packages.yml"));
         var releaseScript = File.ReadAllText(Path.Combine(repoRoot, "scripts", "release", "Test-IncursaQuicPackageConformance.ps1"));
 
-        const string conformanceStep = "Run package-backed Raw QUIC conformance before publish";
-        const string pushStep = "Push to NuGet";
-        Assert.Contains(conformanceStep, workflow, StringComparison.Ordinal);
-        Assert.Contains("PROTOCOL_LAB_INTERNAL_READ_TOKEN", workflow, StringComparison.Ordinal);
-        Assert.Contains("repository: incursa/protocol-lab-internal", workflow, StringComparison.Ordinal);
-        Assert.Contains("Test-IncursaQuicPackageConformance.ps1", workflow, StringComparison.Ordinal);
-        Assert.True(
-            workflow.IndexOf(conformanceStep, StringComparison.Ordinal) < workflow.IndexOf(pushStep, StringComparison.Ordinal),
-            "Package-backed Raw QUIC conformance must complete before NuGet push.");
-        Assert.DoesNotContain("BenchmarkDotNet", workflow, StringComparison.Ordinal);
+        Assert.DoesNotContain("nuget push", workflow, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("NUGET_API_KEY", workflow, StringComparison.Ordinal);
+        Assert.DoesNotContain("push:", workflow, StringComparison.Ordinal);
+        Assert.Contains("github.ref_protected", workflow, StringComparison.Ordinal);
+        Assert.Contains("inputs.sign_only != inputs.request_signed_promotion", workflow, StringComparison.Ordinal);
+        Assert.Contains("EnablePackageValidation=true", workflow, StringComparison.Ordinal);
+        int gate = workflow.IndexOf("Test-IncursaQuicPackageConformance.ps1", StringComparison.Ordinal);
+        int manifest = workflow.IndexOf("scripts/release/qualify_packages.py", StringComparison.Ordinal);
+        int upload = workflow.IndexOf("actions/upload-artifact", StringComparison.Ordinal);
+        int attest = workflow.IndexOf("actions/attest@", StringComparison.Ordinal);
+        int approval = workflow.IndexOf("approve-signed-promotion:", StringComparison.Ordinal);
+        Assert.True(gate >= 0 && gate < manifest && manifest < upload && upload < attest && attest < approval);
+        Assert.Contains("needs: qualify", workflow, StringComparison.Ordinal);
+        Assert.Contains("needs: construct-nuget", workflow, StringComparison.Ordinal);
+        Assert.Contains("if: inputs.request_signed_promotion && !inputs.sign_only", workflow, StringComparison.Ordinal);
+        Assert.Contains("environment: public-nuget-publish", workflow, StringComparison.Ordinal);
+        Assert.DoesNotContain("continue-on-error", workflow, StringComparison.Ordinal);
 
         Assert.Contains("PROTOCOL_LAB_INCURSA_QUIC_SOURCE_ROOT must be unset", releaseScript, StringComparison.Ordinal);
         Assert.Contains("Incursa.Quic/$PackageVersion", releaseScript, StringComparison.Ordinal);

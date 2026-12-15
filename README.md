@@ -54,9 +54,10 @@ under [`docs/requirements-workflow.md`](docs/requirements-workflow.md),
 
 ## Release
 
-- Tag a release commit as `vX.Y.Z` and push it.
-- [`.github/workflows/publish-nuget-packages.yml`](.github/workflows/publish-nuget-packages.yml) runs on version tags, validates public API versioning, packs the public packages, and pushes them to nuget.org.
-- The same workflow can also be run manually with an explicit `version` input when you need a non-tagged publish rehearsal.
+The [NuGet qualification workflow](.github/workflows/publish-nuget-packages.yml)
+checks the public packages together on protected main. It attests the candidate
+archive and requires a separate approval for promotion. See the
+[packaging guide](docs/packaging.md) for compatibility and approval checks.
 
 Package versioning follows the public NuGet/API surface. Keep package metadata,
 public API baselines, release scripts, and compatibility notes aligned with any

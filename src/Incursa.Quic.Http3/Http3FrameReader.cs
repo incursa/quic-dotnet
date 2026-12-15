@@ -18,7 +18,15 @@ public sealed class Http3FrameReader
     /// <summary>
     /// Initializes a new instance of the <see cref="Http3FrameReader" /> class.
     /// </summary>
-    public Http3FrameReader(Func<ulong, Http3Exception?>? frameTypeValidator = null)
+    public Http3FrameReader()
+        : this(null)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="Http3FrameReader" /> class with a frame type validator.
+    /// </summary>
+    public Http3FrameReader(Func<ulong, Http3Exception?>? frameTypeValidator)
     {
         this.frameTypeValidator = frameTypeValidator;
     }

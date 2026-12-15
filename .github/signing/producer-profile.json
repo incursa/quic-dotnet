@@ -1,0 +1,69 @@
+{
+  "repository": "incursa/quic-dotnet",
+  "workflow": ".github/workflows/publish-nuget-packages.yml",
+  "job": "construct-nuget",
+  "authors": "Incursa LLC",
+  "packages": [
+    {
+      "id": "Incursa.Qpack",
+      "project": "src/Incursa.Qpack/Incursa.Qpack.csproj",
+      "members": [
+        {
+          "path": "lib/net10.0/Incursa.Qpack.dll",
+          "framework": "net10.0",
+          "assembly": "Incursa.Qpack",
+          "role": "library"
+        }
+      ]
+    },
+    {
+      "id": "Incursa.Quic",
+      "project": "src/Incursa.Quic/Incursa.Quic.csproj",
+      "members": [
+        {
+          "path": "lib/net10.0/Incursa.Quic.dll",
+          "framework": "net10.0",
+          "assembly": "Incursa.Quic",
+          "role": "library"
+        }
+      ]
+    },
+    {
+      "id": "Incursa.Quic.Diagnostics.Qlog",
+      "project": "src/Incursa.Quic.Qlog/Incursa.Quic.Qlog.csproj",
+      "members": [
+        {
+          "path": "lib/net10.0/Incursa.Quic.Qlog.dll",
+          "framework": "net10.0",
+          "assembly": "Incursa.Quic.Qlog",
+          "role": "library"
+        }
+      ]
+    },
+    {
+      "id": "Incursa.Quic.Dns",
+      "project": "src/Incursa.Quic.Dns/Incursa.Quic.Dns.csproj",
+      "members": [
+        {
+          "path": "lib/net10.0/Incursa.Quic.Dns.dll",
+          "framework": "net10.0",
+          "assembly": "Incursa.Quic.Dns",
+          "role": "library"
+        }
+      ]
+    },
+    {
+      "id": "Incursa.Quic.Http3",
+      "project": "src/Incursa.Quic.Http3/Incursa.Quic.Http3.csproj",
+      "members": [
+        {
+          "path": "lib/net10.0/Incursa.Quic.Http3.dll",
+          "framework": "net10.0",
+          "assembly": "Incursa.Quic.Http3",
+          "role": "library"
+        }
+      ]
+    }
+  ],
+  "repository_id": 1200007383
+}
