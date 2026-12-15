@@ -741,14 +741,14 @@ public sealed class DoqStreamLifecycleTests
             .AsTask()
             .WaitAsync(TimeSpan.FromSeconds(10));
         byte[] partialQuery = [0x00];
-        await secondStream.WriteAsync(partialQuery, 0, partialQuery.Length).WaitAsync(TimeSpan.FromSeconds(10));
         try
         {
+            await secondStream.WriteAsync(partialQuery, 0, partialQuery.Length).WaitAsync(TimeSpan.FromSeconds(10));
             await secondStream.CompleteWritesAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
         }
         catch (QuicException exception) when (exception.QuicError == QuicError.ConnectionAborted)
         {
-            // The server may close for excessive load before the client's FIN is acknowledged.
+            // The server checks the limit on stream acceptance, so either the write or FIN can observe the abort.
         }
 
         QuicConnectionTerminalState terminalState = await WaitForConnectionAbortAsync(connection);
