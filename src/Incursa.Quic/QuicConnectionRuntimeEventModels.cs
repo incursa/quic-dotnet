@@ -174,7 +174,10 @@ internal sealed record QuicConnectionFlowControlCreditUpdatedEvent(
 internal sealed record QuicConnectionLocalCloseRequestedEvent(
     long ObservedAtTicks,
     QuicConnectionCloseMetadata Close)
-    : QuicConnectionEvent(QuicConnectionEventKind.LocalCloseRequested, ObservedAtTicks);
+    : QuicConnectionEvent(QuicConnectionEventKind.LocalCloseRequested, ObservedAtTicks)
+{
+    public TaskCompletionSource? DispatchCompletion { get; init; }
+}
 
 internal sealed record QuicConnectionConnectionCloseFrameReceivedEvent(
     long ObservedAtTicks,
