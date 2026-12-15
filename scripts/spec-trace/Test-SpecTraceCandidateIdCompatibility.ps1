@@ -6,6 +6,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'SpecTraceMigration.Common.ps1')
+
 $schema = Get-Content -LiteralPath $SchemaPath -Raw | ConvertFrom-Json -AsHashtable -Depth 100
 $idSchema = @{
     '$schema' = $schema['$schema']
@@ -71,7 +73,22 @@ foreach ($statement in $statements) {
     if ($valid -ne $statement.Valid) { $failures.Add("Unexpected statement validation: '$($statement.Text)'.") }
 }
 
+$index = @{
+    ArtifactById = @{ 'ARC-QUIC-RFC9002-0001' = @{} }
+    RequirementById = @{ 'RFC9002-S5-3-P12-S1-R01' = @{} }
+}
+$references = @{
+    'ARC-QUIC-RFC9002-0001' = $true
+    'RFC9002-S5-3-P12-S1-R01' = $true
+    'RFC9002-S5-3-P12-S2-R01' = $false
+}
+foreach ($id in $references.Keys) {
+    if ((Test-SpecTraceReferenceExists -Value $id @index) -ne $references[$id]) {
+        $failures.Add("Unexpected reference resolution for '$id'.")
+    }
+}
+
 if ($failures.Count -gt 0) {
     throw ($failures -join [Environment]::NewLine)
 }
-Write-Output "Passed $($validIds.Count + $invalidIds.Count + $statements.Count) local schema compatibility checks."
+Write-Output "Passed $($validIds.Count + $invalidIds.Count + $statements.Count + $references.Count) schema and reference checks."

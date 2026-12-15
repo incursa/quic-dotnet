@@ -4,7 +4,7 @@
 namespace Incursa.Quic.Tests;
 
 /// <workbench-requirements generated="true" source="workbench quality sync">
-///   <workbench-requirement requirementId="RFC9002-S6-1-1-P1-S1-R01">The initial value for the packet reordering threshold (kPacketThreshold) is RECOMMENDED to be 3.</workbench-requirement>
+///   <workbench-requirement requirementId="RFC9002-S6-1-1-P1-S1-R01">The initial value for the packet reordering threshold (kPacketThreshold) SHOULD be 3.</workbench-requirement>
 /// </workbench-requirements>
 [Requirement("RFC9002-S6-1-1-P1-S1-R01")]
 public sealed class RFC9002_S6_1_1_P1_S1_R01

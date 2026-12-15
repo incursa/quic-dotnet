@@ -51,13 +51,17 @@ This keeps historical candidate references readable while requirements are
 reconciled with SpecTrace Manager; syntax acceptance does not approve a mapping,
 change a statement, or carry verification to a Manager identity.
 
-Run the compatibility regression check when changing this local schema:
+CI checks the local schema and validates the complete canonical graph. Run
+both checks locally after changing requirements or trace links. Workbench
+uses a separate embedded schema that can reject RFC candidate IDs and
+coverage fields during migration.
 
 ```powershell
 pwsh -NoProfile -File scripts/spec-trace/Test-SpecTraceCandidateIdCompatibility.ps1
+pwsh -NoProfile -File scripts/Validate-SpecTraceJson.ps1 -Profiles core
 ```
 
-The check covers current and legacy IDs, malformed candidates, and the existing
+The compatibility check covers current and legacy IDs, malformed candidates, and the existing
 normative-clause rules. The local compatibility branch does not change the
 public SpecTrace standard or the Manager schema.
 

@@ -76,17 +76,11 @@ jobs:
           $scopes = "${{ steps.spectrace.outputs.scope }}".Split(',') | Where-Object { $_ }
           ./scripts/spec-trace/Render-SpecTraceMarkdownFromJson.ps1 -Check -Scope $scopes
 
-      - name: Validate SpecTrace surfaces
-        if: steps.spectrace.outputs.scope != ''
+      - name: Validate the complete SpecTrace core graph
         shell: pwsh
         run: |
-          $scopes = "${{ steps.spectrace.outputs.scope }}".Split(',') | Where-Object { $_ }
-          $args = @('validate', '--profile', 'core')
-          foreach ($scope in $scopes) {
-            $args += @('--scope', $scope)
-          }
-
-          dotnet tool run workbench -- @args
+          ./scripts/spec-trace/Test-SpecTraceCandidateIdCompatibility.ps1
+          ./scripts/Validate-SpecTraceJson.ps1 -Profiles core
 
       - name: Assert no SpecTrace CUE artifacts
         shell: pwsh

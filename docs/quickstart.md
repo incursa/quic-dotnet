@@ -28,8 +28,8 @@ workflows are on Node 24-compatible majors.
 
 ```bash
 dotnet tool restore
+pwsh -NoProfile -File scripts/spec-trace/Test-SpecTraceCandidateIdCompatibility.ps1
 pwsh -NoProfile -File scripts/Validate-SpecTraceJson.ps1 -Profiles core
-dotnet tool run workbench -- --format json validate --profile core
 dotnet build Incursa.Quic.slnx -c Release
 dotnet test Incursa.Quic.slnx -c Release --no-build -m:1
 ```

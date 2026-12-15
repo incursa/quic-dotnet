@@ -4,7 +4,7 @@
 namespace Incursa.Quic.Tests;
 
 /// <workbench-requirements generated="true" source="workbench quality sync">
-///   <workbench-requirement requirementId="RFC9002-S5-3-P12-S1-R01">`smoothed_rtt` is initialized to `kInitialRtt`.</workbench-requirement>
+///   <workbench-requirement requirementId="RFC9002-S5-3-P12-S1-R01">The Incursa.Quic RTT estimator MUST initialize `smoothed_rtt` to `kInitialRtt`.</workbench-requirement>
 /// </workbench-requirements>
 [Requirement("RFC9002-S5-3-P12-S1-R01")]
 public sealed class RFC9002_S5_3_P12_S1_R01

@@ -130,29 +130,6 @@ function Get-SpecTraceJsonSchemaText {
     return $response.Content
 }
 
-function Test-ReferenceExists {
-    param(
-        [Parameter(Mandatory)]
-        [string]$Value,
-
-        [Parameter(Mandatory)]
-        [hashtable]$ArtifactById,
-
-        [Parameter(Mandatory)]
-        [hashtable]$RequirementById
-    )
-
-    if ($Value -match '^REQ-[A-Z0-9-]+$') {
-        return $RequirementById.Contains($Value)
-    }
-
-    if ($Value -match '^(SPEC|ARC|WI|VER)-[A-Z0-9-]+$') {
-        return $ArtifactById.Contains($Value)
-    }
-
-    return $true
-}
-
 $resolvedRepoRoot = Get-SpecTraceMigrationRepoRoot -RootPath $RepoRoot
 $schemaText = Get-SpecTraceJsonSchemaText -SchemaUri $SchemaUri
 
@@ -243,7 +220,7 @@ foreach ($record in $artifactRecords) {
     $relativePath = $record.path
 
     foreach ($relatedArtifact in (Get-NonEmptyArray -Value $artifact['related_artifacts'])) {
-        if (-not (Test-ReferenceExists -Value $relatedArtifact -ArtifactById $artifactById -RequirementById $requirementById)) {
+        if (-not $artifactById.Contains($relatedArtifact)) {
             Add-ValidationError -Errors $errors -Message "Unresolved related artifact '$relatedArtifact' in '$relativePath'."
         }
     }
@@ -285,7 +262,7 @@ foreach ($record in $artifactRecords) {
                 $trace = if ($requirement.Contains('trace')) { $requirement['trace'] } else { @{} }
                 foreach ($traceKey in @('satisfied_by', 'implemented_by', 'verified_by', 'derived_from', 'supersedes', 'related')) {
                     foreach ($value in (Get-NonEmptyArray -Value $trace[$traceKey])) {
-                        if (-not (Test-ReferenceExists -Value $value -ArtifactById $artifactById -RequirementById $requirementById)) {
+                        if (-not (Test-SpecTraceReferenceExists -Value $value -ArtifactById $artifactById -RequirementById $requirementById)) {
                             Add-ValidationError -Errors $errors -Message "Unresolved '$traceKey' reference '$value' in '$relativePath' ($($requirement['id']))."
                         }
                     }

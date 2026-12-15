@@ -48,7 +48,7 @@ Useful commands:
 dotnet tool restore
 pwsh -NoProfile -File scripts/Validate-SpecTraceJson.ps1 -Profiles core
 dotnet tool run workbench -- config show --format json
-dotnet tool run workbench -- --format json validate --profile core
+pwsh -NoProfile -File scripts/spec-trace/Test-SpecTraceCandidateIdCompatibility.ps1
 dotnet tool run workbench -- doctor --json
 ```
 

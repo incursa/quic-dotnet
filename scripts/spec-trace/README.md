@@ -17,7 +17,7 @@ artifacts.
 ## Notes
 
 - Canonical SpecTrace artifacts are authored in `.json`, and the repository does not keep sibling canonical `.md` companions for those families.
-- `Validate-SpecTraceJson.ps1` uses the published model schema at [incursa/spec-trace](https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json) by default instead of a checked-in repo-local copy.
+- [`Validate-SpecTraceJson.ps1`](../Validate-SpecTraceJson.ps1) defaults to the [checked-in schema](../../model/model.schema.json). Use `-SchemaUri` for an explicit comparison with another schema.
 - `Test-SpecTraceJsonMigration.ps1` normalizes legacy section-based snapshots to the published schema shape before comparing them, so pre-alignment backups remain useful as migration parity baselines.
 - Local migration backups live under `artifacts/spec-trace-json-migration/backups/` and are excluded from repository validation.
 - Use `-Scope` when migrating or checking a subset such as `specs/requirements/quic`.
