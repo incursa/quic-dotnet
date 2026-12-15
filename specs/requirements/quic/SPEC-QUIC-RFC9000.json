@@ -6761,22 +6761,31 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-RECEIVE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-RECEIVE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-RECEIVE-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0682.cs::TryParseLongHeader_AllowsReceiversToProcessTwoLengthDelimitedPacketsInTheSameDatagram",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0682.cs::TryGetPacketLength_RejectsCoalescedDatagramWhenLeadingLengthExceedsAvailableBytes"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0682.cs::TryGetPacketLength_RejectsCoalescedDatagramWhenLeadingLengthExceedsAvailableBytes",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::CoalescedMembersAreIndependent"
         ],
         "upstream_refs": [
           "RFC 9000 section 12.2 RFC9000-S12P2-B2-P2-S3",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-12.2"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S12-N2-P2-S3-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -6852,23 +6861,32 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-RECEIVE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-RECEIVE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-RECEIVE-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P4-S2-R01.cs::CoalescedHandshakeAndApplicationProbeUsesTheCurrentPeerDestinationConnectionIdForBothPacketsAfterPeerRotation",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P4-S2-R01.cs::CoalescedHandshakeAndApplicationProbeKeepsTheSharedDestinationConnectionIdWhenThePeerDoesNotRotateIt",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P4-S2-R01.cs::CoalescedHandshakeAndApplicationProbeUsesAMaximumLengthCurrentPeerDestinationConnectionIdAfterPeerRotation"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P4-S2-R01.cs::CoalescedHandshakeAndApplicationProbeUsesAMaximumLengthCurrentPeerDestinationConnectionIdAfterPeerRotation",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::CoalescedMembersAreIndependent"
         ],
         "upstream_refs": [
           "RFC 9000 section 12.2 RFC9000-S12P2-B4-P4-S3",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-12.2"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S12-N2-P4-S2-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -6979,23 +6997,32 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-RECEIVE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-RECEIVE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-RECEIVE-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0712.cs::RecordIncomingPacket_MergesDuplicatePacketNumbersIntoASingleAckRange",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0712.cs::RecordIncomingPacket_KeepsMatchingPacketNumbersSeparatedByPacketNumberSpace",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0712.cs::RecordIncomingPacket_HandlesTheLargestPacketNumberWithoutSplittingTheRange"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0712.cs::RecordIncomingPacket_HandlesTheLargestPacketNumberWithoutSplittingTheRange",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::DuplicateHandshakeDoesNotRepeatEffects"
         ],
         "upstream_refs": [
           "RFC 9000 12.3 RFC9000-S12P3-B13-P13-S1",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-12.3"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S12-N3-P11-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -16458,13 +16485,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-RECEIVE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-RECEIVE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-RECEIVE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §12.2 RFC9000-S12.2-B6-P5-S2",
@@ -16474,8 +16504,14 @@
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P5-S2-R01.cs::TryHandleHandshakePacketReceived_BuffersReplacementHandshakePacketsThatCannotBeOpenedYet",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P5-S2-R01.cs::TryHandleHandshakePacketReceived_DoesNotDeferSameAttemptHandshakePacketOpenFailuresForRetry",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P5-S2-R01.cs::TryHandleHandshakePacketReceived_DoesNotBufferTheSameReplacementHandshakePacketTwice",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P5-S2-R01.cs::TryHandleHandshakePacketReceivedFuzz_BuffersReplacementHandshakePacketsForLaterProcessing"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P5-S2-R01.cs::TryHandleHandshakePacketReceivedFuzz_BuffersReplacementHandshakePacketsForLaterProcessing",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::DeferredHandshakeWaitsForBothInitialAndKeys"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S12-N2-P5-S2-R-0001",
+          "requirement_version": 2
+        }
       }
     },
     {
@@ -16490,13 +16526,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-RECEIVE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-RECEIVE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-RECEIVE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §12.2 RFC9000-S12.2-B6-P5-S2",
@@ -16506,8 +16545,14 @@
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0002.cs::TryParseLongHeader_AllowsAPacketWithALengthFieldToBeFollowedByAnotherPacketInTheSameDatagram",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0002.cs::TryParseLongHeader_RejectsACoalescedDatagramWhenTheFirstPacketIsTruncatedBeforeItsLengthDelimitedPayloadCompletes",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0002.cs::TryParseLongHeader_AllowsTheShortestValidCoalescedDatagram",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P5-S1-R01.cs::TryParseLongHeader_IndividuallyExposesEveryPacketInACoalescedDatagram"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P5-S1-R01.cs::TryParseLongHeader_IndividuallyExposesEveryPacketInACoalescedDatagram",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::CoalescedMembersAreIndependent"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S12-N2-P5-S2-R-0002",
+          "requirement_version": 2
+        }
       }
     },
     {
@@ -16522,21 +16567,30 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-RECEIVE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-RECEIVE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-RECEIVE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §12.2 RFC9000-S12.2-B6-P5-S2",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-12.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P5-S1-R01.cs::TryParseLongHeader_IndividuallyExposesEveryPacketInACoalescedDatagram"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P5-S1-R01.cs::TryParseLongHeader_IndividuallyExposesEveryPacketInACoalescedDatagram",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::CoalescedMembersAreIndependent"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S12-N2-P5-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -16793,13 +16847,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-RECEIVE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-RECEIVE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-RECEIVE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §12.3 RFC9000-S12.3-B14-P10-S2",
@@ -16808,8 +16865,14 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S12P3-0012.cs::TryOpenProtectedApplicationDataPacket_PublishesThePacketNumberOnlyAfterProtectionIsRemoved",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S12P3-0012.cs::TryOpenProtectedApplicationDataPacket_RejectsTamperedPacketsBeforeAnyReceiptIsRecorded",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S12P3-0012.cs::TryOpenProtectedApplicationDataPacket_AllowsTheSameOpenedPacketToCollapseToOneReceipt"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S12P3-0012.cs::TryOpenProtectedApplicationDataPacket_AllowsTheSameOpenedPacketToCollapseToOneReceipt",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::DuplicateHandshakeDoesNotRepeatEffects"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S12-N3-P11-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -18159,13 +18222,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-RECEIVE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-RECEIVE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-RECEIVE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §13.2.3 RFC9000-S13.2.3-B7-P6-S1",
@@ -18173,8 +18239,14 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S13-2-3-P6-S1-R01.cs::TryBuildAckFrame_DoesNotDiscardEveryRangeWhenMoreThanOneRangeIsRetained",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S13-2-3-P6-S1-R01.cs::TryBuildAckFrame_CanDiscardAllOlderRangesWhenOnlyTheLargestPacketNumberIsRetained"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S13-2-3-P6-S1-R01.cs::TryBuildAckFrame_CanDiscardAllOlderRangesWhenOnlyTheLargestPacketNumberIsRetained",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::DuplicateHandshakeDoesNotRepeatEffects"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S13-N2-N3-P6-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {

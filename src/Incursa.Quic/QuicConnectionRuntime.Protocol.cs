@@ -8,7 +8,6 @@ namespace Incursa.Quic;
 // TLS/bootstrap handling, packet ingress, and transport-parameter commits.
 internal sealed partial class QuicConnectionRuntime
 {
-    private const int BitsPerByte = 8;
     private const int InitialNewlyAcknowledgedAckElicitingPacketNumberCapacity = 32;
     private const ulong MaximumStreamLimit = 1UL << 60;
     private static readonly bool ApplicationReceiveDebugEnabled =
@@ -358,6 +357,14 @@ internal sealed partial class QuicConnectionRuntime
                 stateChanged |= TryFlushHandshakeDonePacket(ref effects);
                 stateChanged |= TryFlushOneRttCryptoPackets(ref effects);
                 stateChanged |= TryFlushNewTokenEmissions(nowTicks, ref effects);
+                if (initialHistory.Expected != 0
+                    && observedPeerInitialSourceConnectionId is { } accepted
+                    && tlsStateUpdatedEvent.Update.Kind is QuicTlsUpdateKind.HandshakeOpenPacketProtectionMaterialAvailable
+                        or QuicTlsUpdateKind.PacketProtectionMaterialAvailable or QuicTlsUpdateKind.KeysAvailable)
+                {
+                    stateChanged |= TryReplayBufferedEstablishmentHandshakePackets(accepted.Span, nowTicks, ref effects);
+                }
+
                 break;
         }
 
@@ -425,7 +432,8 @@ internal sealed partial class QuicConnectionRuntime
                 allowClearedFixedBit: CanReceiveGreasedQuicBitPackets,
                 out QuicBufferLease openedPacket,
                 out int payloadOffset,
-                out int payloadLength))
+                out int payloadLength,
+                initialHistory.Expected))
         {
             if (diagnosticsEnabled)
             {
@@ -437,6 +445,15 @@ internal sealed partial class QuicConnectionRuntime
 
         using (openedPacket)
         {
+            bool canReplacePeer = allowClientPeerInitialReplacementBeforeTranscript
+                && observedPeerInitialSourceConnectionId is { } previousSource
+                && !previousSource.Span.SequenceEqual(sourceConnectionId.Span);
+            if (!TryExpandOpenedPacketNumber(openedPacket.Span, payloadOffset, QuicPacketNumberSpace.Initial, out ulong packetNumber)
+                || (!canReplacePeer && !initialHistory.IsNew(packetNumber)))
+            {
+                return false;
+            }
+
             ReadOnlySpan<byte> payload = openedPacket.Span.Slice(payloadOffset, payloadLength);
             QuicWeaklyProtectedPacketPayloadValidationResult payloadValidation =
                 QuicPacketFrameLegality.ValidateWeaklyProtectedHandshakePayload(payload, QuicTlsEncryptionLevel.Initial);
@@ -454,20 +471,17 @@ internal sealed partial class QuicConnectionRuntime
                     ref effects);
             }
 
-            ReadOnlyMemory<byte>? acceptedPeerInitialSourceConnectionId = null;
             if (tlsState.Role == QuicTlsRole.Client
                 && phase == QuicConnectionPhase.Establishing
-                && !peerHandshakeTranscriptCompleted
-                )
+                && !peerHandshakeTranscriptCompleted)
             {
-                acceptedPeerInitialSourceConnectionId = sourceConnectionId;
                 bool hasOffsetZeroInitialCrypto = QuicTlsClientHelloExtensions.TryExtractOffsetZeroInitialCryptoFrameData(
                     payload,
                     out ReadOnlySpan<byte> initialCryptoFrameData);
 
                 if (observedPeerInitialSourceConnectionId is null)
                 {
-                    observedPeerInitialSourceConnectionId = sourceConnectionId;
+                    observedPeerInitialSourceConnectionId = sourceConnectionId.ToArray();
                     if (retrySourceConnectionId is null)
                     {
                         _ = TrySetHandshakeDestinationConnectionId(sourceConnectionId.Span);
@@ -504,6 +518,12 @@ internal sealed partial class QuicConnectionRuntime
                 }
             }
 
+            // A different peer attempt can restart numbering only after the TLS reset succeeds.
+            if (canReplacePeer && !initialHistory.IsNew(packetNumber))
+            {
+                return false;
+            }
+
             bool processed = TryProcessHandshakePacketPayload(
                 payload,
                 QuicTlsEncryptionLevel.Initial,
@@ -513,31 +533,18 @@ internal sealed partial class QuicConnectionRuntime
                 ref effects);
             if (packetProcessed)
             {
-                if (!TryExpandOpenedPacketNumber(
-                        openedPacket.Span,
-                        payloadOffset,
-                        QuicPacketNumberSpace.Initial,
-                        out ulong packetNumber))
-                {
-                    return false;
-                }
-
                 RecordIncomingPacket(
                     QuicPacketNumberSpace.Initial,
                     packetNumber,
                     packetAckEliciting,
                     nowTicks,
                     packetReceivedEvent.EcnCounts);
-                UpdateObservedPacketNumber(QuicPacketNumberSpace.Initial, packetNumber);
+                initialHistory.Record(packetNumber);
             }
 
-            if (processed
-                && acceptedPeerInitialSourceConnectionId is not null)
+            if (packetProcessed && observedPeerInitialSourceConnectionId is { } acceptedSource)
             {
-                processed |= TryReplayBufferedEstablishmentHandshakePackets(
-                    acceptedPeerInitialSourceConnectionId.Value.Span,
-                    nowTicks,
-                    ref effects);
+                processed |= TryReplayBufferedEstablishmentHandshakePackets(acceptedSource.Span, nowTicks, ref effects);
             }
 
             if (diagnosticsEnabled)
@@ -673,7 +680,8 @@ internal sealed partial class QuicConnectionRuntime
                 allowClearedFixedBit: CanReceiveGreasedQuicBitPackets,
                 out QuicBufferLease openedPacket,
                 out int payloadOffset,
-                out int payloadLength))
+                out int payloadLength,
+                handshakeHistory.Expected))
         {
             if (diagnosticsEnabled)
             {
@@ -683,7 +691,9 @@ internal sealed partial class QuicConnectionRuntime
                     datagram.Span));
             }
 
-            if (allowDeferredBuffering)
+            if (allowDeferredBuffering
+                && (observedPeerInitialSourceConnectionId is null
+                    || !observedPeerInitialSourceConnectionId.Value.Span.SequenceEqual(sourceConnectionId.Span)))
             {
                 _ = TryBufferEstablishmentHandshakePacketForDeferredRetry(packetReceivedEvent);
             }
@@ -693,6 +703,12 @@ internal sealed partial class QuicConnectionRuntime
 
         try
         {
+            if (!TryExpandOpenedPacketNumber(openedPacket.Span, payloadOffset, QuicPacketNumberSpace.Handshake, out ulong packetNumber)
+                || !handshakeHistory.IsNew(packetNumber))
+            {
+                return false;
+            }
+
             ReadOnlySpan<byte> payload = openedPacket.Span.Slice(payloadOffset, payloadLength);
             QuicWeaklyProtectedPacketPayloadValidationResult payloadValidation =
                 QuicPacketFrameLegality.ValidateWeaklyProtectedHandshakePayload(payload, QuicTlsEncryptionLevel.Handshake);
@@ -719,22 +735,13 @@ internal sealed partial class QuicConnectionRuntime
                 ref effects);
             if (packetProcessed)
             {
-                if (!TryExpandOpenedPacketNumber(
-                        openedPacket.Span,
-                        payloadOffset,
-                        QuicPacketNumberSpace.Handshake,
-                        out ulong packetNumber))
-                {
-                    return false;
-                }
-
                 RecordIncomingPacket(
                     QuicPacketNumberSpace.Handshake,
                     packetNumber,
                     packetAckEliciting,
                     nowTicks,
                     packetReceivedEvent.EcnCounts);
-                UpdateObservedPacketNumber(QuicPacketNumberSpace.Handshake, packetNumber);
+                handshakeHistory.Record(packetNumber);
             }
 
             if (packetProcessed && tlsState.Role == QuicTlsRole.Server)
@@ -767,12 +774,9 @@ internal sealed partial class QuicConnectionRuntime
                 out _,
                 out ReadOnlyMemory<byte> sourceConnectionId,
                 out _)
-            || sourceConnectionId.IsEmpty
             || (observedPeerInitialSourceConnectionId is not null
                 && !allowClientPeerInitialReplacementBeforeTranscript
-                && !observedPeerInitialSourceConnectionId.Value.Span.SequenceEqual(sourceConnectionId.Span))
-            || (observedPeerInitialSourceConnectionId is not null
-                && observedPeerInitialSourceConnectionId.Value.Span.SequenceEqual(sourceConnectionId.Span)))
+                && !observedPeerInitialSourceConnectionId.Value.Span.SequenceEqual(sourceConnectionId.Span)))
         {
             return false;
         }
@@ -816,34 +820,25 @@ internal sealed partial class QuicConnectionRuntime
         long nowTicks,
         ref QuicConnectionEffectAccumulator effects)
     {
-        if (acceptedPeerInitialSourceConnectionId.Length == 0
-            || bufferedEstablishmentHandshakePackets.Count == 0)
-        {
-            return false;
-        }
-
-        List<BufferedEstablishmentHandshakePacket>? matchingPackets = null;
-        for (int index = bufferedEstablishmentHandshakePackets.Count - 1; index >= 0; index--)
-        {
-            BufferedEstablishmentHandshakePacket bufferedPacket = bufferedEstablishmentHandshakePackets[index];
-            if (!bufferedPacket.SourceConnectionId.Span.SequenceEqual(acceptedPeerInitialSourceConnectionId))
-            {
-                continue;
-            }
-
-            matchingPackets ??= [];
-            matchingPackets.Insert(0, bufferedPacket);
-            bufferedEstablishmentHandshakePackets.RemoveAt(index);
-        }
-
-        if (matchingPackets is null)
+        if (bufferedEstablishmentHandshakePackets.Count == 0
+            || effects.PendingPeerClose is not null
+            || !tlsState.TryGetHandshakeOpenPacketProtectionMaterial(out _))
         {
             return false;
         }
 
         bool stateChanged = false;
-        foreach (BufferedEstablishmentHandshakePacket bufferedPacket in matchingPackets)
+        for (int index = 0; index < bufferedEstablishmentHandshakePackets.Count;)
         {
+            BufferedEstablishmentHandshakePacket bufferedPacket = bufferedEstablishmentHandshakePackets[index];
+            if (!bufferedPacket.SourceConnectionId.Span.SequenceEqual(acceptedPeerInitialSourceConnectionId))
+            {
+                index++;
+                continue;
+            }
+
+            // Detach before dispatch. A terminal transition can release the rest of the queue.
+            bufferedEstablishmentHandshakePackets.RemoveAt(index);
             try
             {
                 stateChanged |= TryHandleHandshakePacketReceived(
@@ -859,6 +854,11 @@ internal sealed partial class QuicConnectionRuntime
             finally
             {
                 bufferedPacket.Dispose();
+            }
+
+            if (effects.PendingPeerClose is not null || phase != QuicConnectionPhase.Establishing)
+            {
+                break;
             }
         }
 
@@ -1288,6 +1288,12 @@ internal sealed partial class QuicConnectionRuntime
                     }
 
                     openedPacketOwned = true;
+                    if (!TryExpandOpenedApplicationPacketNumber(openedPacket.Span, payloadOffset, out ulong successorNumber)
+                        || !applicationHistory.IsNew(successorNumber))
+                    {
+                        return stateChanged;
+                    }
+
                     if (canReplaceAcknowledgedRetainedOldMaterial)
                     {
                         if (!TryDiscardRetainedOldOneRttKeyMaterial(ref effects))
@@ -1358,6 +1364,12 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
+        if (!TryExpandOpenedApplicationPacketNumber(openedPacket.Span, payloadOffset, out ulong packetNumber)
+            || !applicationHistory.IsNew(packetNumber))
+        {
+            return stateChanged;
+        }
+
         stateChanged |= TryCompleteServerHandshakeFromOpenedOneRttPacket(nowTicks, ref effects);
 
         if (keyPhase
@@ -1370,17 +1382,6 @@ internal sealed partial class QuicConnectionRuntime
             }
 
             stateChanged = true;
-        }
-
-        if (!TryExpandOpenedApplicationPacketNumber(openedPacket.Span, payloadOffset, out ulong packetNumber))
-        {
-            if (ApplicationReceiveDebugEnabled)
-            {
-                Console.Error.WriteLine(
-                    $"app-rx packet-number-failed role={tlsState.Role} payloadOffset={payloadOffset} datagram={packetReceivedEvent.Datagram.Length}.");
-            }
-
-            return false;
         }
 
         bool receivedSpinBit = (openedPacket.Span[0] & QuicPacketHeaderBits.SpinBitMask) != 0;
@@ -1411,8 +1412,7 @@ internal sealed partial class QuicConnectionRuntime
             stateChanged = true;
         }
 
-        bool packetNumberAdvancesTheHighestObservedValue = !hasObservedApplicationPacketNumber
-            || packetNumber > largestObservedApplicationPacketNumber;
+        bool packetNumberAdvancesTheHighestObservedValue = packetNumber >= applicationHistory.Expected;
         bool processedCryptoFrame = false;
         bool processedStreamFrame = false;
         bool processedApplicationAckFrame = false;
@@ -2113,7 +2113,7 @@ internal sealed partial class QuicConnectionRuntime
             nowTicks,
             packetReceivedEvent.EcnCounts);
 
-        UpdateObservedPacketNumber(QuicPacketNumberSpace.ApplicationData, packetNumber);
+        applicationHistory.Record(packetNumber);
         if (!openedWithRetainedOldOpenMaterial
             && tlsState.KeyUpdateInstalled
             && tlsState.CurrentOneRttKeyPhase != 0
@@ -2213,13 +2213,15 @@ internal sealed partial class QuicConnectionRuntime
                     zeroRttOpenMaterial,
                     out openedPacket,
                     out int payloadOffset,
-                    out int payloadLength))
+                    out int payloadLength,
+                    applicationHistory.Expected))
             {
                 return false;
             }
 
             openedPacketOwned = true;
-            if (!TryExpandOpenedApplicationPacketNumber(openedPacket.Span, payloadOffset, out ulong packetNumber))
+            if (!TryExpandOpenedApplicationPacketNumber(openedPacket.Span, payloadOffset, out ulong packetNumber)
+                || !applicationHistory.IsNew(packetNumber))
             {
                 return false;
             }
@@ -2386,7 +2388,7 @@ internal sealed partial class QuicConnectionRuntime
                 nowTicks,
                 packetReceivedEvent.EcnCounts);
 
-            UpdateObservedPacketNumber(QuicPacketNumberSpace.ApplicationData, packetNumber);
+            applicationHistory.Record(packetNumber);
 
             if (TrySendPendingApplicationAck(nowTicks, ref effects))
             {
@@ -2441,8 +2443,8 @@ internal sealed partial class QuicConnectionRuntime
             QuicMetrics.RecordApplicationImmediateAckTrigger(
                 tlsState.Role,
                 immediateAckTrigger,
-                hasObservedApplicationPacketNumber,
-                largestObservedApplicationPacketNumber,
+                applicationHistory.Expected != 0,
+                applicationHistory.Expected == 0 ? 0 : applicationHistory.Expected - 1,
                 packetNumber);
         }
     }
@@ -2472,17 +2474,9 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        ulong truncatedPacketNumber = 0;
-        for (int index = packetNumberOffset; index < payloadOffset; index++)
-        {
-            truncatedPacketNumber = (truncatedPacketNumber << BitsPerByte) | openedPacket[index];
-        }
-
-        ulong expectedPacketNumber = GetExpectedReceivedPacketNumber(packetNumberSpace);
-        packetNumber = QuicPacketNumberEncoding.ExpandTruncatedPacketNumber(
-            truncatedPacketNumber,
-            packetNumberLength,
-            expectedPacketNumber);
+        packetNumber = QuicPacketNumberEncoding.Decode(
+            openedPacket.Slice(packetNumberOffset, packetNumberLength),
+            GetExpectedReceivedPacketNumber(packetNumberSpace));
         return true;
     }
 
@@ -2498,48 +2492,15 @@ internal sealed partial class QuicConnectionRuntime
             out packetNumber);
     }
 
-    private ulong GetExpectedReceivedPacketNumber(QuicPacketNumberSpace packetNumberSpace)
+    internal ulong GetExpectedReceivedPacketNumber(QuicPacketNumberSpace packetNumberSpace)
     {
         return packetNumberSpace switch
         {
-            QuicPacketNumberSpace.Initial => hasObservedInitialPacketNumber
-                ? largestObservedInitialPacketNumber + 1
-                : 0,
-            QuicPacketNumberSpace.Handshake => hasObservedHandshakePacketNumber
-                ? largestObservedHandshakePacketNumber + 1
-                : 0,
-            QuicPacketNumberSpace.ApplicationData => hasObservedApplicationPacketNumber
-                ? largestObservedApplicationPacketNumber + 1
-                : 0,
+            QuicPacketNumberSpace.Initial => initialHistory.Expected,
+            QuicPacketNumberSpace.Handshake => handshakeHistory.Expected,
+            QuicPacketNumberSpace.ApplicationData => applicationHistory.Expected,
             _ => throw new InvalidOperationException($"Unsupported packet number space {packetNumberSpace}."),
         };
-    }
-
-    private void UpdateObservedPacketNumber(QuicPacketNumberSpace packetNumberSpace, ulong packetNumber)
-    {
-        switch (packetNumberSpace)
-        {
-            case QuicPacketNumberSpace.Initial:
-                largestObservedInitialPacketNumber = hasObservedInitialPacketNumber
-                    ? Math.Max(largestObservedInitialPacketNumber, packetNumber)
-                    : packetNumber;
-                hasObservedInitialPacketNumber = true;
-                break;
-            case QuicPacketNumberSpace.Handshake:
-                largestObservedHandshakePacketNumber = hasObservedHandshakePacketNumber
-                    ? Math.Max(largestObservedHandshakePacketNumber, packetNumber)
-                    : packetNumber;
-                hasObservedHandshakePacketNumber = true;
-                break;
-            case QuicPacketNumberSpace.ApplicationData:
-                largestObservedApplicationPacketNumber = hasObservedApplicationPacketNumber
-                    ? Math.Max(largestObservedApplicationPacketNumber, packetNumber)
-                    : packetNumber;
-                hasObservedApplicationPacketNumber = true;
-                break;
-            default:
-                throw new InvalidOperationException($"Unsupported packet number space {packetNumberSpace}.");
-        }
     }
 
     private static QuicConnectionCloseMetadata CreateCloseMetadata(QuicConnectionCloseFrame frame)

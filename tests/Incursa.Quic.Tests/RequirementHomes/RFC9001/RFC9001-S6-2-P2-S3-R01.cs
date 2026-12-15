@@ -86,7 +86,8 @@ public sealed class RFC9001_S6_2_P2_S3_R01
                 out QuicTlsPacketProtectionMaterial successorOpenMaterial,
                 out QuicTlsPacketProtectionMaterial successorProtectMaterial));
 
-            QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+            QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
+            ulong firstPacketNumber = peerCoordinator.NextApplicationPacketNumber;
             List<QuicConnectionSendDatagramEffect> sendEffects = [];
             for (int packetIndex = 0; packetIndex < packetCount; packetIndex++)
             {
@@ -113,7 +114,8 @@ public sealed class RFC9001_S6_2_P2_S3_R01
                     out bool observedKeyPhase,
                     out QuicAckFrame ackFrame)
                 && observedKeyPhase
-                && ackFrame.LargestAcknowledged >= 1UL);
+                && ackFrame.LargestAcknowledged >= firstPacketNumber
+                && ackFrame.LargestAcknowledged < peerCoordinator.NextApplicationPacketNumber);
             Assert.DoesNotContain(sendEffects, effect =>
                 TryOpenAckDatagram(
                     effect.Datagram.Span,
@@ -139,7 +141,8 @@ public sealed class RFC9001_S6_2_P2_S3_R01
         QuicTlsPacketProtectionMaterial phaseOneProtectMaterial =
             runtime.TlsState.OneRttProtectPacketProtectionMaterial!.Value;
 
-        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
+        ulong firstPacketNumber = peerCoordinator.NextApplicationPacketNumber;
         List<QuicConnectionSendDatagramEffect> sendEffects = [];
         for (int packetIndex = 0; packetIndex < 4; packetIndex++)
         {
@@ -166,7 +169,8 @@ public sealed class RFC9001_S6_2_P2_S3_R01
                 out bool observedKeyPhase,
                 out QuicAckFrame ackFrame)
             && !observedKeyPhase
-            && ackFrame.LargestAcknowledged <= 3UL)
+            && ackFrame.LargestAcknowledged >= firstPacketNumber
+            && ackFrame.LargestAcknowledged < peerCoordinator.NextApplicationPacketNumber)
             .ToArray();
         Assert.NotEmpty(updatedKeyAckEffects);
 
@@ -197,7 +201,8 @@ public sealed class RFC9001_S6_2_P2_S3_R01
         QuicTlsPacketProtectionMaterial phaseThreeProtectMaterial =
             runtime.TlsState.OneRttProtectPacketProtectionMaterial!.Value;
 
-        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
+        ulong firstPacketNumber = peerCoordinator.NextApplicationPacketNumber;
         List<QuicConnectionSendDatagramEffect> sendEffects = [];
         for (int packetIndex = 0; packetIndex < 4; packetIndex++)
         {
@@ -224,7 +229,8 @@ public sealed class RFC9001_S6_2_P2_S3_R01
                 out bool observedKeyPhase,
                 out QuicAckFrame ackFrame)
             && !observedKeyPhase
-            && ackFrame.LargestAcknowledged <= 3UL)
+            && ackFrame.LargestAcknowledged >= firstPacketNumber
+            && ackFrame.LargestAcknowledged < peerCoordinator.NextApplicationPacketNumber)
             .ToArray();
         Assert.NotEmpty(updatedKeyAckEffects);
 
@@ -255,7 +261,8 @@ public sealed class RFC9001_S6_2_P2_S3_R01
         QuicTlsPacketProtectionMaterial phaseFourProtectMaterial =
             runtime.TlsState.OneRttProtectPacketProtectionMaterial!.Value;
 
-        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
+        ulong firstPacketNumber = peerCoordinator.NextApplicationPacketNumber;
         List<QuicConnectionSendDatagramEffect> sendEffects = [];
         for (int packetIndex = 0; packetIndex < 4; packetIndex++)
         {
@@ -282,7 +289,8 @@ public sealed class RFC9001_S6_2_P2_S3_R01
                 out bool observedKeyPhase,
                 out QuicAckFrame ackFrame)
             && observedKeyPhase
-            && ackFrame.LargestAcknowledged <= 3UL)
+            && ackFrame.LargestAcknowledged >= firstPacketNumber
+            && ackFrame.LargestAcknowledged < peerCoordinator.NextApplicationPacketNumber)
             .ToArray();
         Assert.NotEmpty(updatedKeyAckEffects);
 
@@ -313,7 +321,8 @@ public sealed class RFC9001_S6_2_P2_S3_R01
             out QuicTlsPacketProtectionMaterial successorOpenMaterial,
             out QuicTlsPacketProtectionMaterial successorProtectMaterial));
 
-        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
+        ulong firstPacketNumber = peerCoordinator.NextApplicationPacketNumber;
         List<QuicConnectionSendDatagramEffect> sendEffects = [];
         for (int packetIndex = 0; packetIndex < 4; packetIndex++)
         {
@@ -339,7 +348,8 @@ public sealed class RFC9001_S6_2_P2_S3_R01
                 out bool observedKeyPhase,
                 out QuicAckFrame ackFrame)
             && observedKeyPhase
-            && ackFrame.LargestAcknowledged >= 1UL)
+            && ackFrame.LargestAcknowledged >= firstPacketNumber
+            && ackFrame.LargestAcknowledged < peerCoordinator.NextApplicationPacketNumber)
             .ToArray();
         Assert.NotEmpty(updatedKeyAckEffects);
         QuicConnectionSendDatagramEffect ackEffect = updatedKeyAckEffects[0];

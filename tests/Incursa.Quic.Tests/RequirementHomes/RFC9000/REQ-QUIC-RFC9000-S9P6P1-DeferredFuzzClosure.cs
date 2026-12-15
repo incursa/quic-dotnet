@@ -228,6 +228,7 @@ public sealed class REQ_QUIC_RFC9000_S9P6P1_DeferredFuzzClosure
         QuicHandshakeFlowCoordinator coordinator = new(
             runtime.CurrentPeerDestinationConnectionId,
             runtime.CurrentHandshakeSourceConnectionId);
+        coordinator.ContinueApplicationSequence(runtime);
         Assert.True(coordinator.TryBuildProtectedApplicationDataPacket(
             payload,
             runtime.TlsState.OneRttOpenPacketProtectionMaterial.Value,

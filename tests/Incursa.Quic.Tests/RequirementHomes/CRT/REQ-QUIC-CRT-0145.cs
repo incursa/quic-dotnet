@@ -108,7 +108,7 @@ public sealed class REQ_QUIC_CRT_0145
         Assert.True(runtime.TrySetHandshakeDestinationConnectionId(KeyPhaseDestinationConnectionId));
 
         byte[] protectedPacket = BuildProtectedApplicationPacket(
-            CreatePacketCoordinator(),
+            QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime),
             CreateOneRttPacketProtectionMaterial(),
             keyPhase: true);
 
@@ -135,7 +135,7 @@ public sealed class REQ_QUIC_CRT_0145
         QuicTlsPacketProtectionMaterial previousProtectMaterial = runtime.TlsState.OneRttProtectPacketProtectionMaterial!.Value;
 
         byte[] duplicatePacket = BuildProtectedApplicationPacket(
-            CreatePacketCoordinator(),
+            QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime),
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value,
             keyPhase: true);
 
@@ -300,7 +300,7 @@ public sealed class REQ_QUIC_CRT_0145
             out QuicTlsPacketProtectionMaterial successorOpenMaterial,
             out _));
 
-        byte[] protectedPacket = QuicRfc9001KeyPhaseTestSupport.CreateSuccessorPhaseOneApplicationPacket(successorOpenMaterial);
+        byte[] protectedPacket = QuicRfc9001KeyPhaseTestSupport.CreateSuccessorPhaseOneApplicationPacket(successorOpenMaterial, runtime);
 
         return runtime.Transition(
             new QuicConnectionPacketReceivedEvent(

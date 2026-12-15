@@ -159,6 +159,7 @@ internal static class QuicConnectionIdLifecycleTestSupport
             destinationConnectionId.ToArray(),
             QuicS17P2P3TestSupport.PacketSourceConnectionId);
 
+        coordinator.ContinueApplicationSequence(runtime);
         Assert.True(coordinator.TryBuildProtectedApplicationDataPacket(
             payload,
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value,

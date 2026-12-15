@@ -45,7 +45,7 @@ public sealed class RFC9001_S6_4_P2_S2_R01
         QuicTlsPacketProtectionMaterial currentOpenMaterial =
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value;
 
-        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
         Assert.True(peerCoordinator.TryBuildProtectedApplicationDataPacket(
             QuicRfc9001KeyPhaseTestSupport.CreatePingPayload(),
             retainedOldOpenMaterial,
@@ -98,7 +98,7 @@ public sealed class RFC9001_S6_4_P2_S2_R01
             QuicTlsPacketProtectionMaterial currentOpenMaterial =
                 runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value;
 
-            QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+            QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
             Assert.True(peerCoordinator.TryBuildProtectedApplicationDataPacket(
                 CreateAckElicitingPayload(random.Next(1, 96)),
                 currentOpenMaterial,
@@ -149,7 +149,7 @@ public sealed class RFC9001_S6_4_P2_S2_R01
         QuicTlsPacketProtectionMaterial currentOpenMaterial =
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value;
 
-        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
         Assert.True(peerCoordinator.TryBuildProtectedApplicationDataPacket(
             QuicRfc9001KeyPhaseTestSupport.CreatePingPayload(),
             currentOpenMaterial,

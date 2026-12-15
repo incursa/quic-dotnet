@@ -1,0 +1,43 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "WI-QUIC-RECEIVE-0001",
+  "artifact_type": "work_item",
+  "title": "Packet processing and deferred Handshake replay",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0264",
+    "REQ-QUIC-CRT-0265",
+    "REQ-QUIC-CRT-0266",
+    "REQ-QUIC-CRT-0267",
+    "REQ-QUIC-CRT-0268",
+    "REQ-QUIC-CRT-0269",
+    "REQ-QUIC-RFC9000-0682",
+    "RFC9000-S12-2-P4-S2-R01",
+    "RFC9000-S12-2-P5-S1-R01",
+    "RFC9000-S12-2-P5-S2-R01",
+    "RFC9000-S12-2-P5-S2-R02",
+    "REQ-QUIC-RFC9000-0712",
+    "REQ-QUIC-RFC9000-S12P3-0012",
+    "RFC9000-S13-2-3-P6-S1-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RECEIVE",
+    "SPEC-QUIC-RFC9000"
+  ],
+  "design_links": [
+    "ARC-QUIC-RECEIVE-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-RECEIVE-0001"
+  ],
+  "summary": "Check packet identity before delivering frames.",
+  "planned_changes": "Enforce destination consistency, use per-space number history and retry matching client Handshake packets on readiness.",
+  "verification_plan": "Decode real protected flights, vary key order, model history with a set and run receive benchmarks.",
+  "out_of_scope": [
+    "Sender packing policy",
+    "General TLS scheduling"
+  ],
+  "completion_notes": "The receiver checks each coalesced destination and uses reconstructed numbers for opening and independent duplicate history. Both application encryption levels share one receive space. A client retries owned Handshake copies for the accepted peer once Initial and receive protection are available."
+}

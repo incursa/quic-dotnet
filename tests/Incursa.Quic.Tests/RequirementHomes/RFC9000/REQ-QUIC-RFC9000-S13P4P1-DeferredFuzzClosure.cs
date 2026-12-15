@@ -197,7 +197,7 @@ public sealed class REQ_QUIC_RFC9000_S13P4P1_DeferredFuzzClosure
 
         return QuicConnectionIdLifecycleTestSupport.BuildOneRttPacket(
             scenario.ClientRuntime,
-            scenario.ServerSourceConnectionId,
+            scenario.ClientSourceConnectionId,
             QuicS12P3TestSupport.CreatePingPayload());
     }
 }

@@ -290,6 +290,7 @@ The benchmark project also contains the following permanent suites:
 - `QuicAeadKeyLifecycleBenchmarks`
 - `QuicTransportParametersBenchmarks`
 - `QuicHeaderParsingBenchmarks`
+- `QuicReceivedPacketHistoryBenchmarks`
 - `QuicStreamParsingBenchmarks`
 - `QuicVariableLengthIntegerBenchmarks`
 - `QuicInitialPacketProtectionBenchmarks`

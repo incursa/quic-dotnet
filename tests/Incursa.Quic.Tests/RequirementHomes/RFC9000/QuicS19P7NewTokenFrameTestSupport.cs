@@ -57,6 +57,7 @@ internal static class QuicS19P7NewTokenFrameTestSupport
         byte[] destinationConnectionId = runtime.CurrentPeerDestinationConnectionId.ToArray();
         QuicHandshakeFlowCoordinator coordinator = new(destinationConnectionId);
         Assert.True(coordinator.TrySetDestinationConnectionId(destinationConnectionId));
+        coordinator.ContinueApplicationSequence(runtime);
         Assert.True(coordinator.TryBuildProtectedApplicationDataPacket(
             payload,
             runtime.TlsState.OneRttOpenPacketProtectionMaterial.Value,

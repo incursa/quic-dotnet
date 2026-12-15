@@ -12,6 +12,8 @@ namespace Incursa.Quic.Tests;
 [Requirement("REQ-QUIC-CRT-0147")]
 public sealed class REQ_QUIC_CRT_0147
 {
+    private const int FirstPacketClientHelloBytes = 1024;
+
     private const ushort Tls13Version = 0x0304;
     private const ushort HelloRetryRequestSelectedGroupExtensionLength = sizeof(ushort);
 
@@ -765,7 +767,7 @@ public sealed class REQ_QUIC_CRT_0147
     [Fact]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
-    public void FragmentedRetryEligibleDuplicateInitialAfterHelloRetryRequestReplaysThePendingHrrPacket()
+    public void OnlyRetransmittedCryptoInAFreshInitialReplaysThePendingHrrPacket()
     {
         byte[] originalDestinationConnectionId = Convert.FromHexString("E699B5051BFC2232F62A176D7ECB0AF4A0A29930");
         byte[] serverSourceConnectionId = Convert.FromHexString("C19E25085E926C93");
@@ -804,13 +806,24 @@ public sealed class REQ_QUIC_CRT_0147
         QuicConnectionTransitionResult duplicateInitialResult = serverRuntime.Transition(
             new QuicConnectionPacketReceivedEvent(ObservedAtTicks: 3, pathIdentity, clientInitialPackets[1]),
             nowTicks: 3);
-        QuicConnectionSendDatagramEffect[] replayEffects = duplicateInitialResult.Effects
+        Assert.Empty(duplicateInitialResult.Effects.OfType<QuicConnectionSendDatagramEffect>());
+
+        byte[] retransmission = BuildProtectedClientInitialPacket(
+            originalDestinationConnectionId,
+            originalDestinationConnectionId,
+            retryEligibleClientHello.AsSpan(FirstPacketClientHelloBytes),
+            cryptoPayloadOffset: FirstPacketClientHelloBytes,
+            packetNumber: 2);
+        QuicConnectionTransitionResult retransmissionResult = serverRuntime.Transition(
+            new QuicConnectionPacketReceivedEvent(ObservedAtTicks: 4, pathIdentity, retransmission),
+            nowTicks: 4);
+        QuicConnectionSendDatagramEffect[] replayEffects = retransmissionResult.Effects
             .OfType<QuicConnectionSendDatagramEffect>()
             .Where(static effect => IsPacketNumberSpace(effect, QuicPacketNumberSpace.Initial))
             .ToArray();
         Assert.True(
             replayEffects.Length == 1,
-            $"postHrr={DescribeRuntimeResult(serverRuntime, secondInitialResult)} | firstHrr={firstHrrFrame.Offset}+{firstHrrFrame.CryptoData.Length} | duplicateResult={DescribeRuntimeResult(serverRuntime, duplicateInitialResult)} | duplicate={DescribeClientInitialCryptoFrames(originalDestinationConnectionId, clientInitialPackets[1])}");
+            $"postHrr={DescribeRuntimeResult(serverRuntime, secondInitialResult)} | firstHrr={firstHrrFrame.Offset}+{firstHrrFrame.CryptoData.Length} | retransmissionResult={DescribeRuntimeResult(serverRuntime, retransmissionResult)} | retransmission={DescribeClientInitialCryptoFrames(originalDestinationConnectionId, retransmission)}");
         QuicConnectionSendDatagramEffect replayedHrrEffect = replayEffects[0];
         Assert.False(serverRuntime.TlsState.HandshakeKeysAvailable, DescribeRuntimeResult(serverRuntime, duplicateInitialResult));
         Assert.Null(serverRuntime.TlsState.StagedPeerTransportParameters);
@@ -1539,8 +1552,6 @@ public sealed class REQ_QUIC_CRT_0147
         ReadOnlySpan<byte> clientHello,
         int minimumProtectedPacketLength = 0)
     {
-        const int FirstPacketClientHelloBytes = 1024;
-
         Assert.False(clientHello.IsEmpty);
         List<byte[]> packets = [];
         int offset = 0;

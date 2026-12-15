@@ -108,7 +108,7 @@ public sealed class REQ_QUIC_RFC9001_S6P5_0002
 
         QuicTlsPacketProtectionMaterial currentPhaseOneMaterial =
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value;
-        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
         SkipPacketNumbers(peerCoordinator, currentPhaseOneMaterial, keyPhase: true, count: 8);
         Assert.True(peerCoordinator.TryBuildProtectedApplicationDataPacket(
             QuicRfc9001KeyPhaseTestSupport.CreatePingPayload(),
@@ -170,7 +170,7 @@ public sealed class REQ_QUIC_RFC9001_S6P5_0002
 
         QuicTlsPacketProtectionMaterial currentPhaseThreeMaterial =
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value;
-        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
         SkipPacketNumbers(peerCoordinator, currentPhaseThreeMaterial, keyPhase: true, count: 8);
         Assert.True(peerCoordinator.TryBuildProtectedApplicationDataPacket(
             QuicRfc9001KeyPhaseTestSupport.CreatePingPayload(),
@@ -232,7 +232,7 @@ public sealed class REQ_QUIC_RFC9001_S6P5_0002
 
         QuicTlsPacketProtectionMaterial currentPhaseFourMaterial =
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value;
-        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
         SkipPacketNumbers(peerCoordinator, currentPhaseFourMaterial, keyPhase: false, count: 8);
         Assert.True(peerCoordinator.TryBuildProtectedApplicationDataPacket(
             QuicRfc9001KeyPhaseTestSupport.CreatePingPayload(),
@@ -354,7 +354,7 @@ public sealed class REQ_QUIC_RFC9001_S6P5_0002
 
             QuicTlsPacketProtectionMaterial currentPhaseOneMaterial =
                 runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value;
-            QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+            QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
             SkipPacketNumbers(peerCoordinator, currentPhaseOneMaterial, keyPhase: true, count: 8);
             Assert.True(peerCoordinator.TryBuildProtectedApplicationDataPacket(
                 CreateAckElicitingPayload(random.Next(1, 96)),
@@ -412,7 +412,7 @@ public sealed class REQ_QUIC_RFC9001_S6P5_0002
 
             QuicTlsPacketProtectionMaterial currentPhaseThreeMaterial =
                 runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value;
-            QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+            QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
             SkipPacketNumbers(peerCoordinator, currentPhaseThreeMaterial, keyPhase: true, count: 8);
             Assert.True(peerCoordinator.TryBuildProtectedApplicationDataPacket(
                 CreateAckElicitingPayload(random.Next(1, 96)),
@@ -470,7 +470,7 @@ public sealed class REQ_QUIC_RFC9001_S6P5_0002
 
             QuicTlsPacketProtectionMaterial currentPhaseFourMaterial =
                 runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value;
-            QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+            QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
             SkipPacketNumbers(peerCoordinator, currentPhaseFourMaterial, keyPhase: false, count: 8);
             Assert.True(peerCoordinator.TryBuildProtectedApplicationDataPacket(
                 CreateAckElicitingPayload(random.Next(1, 96)),

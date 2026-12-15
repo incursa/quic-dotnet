@@ -154,9 +154,11 @@ internal static class QuicPostHandshakeTicketTestSupport
             leafKey,
             leafCertificateDer);
 
+        QuicHandshakeFlowCoordinator sender = new(PacketConnectionId, PacketSourceConnectionId);
         ulong transcriptOffset = 0;
         Assert.True(TransitionHandshakePacket(
             runtime,
+            sender,
             serverHelloTranscript,
             handshakePacketMaterial,
             transcriptOffset,
@@ -168,6 +170,7 @@ internal static class QuicPostHandshakeTicketTestSupport
 
         Assert.True(TransitionHandshakePacket(
             runtime,
+            sender,
             encryptedExtensionsTranscript,
             handshakePacketMaterial,
             transcriptOffset,
@@ -177,6 +180,7 @@ internal static class QuicPostHandshakeTicketTestSupport
 
         Assert.True(TransitionHandshakePacket(
             runtime,
+            sender,
             certificateTranscript,
             handshakePacketMaterial,
             transcriptOffset,
@@ -186,6 +190,7 @@ internal static class QuicPostHandshakeTicketTestSupport
 
         Assert.True(TransitionHandshakePacket(
             runtime,
+            sender,
             certificateVerifyTranscript,
             handshakePacketMaterial,
             transcriptOffset,
@@ -195,6 +200,7 @@ internal static class QuicPostHandshakeTicketTestSupport
 
         Assert.True(TransitionHandshakePacket(
             runtime,
+            sender,
             finishedTranscript,
             handshakePacketMaterial,
             transcriptOffset,
@@ -683,12 +689,13 @@ internal static class QuicPostHandshakeTicketTestSupport
 
     private static bool TransitionHandshakePacket(
         QuicConnectionRuntime runtime,
+        QuicHandshakeFlowCoordinator sender,
         ReadOnlySpan<byte> cryptoPayload,
         QuicTlsPacketProtectionMaterial material,
         ulong cryptoOffset,
         long observedAtTicks)
     {
-        byte[] protectedPacket = BuildProtectedHandshakePacket(material, cryptoPayload, cryptoOffset);
+        Assert.True(sender.TryBuildProtectedHandshakePacket(cryptoPayload, cryptoOffset, material, out byte[] protectedPacket));
         QuicConnectionTransitionResult result = runtime.Transition(
             new QuicConnectionPacketReceivedEvent(
                 ObservedAtTicks: observedAtTicks,
@@ -697,20 +704,6 @@ internal static class QuicPostHandshakeTicketTestSupport
             nowTicks: observedAtTicks);
 
         return result.StateChanged;
-    }
-
-    private static byte[] BuildProtectedHandshakePacket(
-        QuicTlsPacketProtectionMaterial material,
-        ReadOnlySpan<byte> cryptoPayload,
-        ulong cryptoOffset)
-    {
-        QuicHandshakeFlowCoordinator coordinator = new(PacketConnectionId, PacketSourceConnectionId);
-        Assert.True(coordinator.TryBuildProtectedHandshakePacket(
-            cryptoPayload,
-            cryptoOffset,
-            material,
-            out byte[] protectedPacket));
-        return protectedPacket;
     }
 
     private static QuicTlsPacketProtectionMaterial CreateHandshakeMaterial()

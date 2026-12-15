@@ -892,16 +892,16 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        ulong selectedPacketNumber = hasObservedApplicationPacketNumber
-            ? largestObservedApplicationPacketNumber
+        ulong selectedPacketNumber = applicationHistory.Expected != 0
+            ? applicationHistory.Expected - 1
             : 0UL;
         bool selected = false;
         foreach (QuicConnectionCandidatePathRecord candidatePath in candidatePaths.Values)
         {
             if (candidatePath.Validation.IsAbandoned
                 || !candidatePath.HasHighestNonProbingPacketNumber
-                || (hasObservedApplicationPacketNumber
-                    && candidatePath.HighestNonProbingPacketNumber < largestObservedApplicationPacketNumber)
+                || (applicationHistory.Expected != 0
+                    && candidatePath.HighestNonProbingPacketNumber < applicationHistory.Expected - 1)
                 || (selected
                     && candidatePath.HighestNonProbingPacketNumber <= selectedPacketNumber)
                 || !CanPromoteActivePathMigration(candidatePath.Identity))
@@ -1504,14 +1504,11 @@ internal sealed partial class QuicConnectionRuntime
         sendRuntime.TryDiscardPacketNumberSpace(QuicPacketNumberSpace.Initial, discardAckGenerationState: true);
         sendRuntime.TryDiscardPacketNumberSpace(QuicPacketNumberSpace.Handshake, discardAckGenerationState: true);
         sendRuntime.TryDiscardPacketNumberSpace(QuicPacketNumberSpace.ApplicationData, discardAckGenerationState: true);
-        largestObservedInitialPacketNumber = 0;
-        largestObservedHandshakePacketNumber = 0;
-        largestObservedApplicationPacketNumber = 0;
+        initialHistory = default;
+        handshakeHistory = default;
+        applicationHistory = default;
         lowestObservedCurrentOneRttKeyPhasePacketNumber = 0;
         observedCurrentOneRttKeyPhase = 0;
-        hasObservedInitialPacketNumber = false;
-        hasObservedHandshakePacketNumber = false;
-        hasObservedApplicationPacketNumber = false;
         hasObservedCurrentOneRttKeyPhasePacketNumber = false;
         recoveryController.Reset();
     }

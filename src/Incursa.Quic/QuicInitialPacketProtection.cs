@@ -377,7 +377,8 @@ internal sealed class QuicInitialPacketProtection
         ReadOnlySpan<byte> protectedPacket,
         Span<byte> destination,
         bool allowClearedFixedBit,
-        out int bytesWritten)
+        out int bytesWritten,
+        ulong? expectedPacketNumber = null)
     {
         return TryOpen(
             protectedPacket,
@@ -385,7 +386,8 @@ internal sealed class QuicInitialPacketProtection
             version,
             InboundMaterial,
             allowClearedFixedBit,
-            out bytesWritten);
+            out bytesWritten,
+            expectedPacketNumber);
     }
 
     /// <summary>
@@ -429,7 +431,8 @@ internal sealed class QuicInitialPacketProtection
         uint expectedVersion,
         QuicInitialPacketProtectionMaterial packetProtectionMaterial,
         bool allowClearedFixedBit,
-        out int bytesWritten)
+        out int bytesWritten,
+        ulong? expectedPacketNumber = null)
     {
         bytesWritten = default;
 
@@ -497,7 +500,9 @@ internal sealed class QuicInitialPacketProtection
             }
 
             Span<byte> nonce = stackalloc byte[AeadNonceLength];
-            BuildNonce(packetProtectionMaterial.AeadIvBytes, destination.Slice(packetNumberOffset, packetNumberLength), nonce);
+            ulong number = QuicPacketNumberEncoding.Decode(
+                destination.Slice(packetNumberOffset, packetNumberLength), expectedPacketNumber);
+            QuicPacketNumberEncoding.BuildNonce(packetProtectionMaterial.AeadIvBytes, number, nonce);
 
             if (!packetProtectionMaterial.TryDecryptPacketPayload(
                 nonce,

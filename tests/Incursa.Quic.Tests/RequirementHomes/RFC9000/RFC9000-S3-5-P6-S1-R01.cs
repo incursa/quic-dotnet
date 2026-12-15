@@ -168,6 +168,7 @@ public sealed class REQ_QUIC_RFC9000_0152
         ReadOnlySpan<byte> payload)
     {
         QuicHandshakeFlowCoordinator coordinator = new(PacketConnectionId);
+        coordinator.ContinueApplicationSequence(runtime);
         Assert.True(coordinator.TryBuildProtectedApplicationDataPacket(
             payload,
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value,

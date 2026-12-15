@@ -1,0 +1,52 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "VER-QUIC-RECEIVE-0001",
+  "artifact_type": "verification",
+  "title": "Packet processing and deferred Handshake replay",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0264",
+    "REQ-QUIC-CRT-0265",
+    "REQ-QUIC-CRT-0266",
+    "REQ-QUIC-CRT-0267",
+    "REQ-QUIC-CRT-0268",
+    "REQ-QUIC-CRT-0269",
+    "REQ-QUIC-RFC9000-0682",
+    "RFC9000-S12-2-P4-S2-R01",
+    "RFC9000-S12-2-P5-S1-R01",
+    "RFC9000-S12-2-P5-S2-R01",
+    "RFC9000-S12-2-P5-S2-R02",
+    "REQ-QUIC-RFC9000-0712",
+    "REQ-QUIC-RFC9000-S12P3-0012",
+    "RFC9000-S13-2-3-P6-S1-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RECEIVE",
+    "SPEC-QUIC-RFC9000",
+    "ARC-QUIC-RECEIVE-0001",
+    "WI-QUIC-RECEIVE-0001"
+  ],
+  "scope": "Receive dispatch after endpoint routing and client Handshake replay.",
+  "verification_method": "Release requirement cases, deterministic fuzzing and benchmark smoke checks.",
+  "procedure": [
+    "Vary packet destination, number, arrival order and open outcome. Observe packet history and ACK generation.",
+    "Inject Handshake before keys and before Initial, repeat it, overwrite the caller buffer and exercise eviction and cleanup.",
+    "Compare the rolling history with an independent set across gaps, rollover and reordering. Exercise packet number expansion at the 62-bit boundary and ACK retirement.",
+    "Run the Release tests for REQ_QUIC_CRT_0264, OneRttCannotReuseAnAdmittedZeroRttPacketNumber, OnlyRetransmittedCryptoInAFreshInitialReplaysThePendingHrrPacket and the RFC 9000 section 12 requirement homes. Run the three benchmark suites below with the Dry job."
+  ],
+  "expected_result": "Each eligible number is processed once. Rejected members leave later packets eligible. Replay does not account for a second UDP receive.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs",
+    "benchmarks/QuicEstablishmentHandshakeBufferingBenchmarks.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0147.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0153.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P5-S2-R01.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0682.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S12P3-0012.cs",
+    "benchmarks/QuicReceivedPacketHistoryBenchmarks.cs",
+    "benchmarks/QuicHeaderParsingBenchmarks.cs"
+  ],
+  "status_summary": "Five new regression cases failed before implementation. All 472 focused Release cases passed with independent Initial and Handshake receipts, a foreign destination, failed authentication, ACK retirement, 0-RTT to 1-RTT duplicate rejection, client replay order, eviction and peer close. A 12,000-step deterministic model checks window boundaries and reordering. While the client awaited keys, the Initial ACK could be built. This does not prove wire transmission during arbitrary asynchronous TLS work. Sixteen Dry benchmark cases exercised header parsing, receive history and buffer ownership without establishing throughput."
+}

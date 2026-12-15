@@ -204,6 +204,17 @@ internal sealed partial class QuicConnectionRuntime
         }
     }
 
+    private static bool MatchesCoalescedDestination(ReadOnlyMemory<byte> packet, ReadOnlySpan<byte> firstDestination)
+    {
+        if ((packet.Span[0] & QuicPacketHeaderBits.HeaderFormBitMask) == 0)
+        {
+            return packet.Span[1..].StartsWith(firstDestination);
+        }
+
+        return QuicPacketParsing.TryParseLongHeaderMemoryFields(packet, out _, out _, out var destination, out _, out _)
+            && destination.Span.SequenceEqual(firstDestination);
+    }
+
     private bool TryHandleReceivedPacketDatagram(
         QuicConnectionPacketReceivedContext packetReceivedEvent,
         long nowTicks,
@@ -214,6 +225,7 @@ internal sealed partial class QuicConnectionRuntime
         bool processedAnyPacket = false;
         int packetOffset = 0;
         int packetIndex = 0;
+        ReadOnlyMemory<byte> firstDestination = default;
 
         while (packetOffset < packetReceivedEvent.Datagram.Length)
         {
@@ -236,6 +248,22 @@ internal sealed partial class QuicConnectionRuntime
             QuicConnectionPacketReceivedContext packetEvent = packetOffset == 0 && packetLength == packetReceivedEvent.Datagram.Length
                 ? packetReceivedEvent
                 : packetReceivedEvent.WithBorrowedDatagramSlice(remainingDatagram[..packetLength]);
+
+            // RFC 9000 §12.2. Only the first packet was routed by the endpoint.
+            if (packetOffset == 0 && packetLength < remainingDatagram.Length)
+            {
+                if (!QuicPacketParsing.TryParseLongHeaderMemoryFields(
+                    packetEvent.Datagram, out _, out _, out firstDestination, out _, out _))
+                {
+                    return false;
+                }
+            }
+            else if (packetOffset != 0 && !MatchesCoalescedDestination(packetEvent.Datagram, firstDestination.Span))
+            {
+                packetOffset += packetLength;
+                packetIndex++;
+                continue;
+            }
 
             processedAnyPacket = true;
             if (diagnosticsEnabled)

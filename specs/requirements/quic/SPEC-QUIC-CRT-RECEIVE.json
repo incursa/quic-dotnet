@@ -1,0 +1,176 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "SPEC-QUIC-CRT-RECEIVE",
+  "artifact_type": "specification",
+  "title": "Packet processing and deferred Handshake replay",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-RECEIVE-0001",
+    "WI-QUIC-RECEIVE-0001",
+    "VER-QUIC-RECEIVE-0001"
+  ],
+  "capability": "packet-receive-history",
+  "purpose": "Process authenticated packets independently across receive spaces and TLS key transitions.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0264",
+      "title": "Reconstruct the full packet number",
+      "statement": "The receiver MUST use the number nearest the next expected value in the packet number space for both packet opening and receive accounting.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §17.1 and Appendix A.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::TruncatedNumbersUseTheExpectedWindow"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S17-N1-P7-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0265",
+      "title": "Retain bounded duplicate history",
+      "statement": "Each receive space MUST reject processed numbers and numbers below its retained history even after ACK ranges are retired.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §12.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::Fuzz_ReceiveHistoryMatchesReferenceSet",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::DuplicateHandshakeDoesNotRepeatEffects",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::DuplicateApplicationPacketCannotCloseConnection",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0153.cs::OneRttCannotReuseAnAdmittedZeroRttPacketNumber",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0147.cs::OnlyRetransmittedCryptoInAFreshInitialReplaysThePendingHrrPacket"
+        ]
+      },
+      "notes": [
+        "The local receive window spans 4096 numbers including the largest processed number. Lower numbers are uncertain and discarded. Initial and Handshake are independent. Early and regular application data share history."
+      ]
+    },
+    {
+      "id": "REQ-QUIC-CRT-0266",
+      "title": "Defer a client Handshake pending keys",
+      "statement": "An establishing client SHOULD retain a Handshake packet eligible for its peer attempt while TLS has yet to supply receive protection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9001 §4.1.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::DeferredHandshakeWaitsForBothInitialAndKeys"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9001-S4-N1-N4-P3-S3-R-0001",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0267",
+      "title": "Replay on readiness",
+      "statement": "When the accepted peer Initial and Handshake receive material are both available, the client MUST retry matching deferred packets once in arrival order through normal packet processing.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §12.2",
+          "RFC 9001 §4.1.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::DeferredHandshakeWaitsForBothInitialAndKeys",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::DeferredPacketsReplayInArrivalOrder",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::ReplayStopsAtPeerCloseWithEmptySourceId"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0268",
+      "title": "Continue during TLS delay",
+      "statement": "An endpoint awaiting TLS processing SHOULD continue to process and respond to packets for which it has usable keys.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9001 §4.1.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::DeferredHandshakeWaitsForBothInitialAndKeys"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9001-S4-N1-N4-P3-S5-R-0001",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0269",
+      "title": "Bound deferred ownership",
+      "statement": "The client MUST retain at most eight distinct deferred Handshake packet copies, releasing the oldest on overflow and all remaining copies when establishment ends.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9001 §4.1.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::DeferredQueueOwnsCopiesAndEvictsOldest",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::ReplayStopsAtPeerCloseWithEmptySourceId"
+        ]
+      }
+    }
+  ]
+}

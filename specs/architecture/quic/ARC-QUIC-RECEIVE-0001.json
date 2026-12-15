@@ -1,0 +1,41 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "ARC-QUIC-RECEIVE-0001",
+  "artifact_type": "architecture",
+  "title": "Packet processing and deferred Handshake replay",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0264",
+    "REQ-QUIC-CRT-0265",
+    "REQ-QUIC-CRT-0266",
+    "REQ-QUIC-CRT-0267",
+    "REQ-QUIC-CRT-0268",
+    "REQ-QUIC-CRT-0269",
+    "REQ-QUIC-RFC9000-0682",
+    "RFC9000-S12-2-P4-S2-R01",
+    "RFC9000-S12-2-P5-S1-R01",
+    "RFC9000-S12-2-P5-S2-R01",
+    "RFC9000-S12-2-P5-S2-R02",
+    "REQ-QUIC-RFC9000-0712",
+    "REQ-QUIC-RFC9000-S12P3-0012",
+    "RFC9000-S13-2-3-P6-S1-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RECEIVE",
+    "SPEC-QUIC-RFC9000"
+  ],
+  "purpose": "Separate successful packet receipt from ACK generation and raw datagram accounting.",
+  "design_summary": "Walk length-delimited packets against the first destination. Expand truncated numbers for authentication. Check for repeats after opening and commit history on successful processing. Keep history across migration and ACK pruning, and reset it with a new attempt. Replay only the selected peer queue when both prerequisites hold.",
+  "key_components": [
+    "QuicConnectionRuntime.Routing.cs",
+    "QuicConnectionRuntime.Protocol.cs",
+    "QuicReceivedPacketHistory.cs",
+    "QuicHandshakeFlowCoordinator.cs"
+  ],
+  "edge_cases_and_constraints": [
+    "Each receive space tracks the last 4096 numbers relative to its own largest processed number. One spare word separates partial words during wrap. Reject older arrivals even if an ACK range is retired.",
+    "Count UDP bytes once. A failed open cannot reserve the number. A known-key failure on the current attempt is not deferred."
+  ]
+}

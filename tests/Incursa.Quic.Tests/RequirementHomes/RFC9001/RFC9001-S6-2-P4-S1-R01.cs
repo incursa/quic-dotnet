@@ -37,7 +37,7 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
     {
         using QuicConnectionRuntime runtime = QuicPostHandshakeTicketTestSupport.CreateFinishedClientRuntime();
         QuicRfc9001KeyPhaseTestSupport.ConfigureKeyPhaseDestinationConnectionId(runtime);
-        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
 
         QuicTlsPacketProtectionMaterial currentOpenMaterial =
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value;
@@ -63,6 +63,7 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
         Assert.Equal(1U, newerKeyPacket.Value.OneRttKeyPhase);
 
         byte[] oldKeyAckPacket = BuildProtectedApplicationPacket(
+            runtime,
             retainedOldOpenMaterial,
             keyPhase: false,
             CreateAckPayload(oldKeyPacket.Key.PacketNumber));
@@ -102,6 +103,7 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
         QuicTlsPacketProtectionMaterial retainedPhaseTwoOpenMaterial =
             runtime.TlsState.RetainedOldOneRttOpenPacketProtectionMaterial!.Value;
         byte[] oldKeyAckPacket = BuildProtectedApplicationPacket(
+            runtime,
             retainedPhaseTwoOpenMaterial,
             keyPhase: false,
             CreateAckPayload(currentPhasePacketKey.PacketNumber));
@@ -148,6 +150,7 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
         QuicTlsPacketProtectionMaterial retainedPhaseTwoOpenMaterial =
             runtime.TlsState.RetainedOldOneRttOpenPacketProtectionMaterial!.Value;
         byte[] oldKeyAckPacket = BuildProtectedApplicationPacket(
+            runtime,
             retainedPhaseTwoOpenMaterial,
             keyPhase: false,
             CreateAckPayload(oldPhasePacketKey.PacketNumber));
@@ -187,6 +190,7 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
         QuicTlsPacketProtectionMaterial retainedPhaseThreeOpenMaterial =
             runtime.TlsState.RetainedOldOneRttOpenPacketProtectionMaterial!.Value;
         byte[] oldKeyAckPacket = BuildProtectedApplicationPacket(
+            runtime,
             retainedPhaseThreeOpenMaterial,
             keyPhase: true,
             CreateAckPayload(currentPhasePacketKey.PacketNumber));
@@ -233,6 +237,7 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
         QuicTlsPacketProtectionMaterial retainedPhaseThreeOpenMaterial =
             runtime.TlsState.RetainedOldOneRttOpenPacketProtectionMaterial!.Value;
         byte[] oldKeyAckPacket = BuildProtectedApplicationPacket(
+            runtime,
             retainedPhaseThreeOpenMaterial,
             keyPhase: true,
             CreateAckPayload(oldPhasePacketKey.PacketNumber));
@@ -272,6 +277,7 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
         QuicTlsPacketProtectionMaterial retainedPhaseFourOpenMaterial =
             runtime.TlsState.RetainedOldOneRttOpenPacketProtectionMaterial!.Value;
         byte[] oldKeyAckPacket = BuildProtectedApplicationPacket(
+            runtime,
             retainedPhaseFourOpenMaterial,
             keyPhase: false,
             CreateAckPayload(currentPhasePacketKey.PacketNumber));
@@ -318,6 +324,7 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
         QuicTlsPacketProtectionMaterial retainedPhaseFourOpenMaterial =
             runtime.TlsState.RetainedOldOneRttOpenPacketProtectionMaterial!.Value;
         byte[] oldKeyAckPacket = BuildProtectedApplicationPacket(
+            runtime,
             retainedPhaseFourOpenMaterial,
             keyPhase: false,
             CreateAckPayload(oldPhasePacketKey.PacketNumber));
@@ -347,7 +354,7 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
         {
             using QuicConnectionRuntime runtime = QuicPostHandshakeTicketTestSupport.CreateFinishedClientRuntime();
             QuicRfc9001KeyPhaseTestSupport.ConfigureKeyPhaseDestinationConnectionId(runtime);
-            QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+            QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
 
             QuicTlsPacketProtectionMaterial currentOpenMaterial =
                 runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value;
@@ -371,6 +378,7 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
                 observedAtTicks: iteration * 30 + 10);
 
             byte[] oldKeyAckPacket = BuildProtectedApplicationPacket(
+                runtime,
                 retainedOldOpenMaterial,
                 keyPhase: false,
                 CreateAckPayload(
@@ -413,6 +421,7 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
             QuicTlsPacketProtectionMaterial retainedPhaseTwoOpenMaterial =
                 runtime.TlsState.RetainedOldOneRttOpenPacketProtectionMaterial!.Value;
             byte[] oldKeyAckPacket = BuildProtectedApplicationPacket(
+                runtime,
                 retainedPhaseTwoOpenMaterial,
                 keyPhase: false,
                 CreateAckPayload(
@@ -454,6 +463,7 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
             QuicTlsPacketProtectionMaterial retainedPhaseThreeOpenMaterial =
                 runtime.TlsState.RetainedOldOneRttOpenPacketProtectionMaterial!.Value;
             byte[] oldKeyAckPacket = BuildProtectedApplicationPacket(
+                runtime,
                 retainedPhaseThreeOpenMaterial,
                 keyPhase: true,
                 CreateAckPayload(
@@ -495,6 +505,7 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
             QuicTlsPacketProtectionMaterial retainedPhaseFourOpenMaterial =
                 runtime.TlsState.RetainedOldOneRttOpenPacketProtectionMaterial!.Value;
             byte[] oldKeyAckPacket = BuildProtectedApplicationPacket(
+                runtime,
                 retainedPhaseFourOpenMaterial,
                 keyPhase: false,
                 CreateAckPayload(
@@ -540,6 +551,7 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
             QuicTlsPacketProtectionMaterial retainedPreviousOpenMaterial =
                 runtime.TlsState.RetainedOldOneRttOpenPacketProtectionMaterial!.Value;
             byte[] oldKeyAckPacket = BuildProtectedApplicationPacket(
+                runtime,
                 retainedPreviousOpenMaterial,
                 keyPhase: ((targetPhase - 1U) & 1U) == 1U,
                 CreateAckPayload(
@@ -566,7 +578,7 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
         using QuicConnectionRuntime runtime = runtimeFactory();
         QuicRfc9001KeyPhaseTestSupport.ConfigureKeyPhaseDestinationConnectionId(runtime);
         MarkServerHandshakeDoneAsAlreadySent(runtime);
-        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator();
+        QuicHandshakeFlowCoordinator peerCoordinator = QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime);
 
         Assert.True(QuicRfc9001KeyPhaseTestSupport.TryInstallRuntimeOneRttKeyUpdate(runtime));
         QuicTlsPacketProtectionMaterial retainedOldOpenMaterial =
@@ -583,6 +595,7 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
         Assert.Equal(1U, newerKeyPacket.Value.OneRttKeyPhase);
 
         byte[] oldKeyAckPacket = BuildProtectedApplicationPacket(
+            runtime,
             retainedOldOpenMaterial,
             keyPhase: false,
             CreateAckPayload(newerKeyPacket.Key.PacketNumber));
@@ -682,12 +695,13 @@ public sealed class REQ_QUIC_RFC9001_S6P2_0004
     }
 
     private static byte[] BuildProtectedApplicationPacket(
+        QuicConnectionRuntime runtime,
         QuicTlsPacketProtectionMaterial material,
         bool keyPhase,
         byte[] payload)
     {
         return BuildProtectedApplicationPacket(
-            QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(),
+            QuicRfc9001KeyPhaseTestSupport.CreatePacketCoordinator(runtime),
             material,
             keyPhase,
             payload);
