@@ -13,6 +13,18 @@ This ledger tracks open questions, ambiguities, and follow-up decisions for QUIC
 
 ## Open Gaps
 
+- `send-turn-forcing-during-shadow` — `REQ-QUIC-CRT-0173`,
+  `ARC-QUIC-CRT-0063`, `WI-QUIC-CRT-0064`, and `VER-QUIC-CRT-0065`
+  require rejection of a non-legacy forced send-turn mode during shadow
+  operation. In `QuicApplicationSendSchedulerTests`,
+  `AdaptiveRuntimeShadowKeepsTheForcedTurnTreatmentDistinctFromTheShadowRecommendation`
+  accepts `Conservative` with `AdaptiveRuntimeShadowEnabled`. Resolve whether
+  a construction-time campaign treatment can coexist with receive-credit
+  shadow observation, separately from send-turn shadow recommendations in
+  `REQ-QUIC-CRT-0175`. Reconcile the requirement, design, and verification
+  with explicit tests for each supported combination before relying on the
+  recorded pass for this requirement.
+
 - `adaptive-runtime-controller-policy-bundle` is open for the broader
   connection-local adaptive runtime controller. The accepted c16-c24
   oversized-write quantum, the behavior-neutral application-send pressure

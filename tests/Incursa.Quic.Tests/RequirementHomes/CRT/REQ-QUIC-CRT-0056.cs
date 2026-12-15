@@ -35,6 +35,7 @@ public sealed class REQ_QUIC_CRT_0056
 
         Assert.Equal(QuicConnectionPhase.Discarded, runtime.Phase);
         Assert.Equal(QuicConnectionCloseOrigin.IdleTimeout, runtime.TerminalState?.Origin);
+        Assert.Equal(idleDueTicks, runtime.TerminalState?.EnteredAtTicks);
         Assert.False(runtime.CanSendOrdinaryPackets);
         Assert.Contains(result.Effects, effect => effect is QuicConnectionDiscardConnectionStateEffect);
         Assert.Contains(result.Effects, effect => effect is QuicConnectionNotifyStreamsOfTerminalStateEffect);

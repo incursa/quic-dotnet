@@ -41,6 +41,7 @@ public sealed class REQ_QUIC_CRT_0025
         Assert.False(runtime.CanSendOrdinaryPackets);
         Assert.Equal(QuicConnectionCloseOrigin.Local, runtime.TerminalState?.Origin);
         Assert.Equal(closeMetadata, runtime.TerminalState?.Close);
+        Assert.Equal(MicrosecondsToTicks(75), runtime.TerminalState?.EnteredAtTicks);
         Assert.Null(runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.IdleTimeout));
         Assert.NotNull(runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.CloseLifetime));
 

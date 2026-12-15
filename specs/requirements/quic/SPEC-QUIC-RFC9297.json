@@ -19,6 +19,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 1.1 RFC9297-S1P1-B3-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-1.1"
@@ -41,6 +50,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 2 RFC9297-S2-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2"
@@ -62,6 +80,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 2 RFC9297-S2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2"
@@ -82,6 +109,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 2 RFC9297-S2-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2"
@@ -103,6 +139,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 2 RFC9297-S2-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2"
@@ -124,6 +169,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 2 RFC9297-S2-B6-P6-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2"
@@ -145,6 +199,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC9297-S2-B6-P6-S3",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2"
@@ -166,6 +229,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC9297-S2P1-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1"
@@ -186,6 +258,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC9297-S2P1-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1"
@@ -206,6 +287,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC9297-S2P1-B4-P4-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1"
@@ -227,6 +317,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC9297-S2P1-B4-P4-S3",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1"
@@ -247,6 +346,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 2.1 RFC9297:section-2.1-3.4 sentence 2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1"
@@ -267,6 +375,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC9297-S2P1-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1"
@@ -287,6 +404,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC9297-S2P1-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1"
@@ -308,6 +434,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC9297-S2P1-B7-P7-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1"
@@ -329,6 +464,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC9297-S2P1-B8-P8-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1"
@@ -350,6 +494,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC9297-S2P1-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1"
@@ -370,6 +523,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 2.1.1 RFC9297-S2P1P1-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1.1"
@@ -390,6 +552,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 2.1.1 RFC9297-S2P1P1-B2-P2-S3",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1.1"
@@ -410,6 +581,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 2.1.1 RFC9297-S2P1P1-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1.1"
@@ -430,6 +610,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 2.1.1 RFC9297-S2P1P1-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1.1"
@@ -450,6 +639,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 2.1.1 RFC9297-S2P1P1-B4-P4-S3",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1.1"
@@ -470,6 +668,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 2.1.1 RFC9297-S2P1P1-B4-P4-S4",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1.1"
@@ -490,6 +697,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 2.1.1 RFC9297-S2P1P1-B4-P4-S4",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1.1"
@@ -511,6 +727,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 2.1.1 RFC9297-S2P1P1-B4-P4-S5",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-2.1.1"
@@ -531,6 +756,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 Section 3.1 RFC9297-S3P1-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.1"
@@ -552,6 +786,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 3.1 RFC9297-S3P1-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.1"
@@ -573,6 +816,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 3.2 RFC9297-S3P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -593,6 +845,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 3.2 RFC9297-S3P2-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -613,6 +874,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.2 RFC9297:section-3.2-4.2 sentence 1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -633,6 +903,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 3.2 RFC9297-S3P2-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -653,6 +932,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 3.2 RFC9297-S3P2-B7-P7-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -673,6 +961,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 3.2 RFC9297-S3P2-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -693,6 +990,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.2 RFC9297-S3P2-B10-P10-S1",
           "RFC 9297 section 3.2 RFC9297-S3P2-B10-P10-S2",
@@ -717,6 +1023,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.2 RFC9297-S3P2-B11-P11-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -737,6 +1052,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.2 RFC9297-S3P2-B13-P13-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -758,6 +1082,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.2 RFC9297-S3P2-B14-P14-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -780,6 +1113,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.2 RFC9297-S3P2-B15-P15-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -801,6 +1143,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.2 RFC9297-S3P2-B16-P16-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -822,6 +1173,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.2 RFC9297-S3P2-B16-P16-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -843,6 +1203,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.2 RFC9297-S3P2-B16-P16-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -864,6 +1233,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.2 RFC9297-S3P2-B16-P16-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -885,6 +1263,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.2 RFC9297-S3P2-B16-P16-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -906,6 +1293,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.2 RFC9297-S3P2-B16-P16-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -927,6 +1323,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.2 RFC9297-S3P2-B16-P16-S3",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -950,6 +1355,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 3.2 RFC9297-S3P2-B17-P17-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.2"
@@ -974,6 +1388,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 3.3 RFC9297-S3P3-B1-P1-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.3"
@@ -997,6 +1420,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 3.3 RFC9297-S3P3-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.3"
@@ -1018,6 +1450,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 3.3 RFC9297-S3P3-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.3"
@@ -1041,6 +1482,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 3.3 RFC9297-S3P3-B2-P2-S3",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.3"
@@ -1062,6 +1512,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 3.3 RFC9297-S3P3-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.3"
@@ -1085,6 +1544,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 3.4 RFC9297-S3P4-B1-P1-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.4"
@@ -1106,6 +1574,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 3.4 RFC9297-S3P4-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.4"
@@ -1127,6 +1604,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 3.4 RFC9297-S3P4-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.4"
@@ -1147,6 +1633,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 3.4 RFC9297-S3P4-B1-P1-S4",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.4"
@@ -1167,6 +1662,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.4 RFC9297-S3P4-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.4"
@@ -1187,6 +1691,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.4 RFC9297-S3P4-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.4"
@@ -1207,6 +1720,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.4 RFC9297-S3P4-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.4"
@@ -1227,6 +1749,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.4 RFC9297-S3P4-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.4"
@@ -1248,6 +1779,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.4 RFC9297-S3P4-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.4"
@@ -1268,6 +1808,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.5 RFC9297-S3P5-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.5"
@@ -1291,6 +1840,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.5 RFC9297-S3P5-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.5"
@@ -1314,6 +1872,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.5 RFC9297-S3P5-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.5"
@@ -1337,6 +1904,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.5 RFC9297-S3P5-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.5"
@@ -1360,6 +1936,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.5 RFC9297:section-3.5-3.2 sentence 2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.5"
@@ -1383,6 +1968,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.5 RFC9297-S3P5-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.5"
@@ -1407,6 +2001,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.5 RFC9297-S3P5-B5-P5-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.5"
@@ -1431,6 +2034,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.5 RFC9297-S3P5-B6-P6-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.5"
@@ -1455,6 +2067,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.5 RFC9297-S3P5-B6-P6-S3",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.5"
@@ -1479,6 +2100,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.5 RFC9297-S3P5-B8-P8-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.5"
@@ -1503,6 +2133,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 section 3.5 RFC9297-S3P5-B8-P8-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.5"
@@ -1527,6 +2166,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 3.5 RFC9297-S3P5-B9-P9-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.5"
@@ -1551,6 +2199,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 3.5 RFC9297-S3P5-B9-P9-S3",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.5"
@@ -1575,6 +2232,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 3.5 RFC9297-S3P5-B10-P10-S2",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.5"
@@ -1599,6 +2265,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0003"
+        ],
         "upstream_refs": [
           "RFC 9297 3.5 RFC9297-S3P5-B11-P11-S4",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-3.5"
@@ -1620,6 +2295,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 5.1, RFC9297-S5P1-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-5.1"
@@ -1640,6 +2324,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 5.1, RFC9297-S5P1-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-5.1"
@@ -1660,6 +2353,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC 9297 section 5.2, RFC9297-S5P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-5.2"
@@ -1680,6 +2382,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC 9297 section 5.3, RFC9297-S5P3-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-5.3"
@@ -1704,6 +2415,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC9297-S5P4-B1-P1-S4",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-5.4"
@@ -1728,6 +2448,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC9297-S5P4-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-5.4"
@@ -1752,6 +2481,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC9297-S5P4-B3-P3-S3",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-5.4"
@@ -1776,6 +2514,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0002"
+        ],
         "upstream_refs": [
           "RFC9297-S5P4-B3-P3-S3",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-5.4"
@@ -1800,6 +2547,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9297-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9297-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9297-0001"
+        ],
         "upstream_refs": [
           "RFC9297-S5P4-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9297.html#section-5.4"
