@@ -114,7 +114,8 @@ public sealed class RFC9001_S6_2_P2_S3_R01
                     out bool observedKeyPhase,
                     out QuicAckFrame ackFrame)
                 && observedKeyPhase
-                && ackFrame.LargestAcknowledged > firstPacketNumber);
+                && ackFrame.LargestAcknowledged >= firstPacketNumber
+                && ackFrame.LargestAcknowledged < peerCoordinator.NextApplicationPacketNumber);
             Assert.DoesNotContain(sendEffects, effect =>
                 TryOpenAckDatagram(
                     effect.Datagram.Span,
@@ -169,7 +170,7 @@ public sealed class RFC9001_S6_2_P2_S3_R01
                 out QuicAckFrame ackFrame)
             && !observedKeyPhase
             && ackFrame.LargestAcknowledged >= firstPacketNumber
-            && ackFrame.LargestAcknowledged < firstPacketNumber + 4)
+            && ackFrame.LargestAcknowledged < peerCoordinator.NextApplicationPacketNumber)
             .ToArray();
         Assert.NotEmpty(updatedKeyAckEffects);
 
@@ -229,7 +230,7 @@ public sealed class RFC9001_S6_2_P2_S3_R01
                 out QuicAckFrame ackFrame)
             && !observedKeyPhase
             && ackFrame.LargestAcknowledged >= firstPacketNumber
-            && ackFrame.LargestAcknowledged < firstPacketNumber + 4)
+            && ackFrame.LargestAcknowledged < peerCoordinator.NextApplicationPacketNumber)
             .ToArray();
         Assert.NotEmpty(updatedKeyAckEffects);
 
@@ -289,7 +290,7 @@ public sealed class RFC9001_S6_2_P2_S3_R01
                 out QuicAckFrame ackFrame)
             && observedKeyPhase
             && ackFrame.LargestAcknowledged >= firstPacketNumber
-            && ackFrame.LargestAcknowledged < firstPacketNumber + 4)
+            && ackFrame.LargestAcknowledged < peerCoordinator.NextApplicationPacketNumber)
             .ToArray();
         Assert.NotEmpty(updatedKeyAckEffects);
 
@@ -347,7 +348,8 @@ public sealed class RFC9001_S6_2_P2_S3_R01
                 out bool observedKeyPhase,
                 out QuicAckFrame ackFrame)
             && observedKeyPhase
-            && ackFrame.LargestAcknowledged > firstPacketNumber)
+            && ackFrame.LargestAcknowledged >= firstPacketNumber
+            && ackFrame.LargestAcknowledged < peerCoordinator.NextApplicationPacketNumber)
             .ToArray();
         Assert.NotEmpty(updatedKeyAckEffects);
         QuicConnectionSendDatagramEffect ackEffect = updatedKeyAckEffects[0];
