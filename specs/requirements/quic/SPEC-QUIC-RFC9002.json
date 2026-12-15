@@ -1247,7 +1247,7 @@
     {
       "id": "RFC9002-S5-3-P12-S1-R01",
       "title": "Initialize smoothed RTT to the initial RTT",
-      "statement": "`smoothed_rtt` is initialized to `kInitialRtt`.",
+      "statement": "The Incursa.Quic RTT estimator MUST initialize `smoothed_rtt` to `kInitialRtt`.",
       "coverage": {
         "positive": "required",
         "negative": "optional",
@@ -1276,7 +1276,7 @@
     {
       "id": "RFC9002-S5-3-P12-S2-R01",
       "title": "Initialize RTT variation to half the initial RTT",
-      "statement": "`rttvar` is initialized to `kInitialRtt / 2`.",
+      "statement": "The Incursa.Quic RTT estimator MUST initialize `rttvar` to `kInitialRtt / 2`.",
       "coverage": {
         "positive": "required",
         "negative": "optional",
@@ -1305,7 +1305,7 @@
     {
       "id": "RFC9002-S5-3-P15-S1-R01",
       "title": "Seed smoothed RTT from the first RTT sample",
-      "statement": "`smoothed_rtt` is set to `latest_rtt` on the first RTT sample after initialization.",
+      "statement": "On the first RTT sample after initialization, the Incursa.Quic RTT estimator MUST set `smoothed_rtt` to `latest_rtt`.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -1336,7 +1336,7 @@
     {
       "id": "RFC9002-S5-3-P15-S2-R01",
       "title": "Seed RTT variation from the first RTT sample",
-      "statement": "`rttvar` is set to `latest_rtt / 2` on the first RTT sample after initialization.",
+      "statement": "On the first RTT sample after initialization, the Incursa.Quic RTT estimator MUST set `rttvar` to `latest_rtt / 2`.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -1583,7 +1583,7 @@
     {
       "id": "RFC9002-S6-1-1-P1-S1-R01",
       "title": "Recommend a packet threshold of three",
-      "statement": "The initial value for the packet reordering threshold (kPacketThreshold) is RECOMMENDED to be 3.",
+      "statement": "The initial value for the packet reordering threshold (kPacketThreshold) SHOULD be 3.",
       "coverage": {
         "positive": "required",
         "negative": "required",

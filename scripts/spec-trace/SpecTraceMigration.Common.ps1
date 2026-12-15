@@ -9,6 +9,20 @@ function Get-SpecTraceMigrationRepoRoot {
     return (Resolve-Path -LiteralPath $RootPath).Path
 }
 
+function Test-SpecTraceReferenceExists {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Value,
+        [Parameter(Mandatory)]
+        [hashtable]$ArtifactById,
+        [Parameter(Mandatory)]
+        [hashtable]$RequirementById
+    )
+
+    # Canonical references include RFC candidate IDs alongside REQ-prefixed IDs.
+    return $RequirementById.Contains($Value) -or $ArtifactById.Contains($Value)
+}
+
 function Get-NonEmptyArray {
     param([object]$Value)
 

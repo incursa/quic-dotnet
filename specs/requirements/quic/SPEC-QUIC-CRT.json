@@ -2497,7 +2497,7 @@
     {
       "id": "REQ-QUIC-CRT-0156",
       "title": "Choose one immutable congestion controller per path at construction time",
-      "statement": "Each path MUST choose exactly one congestion controller at construction time, MUST keep that choice immutable for the life of the path, MUST default to NewReno, and MUST keep the choice internal rather than exposing it as a public API, caller-selectable option, or support promise.",
+      "statement": "Each path MUST choose exactly one congestion controller at construction time, keep that choice immutable for the life of the path, default to NewReno, and keep the choice internal without exposing it as a public API, caller-selectable option, or support promise.",
       "trace": {
         "upstream_refs": [
           "REQ-QUIC-RFC9002-S7-0005",
@@ -2543,7 +2543,7 @@
     {
       "id": "REQ-QUIC-CRT-0158",
       "title": "Allow internal CUBIC only while RFC 9002 and RFC 8085 invariants remain satisfied",
-      "statement": "If a path is constructed with the internal CUBIC controller, the runtime MUST keep that controller path-local and immutable, MUST continue to satisfy the existing RFC 9002 congestion-control and loss-recovery invariants, and MUST allow that controller only while the RFC 8085 Section 3.1 congestion-control guidelines remain satisfied.",
+      "statement": "If a path is constructed with the internal CUBIC controller, the runtime MUST keep that controller path-local and immutable, continue to satisfy the existing RFC 9002 congestion-control and loss-recovery invariants, and allow that controller only while the RFC 8085 Section 3.1 congestion-control guidelines remain satisfied.",
       "trace": {
         "upstream_refs": [
           "REQ-QUIC-RFC9002-S7-0005",
@@ -2568,7 +2568,7 @@
     {
       "id": "REQ-QUIC-CRT-0159",
       "title": "Keep controller state per path and advance it with deterministic monotonic time",
-      "statement": "Each path controller MUST own its own congestion-control and recovery state, MUST initialize that state when the path is created, MUST reset or restore that state only under the existing path-promotion and migration semantics, and MUST use a deterministic monotonic clock for all elapsed-time decisions.",
+      "statement": "Each path controller MUST own its own congestion-control and recovery state, initialize that state when the path is created, reset or restore that state only under the existing path-promotion and migration semantics, and use a deterministic monotonic clock for all elapsed-time decisions.",
       "trace": {
         "upstream_refs": [
           "REQ-QUIC-CRT-0062",
@@ -2589,7 +2589,7 @@
     {
       "id": "REQ-QUIC-CRT-0160",
       "title": "Keep ACK, loss, ECN, and persistent congestion behavior path-local and RFC 9002 conformant",
-      "statement": "Every path controller MUST process ACK, loss, ECN, and persistent-congestion inputs using the existing RFC 9002 rules for that path, and packets on one path MUST NOT change another path's controller state.",
+      "statement": "Every path controller MUST process ACK, loss, ECN, and persistent-congestion inputs using the existing RFC 9002 rules for that path and prevent packets on that path from changing another path's controller state.",
       "trace": {
         "upstream_refs": [
           "REQ-QUIC-RFC9002-S7-0005",
@@ -2614,7 +2614,7 @@
     {
       "id": "REQ-QUIC-CRT-0161",
       "title": "Normalize congestion math from path MTU and suppress growth when application or flow control is limiting",
-      "statement": "The controller MUST normalize its congestion-window math from the current per-path maximum datagram size and any derived MSS or PMTU limit, and MUST suppress growth when the path is application-limited or flow-control-limited.",
+      "statement": "The controller MUST normalize its congestion-window math from the current per-path maximum datagram size and any derived MSS or PMTU limit, and suppress growth when the path is application-limited or flow-control-limited.",
       "trace": {
         "upstream_refs": [
           "REQ-QUIC-RFC9002-S7P2-0002",
@@ -2636,7 +2636,7 @@
     {
       "id": "REQ-QUIC-CRT-0162",
       "title": "Adapt client application-datagram batching only from sustained connection-local pressure",
-      "statement": "The built-in client endpoint MAY use contiguous application-datagram batching and platform UDP segmentation while connection-local application-send pressure remains sparse, but any adaptive policy MUST derive promotion from repeated bounded runtime pressure rather than benchmark scenario names, payload-size constants, or caller-visible concurrency values; MUST make promotion one-way for the connection lifetime unless a separately verified drain barrier and hysteresis policy exists; MUST leave packet-number allocation, packet protection, path selection, ACK generation, congestion control, flow control, loss recovery, stream ordering, cancellation, disposal, and sent-packet accounting authoritative in the existing connection runtime; and MUST preserve the ordinary one-datagram fallback for unsupported platforms, path-specific packet-information sends, non-contiguous packets, partial packets, ACK-bearing packets, ECN or path boundaries, and promoted high-pressure connections.",
+      "statement": "Contiguous application-datagram batching and platform UDP segmentation are optional for the built-in client endpoint while connection-local application-send pressure remains sparse. Any adaptive policy MUST derive promotion only from repeated bounded runtime pressure, exclude benchmark scenario names, payload-size constants, or caller-visible concurrency values from promotion decisions, make promotion one-way for the connection lifetime unless a separately verified drain barrier and hysteresis policy exists, leave packet-number allocation, packet protection, path selection, ACK generation, congestion control, flow control, loss recovery, stream ordering, cancellation, disposal, and sent-packet accounting authoritative in the existing connection runtime, and preserve the ordinary one-datagram fallback for unsupported platforms, path-specific packet-information sends, non-contiguous packets, partial packets, ACK-bearing packets, ECN or path boundaries, and promoted high-pressure connections.",
       "trace": {
         "upstream_refs": [
           "RFC9000-S13-P2-S3-R01",
@@ -2658,7 +2658,7 @@
     {
       "id": "REQ-QUIC-CRT-0163",
       "title": "Classify application-send pressure without changing scheduling behavior",
-      "statement": "A diagnostic application-send pressure classifier MUST derive sparse, cooperative, and saturated modes only from bounded connection-local runtime measurements; MUST use hysteresis so transient samples cannot oscillate the mode; MUST NOT inspect benchmark scenario names, payload-size constants, or caller-visible concurrency values; MUST NOT allocate per observation; and, while operating in shadow mode, MUST NOT change queued-write selection, packet construction, send budgets, packet numbering, recovery, congestion control, flow control, stream ordering, cancellation, disposal, or ownership behavior.",
+      "statement": "A diagnostic application-send pressure classifier MUST derive sparse, cooperative, and saturated modes only from bounded connection-local runtime measurements, use hysteresis to prevent transient samples from causing mode oscillation, avoid all inspection of benchmark scenario names, payload-size constants, or caller-visible concurrency values, allocate nothing per observation, and in shadow mode leave queued-write selection, packet construction, send budgets, packet numbering, recovery, congestion control, flow control, stream ordering, cancellation, disposal, and ownership behavior unchanged.",
       "trace": {
         "upstream_refs": [
           "REQ-QUIC-CRT-0162",
@@ -2678,7 +2678,7 @@
     {
       "id": "REQ-QUIC-CRT-0164",
       "title": "Keep controller observations bounded and connection-local",
-      "statement": "Each controller observation MUST be connection-local, epoch-bounded, and explicitly versioned; disabled observation MUST NOT change runtime behavior; and steady-state observation MUST NOT allocate per observation, acquire a global lock, evaluate per packet, or perform unbounded stream enumeration.",
+      "statement": "The controller MUST keep each observation connection-local, epoch-bounded, and explicitly versioned, leave runtime behavior unchanged when observation is disabled, and perform steady-state observation without per-observation allocation, global locking, per-packet evaluation, or unbounded stream enumeration.",
       "trace": {
         "upstream_refs": [
           "docs/design/adaptive-runtime-policy-controller-state-machine.md",
@@ -2695,7 +2695,7 @@
     {
       "id": "REQ-QUIC-CRT-0165",
       "title": "Expose internal forced receive-credit modes behind correctness guards",
-      "statement": "The runtime MUST expose `legacy_current`, `immediate`, and frozen `read_dominant_batch` as distinct internal forced receive-credit modes, and each mode MUST remain subject to the same correctness, progress, cancellation, disposal, FIN, reset, shutdown, recovery, and saturation guards as the normal selector.",
+      "statement": "The runtime MUST expose `legacy_current`, `immediate`, and frozen `read_dominant_batch` as distinct internal forced receive-credit modes and subject each mode to the same correctness, progress, cancellation, disposal, FIN, reset, shutdown, recovery, and saturation guards as the normal selector.",
       "trace": {
         "upstream_refs": [
           "docs/protocol-lab/adaptive-runtime-policy-local-campaign.md",
@@ -2711,7 +2711,7 @@
     {
       "id": "REQ-QUIC-CRT-0166",
       "title": "Reproduce the frozen receive-credit selector in shadow mode",
-      "statement": "In shadow mode, the receive-credit selector MUST deterministically reproduce the frozen `legacy_current` decision path while `legacy_current` remains applied, and MUST not apply controller output to runtime behavior.",
+      "statement": "In shadow mode, the receive-credit selector MUST deterministically reproduce the frozen `legacy_current` decision path while `legacy_current` remains applied and keep controller output from affecting runtime behavior.",
       "trace": {
         "upstream_refs": [
           "docs/design/adaptive-runtime-policy-controller-state-machine.md",
@@ -2727,7 +2727,7 @@
     {
       "id": "REQ-QUIC-CRT-0167",
       "title": "Publish actor-safe snapshots, reasons, fallback, and latching",
-      "statement": "The controller MUST publish a compact immutable snapshot and bounded reason at each actor-safe boundary, MUST choose fallback deterministically when required inputs are missing, stale, contradictory, or out of domain, and MUST latch admitted-operation policy axes so in-flight work cannot be retroactively reclassified.",
+      "statement": "The controller MUST publish a compact immutable snapshot and bounded reason at each actor-safe boundary, choose fallback deterministically when required inputs are missing, stale, contradictory, or out of domain, and latch admitted-operation policy axes so in-flight work cannot be retroactively reclassified.",
       "trace": {
         "upstream_refs": [
           "docs/design/adaptive-runtime-policy-controller-state-machine.md",
@@ -2742,7 +2742,7 @@
     {
       "id": "REQ-QUIC-CRT-0168",
       "title": "Keep controller analysis offline only",
-      "statement": "The controller and its evidence pipeline MUST treat benchmark labels, workload scenario identifiers, payload constants, caller-visible concurrency values, and online-learning outputs as offline analysis data only, and MUST not consume them as runtime controller inputs.",
+      "statement": "The controller and its evidence pipeline MUST treat benchmark labels, workload scenario identifiers, payload constants, caller-visible concurrency values, and online-learning outputs as offline analysis data only and exclude them from runtime controller inputs.",
       "trace": {
         "upstream_refs": [
           "docs/protocol-lab/adaptive-runtime-policy-dataset-provenance-contract.md",
@@ -2758,7 +2758,7 @@
     {
       "id": "REQ-QUIC-CRT-0169",
       "title": "Require versioned provenance-rich evidence contracts",
-      "statement": "The campaign and dataset contracts MUST be versioned and MUST carry immutable identities and checksums sufficient to trace each result row back to its repository state, binary hashes, requested and effective workload shape, forced, applied, and shadow policy values, source artifacts, and every versioned transformation used to derive the row.",
+      "statement": "The campaign and dataset contracts MUST be versioned and carry immutable identities and checksums sufficient to trace each result row back to its repository state, binary hashes, requested and effective workload shape, forced, applied, and shadow policy values, source artifacts, and every versioned transformation used to derive the row.",
       "trace": {
         "upstream_refs": [
           "docs/protocol-lab/adaptive-runtime-policy-local-campaign.md",
@@ -2774,7 +2774,7 @@
     {
       "id": "REQ-QUIC-CRT-0170",
       "title": "Keep the adaptive-runtime policy catalog measurement-only",
-      "statement": "The runtime and evidence pipeline MUST maintain any adaptive-runtime policy catalog as measurement-only metadata for safe seams, MUST keep catalog entries versioned and seam-local, MUST NOT apply catalog entries to production behavior, and MUST NOT activate, widen, or reclassify a controller axis solely because it appears in the catalog.",
+      "statement": "The runtime and evidence pipeline MUST maintain any adaptive-runtime policy catalog as measurement-only metadata for safe seams, keep catalog entries versioned and seam-local, exclude catalog entries from production behavior, and prevent catalog membership alone from activating, widening, or reclassifying any controller axis.",
       "trace": {
         "upstream_refs": [
           "docs/design/adaptive-runtime-policy-seam-inventory.md",
@@ -2790,7 +2790,7 @@
     {
       "id": "REQ-QUIC-CRT-0171",
       "title": "Use deterministic phase-transition schedules as trace-owned measurement artifacts",
-      "statement": "Local adaptive-runtime campaigns MUST define deterministic phase-transition schedules and workload shapes, including controlled few-to-many-to-few and other regime-shift sequences, MUST retain those schedules as trace-owned measurement artifacts with stable identifiers and exact command lineage, and MUST keep schedule labels and scenario names out of runtime controller inputs.",
+      "statement": "Local adaptive-runtime campaigns MUST define deterministic phase-transition schedules and workload shapes, including controlled few-to-many-to-few and other regime-shift sequences, retain those schedules as trace-owned measurement artifacts with stable identifiers and exact command lineage, and keep schedule labels and scenario names out of runtime controller inputs.",
       "trace": {
         "upstream_refs": [
           "docs/protocol-lab/adaptive-runtime-policy-local-campaign.md",
@@ -2806,7 +2806,7 @@
     {
       "id": "REQ-QUIC-CRT-0172",
       "title": "Keep the adaptive-runtime dataset pipeline append-only with explicit join semantics",
-      "statement": "The offline adaptive-runtime dataset pipeline MUST define explicit missingness and join semantics, MUST preserve the raw, normalized, curated, and split layers as append-only transformations, MUST retain excluded or rejected rows with reason codes, and MUST carry immutable provenance linking each row back to its repository state, binary hashes, workload shape, policy values, source artifacts, and transformation version.",
+      "statement": "The offline adaptive-runtime dataset pipeline MUST define explicit missingness and join semantics, preserve the raw, normalized, curated, and split layers as append-only transformations, retain excluded or rejected rows with reason codes, and carry immutable provenance linking each row back to its repository state, binary hashes, workload shape, policy values, source artifacts, and transformation version.",
       "trace": {
         "upstream_refs": [
           "docs/protocol-lab/adaptive-runtime-policy-dataset-provenance-contract.md",

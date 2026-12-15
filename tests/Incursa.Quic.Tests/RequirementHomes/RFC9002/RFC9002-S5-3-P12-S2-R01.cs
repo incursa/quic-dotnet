@@ -4,7 +4,7 @@
 namespace Incursa.Quic.Tests;
 
 /// <workbench-requirements generated="true" source="workbench quality sync">
-///   <workbench-requirement requirementId="RFC9002-S5-3-P12-S2-R01">`rttvar` is initialized to `kInitialRtt / 2`.</workbench-requirement>
+///   <workbench-requirement requirementId="RFC9002-S5-3-P12-S2-R01">The Incursa.Quic RTT estimator MUST initialize `rttvar` to `kInitialRtt / 2`.</workbench-requirement>
 /// </workbench-requirements>
 [Requirement("RFC9002-S5-3-P12-S2-R01")]
 public sealed class RFC9002_S5_3_P12_S2_R01
