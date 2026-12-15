@@ -19,6 +19,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0010"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0010"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0010"
+        ],
         "upstream_refs": [
           "RFC9298-S1P1-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-1.1"
@@ -40,6 +49,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -61,6 +79,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -82,6 +109,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -103,6 +139,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -124,6 +169,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B8-P8-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -145,6 +199,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -165,6 +228,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -186,6 +258,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B10-P10-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -207,6 +288,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B10-P10-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -228,6 +318,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B11-P11-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -249,6 +348,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B11-P11-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -270,6 +378,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B11-P11-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -291,6 +408,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B11-P11-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -312,6 +438,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B11-P11-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -333,6 +468,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B12-P12-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -353,6 +497,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B12-P12-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -373,6 +526,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B12-P12-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -395,6 +557,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B13-P13-S3",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -415,6 +586,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 2 RFC9298-S2-B13-P13-S4",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-2"
@@ -435,6 +615,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0010"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0010"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0010"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3 RFC9298-S3-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3"
@@ -456,6 +645,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0002"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3 RFC9298-S3-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3"
@@ -477,6 +675,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0002"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3 RFC9298-S3-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3"
@@ -498,6 +705,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3 RFC9298-S3-B3-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3"
@@ -519,6 +735,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3 RFC9298-S3-B3-P3-S3",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3"
@@ -540,6 +765,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3 RFC9298-S3-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3"
@@ -561,6 +795,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3 RFC9298-S3-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3"
@@ -582,6 +825,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3 RFC9298-S3-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3"
@@ -603,6 +855,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3 RFC9298-S3-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3"
@@ -624,6 +885,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC9298-S3-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3"
@@ -645,6 +915,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC9298-S3-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3"
@@ -666,6 +945,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0001"
+        ],
         "upstream_refs": [
           "RFC9298-S3-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3"
@@ -687,6 +975,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0010"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0010"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0010"
+        ],
         "upstream_refs": [
           "RFC9298-S3-B10-P10-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3"
@@ -708,6 +1005,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0002"
+        ],
         "upstream_refs": [
           "RFC9298-S3-B11-P11-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3"
@@ -729,6 +1035,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0002"
+        ],
         "upstream_refs": [
           "RFC9298-S3-B11-P11-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3"
@@ -750,6 +1065,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0008"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0008"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0008"
+        ],
         "upstream_refs": [
           "RFC9298-S3P1-B3-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.1"
@@ -771,6 +1095,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0008"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0008"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0008"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3.1 RFC9298:section-3.1-3 sentence 2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.1"
@@ -792,6 +1125,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0008"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0008"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0008"
+        ],
         "upstream_refs": [
           "RFC9298-S3P1-B4-P4-S4",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.1"
@@ -813,6 +1155,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0008"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0008"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0008"
+        ],
         "upstream_refs": [
           "RFC9298-S3P1-B4-P4-S5",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.1"
@@ -834,6 +1185,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0008"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0008"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0008"
+        ],
         "upstream_refs": [
           "RFC9298-S3P1-B4-P4-S5",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.1"
@@ -855,6 +1215,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0009"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3.1 RFC9298:section-3.1-4 sentence 1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.1"
@@ -876,6 +1245,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0009"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3.1 RFC9298:section-3.1-4 sentence 1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.1"
@@ -897,6 +1275,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0009"
+        ],
         "upstream_refs": [
           "RFC9298-S3P1-B5-P5-S3",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.1"
@@ -918,6 +1305,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0009"
+        ],
         "upstream_refs": [
           "RFC9298-S3P1-B6-P6-S1",
           "RFC9298-S3P1-B6-P6-S2",
@@ -940,6 +1336,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0009"
+        ],
         "upstream_refs": [
           "RFC9298 3.1 RFC9298-S3P1-B6-P6-S3",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.1"
@@ -961,6 +1366,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0009"
+        ],
         "upstream_refs": [
           "RFC9298 3.1 RFC9298-S3P1-B6-P6-S5",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.1"
@@ -982,6 +1396,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0009"
+        ],
         "upstream_refs": [
           "RFC9298 3.1 RFC9298-S3P1-B6-P6-S5",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.1"
@@ -1003,6 +1426,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0009"
+        ],
         "upstream_refs": [
           "RFC 9298 3.1 RFC9298-S3P1-B6-P6-S6",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.1"
@@ -1024,6 +1456,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0008"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0008"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0008"
+        ],
         "upstream_refs": [
           "RFC 9298 3.1 RFC9298-S3P1-B7-P7-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.1"
@@ -1045,6 +1486,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0009"
+        ],
         "upstream_refs": [
           "RFC 9298 3.1 RFC9298-S3P1-B8-P8-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.1"
@@ -1066,6 +1516,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0009"
+        ],
         "upstream_refs": [
           "RFC 9298 3.1 RFC9298-S3P1-B8-P8-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.1"
@@ -1087,6 +1546,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0009"
+        ],
         "upstream_refs": [
           "RFC 9298 3.1 RFC9298-S3P1-B8-P8-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.1"
@@ -1108,12 +1576,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0007"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0007"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0007"
+        ],
         "upstream_refs": [
           "RFC 9298 3.2 RFC9298-S3P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_UsesGetMethod tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_RejectsNonGetMethod"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_UsesGetMethod",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_RejectsNonGetMethod"
         ]
       }
     },
@@ -1128,12 +1606,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0007"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0007"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0007"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3.2 RFC9298-S3P2-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_IncludesSingleHostHeader tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_RejectsMissingOrDuplicateHostHeaders"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_IncludesSingleHostHeader",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_RejectsMissingOrDuplicateHostHeaders"
         ]
       }
     },
@@ -1148,12 +1636,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0007"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0007"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0007"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3.2 RFC9298-S3P2-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_IncludesConnectionUpgradeToken tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_RejectsMissingConnectionUpgradeToken"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_IncludesConnectionUpgradeToken",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_RejectsMissingConnectionUpgradeToken"
         ]
       }
     },
@@ -1168,12 +1666,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0007"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0007"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0007"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3.2 RFC9298-S3P2-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_IncludesConnectUdpUpgradeHeader tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_RejectsMissingConnectUdpUpgradeHeader"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_IncludesConnectUdpUpgradeHeader",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_RejectsMissingConnectUdpUpgradeHeader"
         ]
       }
     },
@@ -1188,12 +1696,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0007"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0007"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0007"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3.2 RFC9298-S3P2-B6-P6-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_MalformedRequestsUseBadRequestRecommendation tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_MalformedRequestsDoNotUseSuccessfulStatus"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_MalformedRequestsUseBadRequestRecommendation",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_MalformedRequestsDoNotUseSuccessfulStatus"
         ]
       }
     },
@@ -1208,12 +1726,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0007"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0007"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0007"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3.2 RFC9298-S3P2-B6-P6-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_MalformedRequestsUseBadRequestRecommendation tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_MalformedRequestsDoNotUseSuccessfulStatus"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_MalformedRequestsUseBadRequestRecommendation",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeRequest_MalformedRequestsDoNotUseSuccessfulStatus"
         ]
       }
     },
@@ -1228,12 +1756,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0007"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0007"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0007"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3.3 RFC9298-S3P3-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.3"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_UsesSwitchingProtocolsStatus tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_RejectsNonSwitchingProtocolsStatus"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_UsesSwitchingProtocolsStatus",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_RejectsNonSwitchingProtocolsStatus"
         ]
       }
     },
@@ -1248,12 +1786,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0007"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0007"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0007"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3.3 RFC9298:section-3.3-2.2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.3"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_IncludesConnectionUpgradeToken tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_RejectsMissingConnectionUpgradeToken"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_IncludesConnectionUpgradeToken",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_RejectsMissingConnectionUpgradeToken"
         ]
       }
     },
@@ -1268,12 +1816,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0007"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0007"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0007"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3.3 RFC9298-S3P3-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.3"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_IncludesSingleConnectUdpUpgradeHeader tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_RejectsDuplicateConnectUdpUpgradeHeaders"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_IncludesSingleConnectUdpUpgradeHeader",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_RejectsDuplicateConnectUdpUpgradeHeaders"
         ]
       }
     },
@@ -1288,13 +1846,23 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0007"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0007"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0007"
+        ],
         "upstream_refs": [
           "RFC 9298 section 3.3 RFC9298-S3P3-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.3",
           "HTTP-DGRAM section 3.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_MeetsCapsuleNoContentRequirements tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_RejectsMessageContent"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_MeetsCapsuleNoContentRequirements",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_RejectsMessageContent"
         ]
       }
     },
@@ -1309,12 +1877,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0007"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0007"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0007"
+        ],
         "upstream_refs": [
           "RFC9298 3.3 RFC9298-S3P3-B6-P6-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.3"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_AllowsProceedWhenRequirementsAreMet tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_FailsProxyingAttemptWhenRequirementsAreMissing"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_AllowsProceedWhenRequirementsAreMet",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradeResponse_FailsProxyingAttemptWhenRequirementsAreMissing"
         ]
       }
     },
@@ -1329,12 +1907,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0007"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0007"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0007"
+        ],
         "upstream_refs": [
           "RFC9298 3.4 RFC9298-S3P4-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradePolicy_RequiresServerHttpSetting tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradePolicy_DoesNotAllowOmittingServerHttpSetting"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradePolicy_RequiresServerHttpSetting",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpHttp11UpgradePolicyTests.cs::UpgradePolicy_DoesNotAllowOmittingServerHttpSetting"
         ]
       },
       "notes": [
@@ -1352,6 +1940,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0002"
+        ],
         "upstream_refs": [
           "RFC9298 3.4 RFC9298-S3P4-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.4"
@@ -1376,6 +1973,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0002"
+        ],
         "upstream_refs": [
           "RFC9298 3.4 RFC9298-S3P4-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.4"
@@ -1400,6 +2006,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0002"
+        ],
         "upstream_refs": [
           "RFC9298 3.4 RFC9298-S3P4-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.4"
@@ -1424,6 +2039,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0002"
+        ],
         "upstream_refs": [
           "RFC9298 3.4 RFC9298-S3P4-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.4"
@@ -1448,6 +2072,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0002"
+        ],
         "upstream_refs": [
           "RFC9298 3.4 RFC9298-S3P4-B5-P5-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.4"
@@ -1472,6 +2105,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0002"
+        ],
         "upstream_refs": [
           "RFC 9298 3.5 RFC9298-S3P5-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.5"
@@ -1493,6 +2135,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0002"
+        ],
         "upstream_refs": [
           "RFC 9298 3.5 RFC9298-S3P5-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.5",
@@ -1516,6 +2167,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0002"
+        ],
         "upstream_refs": [
           "RFC 9298 3.5 RFC9298-S3P5-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-3.5"
@@ -1538,12 +2198,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC9298-S4-B1-P1-S3",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPayload_StartsWithContextIdBeforePayload tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPayload_RejectsMissingContextId"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPayload_StartsWithContextIdBeforePayload",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPayload_RejectsMissingContextId"
         ]
       }
     },
@@ -1558,12 +2228,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC 9298 section 4 RFC9298:section-4-2 sentence 0",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextId_AllowsLargestSixtyTwoBitValue tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextId_RejectsValuesBeyondSixtyTwoBits"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextId_AllowsLargestSixtyTwoBitValue",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextId_RejectsValuesBeyondSixtyTwoBits"
         ]
       }
     },
@@ -1578,13 +2258,23 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC9298-S4-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-4",
           "[QUIC] 16"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextId_IsEncodedAsVariableLengthInteger tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextId_RejectsTruncatedVariableLengthInteger"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextId_IsEncodedAsVariableLengthInteger",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextId_RejectsTruncatedVariableLengthInteger"
         ]
       }
     },
@@ -1599,12 +2289,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC9298-S4-B2-P2-S3",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_AllocatesDynamicNonZeroContextIds tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_RejectsDynamicAllocationOfContextIdZero"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_AllocatesDynamicNonZeroContextIds",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_RejectsDynamicAllocationOfContextIdZero"
         ]
       }
     },
@@ -1619,12 +2319,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC9298-S4-B2-P2-S3",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_AllocatesDynamicNonZeroContextIds tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_RejectsDynamicAllocationOfContextIdZero"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_AllocatesDynamicNonZeroContextIds",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_RejectsDynamicAllocationOfContextIdZero"
         ]
       }
     },
@@ -1639,12 +2349,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC 9298 section 4 RFC9298:section-4-2 sentence 3",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_ClientAllocatesEvenContextIds tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_ClientRejectsOddContextIds"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_ClientAllocatesEvenContextIds",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_ClientRejectsOddContextIds"
         ]
       }
     },
@@ -1659,12 +2379,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC 9298 section 4 RFC9298:section-4-2 sentence 3",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_ProxyAllocatesOddContextIds tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_ProxyRejectsEvenContextIds"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_ProxyAllocatesOddContextIds",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_ProxyRejectsEvenContextIds"
         ]
       }
     },
@@ -1679,12 +2409,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC9298-S4-B2-P2-S5",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_ScopesContextIdsPerRequestNamespace tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_RejectsReallocationInsideOneRequestNamespace"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_ScopesContextIdsPerRequestNamespace",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_RejectsReallocationInsideOneRequestNamespace"
         ]
       }
     },
@@ -1699,12 +2439,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC9298-S4-B2-P2-S6",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_AllowsAnyAllocationOrder tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_DoesNotRequireMonotonicAllocationOrder"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_AllowsAnyAllocationOrder",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_DoesNotRequireMonotonicAllocationOrder"
         ]
       }
     },
@@ -1719,12 +2469,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC9298-S4-B2-P2-S6",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_AllowsDistinctContextIds tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_RejectsReallocationInsideOneRequestNamespace"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_AllowsDistinctContextIds",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_RejectsReallocationInsideOneRequestNamespace"
         ]
       }
     },
@@ -1739,12 +2499,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC9298-S4-B2-P2-S8",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_AllocatedContextIdsAreUsableByEitherEndpoint tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_UnknownNonZeroContextIdsAreNotUsable"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_AllocatedContextIdsAreUsableByEitherEndpoint",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::ContextRegistry_UnknownNonZeroContextIdsAreNotUsable"
         ]
       }
     },
@@ -1759,12 +2529,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC9298-S4-B3-P3-S3",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPolicy_AllowsFutureHeaderOrCapsuleRegistrationMechanisms tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPolicy_DoesNotTreatAbsentExtensionSignalAsRegistrationMechanism"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPolicy_AllowsFutureHeaderOrCapsuleRegistrationMechanisms",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPolicy_DoesNotTreatAbsentExtensionSignalAsRegistrationMechanism"
         ]
       }
     },
@@ -1779,12 +2559,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC 9298 section 5 RFC9298-S5-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-5"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPayload_ContextIdFollowsQuarterStreamIdInHttp3Datagram tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPayload_RejectsHttp3DatagramWithoutContextIdAfterQuarterStreamId"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPayload_ContextIdFollowsQuarterStreamIdInHttp3Datagram",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPayload_RejectsHttp3DatagramWithoutContextIdAfterQuarterStreamId"
         ]
       }
     },
@@ -1799,12 +2589,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC 9298 section 5 RFC9298-S5-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-5"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPayload_StartsWithContextIdBeforePayload tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPayload_RejectsMissingContextId"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPayload_StartsWithContextIdBeforePayload",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPayload_RejectsMissingContextId"
         ]
       }
     },
@@ -1819,12 +2619,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC 9298 section 5 RFC9298-S5-B4-P4-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-5"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPolicy_UnknownContextIdCanBeBufferedTemporarily tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPolicy_UnknownContextIdDropsSilentlyWhenBufferUnavailable"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPolicy_UnknownContextIdCanBeBufferedTemporarily",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPolicy_UnknownContextIdDropsSilentlyWhenBufferUnavailable"
         ]
       }
     },
@@ -1839,12 +2649,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC 9298 section 5 RFC9298-S5-B4-P4-S4",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-5"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPayload_AllowsEmptyUdpProxyingPayload tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPayload_RejectsNullPayload"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPayload_AllowsEmptyUdpProxyingPayload",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPayload_RejectsNullPayload"
         ]
       }
     },
@@ -1859,12 +2679,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC 9298 section 5 RFC9298-S5-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-5"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::UdpPayload_UsesContextIdZeroAndCarriesUnmodifiedPayload tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::UdpPayload_NonZeroContextIdIsNotReservedForUdpPackets"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::UdpPayload_UsesContextIdZeroAndCarriesUnmodifiedPayload",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::UdpPayload_NonZeroContextIdIsNotReservedForUdpPackets"
         ]
       }
     },
@@ -1879,12 +2709,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC 9298 section 5 RFC9298-S5-B5-P5-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-5"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::UdpPayload_UsesContextIdZeroAndCarriesUnmodifiedPayload tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::UdpPayload_NonZeroContextIdIsNotReservedForUdpPackets"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::UdpPayload_UsesContextIdZeroAndCarriesUnmodifiedPayload",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::UdpPayload_NonZeroContextIdIsNotReservedForUdpPackets"
         ]
       }
     },
@@ -1899,12 +2739,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC 9298 section 5 RFC9298-S5-B6-P6-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-5"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::UdpPayload_AllowsMaximumLegalPayloadLength tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::UdpPayload_RejectsOversizedContextIdZeroPayloadsWithDatagramError"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::UdpPayload_AllowsMaximumLegalPayloadLength",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::UdpPayload_RejectsOversizedContextIdZeroPayloadsWithDatagramError"
         ]
       }
     },
@@ -1919,12 +2769,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC 9298 section 5 RFC9298-S5-B6-P6-S3",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-5"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::UdpPayload_AllowsMaximumLegalPayloadLength tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::UdpPayload_RejectsOversizedContextIdZeroPayloadsWithDatagramError"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::UdpPayload_AllowsMaximumLegalPayloadLength",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::UdpPayload_RejectsOversizedContextIdZeroPayloadsWithDatagramError"
         ]
       }
     },
@@ -1939,12 +2799,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC 9298 section 5 RFC9298-S5-B6-P6-S4",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-5"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPolicy_DiscardsPayloadsLargerThanKnownOutgoingLimit tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPolicy_ForwardsPayloadsWithinKnownOutgoingLimit"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPolicy_DiscardsPayloadsLargerThanKnownOutgoingLimit",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPolicy_ForwardsPayloadsWithinKnownOutgoingLimit"
         ]
       }
     },
@@ -1959,12 +2829,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0003"
+        ],
         "upstream_refs": [
           "RFC 9298 section 5 RFC9298-S5-B6-P6-S5",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-5"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPolicy_DiscardsDatagramCapsuleWhenCarriedDatagramIsDiscarded tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPolicy_DoesNotApplyCapsuleDiscardPolicyToNonCapsuleTransport"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPolicy_DiscardsDatagramCapsuleWhenCarriedDatagramIsDiscarded",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpDatagramTests.cs::DatagramPolicy_DoesNotApplyCapsuleDiscardPolicyToNonCapsuleTransport"
         ]
       }
     },
@@ -1979,12 +2859,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0006"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0006"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0006"
+        ],
         "upstream_refs": [
           "RFC 9298 section 5 RFC9298-S5-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-5"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpEarlyDatagramPolicyTests.cs::EarlyDatagramPolicy_DropsOrBuffersBeforeRequest tests/Incursa.Quic.Tests/Http3ConnectUdpEarlyDatagramPolicyTests.cs::EarlyDatagramPolicy_ProcessesDatagramWhenRequestIsKnown"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpEarlyDatagramPolicyTests.cs::EarlyDatagramPolicy_DropsOrBuffersBeforeRequest",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpEarlyDatagramPolicyTests.cs::EarlyDatagramPolicy_ProcessesDatagramWhenRequestIsKnown"
         ]
       }
     },
@@ -1999,12 +2889,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0006"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0006"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0006"
+        ],
         "upstream_refs": [
           "RFC 9298 section 5 RFC9298-S5-B8-P8-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-5"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpEarlyDatagramPolicyTests.cs::EarlyDatagramPolicy_AppliesBufferingLimitsWhenBuffering tests/Incursa.Quic.Tests/Http3ConnectUdpEarlyDatagramPolicyTests.cs::EarlyDatagramPolicy_DoesNotApplyBufferingLimitsWhenDropping"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpEarlyDatagramPolicyTests.cs::EarlyDatagramPolicy_AppliesBufferingLimitsWhenBuffering",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpEarlyDatagramPolicyTests.cs::EarlyDatagramPolicy_DoesNotApplyBufferingLimitsWhenDropping"
         ]
       }
     },
@@ -2019,12 +2919,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0006"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0006"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0006"
+        ],
         "upstream_refs": [
           "RFC 9298 section 5 RFC9298-S5-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-5"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpEarlyDatagramPolicyTests.cs::EarlyDatagramPolicy_AllowsClientOptimisticDatagramsBeforeResponse tests/Incursa.Quic.Tests/Http3ConnectUdpEarlyDatagramPolicyTests.cs::EarlyDatagramPolicy_DoesNotForbidClientOptimisticDatagramsBeforeResponse"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpEarlyDatagramPolicyTests.cs::EarlyDatagramPolicy_AllowsClientOptimisticDatagramsBeforeResponse",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpEarlyDatagramPolicyTests.cs::EarlyDatagramPolicy_DoesNotForbidClientOptimisticDatagramsBeforeResponse"
         ]
       }
     },
@@ -2039,12 +2949,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 section 6 RFC9298-S6-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_AvoidsIncreasingUdpBurstiness tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotPermitIncreasedBurstiness"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_AvoidsIncreasingUdpBurstiness",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotPermitIncreasedBurstiness"
         ]
       }
     },
@@ -2059,12 +2979,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 section 6 RFC9298-S6-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotQueuePacketsOnlyToIncreaseBatching tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_RejectsBatchingOnlyQueuePermission"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotQueuePacketsOnlyToIncreaseBatching",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_RejectsBatchingOnlyQueuePermission"
         ]
       }
     },
@@ -2079,12 +3009,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 section 6 RFC9298-S6-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DisablesCongestionControlOnlyWithCertainty tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotDisableCongestionControlWithoutCertainty"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DisablesCongestionControlOnlyWithCertainty",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotDisableCongestionControlWithoutCertainty"
         ]
       }
     },
@@ -2099,12 +3039,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 section 6 RFC9298-S6-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotSignalEcnWhenCongestionControlDisabled tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_RejectsEcnSupportSignalWhenCongestionControlDisabled"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotSignalEcnWhenCongestionControlDisabled",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_RejectsEcnSupportSignalWhenCongestionControlDisabled"
         ]
       }
     },
@@ -2119,12 +3069,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 section 6 RFC9298-S6-B3-P3-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_MarksIpHeadersNotEctWhenCongestionControlDisabled tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotUseEctWhenCongestionControlDisabled"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_MarksIpHeadersNotEctWhenCongestionControlDisabled",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotUseEctWhenCongestionControlDisabled"
         ]
       }
     },
@@ -2139,12 +3099,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 section 6 RFC9298-S6-B3-P3-S3",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_ReportsEcnFeedbackWhenPeerMayStillUseCongestionControl tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotReportEcnFeedbackWhenNotPermitted"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_ReportsEcnFeedbackWhenPeerMayStillUseCongestionControl",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotReportEcnFeedbackWhenNotPermitted"
         ]
       }
     },
@@ -2159,12 +3129,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 section 6 RFC9298-S6-B4-P4-S3",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_PrefersHttp3ForUdpProxying tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotPreferNonHttp3UdpProxying"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_PrefersHttp3ForUdpProxying",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotPreferNonHttp3UdpProxying"
         ]
       }
     },
@@ -2179,12 +3159,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 section 6.1 RFC9298-S6P1-B1-P1-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6.1"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_UsesQuicDatagramFramesWhenAvailable tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotUseQuicDatagramFramesWhenUnavailable"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_UsesQuicDatagramFramesWhenAvailable",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotUseQuicDatagramFramesWhenUnavailable"
         ]
       },
       "notes": [
@@ -2202,12 +3192,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 section 6.1 RFC9298-S6P1-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6.1"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_AllowsPayloadsWithinQuicDatagramLimit tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_RejectsPayloadsBeyondQuicDatagramLimit"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_AllowsPayloadsWithinQuicDatagramLimit",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_RejectsPayloadsBeyondQuicDatagramLimit"
         ]
       },
       "notes": [
@@ -2225,12 +3225,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 section 6.1 RFC9298-S6P1-B1-P1-S3",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6.1"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotCapsuleOversizedPayloadWhenQuicDatagramInUse tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_RejectsCapsuleFallbackForOversizedQuicDatagramPayload"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotCapsuleOversizedPayloadWhenQuicDatagramInUse",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_RejectsCapsuleFallbackForOversizedQuicDatagramPayload"
         ]
       },
       "notes": [
@@ -2248,12 +3258,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 Section 6.1 RFC9298-S6P1-B1-P1-S4",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6.1"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DropsOversizedUdpPayloads tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotDropPayloadsThatFitQuicDatagram"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DropsOversizedUdpPayloads",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotDropPayloadsThatFitQuicDatagram"
         ]
       },
       "notes": [
@@ -2271,12 +3291,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 Section 6.1 RFC9298-S6P1-B1-P1-S4",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6.1"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_SendsIcmpPacketTooBigForOversizedTargetPayload tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotSendIcmpPacketTooBigForFittingTargetPayload"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_SendsIcmpPacketTooBigForOversizedTargetPayload",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotSendIcmpPacketTooBigForFittingTargetPayload"
         ]
       },
       "notes": [
@@ -2294,12 +3324,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 Section 6.2 RFC9298-S6P2-B1-P1-S2",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_TunnelDoesNotIncludeInnerIpHeader tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_RejectsInnerIpHeaderPresence"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_TunnelDoesNotIncludeInnerIpHeader",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_RejectsInnerIpHeaderPresence"
         ]
       }
     },
@@ -2314,12 +3354,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 Section 6.2 RFC9298-S6P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_ProxyRetainsControlOfOutboundUdpEcnCodepoints tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_RejectsClientControlOfOutboundUdpEcnCodepoints"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_ProxyRetainsControlOfOutboundUdpEcnCodepoints",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_RejectsClientControlOfOutboundUdpEcnCodepoints"
         ]
       }
     },
@@ -2334,12 +3384,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 Section 6.2 RFC9298-S6P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotCommunicatePerPacketTargetMarkingsToClient tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_RejectsPerPacketTargetMarkingCommunication"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotCommunicatePerPacketTargetMarkingsToClient",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_RejectsPerPacketTargetMarkingCommunication"
         ]
       }
     },
@@ -2354,12 +3414,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 Section 6.2 RFC9298-S6P2-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_IgnoresTargetEcnBits tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotPreserveTargetEcnBits"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_IgnoresTargetEcnBits",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotPreserveTargetEcnBits"
         ]
       }
     },
@@ -2374,12 +3444,22 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0005"
+        ],
         "upstream_refs": [
           "RFC 9298 Section 6.2 RFC9298-S6P2-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-6.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_SetsOutboundUdpEcnToNotEct tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotExposeAlternateOutboundUdpEcnCodepoint"
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_SetsOutboundUdpEcnToNotEct",
+          "tests/Incursa.Quic.Tests/Http3ConnectUdpForwardingPolicyTests.cs::ForwardingPolicy_DoesNotExposeAlternateOutboundUdpEcnCodepoint"
         ]
       }
     },
@@ -2394,6 +3474,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0004"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0004"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0004"
+        ],
         "upstream_refs": [
           "RFC 9298 Section 7 RFC9298-S7-B2-P2-S5",
           "https://www.rfc-editor.org/rfc/rfc9298.html#section-7"
@@ -2416,6 +3505,15 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9298-0004"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9298-0004"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9298-0004"
+        ],
         "upstream_refs": [
           "RFC 9298 Section 7 RFC9298-S7-B2-P2-S6",
           "Section 2.3.5 of PROXY-STATUS",

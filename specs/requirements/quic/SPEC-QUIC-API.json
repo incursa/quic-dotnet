@@ -55,6 +55,15 @@
       "title": "Expose the listener and client entry surfaces honestly",
       "statement": "The library MUST expose server listener creation and accept through QuicListener.ListenAsync(QuicListenerOptions, CancellationToken) and QuicListener.AcceptConnectionAsync(CancellationToken), and it must expose client connection establishment through QuicConnection.ConnectAsync(QuicClientConnectionOptions, CancellationToken). The client entry point must complete only when the existing runtime reaches the supported connection-establishment boundary, and it must otherwise remain pending or fail with an explicit terminal outcome instead of fabricating success.",
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0001"
+        ],
         "upstream_refs": [
           "C:\\src\\dotnet\\runtime\\src\\libraries\\System.Net.Quic\\ref\\System.Net.Quic.cs"
         ]
@@ -70,6 +79,15 @@
       "title": "Keep the connection model opaque and consumer-facing",
       "statement": "The QuicConnection type MUST represent a connected QUIC session and expose the local endpoint, remote endpoint, target host name, negotiated application protocol, negotiated cipher suite, negotiated TLS protocol, remote certificate, AcceptInboundStreamAsync, OpenOutboundStreamAsync, SendDatagramAsync, ReceiveDatagramAsync, CloseAsync, DisposeAsync, and ToString, while keeping handshake details, packet state, runtime state, and transport-helper state out of the public surface.",
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0001"
+        ],
         "upstream_refs": [
           "C:\\src\\dotnet\\runtime\\src\\libraries\\System.Net.Quic\\ref\\System.Net.Quic.cs"
         ]
@@ -87,6 +105,15 @@
       "title": "Keep the stream model aligned with standard .NET stream consumers",
       "statement": "The QuicStream type MUST derive from Stream and expose the stream identifier, stream direction, the read-side closed-completion task, the write-side closed-completion task, the narrow abort control surface, a truthful writable-side capability on send-capable streams, and the standard synchronous, asynchronous, span-based, capability, and timeout overrides used by the currently supported consumer slice.",
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0001"
+        ],
         "upstream_refs": [
           "C:\\src\\dotnet\\runtime\\src\\libraries\\System.Net.Quic\\ref\\System.Net.Quic.cs"
         ]
@@ -125,6 +152,15 @@
       "title": "Keep the close and error surface explicit",
       "statement": "The library MUST classify terminal and shutdown outcomes through QuicError and QuicException, including handshake-timeout expiry on the still-pending client-connect path as QuicError.ConnectionTimeout, surface application and transport error codes on the exception, and support per-stream abort direction through QuicAbortDirection, including the combined Both case on the supported bidirectional loopback path, so consumers can distinguish read, write, and combined termination without referencing internal protocol state.",
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0001"
+        ],
         "upstream_refs": [
           "C:\\src\\dotnet\\runtime\\src\\libraries\\System.Net.Quic\\ref\\System.Net.Quic.cs"
         ]
@@ -144,6 +180,15 @@
       "title": "Keep the TLS, handshake, packet, and runtime seams internal",
       "statement": "The library MUST keep QuicTlsTranscriptProgress, QuicTlsKeySchedule, QuicTransportTlsBridgeState, QuicHandshakeFlowCoordinator, QuicInitialPacketProtection, QuicHandshakePacketProtection, QuicTlsPacketProtectionMaterial, QuicConnectionRuntime, QuicConnectionRuntimeHost, QuicListenerHost, QuicConnectionRuntimeShard, QuicConnectionSendRuntime, QuicConnectionRuntimeEndpoint, QuicConnectionEndpointHost, QuicClientConnectionHost, and QuicClientConnectionOptionsValidator internal, and it must keep the remainder of the packet, frame, transport-parameter, recovery, congestion, and stream-identity helpers internal unless a future requirement explicitly promotes them.",
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0001"
+        ],
         "upstream_refs": [
           "src/Incursa.Quic/QuicTlsTranscriptProgress.cs",
           "src/Incursa.Quic/QuicTlsKeySchedule.cs",
@@ -208,6 +253,15 @@
       "title": "Support the narrow runtime-backed stream write, completion, and write-abort lane",
       "statement": "On the supported active loopback path, send-capable QuicStream facades MUST support immediate 1-RTT writes, best-effort graceful write completion through stream disposal, a real `RESET_STREAM`-backed `Abort(QuicAbortDirection.Write, ...)` path, peer read-side byte delivery, peer read-side stream-abort observation, and matching terminal `ReadsClosed` / `WritesClosed` outcomes without implying broader stream parity.",
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0001"
+        ],
         "upstream_refs": [
           "C:\\src\\dotnet\\runtime\\src\\libraries\\System.Net.Quic\\tests\\FunctionalTests\\QuicStreamTests.cs"
         ]
@@ -241,6 +295,15 @@
       "title": "Expose explicit pinned peer identity and explicit trust material as the client policy carrier",
       "statement": "The library MUST expose a public client-connect policy carrier for an exact pinned peer leaf certificate DER value and an explicit trust-material SHA-256 value, and it must feed those values unchanged into the existing internal client certificate-policy snapshot so the managed client bridge can fail closed on identity or trust mismatch. This slice must stay separate from `TargetHost`, `CertificateChainPolicy`, trust-store policy, revocation, broader client-auth, hostname-validation, `0-RTT`, key update, transfer, and retry behavior.",
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0003"
+        ],
         "upstream_refs": [
           "docs/design/quic-public-api.md",
           "docs/design/quic-public-api-gap-matrix.md",

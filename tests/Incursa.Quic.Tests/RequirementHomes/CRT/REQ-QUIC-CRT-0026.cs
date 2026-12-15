@@ -51,6 +51,7 @@ public sealed class REQ_QUIC_CRT_0026
         Assert.False(runtime.CanSendOrdinaryPackets);
         Assert.Equal(QuicConnectionCloseOrigin.Remote, runtime.TerminalState?.Origin);
         Assert.Equal(closeMetadata, runtime.TerminalState?.Close);
+        Assert.Equal(MicrosecondsToTicks(75), runtime.TerminalState?.EnteredAtTicks);
         Assert.Null(runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.IdleTimeout));
         Assert.NotNull(runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.DrainLifetime));
         Assert.Equal(path, send.PathIdentity);
@@ -90,6 +91,7 @@ public sealed class REQ_QUIC_CRT_0026
             nowTicks: MicrosecondsToTicks(100));
 
         Assert.Equal(QuicConnectionPhase.Draining, runtime.Phase);
+        Assert.Equal(MicrosecondsToTicks(100), runtime.TerminalState?.EnteredAtTicks);
         Assert.Null(runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.CloseLifetime));
         Assert.Equal(closeDueTicks, runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.DrainLifetime));
         Assert.DoesNotContain(result.Effects, effect => effect is QuicConnectionSendDatagramEffect);
