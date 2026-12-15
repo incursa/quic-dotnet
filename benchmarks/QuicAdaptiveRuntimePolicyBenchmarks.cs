@@ -118,6 +118,18 @@ public class QuicAdaptiveRuntimePolicyBenchmarks
         return snapshot.SnapshotVersion;
     }
 
+    /// <summary>
+    /// Measures the final shard work item leaving a live connection with no pending disposal.
+    /// </summary>
+    [Benchmark]
+    public bool CompleteLastHostedWorkItem()
+    {
+        return legacyRuntime.TryBeginActorShardWorkItem(out bool first)
+            && legacyRuntime.TryCompleteActorShardWorkItem(out bool last)
+            && first
+            && last;
+    }
+
     private static QuicConnectionRuntime CreateRuntime(IMonotonicClock clock)
         => new(CreateState(), clock);
 

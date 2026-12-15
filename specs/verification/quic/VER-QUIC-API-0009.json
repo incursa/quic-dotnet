@@ -1,0 +1,47 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "VER-QUIC-API-0009",
+  "artifact_type": "verification",
+  "title": "Hosted close completion and failure handling",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "passed",
+  "status_summary": "The seven requirement homes passed all 11 focused cases in Release on Windows with SDK 10.0.201. They include a blocked observer, repeated and canceled waits, 64 seeded schedules, a failed consumer, rejection, abandonment and teardown during active shard work. The benchmark dry run checks execution only. Remote receipt, complete RFC coverage and throughput are outside this result.",
+  "related_artifacts": [
+    "SPEC-QUIC-API-CLOSE",
+    "ARC-QUIC-API-0009",
+    "WI-QUIC-API-0009"
+  ],
+  "verifies": [
+    "REQ-QUIC-API-0018",
+    "REQ-QUIC-API-0019",
+    "REQ-QUIC-API-0020",
+    "REQ-QUIC-API-0021",
+    "REQ-QUIC-API-0022",
+    "REQ-QUIC-API-0023",
+    "REQ-QUIC-API-0024"
+  ],
+  "scope": "Connection shutdown and ownership. The dispatch barrier does not prove remote delivery.",
+  "verification_method": "Controlled shard effect blocking, rejection, abandonment, faults, concurrent callers, cancellation and deterministic randomized schedules.",
+  "preconditions": [
+    "Build the Release test project with .NET 10."
+  ],
+  "procedure": [
+    "Block the effect observer and check close and disposal before and after release.",
+    "Vary caller order, cancellation and failure. Verify exactly one admitted event, bounded completion and owner cleanup.",
+    "Run the stream credit, DNS over QUIC and HTTP/3 regressions.",
+    "Block an active transition without configuring a close code and assert that disposal waits for the observer to return."
+  ],
+  "expected_result": "Successful close waits for effect dispatch. Canceled waits remain independent. Failures settle pending operations and permit teardown.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0018.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0019.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0020.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0021.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0022.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0023.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0024.cs",
+    "dotnet test tests/Incursa.Quic.Tests/Incursa.Quic.Tests.csproj -c Release --no-build --filter \"FullyQualifiedName~REQ_QUIC_API_0018|FullyQualifiedName~REQ_QUIC_API_0019|FullyQualifiedName~REQ_QUIC_API_0020|FullyQualifiedName~REQ_QUIC_API_0021|FullyQualifiedName~REQ_QUIC_API_0022|FullyQualifiedName~REQ_QUIC_API_0023|FullyQualifiedName~REQ_QUIC_API_0024\"",
+    "dotnet run --project benchmarks/Incursa.Quic.Benchmarks.csproj --no-build -c Release -- --filter *CompleteLastHostedWorkItem* --job Dry --inProcess"
+  ]
+}

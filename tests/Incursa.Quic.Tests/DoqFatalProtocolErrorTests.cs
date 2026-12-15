@@ -255,8 +255,17 @@ public sealed class DoqFatalProtocolErrorTests
                 .AsTask()
                 .WaitAsync(TimeSpan.FromSeconds(10));
 
-            await stream.WriteAsync([0x00], 0, 1).WaitAsync(TimeSpan.FromSeconds(10));
-            await stream.CompleteWritesAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+            try
+            {
+                await stream.WriteAsync([0x00], 0, 1).WaitAsync(TimeSpan.FromSeconds(10));
+                await stream.CompleteWritesAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+            }
+            catch (QuicException exception) when (exception.QuicError == QuicError.ConnectionAborted
+                && exception.ApplicationErrorCode == (long)DoqErrorCode.ProtocolError)
+            {
+                // The client can reject the server-initiated stream before the write completes.
+            }
+
             await serverStreamOpened.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
         });
 
