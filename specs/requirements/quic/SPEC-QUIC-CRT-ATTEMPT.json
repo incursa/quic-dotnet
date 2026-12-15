@@ -1,0 +1,331 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "SPEC-QUIC-CRT-ATTEMPT",
+  "artifact_type": "specification",
+  "title": "Packet boundaries and QUIC handshake attempt identity",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-ATTEMPT-0001",
+    "WI-QUIC-ATTEMPT-0001",
+    "VER-QUIC-ATTEMPT-0001"
+  ],
+  "capability": "packet-attempt-admission",
+  "purpose": "Bind received packets to a version and peer attempt without using rejected input as proof of server progress.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0270",
+      "title": "Datagram bounds",
+      "statement": "The receiver MUST stop at an indeterminate member boundary without rolling back a previously processed packet.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ATTEMPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ATTEMPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ATTEMPT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §§12.2, 17.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::MalformedTailPreservesEarlierReceipt"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0271",
+      "title": "Delimit before opening",
+      "statement": "When the Length field unambiguously bounds a rejected v1 or v2 packet, the receiver MUST continue at that boundary on an existing route, including after a rejected leading packet, independently of protected packet number bits.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ATTEMPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ATTEMPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ATTEMPT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §12.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::BoundedInvalidMemberDoesNotHideNextPacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::LeadingMemberRequiresAnExistingRoute",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::FuzzDatagramBoundsAndShortHeaderTails"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0272",
+      "title": "Match a negotiation response",
+      "statement": "The client MUST ignore a Version Negotiation response whose connection IDs do not reflect the triggering Initial.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ATTEMPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ATTEMPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ATTEMPT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §§5.1, 17.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::NegotiationRequiresBothEchoedIds"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0273",
+      "title": "Commit only on packet processing",
+      "statement": "Path accounting and an unsuccessful packet open MUST leave the client eligible for an otherwise valid Version Negotiation response.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ATTEMPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ATTEMPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ATTEMPT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §6.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::FailedOpenDoesNotSuppressNegotiation"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0274",
+      "title": "Ignore a different Retry version",
+      "statement": "The client MUST ignore Retry packets outside the original version of its attempt.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ATTEMPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ATTEMPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ATTEMPT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9369 §4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::RetryIsBoundToVersionAndDestination"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9369-S4-N1-P2-CLIENTRETRY-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0275",
+      "title": "Retry in the original version",
+      "statement": "The Initial carrying a Retry token in response to Retry MUST use the original version.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ATTEMPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ATTEMPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ATTEMPT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9369 §4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::RetryReplayUsesOriginalVersion"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9369-S4-N1-P2-S2-R-0001",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0276",
+      "title": "Learn a compatible version",
+      "statement": "The client MUST select the first different supported compatible version on an accepted server long header.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ATTEMPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ATTEMPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ATTEMPT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9369 §4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::CompatibleSelectionRequiresAnAcceptedPacket"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9369-S4-N1-P5-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0277",
+      "title": "Learn the original version",
+      "statement": "If server CRYPTO arrives in the original version before a compatible switch, the client MUST retain the original version for this attempt.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ATTEMPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ATTEMPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ATTEMPT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9369 §4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::OriginalCryptoPinsVersion"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9369-S4-N1-P5-S2-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0278",
+      "title": "Keep the selected version",
+      "statement": "After compatible negotiation, the receiver MUST discard Handshake packets in a different version.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ATTEMPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ATTEMPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ATTEMPT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9369 §4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::WrongVersionHandshakeDoesNotAdvanceHistory"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9369-S4-N1-P8-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0279",
+      "title": "Derive Initial keys after Retry",
+      "statement": "The client MUST use the accepted Retry source connection ID to derive candidate Initial protection during compatible negotiation after Retry.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ATTEMPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ATTEMPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ATTEMPT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §17.2.5.3 and RFC 9369 §4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::CompatibleSelectionAfterRetryUsesRetryKeys"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0280",
+      "title": "Isolate peer replacement",
+      "statement": "With internal peer replacement enabled, a different peer source MUST NOT affect the current attempt until an Initial with a distinct offset-zero CRYPTO prefix successfully resets the attempt.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ATTEMPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ATTEMPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ATTEMPT-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-CRT-0146"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::ForeignAttemptCannotConsumeCurrentKeys"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0281",
+      "title": "Isolate buffered Handshake ownership",
+      "statement": "On accepting a replacement peer Initial the client MUST release deferred Handshake packets belonging to other peer attempts.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ATTEMPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ATTEMPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ATTEMPT-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-CRT-0146"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::ReplacementReleasesUnrelatedDeferredPackets"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0282",
+      "title": "Bind Retry to its client",
+      "statement": "A Retry addressed to a different client connection ID MUST leave the connection attempt unchanged.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ATTEMPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ATTEMPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ATTEMPT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §§5.1, 17.2.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0270.cs::RetryIsBoundToVersionAndDestination"
+        ]
+      }
+    }
+  ]
+}

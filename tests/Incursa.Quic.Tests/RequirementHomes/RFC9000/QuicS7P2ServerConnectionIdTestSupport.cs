@@ -15,7 +15,8 @@ internal static class QuicS7P2ServerConnectionIdTestSupport
     internal static QuicConnectionRuntime CreateClientRuntime(
         ReadOnlySpan<byte> initialDestinationConnectionId,
         ReadOnlySpan<byte> initialSourceConnectionId,
-        bool allowPeerInitialReplacement = false)
+        bool allowPeerInitialReplacement = false,
+        uint[]? supportedVersions = null)
     {
         QuicConnectionRuntime runtime = new(
             QuicConnectionStreamStateTestHelpers.CreateState(),
@@ -31,7 +32,8 @@ internal static class QuicS7P2ServerConnectionIdTestSupport
                 TargetHost = "server4",
             },
             tlsRole: QuicTlsRole.Client,
-            allowClientPeerInitialReplacementBeforeTranscript: allowPeerInitialReplacement);
+            allowClientPeerInitialReplacementBeforeTranscript: allowPeerInitialReplacement,
+            supportedVersions: supportedVersions);
 
         Assert.True(runtime.TryConfigureInitialPacketProtection(initialDestinationConnectionId));
         Assert.True(runtime.TrySetBootstrapOutboundPath(BootstrapPath));

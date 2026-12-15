@@ -2951,13 +2951,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0003"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0003"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0003"
         ],
         "upstream_refs": [
           "RFC 9002 §6.3 RFC9002-S6.3-B2-P1-S3",
@@ -2981,16 +2984,20 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0003"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0003"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0003"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/RFC9002-S6-3-P2-S1-R01.cs::ResetProbeTimeoutBackoffCount_ResetsTheBackoffWhenRetryDiscardsKeys"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/RFC9002-S6-3-P2-S1-R01.cs::ResetProbeTimeoutBackoffCount_ResetsTheBackoffWhenRetryDiscardsKeys",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/RFC9002-S6-3-P2-S1-R01.cs::ClientRetryReceivedResetsCongestionControlStateAndPendingTimers"
         ],
         "upstream_refs": [
           "RFC 9002 §6.3 RFC9002-S6.3-B3-P2-S1",
@@ -3010,16 +3017,20 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0003"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0003"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0003"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/RFC9002-S6-3-P2-S2-R01.cs::TryValidateConnectionIdBindings_AcceptsMatchingRetrySourceConnectionIdAfterRetry"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/RFC9002-S6-3-P2-S2-R01.cs::TryValidateConnectionIdBindings_AcceptsMatchingRetrySourceConnectionIdAfterRetry",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/RFC9002-S6-3-P2-S2-R01.cs::ClientRetryReplayInitialPacketsPreserveTheOriginalHandshakeMessageBytes"
         ],
         "upstream_refs": [
           "RFC 9002 §6.3 RFC9002-S6.3-B3-P2-S2",

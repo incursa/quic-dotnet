@@ -133,6 +133,20 @@ public class QuicHeaderParsingBenchmarks
     }
 
     /// <summary>
+    /// Measures the outer datagram walk without decoding protected header bits.
+    /// </summary>
+    [Benchmark]
+    public int DelimitLongHeaderMember()
+        => QuicPacketParser.TryGetDatagramMemberLength(longHeaderLargePayload, out int size) ? size : -1;
+
+    /// <summary>
+    /// Measures rejection when the Length exceeds the available datagram.
+    /// </summary>
+    [Benchmark]
+    public bool RejectTruncatedMember()
+        => QuicPacketParser.TryGetDatagramMemberLength(truncatedLongHeader, out _);
+
+    /// <summary>
     /// Measures short-header classification.
     /// </summary>
     [Benchmark]

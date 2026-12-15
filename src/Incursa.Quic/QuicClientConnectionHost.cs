@@ -49,8 +49,6 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
     private int retryBootstrapReplayPacketValidated;
     private int retryBootstrapReplayPacketValidationFailureCode;
     private int transitionHistoryClosed;
-    private byte[]? retrySourceConnectionIdFromRetry;
-    private byte[]? retryTokenFromRetry;
     private string? retryTokenFromRetryHex;
     private string? retryBootstrapReplayPacketTokenHex;
 
@@ -236,8 +234,11 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
             TransitionHistory.Enqueue(transition);
         }
 
-        if (transition.EventKind == QuicConnectionEventKind.RetryReceived)
+        if (transition.EventKind == QuicConnectionEventKind.RetryReceived
+            && transition.StateChanged
+            && runtime.AcceptedRetryToken is { } token)
         {
+            retryTokenFromRetryHex = Convert.ToHexString(token.Span);
             Interlocked.Exchange(ref retryReceivedObserved, 1);
             for (int index = 0; index < transition.EffectCount; index++)
             {
@@ -294,37 +295,19 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
             return;
         }
 
-        if (ingressResult.HandlingKind != QuicConnectionEndpointHandlingKind.Retry
-            || !QuicRetryIntegrity.TryParseRetryBootstrapMetadata(
-                runtime.VersionProfile.SelectedVersion,
-                initialDestinationConnectionId,
-                datagram.Span,
-                out QuicRetryBootstrapMetadata retryMetadata))
+        if (ingressResult.HandlingKind == QuicConnectionEndpointHandlingKind.Retry)
         {
-            return;
+            // The connection validates the datagram against its current attempt in event order.
+            _ = endpoint.Host.TryPostEvent(
+                handle,
+                new QuicConnectionRetryReceivedEvent(runtime.Clock.Ticks, default, default, datagram.ToArray()));
         }
-
-        byte[] retrySourceConnectionId = retryMetadata.RetrySourceConnectionId.ToArray();
-        byte[] retryToken = retryMetadata.RetryToken.ToArray();
-        byte[] retryDatagram = datagram.ToArray();
-
-        retrySourceConnectionIdFromRetry = retrySourceConnectionId;
-        retryTokenFromRetry = retryToken;
-        retryTokenFromRetryHex = Convert.ToHexString(retryToken);
-
-        _ = endpoint.Host.TryPostEvent(
-            handle,
-            new QuicConnectionRetryReceivedEvent(
-                runtime.Clock.Ticks,
-                retrySourceConnectionId,
-                retryToken,
-                retryDatagram));
     }
 
     private bool IsReplayInitialPacket(ReadOnlyMemory<byte> datagram)
     {
-        if (retrySourceConnectionIdFromRetry is null
-            || retryTokenFromRetry is null
+        if (runtime.AcceptedRetrySourceConnectionId is not { } retrySource
+            || runtime.AcceptedRetryToken is not { } token
             || !QuicPacketParser.TryParseLongHeader(datagram.Span, out QuicLongHeaderPacket sentPacket)
             || sentPacket.Version != runtime.VersionProfile.SelectedVersion
             || !QuicVersionNegotiation.IsSupportedTransportVersion(sentPacket.Version)
@@ -333,14 +316,14 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
                 sentPacket.LongPacketTypeBits,
                 out QuicLongPacketType packetType)
             || packetType != QuicLongPacketType.Initial
-            || !sentPacket.DestinationConnectionId.SequenceEqual(retrySourceConnectionIdFromRetry)
+            || !sentPacket.DestinationConnectionId.SequenceEqual(retrySource.Span)
             || !TryParseInitialRetryToken(sentPacket.VersionSpecificData, out byte[] replayToken))
         {
             Interlocked.Exchange(ref retryBootstrapReplayPacketValidationFailureCode, ReplayPacketValidationFailureMissingFieldsOrHeader);
             return false;
         }
 
-        if (!replayToken.SequenceEqual(retryTokenFromRetry))
+        if (!replayToken.AsSpan().SequenceEqual(token.Span))
         {
             Interlocked.Exchange(ref retryBootstrapReplayPacketValidationFailureCode, ReplayPacketValidationFailureTokenMismatch);
             return false;

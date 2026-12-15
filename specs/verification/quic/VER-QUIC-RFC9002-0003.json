@@ -6,7 +6,7 @@
   "domain": "quic",
   "status": "passed",
   "owner": "quic-maintainers",
-  "status_summary": "This verification artifact records the landed Retry recovery reset slice and points at the requirement-home and runtime evidence in the working tree. The targeted Retry requirement-home tests and Retry integrity unit tests passed; RTT-estimation follow-ons remain out of scope.",
+  "status_summary": "The packet-number-space tests distinguish Initial from Retry. ClientRetryReceivedResetsCongestionControlStateAndPendingTimers checks the congestion window, pending retransmissions, probe timeout and deadline after Retry. ClientRetryReplayInitialPacketsPreserveTheOriginalHandshakeMessageBytes compares replayed CRYPTO offsets and bytes against the bootstrap ClientHello. These tests exclude RTT sample policy.",
   "scope": "This verification covers the RFC 9002 Section 6.3 Retry slice: the client treats Retry as a connection-establishment reroute, resets congestion and loss-recovery state, and preserves the TLS handshake transcript needed to replay the bootstrap ClientHello.\nIt does not claim RTT-estimation policy beyond Retry receipt or broader Retry handling outside the three Section 6.3 requirements.",
   "verification_method": "Execution and inspection evidence.",
   "related_artifacts": [
@@ -26,7 +26,8 @@
     "Render the trace markdown siblings from the canonical JSON artifacts so the downstream reports stay in sync."
   ],
   "evidence": [
-    "src/Incursa.Quic/QuicConnectionRuntime.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
     "src/Incursa.Quic/QuicConnectionSendRuntime.cs",
     "src/Incursa.Quic/QuicCongestionControlState.cs",
     "src/Incursa.Quic/QuicRecoveryTiming.cs",
@@ -43,7 +44,7 @@
   "supplemental_sections": [
     {
       "heading": "Related Code And Tests",
-      "content": "- src/Incursa.Quic/QuicConnectionRuntime.cs\n- src/Incursa.Quic/QuicConnectionSendRuntime.cs\n- src/Incursa.Quic/QuicCongestionControlState.cs\n- src/Incursa.Quic/QuicRecoveryTiming.cs\n- tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-S6P3-0001.cs\n- tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/RFC9002-S6-3-P2-S1-R01.cs\n- tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/RFC9002-S6-3-P2-S2-R01.cs\n- tests/Incursa.Quic.Tests/QuicRetryIntegrityUnitTests.cs"
+      "content": "- src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs\n- src/Incursa.Quic/QuicConnectionRuntime.Paths.cs\n- src/Incursa.Quic/QuicConnectionSendRuntime.cs\n- src/Incursa.Quic/QuicCongestionControlState.cs\n- src/Incursa.Quic/QuicRecoveryTiming.cs\n- tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-S6P3-0001.cs\n- tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/RFC9002-S6-3-P2-S1-R01.cs\n- tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/RFC9002-S6-3-P2-S2-R01.cs\n- tests/Incursa.Quic.Tests/QuicRetryIntegrityUnitTests.cs"
     }
   ]
 }
