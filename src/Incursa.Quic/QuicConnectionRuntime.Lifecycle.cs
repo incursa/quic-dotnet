@@ -70,71 +70,44 @@ internal sealed partial class QuicConnectionRuntime
             return;
         }
 
-        List<ReadOnlyMemory<byte>> closeDatagrams = [];
-        if (!TryFormatConnectionCloseDatagrams(closeMetadata, ref effects, closeDatagrams)
-            || phase != QuicConnectionPhase.Closing)
+        // RFC 9000 §10.2.3. Never send a frame outside a protected packet.
+        ReadOnlyMemory<byte> initial = default;
+        ReadOnlyMemory<byte> handshake = default;
+        if (!HandshakeConfirmed)
+        {
+            bool canSendHandshake = TryFormatHandshakeConnectionCloseDatagram(closeMetadata, out handshake);
+            if (tlsState.Role == QuicTlsRole.Server || !canSendHandshake)
+            {
+                initial = FormatInitialConnectionCloseDatagram(closeMetadata);
+            }
+        }
+
+        // Protection can discard the connection on key exhaustion. Commit no sends in that case.
+        TryFormatOneRttConnectionCloseDatagram(closeMetadata, ref effects, out var application);
+        if (phase != QuicConnectionPhase.Closing)
         {
             return;
         }
 
-        foreach (ReadOnlyMemory<byte> closeDatagram in closeDatagrams)
+        TryAppendProtectedClose(initial, ref effects);
+        if (TryAppendProtectedClose(handshake, ref effects))
         {
-            QuicConnectionActivePathRecord currentPath = activePath.Value;
-            if (!currentPath.AmplificationState.TryConsumeSendBudget(
-                closeDatagram.Length,
-                out QuicConnectionPathAmplificationState updatedAmplificationState))
-            {
-                return;
-            }
-
-            activePath = currentPath with
-            {
-                AmplificationState = updatedAmplificationState,
-            };
-
-            AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
-                currentPath.Identity,
-                closeDatagram));
+            RetireClientInitialKeysAfterHandshakeSend(ref effects);
         }
+
+        TryAppendProtectedClose(application, ref effects);
     }
 
-    private bool TryFormatConnectionCloseDatagrams(
-        QuicConnectionCloseMetadata closeMetadata,
-        ref QuicConnectionEffectAccumulator effects,
-        List<ReadOnlyMemory<byte>> closeDatagrams)
+    private bool TryAppendProtectedClose(ReadOnlyMemory<byte> datagram, ref QuicConnectionEffectAccumulator effects)
     {
-        // RFC 9000 §10.2.3 permits lower protection only before confirmation.
-        if (HandshakeConfirmed)
+        if (datagram.IsEmpty || activePath is not { } path
+            || !path.AmplificationState.TryConsumeSendBudget(datagram.Length, out var budget))
         {
-            if (!TryFormatOneRttConnectionCloseDatagram(closeMetadata, ref effects, out ReadOnlyMemory<byte> oneRttCloseDatagram))
-            {
-                return false;
-            }
-
-            closeDatagrams.Add(oneRttCloseDatagram);
-            return true;
+            return false;
         }
 
-        if (TryFormatInitialConnectionCloseDatagram(closeMetadata, out ReadOnlyMemory<byte> initialCloseDatagram))
-        {
-            closeDatagrams.Add(initialCloseDatagram);
-        }
-
-        if (TryFormatHandshakeConnectionCloseDatagram(closeMetadata, out ReadOnlyMemory<byte> handshakeCloseDatagram))
-        {
-            closeDatagrams.Add(handshakeCloseDatagram);
-        }
-
-        if (TryFormatOneRttConnectionCloseDatagram(closeMetadata, ref effects, out ReadOnlyMemory<byte> applicationCloseDatagram))
-        {
-            closeDatagrams.Add(applicationCloseDatagram);
-        }
-
-        if (closeDatagrams.Count == 0)
-        {
-            closeDatagrams.Add(FormatConnectionClosePayload(closeMetadata, lowerProtectionPacket: true));
-        }
-
+        activePath = path with { AmplificationState = budget };
+        AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(path.Identity, datagram));
         return true;
     }
 
@@ -176,28 +149,21 @@ internal sealed partial class QuicConnectionRuntime
         return false;
     }
 
-    private bool TryFormatInitialConnectionCloseDatagram(
-        QuicConnectionCloseMetadata closeMetadata,
-        out ReadOnlyMemory<byte> closeDatagram)
+    private ReadOnlyMemory<byte> FormatInitialConnectionCloseDatagram(QuicConnectionCloseMetadata closeMetadata)
     {
-        closeDatagram = default;
-        if (tlsState.Role != QuicTlsRole.Server || initialPacketProtection is null)
+        if (initialPacketProtection is null)
         {
-            return false;
+            return default;
         }
 
         ReadOnlyMemory<byte> closePayload = FormatConnectionClosePayload(closeMetadata, lowerProtectionPacket: true);
-        if (!handshakeFlowCoordinator.TryBuildProtectedInitialControlPacketForHandshakeDestination(
+        return TryBuildProtectedLongHeaderControlPacket(
+            QuicPacketNumberSpace.Initial,
             closePayload.Span,
-            initialPacketProtection,
             out _,
-            out byte[] protectedPacket))
-        {
-            return false;
-        }
-
-        closeDatagram = protectedPacket;
-        return true;
+            out byte[] protectedPacket)
+            ? protectedPacket
+            : default;
     }
 
     private bool TryFormatHandshakeConnectionCloseDatagram(

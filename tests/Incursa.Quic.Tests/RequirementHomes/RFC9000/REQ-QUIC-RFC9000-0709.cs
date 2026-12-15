@@ -22,21 +22,7 @@ public sealed class REQ_QUIC_RFC9000_0709
         // The failing multiconnect connection repeated byte-for-byte identical Initial and Handshake
         // packets during PTO. This proof keeps the runtime from reusing packet numbers in either
         // packet number space when rebuilding those CRYPTO probes.
-        using QuicConnectionRuntime runtime = QuicS17P2P5P2TestSupport.CreateBootstrappedClientRuntime();
-        QuicConnectionPathIdentity pathIdentity = new("203.0.113.10", RemotePort: 443);
-
-        Assert.True(runtime.Transition(
-            new QuicConnectionPacketReceivedEvent(
-                ObservedAtTicks: 1,
-                pathIdentity,
-                new byte[1200]),
-            nowTicks: 1).StateChanged);
-        Assert.True(runtime.Transition(
-            new QuicConnectionPacketReceivedEvent(
-                ObservedAtTicks: 2,
-                pathIdentity,
-                new byte[1280]),
-            nowTicks: 2).StateChanged);
+        using QuicConnectionRuntime runtime = QuicS12P3TestSupport.CreateServerWithOutstandingInitial([0xAD, 0x9D, 0xCC, 0x5E]);
 
         ulong originalInitialPacketNumber = Assert.Single(
             runtime.SendRuntime.SentPackets.Keys,
@@ -86,11 +72,8 @@ public sealed class REQ_QUIC_RFC9000_0709
             out ReadOnlyMemory<byte> rebuiltInitialPacket,
             out ReadOnlyMemory<byte> rebuiltHandshakePacket);
 
-        Assert.True(QuicInitialPacketProtection.TryCreate(
-            QuicTlsRole.Client,
-            QuicS17P2P5P2TestSupport.OriginalDestinationConnectionId,
-            out QuicInitialPacketProtection initialProtection));
-        QuicHandshakeFlowCoordinator coordinator = QuicS17P2P5P2TestSupport.CreateClientCoordinator();
+        QuicInitialPacketProtection initialProtection = Assert.IsType<QuicInitialPacketProtection>(runtime.InitialPacketProtection);
+        QuicHandshakeFlowCoordinator coordinator = runtime.HandshakeFlowCoordinator;
         Assert.True(coordinator.TryOpenOutboundInitialPacket(
             rebuiltInitialPacket.Span,
             initialProtection,

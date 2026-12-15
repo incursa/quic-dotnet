@@ -16,6 +16,7 @@ public sealed class REQ_QUIC_RFC9000_0797
     public void LocalCloseRequested_EmitsConnectionCloseAndEntersClosing()
     {
         QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity path = new("203.0.113.63", RemotePort: 443);
 
         runtime.Transition(
@@ -46,7 +47,7 @@ public sealed class REQ_QUIC_RFC9000_0797
             Assert.Single(result.Effects, effect => effect is QuicConnectionSendDatagramEffect));
 
         Assert.Equal(path, send.PathIdentity);
-        Assert.True(expectedDatagram.AsSpan().SequenceEqual(send.Datagram.Span));
+        Assert.True(expectedDatagram.AsSpan().SequenceEqual(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram)));
         Assert.Equal(QuicConnectionPhase.Closing, runtime.Phase);
         Assert.Equal(QuicConnectionSendingMode.CloseOnly, runtime.SendingMode);
         Assert.False(runtime.CanSendOrdinaryPackets);
@@ -59,6 +60,7 @@ public sealed class REQ_QUIC_RFC9000_0797
     public void LocalCloseRequested_DoesNotTrackTheConnectionCloseDatagramForRetransmission()
     {
         QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity path = new("203.0.113.63", RemotePort: 443);
 
         runtime.Transition(
@@ -92,7 +94,7 @@ public sealed class REQ_QUIC_RFC9000_0797
             Assert.Single(result.Effects, effect => effect is QuicConnectionSendDatagramEffect));
 
         Assert.Equal(path, send.PathIdentity);
-        Assert.True(expectedDatagram.AsSpan().SequenceEqual(send.Datagram.Span));
+        Assert.True(expectedDatagram.AsSpan().SequenceEqual(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram)));
         Assert.Equal(QuicConnectionPhase.Closing, runtime.Phase);
         Assert.Equal(QuicConnectionSendingMode.CloseOnly, runtime.SendingMode);
         Assert.False(runtime.CanSendOrdinaryPackets);

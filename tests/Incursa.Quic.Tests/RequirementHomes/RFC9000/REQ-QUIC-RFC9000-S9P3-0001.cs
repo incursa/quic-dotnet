@@ -15,6 +15,7 @@ public sealed class REQ_QUIC_RFC9000_S9P3_0001
         QuicConnectionPathIdentity activePath = new("203.0.113.70", RemotePort: 443);
         QuicConnectionPathIdentity migratedPath = new("203.0.113.71", RemotePort: 443);
         QuicConnectionRuntime runtime = QuicPathMigrationRecoveryTestSupport.CreateRuntimeWithActivePath(activePath);
+        QuicProtectedCloseTestSupport.Configure(runtime);
         byte[] datagram = new byte[QuicVersionNegotiation.Version1MinimumDatagramPayloadSize];
 
         Assert.True(runtime.Transition(
@@ -53,6 +54,7 @@ public sealed class REQ_QUIC_RFC9000_S9P3_0001
         QuicConnectionPathIdentity activePath = new("203.0.113.72", RemotePort: 443);
         QuicConnectionPathIdentity migratedPath = new("203.0.113.73", RemotePort: 443);
         QuicConnectionRuntime runtime = QuicPathMigrationRecoveryTestSupport.CreateRuntimeWithActivePath(activePath);
+        QuicProtectedCloseTestSupport.Configure(runtime);
         byte[] datagram = new byte[QuicVersionNegotiation.Version1MinimumDatagramPayloadSize];
 
         Assert.True(runtime.Transition(

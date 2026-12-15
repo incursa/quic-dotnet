@@ -15,6 +15,7 @@ public sealed class REQ_QUIC_RFC9000_S10P2P1_0005
     public void ClosingRuntimeRepliesToAttributedPacketsAndStaysWithinTheThreeToOneBudget()
     {
         QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity path = new("203.0.113.10", RemotePort: 443);
         const int receivedPayloadBytes = 8_000;
 

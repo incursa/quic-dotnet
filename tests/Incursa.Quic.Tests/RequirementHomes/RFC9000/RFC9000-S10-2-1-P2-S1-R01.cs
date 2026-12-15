@@ -15,6 +15,7 @@ public sealed class RFC9000_S10_2_1_P2_S1_R01
     public void LocalCloseRequested_ClearsIdleTimeoutStateAndRetainsTheCloseReplyContext()
     {
         QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity path = new("203.0.113.70", RemotePort: 443);
 
         Assert.True(runtime.Transition(
@@ -62,6 +63,7 @@ public sealed class RFC9000_S10_2_1_P2_S1_R01
     public void LocalCloseRequested_WhileClosingDoesNotReplaceTheRetainedCloseContext()
     {
         QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity path = new("203.0.113.71", RemotePort: 443);
 
         Assert.True(runtime.Transition(
@@ -114,6 +116,7 @@ public sealed class RFC9000_S10_2_1_P2_S1_R01
     public void LocalCloseRequestedWithoutActivePathDefersTheCloseReplyUntilTheFirstAttributedPacket()
     {
         QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
 
         QuicConnectionCloseMetadata closeMetadata = new(
             TransportErrorCode: QuicTransportErrorCode.ProtocolViolation,
@@ -155,7 +158,7 @@ public sealed class RFC9000_S10_2_1_P2_S1_R01
 
         Assert.True(result.StateChanged);
         Assert.Equal(path, send.PathIdentity);
-        Assert.True(expectedDatagram.AsSpan().SequenceEqual(send.Datagram.Span));
+        Assert.True(expectedDatagram.AsSpan().SequenceEqual(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram)));
         Assert.True(runtime.ActivePath.HasValue);
         Assert.Equal(path, runtime.ActivePath.Value.Identity);
         Assert.Equal(closeMetadata, runtime.TerminalState?.Close);
@@ -180,6 +183,7 @@ public sealed class RFC9000_S10_2_1_P2_S1_R01
         foreach (QuicConnectionPathIdentity path in paths)
         {
             QuicConnectionRuntime runtime = CreateRuntime();
+            QuicProtectedCloseTestSupport.Configure(runtime);
 
             Assert.True(runtime.Transition(
                 new QuicConnectionPacketReceivedEvent(

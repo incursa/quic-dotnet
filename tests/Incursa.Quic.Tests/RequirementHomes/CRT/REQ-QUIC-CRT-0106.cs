@@ -453,7 +453,9 @@ public sealed class REQ_QUIC_CRT_0106
         Assert.True(runtime.TlsState.IsTerminal);
         Assert.Equal(QuicTlsTranscriptPhase.Failed, runtime.TlsState.HandshakeTranscriptPhase);
         Assert.Contains(result.Effects, effect => effect is QuicConnectionNotifyStreamsOfTerminalStateEffect);
-        Assert.Contains(result.Effects, effect => effect is QuicConnectionSendDatagramEffect);
+        Assert.Null(runtime.InitialPacketProtection);
+        Assert.False(runtime.TlsState.TryGetHandshakeProtectPacketProtectionMaterial(out _));
+        Assert.DoesNotContain(result.Effects, effect => effect is QuicConnectionSendDatagramEffect);
         Assert.False(runtime.PeerHandshakeTranscriptCompleted);
     }
 

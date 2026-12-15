@@ -12,9 +12,10 @@ public sealed class REQ_QUIC_RFC9000_S10P2P1_0006
     [Fact]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
-    public void ClosingRuntimeReusesTheSamePlaintextConnectionCloseDatagramForRepeatedReplies()
+    public void ClosingRuntimeProtectsTheSameCloseFrameForRepeatedReplies()
     {
         QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity path = new("203.0.113.60", RemotePort: 443);
 
         Assert.True(runtime.Transition(
@@ -60,8 +61,9 @@ public sealed class REQ_QUIC_RFC9000_S10P2P1_0006
                 triggeringFrameType: 0x1c,
                 []));
 
-        Assert.True(expectedDatagram.AsSpan().SequenceEqual(firstSend.Datagram.Span));
-        Assert.True(firstSend.Datagram.Span.SequenceEqual(secondSend.Datagram.Span));
+        Assert.True(expectedDatagram.AsSpan().SequenceEqual(QuicProtectedCloseTestSupport.OpenFrame(runtime, firstSend.Datagram)));
+        Assert.True(QuicProtectedCloseTestSupport.OpenFrame(runtime, firstSend.Datagram).SequenceEqual(QuicProtectedCloseTestSupport.OpenFrame(runtime, secondSend.Datagram)));
+        Assert.False(firstSend.Datagram.Span.SequenceEqual(secondSend.Datagram.Span));
         Assert.Equal(path, firstSend.PathIdentity);
         Assert.Equal(path, secondSend.PathIdentity);
         Assert.Equal(QuicConnectionPhase.Closing, runtime.Phase);
@@ -116,9 +118,10 @@ public sealed class REQ_QUIC_RFC9000_S10P2P1_0006
     [Fact]
     [CoverageType(RequirementCoverageType.Edge)]
     [Trait("Category", "Edge")]
-    public void ClosingRuntimeReusesTheSamePlaintextConnectionCloseDatagramForDifferentAttributedPackets()
+    public void ClosingRuntimeProtectsTheSameCloseFrameForDifferentAttributedPackets()
     {
         using QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity firstPath = new("203.0.113.60", RemotePort: 443);
         QuicConnectionPathIdentity secondPath = new("203.0.113.61", RemotePort: 443);
         byte[] receivedPayload = new byte[QuicVersionNegotiation.Version1MinimumDatagramPayloadSize];
@@ -170,14 +173,15 @@ public sealed class REQ_QUIC_RFC9000_S10P2P1_0006
                 triggeringFrameType: 0x1c,
                 []));
 
-        QuicConnectionSendDatagramEffect firstSend = SelectConnectionCloseDatagram(firstResult.Effects, expectedDatagram);
-        QuicConnectionSendDatagramEffect secondSend = SelectConnectionCloseDatagram(secondResult.Effects, expectedDatagram);
+        QuicConnectionSendDatagramEffect firstSend = Assert.Single(firstResult.Effects.OfType<QuicConnectionSendDatagramEffect>());
+        QuicConnectionSendDatagramEffect secondSend = Assert.Single(secondResult.Effects.OfType<QuicConnectionSendDatagramEffect>());
 
         Assert.Equal(firstPath, firstSend.PathIdentity);
         Assert.Equal(firstPath, secondSend.PathIdentity);
-        Assert.True(expectedDatagram.AsSpan().SequenceEqual(firstSend.Datagram.Span));
-        Assert.True(secondSend.Datagram.Span.SequenceEqual(expectedDatagram));
-        Assert.True(firstSend.Datagram.Span.SequenceEqual(secondSend.Datagram.Span));
+        Assert.True(expectedDatagram.AsSpan().SequenceEqual(QuicProtectedCloseTestSupport.OpenFrame(runtime, firstSend.Datagram)));
+        Assert.True(QuicProtectedCloseTestSupport.OpenFrame(runtime, secondSend.Datagram).SequenceEqual(expectedDatagram));
+        Assert.True(QuicProtectedCloseTestSupport.OpenFrame(runtime, firstSend.Datagram).SequenceEqual(QuicProtectedCloseTestSupport.OpenFrame(runtime, secondSend.Datagram)));
+        Assert.False(firstSend.Datagram.Span.SequenceEqual(secondSend.Datagram.Span));
         Assert.Equal(QuicConnectionPhase.Closing, runtime.Phase);
         Assert.Equal(QuicConnectionSendingMode.CloseOnly, runtime.SendingMode);
     }
@@ -185,7 +189,7 @@ public sealed class REQ_QUIC_RFC9000_S10P2P1_0006
     [Fact]
     [CoverageType(RequirementCoverageType.Fuzz)]
     [Trait("Category", "Fuzz")]
-    public void Fuzz_ClosingRuntimeReusesTheSamePlaintextConnectionCloseDatagramForVariedReceivedPackets()
+    public void Fuzz_ClosingRuntimeProtectsTheSameCloseFrameForVariedReceivedPackets()
     {
         byte[][] receivedDatagrams =
         [
@@ -205,6 +209,7 @@ public sealed class REQ_QUIC_RFC9000_S10P2P1_0006
         foreach (byte[] receivedDatagram in receivedDatagrams)
         {
             QuicConnectionRuntime runtime = CreateRuntime();
+            QuicProtectedCloseTestSupport.Configure(runtime);
 
             Assert.True(runtime.Transition(
                 new QuicConnectionPacketReceivedEvent(
@@ -232,9 +237,9 @@ public sealed class REQ_QUIC_RFC9000_S10P2P1_0006
                     receivedDatagram),
                 nowTicks: 2);
 
-            QuicConnectionSendDatagramEffect send = SelectConnectionCloseDatagram(result.Effects, expectedDatagram);
+            QuicConnectionSendDatagramEffect send = Assert.Single(result.Effects.OfType<QuicConnectionSendDatagramEffect>());
 
-            Assert.True(expectedDatagram.AsSpan().SequenceEqual(send.Datagram.Span));
+            Assert.True(expectedDatagram.AsSpan().SequenceEqual(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram)));
             Assert.Equal(path, send.PathIdentity);
             Assert.Equal(QuicConnectionPhase.Closing, runtime.Phase);
             Assert.Equal(QuicConnectionSendingMode.CloseOnly, runtime.SendingMode);
@@ -272,15 +277,5 @@ public sealed class REQ_QUIC_RFC9000_S10P2P1_0006
 
         Assert.True(runtime.ActivePath.HasValue);
         return runtime;
-    }
-
-    private static QuicConnectionSendDatagramEffect SelectConnectionCloseDatagram(
-        IEnumerable<QuicConnectionEffect> effects,
-        byte[] expectedDatagram)
-    {
-        return Assert.IsType<QuicConnectionSendDatagramEffect>(
-            Assert.Single(
-                effects.OfType<QuicConnectionSendDatagramEffect>(),
-                effect => effect.Datagram.Span.SequenceEqual(expectedDatagram)));
     }
 }

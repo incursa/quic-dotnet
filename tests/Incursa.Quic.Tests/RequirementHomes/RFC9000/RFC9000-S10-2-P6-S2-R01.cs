@@ -45,11 +45,13 @@ public sealed class REQ_QUIC_RFC9000_S10P2_0002
         await AssertNoDatagramReceivedAsync(disposedClientSocket, TimeSpan.FromSeconds(1));
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     [Requirement("RFC9000-S10-2-P6-S2-R01")]
-    public async Task EndpointHostStillRespondsToClosingStatePacketsWhileTheSocketRemainsOpen()
+    public async Task EndpointHostStillRespondsToClosingStatePacketsWhileTheSocketRemainsOpen(bool hasKeys)
     {
         (Socket serverSocket, Socket clientSocket, IPEndPoint serverEndPoint, IPEndPoint clientEndPoint) =
             InteropEndpointHostTestSupport.CreateConnectedUdpSocketPair();
@@ -58,6 +60,11 @@ public sealed class REQ_QUIC_RFC9000_S10P2_0002
         using Socket disposedClientSocket = clientSocket;
         using QuicConnectionRuntimeEndpoint endpoint = new(1);
         using QuicConnectionRuntime runtime = CreateRuntime();
+        if (hasKeys)
+        {
+            QuicProtectedCloseTestSupport.Configure(runtime);
+        }
+
         QuicConnectionHandle handle = endpoint.AllocateConnectionHandle();
         QuicConnectionPathIdentity pathIdentity = CreatePathIdentity(clientEndPoint, serverEndPoint);
         byte[] routeConnectionId = [0x66, 0x02, 0xA0, 0x03];
@@ -74,11 +81,17 @@ public sealed class REQ_QUIC_RFC9000_S10P2_0002
 
         Assert.Equal(triggeringPacket.Length, disposedClientSocket.Send(triggeringPacket));
 
+        if (!hasKeys)
+        {
+            await AssertNoDatagramReceivedAsync(disposedClientSocket, TimeSpan.FromSeconds(1));
+            return;
+        }
+
         byte[] response = new byte[4096];
         using CancellationTokenSource receiveTimeout = new(TimeSpan.FromSeconds(5));
         int bytesReceived = await disposedClientSocket.ReceiveAsync(response.AsMemory(), SocketFlags.None, receiveTimeout.Token);
 
-        Assert.True(bytesReceived > 0);
+        QuicProtectedCloseTestSupport.OpenFrame(runtime, response.AsMemory(0, bytesReceived));
     }
 
     private static void ConfigureClosingEndpoint(

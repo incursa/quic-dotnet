@@ -37,6 +37,24 @@ public class QuicPathValidationBenchmarks
         => closingRuntime.Transition(changedPathPacket, nowTicks: 4).StateChanged;
 
     /// <summary>
+    /// Measures the client Initial close including path setup, padding and packet protection.
+    /// </summary>
+    [Benchmark]
+    public int ProtectClientInitialClose()
+    {
+        using QuicConnectionRuntime runtime = new(CreateStreamState(), tlsRole: QuicTlsRole.Client);
+        if (!runtime.TryConfigureInitialPacketProtection([1, 2, 3, 4, 5, 6, 7, 8])
+            || !runtime.TrySetHandshakeSourceConnectionId([9, 10, 11, 12]))
+        {
+            throw new InvalidOperationException("Could not prepare Initial packet protection.");
+        }
+
+        runtime.Transition(new QuicConnectionPacketReceivedEvent(1, ActivePath, new byte[1200]), 1);
+        var close = new QuicConnectionLocalCloseRequestedEvent(2, new(null, 42, null, "closing"));
+        return runtime.Transition(close, 2).Effects.OfType<QuicConnectionSendDatagramEffect>().Single().Datagram.Length;
+    }
+
+    /// <summary>
     /// Releases the retained path and connection state.
     /// </summary>
     [GlobalCleanup(Target = nameof(DiscardChangedPathDuringClosing))]

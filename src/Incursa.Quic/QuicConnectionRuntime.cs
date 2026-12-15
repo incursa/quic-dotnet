@@ -225,6 +225,7 @@ internal sealed partial class QuicConnectionRuntime :
     private readonly QuicAddressValidationTokenProtector addressValidationTokenProtector;
     private readonly bool allowClientPeerInitialReplacementBeforeTranscript;
     private QuicInitialPacketProtection? initialPacketProtection;
+    private bool initialKeysDiscarded;
     private QuicInitialPacketProtection? peerInitialPacketProtection;
     private QuicConnectionPathIdentity? bootstrapOutboundPathIdentity;
     private ReadOnlyMemory<byte>? initialBootstrapClientHelloBytes;
@@ -4947,7 +4948,7 @@ internal sealed partial class QuicConnectionRuntime :
         uint version,
         ReadOnlySpan<byte> clientInitialDestinationConnectionId)
     {
-        if (tlsState.Role != QuicTlsRole.Server)
+        if (initialKeysDiscarded || tlsState.Role != QuicTlsRole.Server)
         {
             return false;
         }
@@ -4982,6 +4983,11 @@ internal sealed partial class QuicConnectionRuntime :
 
     internal bool TryConfigureInitialPacketProtection(uint version, ReadOnlySpan<byte> clientInitialDestinationConnectionId)
     {
+        if (initialKeysDiscarded)
+        {
+            return false;
+        }
+
         if (initialPacketProtection is not null)
         {
             return initialPacketProtection.Version == version;
@@ -5091,7 +5097,7 @@ internal sealed partial class QuicConnectionRuntime :
 
     internal bool TryConfigureRetryInitialPacketProtection(uint version, ReadOnlySpan<byte> retrySelectedDestinationConnectionId)
     {
-        if (!QuicInitialPacketProtection.TryCreate(
+        if (initialKeysDiscarded || !QuicInitialPacketProtection.TryCreate(
             tlsState.Role,
             version,
             retrySelectedDestinationConnectionId,

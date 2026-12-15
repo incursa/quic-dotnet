@@ -15,6 +15,7 @@ public sealed class REQ_QUIC_CRT_0025
     {
         FakeMonotonicClock clock = new(0);
         QuicConnectionRuntime runtime = CreateRuntime(clock);
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity path = new("203.0.113.20", RemotePort: 443);
 
         runtime.Transition(

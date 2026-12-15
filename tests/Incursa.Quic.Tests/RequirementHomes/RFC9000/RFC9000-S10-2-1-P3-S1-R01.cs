@@ -15,6 +15,7 @@ public sealed class REQ_QUIC_RFC9000_0576
     public void ClosingRuntimeRepliesBeforeTheCloseLifetimeExpires()
     {
         (QuicConnectionRuntime runtime, QuicConnectionPathIdentity path) = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
 
         QuicConnectionCloseMetadata closeMetadata = new(
             TransportErrorCode: QuicTransportErrorCode.ProtocolViolation,
@@ -46,7 +47,7 @@ public sealed class REQ_QUIC_RFC9000_0576
             Assert.Single(result.Effects, effect => effect is QuicConnectionSendDatagramEffect));
 
         Assert.Equal(path, send.PathIdentity);
-        Assert.True(expectedDatagram.AsSpan().SequenceEqual(send.Datagram.Span));
+        Assert.True(expectedDatagram.AsSpan().SequenceEqual(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram)));
         Assert.Equal(QuicConnectionPhase.Closing, runtime.Phase);
         Assert.Equal(QuicConnectionSendingMode.CloseOnly, runtime.SendingMode);
         Assert.False(runtime.CanSendOrdinaryPackets);
@@ -140,6 +141,7 @@ public sealed class REQ_QUIC_RFC9000_0576
         foreach (long beforeExpiryDelta in beforeExpiryDeltas)
         {
             (QuicConnectionRuntime runtime, QuicConnectionPathIdentity path) = CreateRuntime();
+            QuicProtectedCloseTestSupport.Configure(runtime);
 
             QuicConnectionCloseMetadata closeMetadata = new(
                 TransportErrorCode: QuicTransportErrorCode.ProtocolViolation,

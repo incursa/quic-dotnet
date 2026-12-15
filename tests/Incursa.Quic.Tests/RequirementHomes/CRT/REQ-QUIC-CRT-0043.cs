@@ -82,6 +82,8 @@ public sealed class REQ_QUIC_CRT_0043
                 new byte[1200]),
             nowTicks: 0);
 
+        Assert.True(runtime.TryConfigureInitialPacketProtection(QuicS17P2P3TestSupport.InitialDestinationConnectionId));
+        Assert.True(runtime.TrySetHandshakeSourceConnectionId(QuicS17P2P3TestSupport.InitialSourceConnectionId));
         Assert.Equal(QuicConnectionPhase.Establishing, runtime.Phase);
         return runtime;
     }
