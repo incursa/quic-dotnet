@@ -21,12 +21,12 @@ jobs:
 
     steps:
       - name: Checkout quic-dotnet
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           path: quic-dotnet
 
       - name: Checkout quic-interop-runner
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           # Fetch the original quic-interop/quic-interop-runner revision through a fork.
           # Keep the full upstream commit pinned independently of the fork's default branch.
