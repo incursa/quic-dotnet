@@ -94,6 +94,20 @@
       "trace": {
         "upstream_refs": [
           "connection-runtime-state-machine.md"
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0003"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0002.cs::EndpointHandlesVersionNegotiationBeforeRoutingOrDispatch",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0002.cs::EndpointRoutesKnownShortHeaderTrafficBeforeResetScreening",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0002.cs::EndpointScreensRouteMissesForStatelessResetBeforeUnroutableDisposition"
         ]
       },
       "notes": [
@@ -183,7 +197,23 @@
     {
       "id": "REQ-QUIC-CRT-0012",
       "title": "Classify every datagram before mutation",
-      "statement": "The endpoint MUST classify each inbound datagram before any connection-owned state is mutated."
+      "statement": "The endpoint MUST classify each inbound datagram before any connection-owned state is mutated.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0003"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0012.cs::EndpointClassifiesVersionNegotiationBeforeAnyConnectionMutation",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0012.cs::EndpointMarksEmptyDatagramsAsMalformedWithoutRouting",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0122.cs::ClientRetryReplayRetainsTheInitialClientHelloAndRetryMetadataExactlyOnce"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0013",
@@ -193,6 +223,22 @@
         "upstream_refs": [
           "RFC 9000 Section 5.1",
           "RFC 9000 Section 9.5"
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0003"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0013.cs::EndpointRoutesLongHeaderDatagramsToTheMatchingRuntime",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0013.cs::EndpointRoutesShortHeaderDatagramsByTheLongestRegisteredPrefix",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S5P1-0010.cs::Fuzz_EndpointRoutesShortHeadersByRegisteredDestinationConnectionIdLength",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S5P2P1-0001.cs::Fuzz_EndpointRoutesLongHeaderPacketsByMatchingClientSelectedDestinationConnectionId",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S9P5-DeferredFuzzClosure.cs::Fuzz_PreIssuedConnectionIdsRouteMigratedPacketsAndUnissuedConnectionIdsDoNot"
         ]
       }
     },
@@ -203,7 +249,22 @@
       "notes": [
         "This requirement applies at endpoint scope only.",
         "It does not authorize concurrent collections inside the connection-owned hot path."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0003"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0014.cs::EndpointSharedRouteAndTokenRegistriesUseConcurrentDictionaries",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0014.cs::EndpointSharedRouteAndTokenRegistriesDoNotMoveIntoConnectionRuntime"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0015",
@@ -212,6 +273,19 @@
       "trace": {
         "upstream_refs": [
           "RFC 9000 Section 10.3.1"
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0003"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0015.cs::EndpointMatchesStatelessResetOnlyForTheOwningRemoteAddress",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0015.cs::EndpointRejectsStatelessResetDatagramsFromDifferentRemoteAddresses"
         ]
       },
       "notes": [
@@ -225,7 +299,21 @@
       "statement": "Connection-ID issuance, retirement, and stateless-reset token lifecycle changes MUST be applied to endpoint-shared registries through explicit effects.",
       "notes": [
         "The reducer should not mutate endpoint shared maps directly."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0003"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0003"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0003"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0016.cs::EndpointAppliesBindingEffectsAndRetiresThemExplicitly"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0017",
