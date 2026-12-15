@@ -28,7 +28,11 @@ jobs:
       - name: Checkout quic-interop-runner
         uses: actions/checkout@v7
         with:
-          repository: quic-interop/quic-interop-runner
+          # Fetch the original quic-interop/quic-interop-runner revision through a fork.
+          # Keep the full upstream commit pinned independently of the fork's default branch.
+          repository: tquic-group/quic-interop-runner
+          ref: 1d6f6554ac8e3b7c4cca0e3d40fd69f661420673
+          persist-credentials: false
           path: quic-interop-runner
 
       - name: Setup Python

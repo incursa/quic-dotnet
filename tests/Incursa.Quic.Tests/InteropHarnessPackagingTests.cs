@@ -62,7 +62,9 @@ public sealed class InteropHarnessPackagingTests
 
         Assert.Contains("Invoke-QuicInteropRunner.ps1", workflow, StringComparison.Ordinal);
         Assert.Contains("-TestCases http3", workflow, StringComparison.Ordinal);
-        Assert.Contains("quic-interop-runner", workflow, StringComparison.Ordinal);
+        Assert.Contains("repository: tquic-group/quic-interop-runner", workflow, StringComparison.Ordinal);
+        Assert.Contains("ref: 1d6f6554ac8e3b7c4cca0e3d40fd69f661420673", workflow, StringComparison.Ordinal);
+        Assert.Contains("path: quic-interop-runner", workflow, StringComparison.Ordinal);
     }
 
     [Fact]
