@@ -1,0 +1,243 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "SPEC-QUIC-API-CLOSE",
+  "artifact_type": "specification",
+  "title": "Local connection close completion",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-API-0009",
+    "WI-QUIC-API-0009",
+    "VER-QUIC-API-0009"
+  ],
+  "capability": "local-close-dispatch",
+  "purpose": "Define the point at which a caller can tear down a hosted QUIC connection after requesting a local close.",
+  "scope": "Valid calls on a live facade with a hosted dispatcher. Existing argument checks, pre-cancellation, already terminal connections and standalone runtime behavior remain unchanged.",
+  "context": "RFC 9000 section 10.2 describes connection closure. The completion of a .NET operation is a library contract. REQ-QUIC-CRT-0025 covers entering Closing once. Local dispatch neither acknowledges peer receipt nor waits for the closing period to expire.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-API-0018",
+      "title": "Wait for local effect dispatch",
+      "statement": "For a hosted local close, CloseAsync MUST wait for the owning shard to finish dispatching the close event’s effects before reporting success.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0009"
+        ],
+        "upstream_refs": [
+          "QuicConnection.CloseAsync",
+          "QuicConnection.DisposeAsync"
+        ],
+        "related": [
+          "REQ-QUIC-API-0003",
+          "REQ-QUIC-API-0008"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0018.cs::HostedCloseWaitsForEffects"
+        ],
+        "x_code_refs": [
+          "src/Incursa.Quic/QuicConnection.cs",
+          "src/Incursa.Quic/QuicConnectionRuntimeEventModels.cs",
+          "src/Incursa.Quic/QuicConnectionRuntimeShard.cs"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-API-0019",
+      "title": "Share one local close",
+      "statement": "Concurrent and repeated valid CloseAsync calls before disposal MUST share the first local close request and its dispatch outcome, preserving its application error code.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0009"
+        ],
+        "upstream_refs": [
+          "QuicConnection.CloseAsync",
+          "QuicConnection.DisposeAsync"
+        ],
+        "related": [
+          "REQ-QUIC-API-0003",
+          "REQ-QUIC-API-0008"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0019.cs::RepeatedCallsKeepFirstCode"
+        ],
+        "x_code_refs": [
+          "src/Incursa.Quic/QuicConnection.cs",
+          "src/Incursa.Quic/QuicConnectionRuntimeEventModels.cs",
+          "src/Incursa.Quic/QuicConnectionRuntimeShard.cs"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-API-0020",
+      "title": "Order teardown after dispatch",
+      "statement": "DisposeAsync MUST wait for an outstanding local close dispatch or its own configured default close dispatch to settle before releasing the runtime and its lifetime owner.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0009"
+        ],
+        "upstream_refs": [
+          "QuicConnection.CloseAsync",
+          "QuicConnection.DisposeAsync"
+        ],
+        "related": [
+          "REQ-QUIC-API-0003",
+          "REQ-QUIC-API-0008"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0020.cs::DisposeWaitsForDispatch"
+        ],
+        "x_code_refs": [
+          "src/Incursa.Quic/QuicConnection.cs",
+          "src/Incursa.Quic/QuicConnectionRuntimeEventModels.cs",
+          "src/Incursa.Quic/QuicConnectionRuntimeShard.cs"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-API-0021",
+      "title": "Cancel only the caller’s wait",
+      "statement": "Cancellation after admission MUST cancel only the requesting caller’s pending wait while the admitted close continues independently.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0009"
+        ],
+        "upstream_refs": [
+          "QuicConnection.CloseAsync",
+          "QuicConnection.DisposeAsync"
+        ],
+        "related": [
+          "REQ-QUIC-API-0003",
+          "REQ-QUIC-API-0008"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0021.cs::CancellationDoesNotWithdrawClose"
+        ],
+        "x_code_refs": [
+          "src/Incursa.Quic/QuicConnection.cs",
+          "src/Incursa.Quic/QuicConnectionRuntimeEventModels.cs",
+          "src/Incursa.Quic/QuicConnectionRuntimeShard.cs"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-API-0022",
+      "title": "Fail incomplete dispatch",
+      "statement": "A hosted CloseAsync MUST report failure if its request is rejected, abandoned by the shard or interrupted by a dispatch exception.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0009"
+        ],
+        "upstream_refs": [
+          "QuicConnection.CloseAsync",
+          "QuicConnection.DisposeAsync"
+        ],
+        "related": [
+          "REQ-QUIC-API-0003",
+          "REQ-QUIC-API-0008"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0022.cs::FailedDispatchDoesNotStrandWaiters"
+        ],
+        "x_code_refs": [
+          "src/Incursa.Quic/QuicConnection.cs",
+          "src/Incursa.Quic/QuicConnectionRuntimeEventModels.cs",
+          "src/Incursa.Quic/QuicConnectionRuntimeShard.cs"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-API-0023",
+      "title": "Release resources after failure",
+      "statement": "DisposeAsync MUST release the connection runtime and lifetime owner even when local close dispatch fails.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0009"
+        ],
+        "upstream_refs": [
+          "QuicConnection.CloseAsync",
+          "QuicConnection.DisposeAsync"
+        ],
+        "related": [
+          "REQ-QUIC-API-0003",
+          "REQ-QUIC-API-0008"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0023.cs::FailedDispatchStillReleasesOwner"
+        ],
+        "x_code_refs": [
+          "src/Incursa.Quic/QuicConnection.cs",
+          "src/Incursa.Quic/QuicConnectionRuntimeEventModels.cs",
+          "src/Incursa.Quic/QuicConnectionRuntimeShard.cs"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-API-0024",
+      "title": "Drain hosted work before releasing retained packets",
+      "statement": "Hosted runtime disposal MUST wait for in-flight shard work to finish before releasing retained packet state, including when no local close is configured.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0009"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0009"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0009"
+        ],
+        "upstream_refs": [
+          "QuicConnection.CloseAsync",
+          "QuicConnection.DisposeAsync"
+        ],
+        "related": [
+          "REQ-QUIC-API-0003",
+          "REQ-QUIC-API-0008"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0024.cs::DisposalWaitsForInFlightShardWork"
+        ],
+        "x_code_refs": [
+          "src/Incursa.Quic/QuicConnectionRuntime.cs",
+          "src/Incursa.Quic/QuicConnectionRuntimeShard.cs"
+        ]
+      }
+    }
+  ]
+}

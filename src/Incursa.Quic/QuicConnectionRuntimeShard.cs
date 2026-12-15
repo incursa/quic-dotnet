@@ -377,6 +377,8 @@ internal sealed class QuicConnectionRuntimeShard : IAsyncDisposable, IDisposable
             QuicActorWakeCompletion.ConsumerStart;
         QuicActorWakeSource actorWakeSource =
             QuicActorWakeSource.ConsumerStart;
+        bool hasBufferedWorkItem = false;
+        QuicConnectionRuntimeShardWorkItem bufferedWorkItem = default;
 
         try
         {
@@ -394,8 +396,6 @@ internal sealed class QuicConnectionRuntimeShard : IAsyncDisposable, IDisposable
 
                 // Keep one item as lookahead so ACK finalization is deferred only when the
                 // next same-connection packet or stream write is already queued.
-                bool hasBufferedWorkItem = false;
-                QuicConnectionRuntimeShardWorkItem bufferedWorkItem = default;
                 bool finalizeBufferedApplicationAck = false;
                 var deferredApplicationAckPacketCount = 0;
                 while (hasBufferedWorkItem || reader.TryRead(out bufferedWorkItem))
@@ -549,6 +549,16 @@ internal sealed class QuicConnectionRuntimeShard : IAsyncDisposable, IDisposable
         }
         finally
         {
+            // A fault can leave a prefetched close outside the channel. Stop admission
+            // before draining so no accepted close can outlive the consumer.
+            inbox.Writer.TryComplete();
+            if (hasBufferedWorkItem)
+            {
+                QuicMetrics.RecordRuntimeShardWorkItemDequeued(metricsRegistration, in bufferedWorkItem);
+                ReleaseWorkItemResources(bufferedWorkItem);
+                CompleteActorServiceContenderTracking(in bufferedWorkItem);
+            }
+
             if (hasActiveWakeCycle)
             {
                 QuicMetrics.RecordRuntimeShardWakeCycle(
@@ -942,9 +952,18 @@ internal sealed class QuicConnectionRuntimeShard : IAsyncDisposable, IDisposable
             }
 
             QuicMetrics.RecordRuntimePressureSnapshot(shardIndex, runtime);
+            if (workItem.ConnectionEvent is QuicConnectionLocalCloseRequestedEvent close)
+            {
+                close.DispatchCompletion?.TrySetResult();
+            }
         }
-        catch
+        catch (Exception exception)
         {
+            if (workItem.ConnectionEvent is QuicConnectionLocalCloseRequestedEvent close)
+            {
+                close.DispatchCompletion?.TrySetException(exception);
+            }
+
             // The assignment is consumed by the post-service work in finally
             // while this exception unwinds.
 #pragma warning disable S1854
@@ -1360,6 +1379,12 @@ internal sealed class QuicConnectionRuntimeShard : IAsyncDisposable, IDisposable
 
     private static void ReleaseWorkItemResources(QuicConnectionRuntimeShardWorkItem workItem)
     {
+        if (workItem.ConnectionEvent is QuicConnectionLocalCloseRequestedEvent
+            { DispatchCompletion: { Task.IsCompleted: false } completion })
+        {
+            completion.TrySetException(new InvalidOperationException("The shard stopped before dispatching the local close."));
+        }
+
         if (workItem.ConnectionEvent is QuicConnectionPacketReceivedEvent packetReceivedEvent)
         {
             packetReceivedEvent.ReleaseOwnedDatagramBuffer();

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "ARC-QUIC-API-0009",
+  "artifact_type": "architecture",
+  "title": "One completion per hosted close event",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "related_artifacts": [
+    "SPEC-QUIC-API-CLOSE",
+    "WI-QUIC-API-0009",
+    "VER-QUIC-API-0009"
+  ],
+  "purpose": "Prevent disposal from unregistering a connection while its close effects are in flight.",
+  "design_summary": "Serialize close admission and disposal at the facade. Attach an asynchronous completion to the specific hosted close event. Settle it after the shard hands off effects or fails to process the event. Each caller waits with its own token. Dispose joins the same operation and releases resources in a finally block. Once disposal stops admission, wait for the existing shard work count to drain before releasing packet owners. Recheck the count after publishing the waiter to cover a concurrent final decrement.",
+  "key_components": [
+    "src/Incursa.Quic/QuicConnection.cs",
+    "src/Incursa.Quic/QuicConnectionRuntimeEventModels.cs",
+    "src/Incursa.Quic/QuicConnectionRuntimeShard.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.cs"
+  ],
+  "satisfies": [
+    "REQ-QUIC-API-0018",
+    "REQ-QUIC-API-0019",
+    "REQ-QUIC-API-0020",
+    "REQ-QUIC-API-0021",
+    "REQ-QUIC-API-0022",
+    "REQ-QUIC-API-0023",
+    "REQ-QUIC-API-0024"
+  ],
+  "alternatives_considered": [
+    "Projecting terminal state alone allows teardown to race effect dispatch.",
+    "Waiting for the peer would depend on network delivery."
+  ],
+  "edge_cases_and_constraints": [
+    "An earlier terminal outcome needs no new close.",
+    "A stopped or faulted shard must settle queued and prefetched close requests.",
+    "Standalone runtimes can project close without a hosted consumer."
+  ]
+}

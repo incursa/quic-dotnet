@@ -970,11 +970,33 @@ public sealed class DoqStreamLifecycleTests
         Task<DoqQueryResult> query = client.QueryAsync(CreateDnsQuery(0x08)).AsTask();
         await handler.FirstQueryArrived.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
+        // A peer reply can replace the local terminal state before disposal returns.
+        Func<QuicConnectionEvent, bool> dispatch = connection.Runtime.LocalApiEventDispatcher!;
+        QuicConnectionLocalCloseRequestedEvent? requested = null;
+        connection.Runtime.SetLocalApiEventDispatcher(connectionEvent =>
+        {
+            if (connectionEvent is QuicConnectionLocalCloseRequestedEvent close)
+            {
+                requested = close;
+            }
+
+            return dispatch(connectionEvent);
+        });
+
         await client.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
         handler.ReleaseFirstQuery();
 
+        Assert.Equal((ulong)DoqErrorCode.NoError, requested?.Close.ApplicationErrorCode);
         QuicConnectionTerminalState terminalState = await WaitForConnectionAbortAsync(connection);
-        Assert.Equal((ulong)DoqErrorCode.NoError, terminalState.Close.ApplicationErrorCode);
+        bool locallyProjectedNoError = terminalState.Origin == QuicConnectionCloseOrigin.Local
+            && terminalState.Close.ApplicationErrorCode == (ulong)DoqErrorCode.NoError;
+        bool peerNoErrorReply = terminalState.Origin == QuicConnectionCloseOrigin.Remote
+            && terminalState.Close.TransportErrorCode == QuicTransportErrorCode.NoError
+            && terminalState.Close.ApplicationErrorCode is null
+            && terminalState.Close.TriggeringFrameType == 0x1c;
+        Assert.True(
+            locallyProjectedNoError || peerNoErrorReply,
+            $"Expected the local DOQ_NO_ERROR close or a peer NO_ERROR reply, but observed {terminalState}.");
 
         Exception? queryException = await Record.ExceptionAsync(() => query.WaitAsync(TimeSpan.FromSeconds(10)));
         Assert.NotNull(queryException);

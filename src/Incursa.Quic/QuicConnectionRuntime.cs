@@ -166,6 +166,7 @@ internal sealed partial class QuicConnectionRuntime :
     private long actorServiceObservationSequence;
     private long actorLastServiceStartedTimestamp;
     private long actorShardOutstandingWorkItemCount;
+    private TaskCompletionSource? shardDrained;
     private IQuicBufferCopyEvidenceSink? bufferCopyEvidenceSink;
     private IQuicBufferReleaseEvidenceSink? bufferReleaseEvidenceSink;
     private long bufferCopyObservationSequence;
@@ -3958,6 +3959,13 @@ internal sealed partial class QuicConnectionRuntime :
                 == current)
             {
                 stoppedBeingServiceContender = current == 1;
+                if (stoppedBeingServiceContender
+                    && Volatile.Read(ref shardDrained) is { } waiter
+                    && Volatile.Read(ref actorShardOutstandingWorkItemCount) == 0)
+                {
+                    waiter.TrySetResult();
+                }
+
                 return true;
             }
         }
@@ -6799,6 +6807,18 @@ internal sealed partial class QuicConnectionRuntime :
 
         try
         {
+            // A hosted consumer may still be handling an ACK. It owns the sent
+            // packet index until its final work item releases its resources.
+            if (localApiEventDispatcher is not null && Volatile.Read(ref actorShardOutstandingWorkItemCount) > 0)
+            {
+                TaskCompletionSource waiter = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                Interlocked.Exchange(ref shardDrained, waiter);
+                if (Volatile.Read(ref actorShardOutstandingWorkItemCount) > 0)
+                {
+                    await waiter.Task.ConfigureAwait(false);
+                }
+            }
+
             discardedCompletion.TrySetResult();
             Exception completionException = terminalState is QuicConnectionTerminalState terminalStateValue
                 ? CreateTerminalException(terminalStateValue)

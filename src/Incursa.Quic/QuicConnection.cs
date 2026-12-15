@@ -18,6 +18,9 @@ public sealed class QuicConnection : IAsyncDisposable
     private readonly QuicConnectionRuntime runtime;
     private readonly QuicConnectionOptions options;
     private readonly IAsyncDisposable? lifetimeOwner;
+    private readonly Lock closeGate = new();
+    private Task? closeDispatch;
+    private Task? disposal;
     private Action<QuicConnection, QuicStreamCapacityChangedArgs>? streamCapacityCallback;
     private int resumptionOutcome = (int)QuicResumptionOutcome.NotAttempted;
     private int disposed;
@@ -212,65 +215,101 @@ public sealed class QuicConnection : IAsyncDisposable
     /// <remarks>
     /// The error code is delivered as application close metadata. It is intended for the protocol layered over QUIC
     /// and is distinct from QUIC transport error codes.
+    /// A hosted close completes after local effect dispatch. It does not wait for peer acknowledgement.
+    /// Canceling a pending wait leaves the close in progress.
     /// </remarks>
     public ValueTask CloseAsync(long errorCode, CancellationToken cancellationToken = default)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
-        ValidateErrorCode(errorCode);
-        cancellationToken.ThrowIfCancellationRequested();
-
-        if (runtime.TerminalState is not null)
+        Task dispatch;
+        lock (closeGate)
         {
-            return ValueTask.CompletedTask;
+            ObjectDisposedException.ThrowIf(disposed != 0, this);
+            ValidateErrorCode(errorCode);
+            cancellationToken.ThrowIfCancellationRequested();
+            dispatch = closeDispatch ??= StartClose(errorCode);
         }
 
+        return new ValueTask(dispatch.WaitAsync(cancellationToken));
+    }
+
+    /// <summary>
+    /// Waits for local close dispatch before releasing connection resources.
+    /// </summary>
+    public ValueTask DisposeAsync()
+    {
+        lock (closeGate)
+        {
+            Volatile.Write(ref disposed, 1);
+            return new ValueTask(disposal ??= DisposeCoreAsync());
+        }
+    }
+
+    private Task StartClose(long errorCode)
+    {
+        if (runtime.TerminalState is not null)
+        {
+            return Task.CompletedTask;
+        }
+
+        TaskCompletionSource? completion = runtime.LocalApiEventDispatcher is null
+            ? null
+            : new(TaskCreationOptions.RunContinuationsAsynchronously);
         QuicConnectionLocalCloseRequestedEvent closeEvent = new(
             runtime.Clock.Ticks,
             new QuicConnectionCloseMetadata(
                 TransportErrorCode: null,
                 ApplicationErrorCode: (ulong)errorCode,
                 TriggeringFrameType: null,
-                ReasonPhrase: null));
-
-        runtime.ProjectLocalCloseRequested(closeEvent, runtime.Clock.Ticks);
-        _ = runtime.TryPostLocalApiEvent(closeEvent);
-
-        return ValueTask.CompletedTask;
-    }
-
-    /// <summary>
-    /// Disposes the connection.
-    /// </summary>
-    public async ValueTask DisposeAsync()
-    {
-        if (Interlocked.Exchange(ref disposed, 1) != 0)
+                ReasonPhrase: null))
         {
-            return;
-        }
+            DispatchCompletion = completion,
+        };
 
-        if (runtime.TerminalState is null && options.DefaultCloseErrorCode >= 0)
+        if (completion is null)
         {
-            ValidateErrorCode(options.DefaultCloseErrorCode);
-            QuicConnectionLocalCloseRequestedEvent closeEvent = new(
-                runtime.Clock.Ticks,
-                new QuicConnectionCloseMetadata(
-                    TransportErrorCode: null,
-                    ApplicationErrorCode: (ulong)options.DefaultCloseErrorCode,
-                    TriggeringFrameType: null,
-                    ReasonPhrase: null));
-
+            // Standalone runtimes may have no inbox consumer to drive the transition.
             runtime.ProjectLocalCloseRequested(closeEvent, runtime.Clock.Ticks);
             _ = runtime.TryPostLocalApiEvent(closeEvent);
+            return Task.CompletedTask;
         }
 
-        if (lifetimeOwner is not null)
+        if (!runtime.TryPostLocalApiEvent(closeEvent))
         {
-            await runtime.DisposeAsync().ConfigureAwait(false);
-            await lifetimeOwner.DisposeAsync().ConfigureAwait(false);
-            return;
+            completion.SetException(new InvalidOperationException("The runtime rejected the local close request."));
         }
 
-        await runtime.DisposeAsync().ConfigureAwait(false);
+        return completion.Task;
+    }
+
+    private async Task DisposeCoreAsync()
+    {
+        try
+        {
+            if (closeDispatch is null && runtime.TerminalState is null && options.DefaultCloseErrorCode >= 0)
+            {
+                ValidateErrorCode(options.DefaultCloseErrorCode);
+                closeDispatch = StartClose(options.DefaultCloseErrorCode);
+            }
+
+            if (closeDispatch is not null)
+            {
+                await closeDispatch.ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            try
+            {
+                await runtime.DisposeAsync().ConfigureAwait(false);
+            }
+            finally
+            {
+                if (lifetimeOwner is not null)
+                {
+                    await lifetimeOwner.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+        }
     }
 
     private static void ValidateErrorCode(long errorCode)
