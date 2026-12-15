@@ -14,6 +14,33 @@ public class QuicPathValidationBenchmarks
 {
     private static readonly QuicConnectionPathIdentity ActivePath = new("203.0.113.150", RemotePort: 443);
     private static readonly QuicConnectionPathIdentity MigratedPath = new("203.0.113.151", RemotePort: 443);
+    private QuicConnectionRuntime closingRuntime = null!;
+    private QuicConnectionPacketReceivedEvent changedPathPacket = null!;
+
+    /// <summary>
+    /// Prepares a closing connection and an incoming packet with a different path identity.
+    /// </summary>
+    [GlobalSetup(Target = nameof(DiscardChangedPathDuringClosing))]
+    public void SetupClosingPath()
+    {
+        closingRuntime = CreateRuntimeWithActivePath();
+        QuicConnectionCloseMetadata close = new(QuicTransportErrorCode.NoError, null, null, null);
+        closingRuntime.Transition(new QuicConnectionLocalCloseRequestedEvent(3, close), nowTicks: 3);
+        changedPathPacket = new QuicConnectionPacketReceivedEvent(4, MigratedPath, new byte[1200]);
+    }
+
+    /// <summary>
+    /// Measures the receive decision without including path establishment or closure.
+    /// </summary>
+    [Benchmark]
+    public bool DiscardChangedPathDuringClosing()
+        => closingRuntime.Transition(changedPathPacket, nowTicks: 4).StateChanged;
+
+    /// <summary>
+    /// Releases the retained path and connection state.
+    /// </summary>
+    [GlobalCleanup(Target = nameof(DiscardChangedPathDuringClosing))]
+    public void CleanupClosingPath() => closingRuntime.Dispose();
 
     /// <summary>
     /// Measures generating and formatting a PATH_CHALLENGE frame.

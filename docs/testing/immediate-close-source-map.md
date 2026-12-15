@@ -42,7 +42,7 @@ and the [verified errata](https://www.rfc-editor.org/rfc/inline-errata/rfc9000.h
 | 10.2.1-4 | `N1-P4-S1-R-0001`, `N1-P4-S2-R-0001`, `N1-P4-S3-R-0001` | `RFC9000-S10-2-1-P4-S1-R01`, `RFC9000-S10-2-1-P4-S3-R01` | Discarding state and retaining keys are options. No corresponding local obligation to process arbitrary frames follows. Do not invent one for the permission to ignore them. |
 | 10.2.1-5 | `N1-P5-R-0001`, `N1-P5-S2-R-0001`, `N1-P5-S3-R-0001` | `RFC9000-S10-2-1-P5-R01`, `RFC9000-S10-2-1-P5-S2-R01`, `RFC9000-S10-2-1-P5-S3-R01` | Scope the cumulative limit to a closer that dropped protection keys. Reusing the exact final packet is optional. |
 | 10.2.1-6.1 | — | `RFC9000-S10-2-1-P5-S3-R01` | The packet number exception explains the retransmission option. Do not apply it to normal sends. |
-| 10.2.1-7 | `N1-P7-S1-R-0001` | `RFC9000-S10-2-1-P7-S1-R01` | An unvalidated address has a separate discard or per-address limit rule. Verify this separately from the connection-wide limit. |
+| 10.2.1-7 | `N1-P7-S1-R-0001` | `RFC9000-S10-2-1-P7-S1-R01`, `REQ-QUIC-CRT-0066`, `REQ-QUIC-CRT-0067` | Discard other paths during Closing. Apply cumulative accounting to the retained unvalidated path. The limit after dropping keys is a separate rule. |
 | 10.2.1-8 | — | — | Context. A key update can prevent recognition of peer close. It creates no new obligation to update keys in Closing. |
 | 10.2.2-1 | `N2-P1-S1-R-0001` | `REQ-QUIC-RFC9000-S10P2P2-0001`, `REQ-QUIC-RFC9000-S10P2P2-0005`, `REQ-QUIC-CRT-0076` | Distinguish entering Draining from its no-send invariant. Check the duplicate peer-entry statements against the optional transition from Closing. |
 | 10.2.2-2 | `N2-P2-S1-R-0001`, `N2-P2-S2-R-0001` | `RFC9000-S10-2-2-P2-S1-R01`, `RFC9000-S10-2-2-P2-S2-R01`, `REQ-QUIC-CRT-0076` | The endpoint may send one reply before Draining. The prohibition on further sends applies even when the endpoint chooses silence. |
@@ -78,3 +78,12 @@ in Closing stays silent. Earlier unsent datagrams from the receive turn are
 canceled, including path responses. Verify that even a failed handoff leaves
 the connection in Draining. Local initiation of close has separate rules for
 packet protection. Socket handoff cannot establish peer receipt.
+
+[VER-QUIC-CLOSE-0003](../../specs/verification/quic/VER-QUIC-CLOSE-0003.json)
+checks the address-specific rule during Closing. The RFC permits discarding
+traffic from an unvalidated address. The runtime keeps one path fixed, even
+on a port change or a return to a previous path. If no path exists, the first
+attributed datagram establishes it. On an unvalidated retained path, count the
+actual bytes sent, including the initial close and later replies, against three
+times the bytes received there. A different path cannot supply credit or
+trigger validation.

@@ -968,13 +968,16 @@
       "statement": "Every unvalidated path MUST have its own anti-amplification budget and send accounting.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-CRT-0005"
+          "ARC-QUIC-CRT-0005",
+          "ARC-QUIC-CLOSE-0003"
         ],
         "implemented_by": [
-          "WI-QUIC-CRT-0005"
+          "WI-QUIC-CRT-0005",
+          "WI-QUIC-CLOSE-0003"
         ],
         "verified_by": [
-          "VER-QUIC-CRT-0005"
+          "VER-QUIC-CRT-0005",
+          "VER-QUIC-CLOSE-0003"
         ],
         "upstream_refs": [
           "RFC 9000 Section 8.1",
@@ -991,13 +994,16 @@
       "statement": "The sender MUST budget-check every packet sent on an unvalidated path against that path's amplification limits.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-CRT-0005"
+          "ARC-QUIC-CRT-0005",
+          "ARC-QUIC-CLOSE-0003"
         ],
         "implemented_by": [
-          "WI-QUIC-CRT-0005"
+          "WI-QUIC-CRT-0005",
+          "WI-QUIC-CLOSE-0003"
         ],
         "verified_by": [
-          "VER-QUIC-CRT-0005"
+          "VER-QUIC-CRT-0005",
+          "VER-QUIC-CLOSE-0003"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0067.cs::CandidatePathValidationDoesNotSendWhenAmplificationBudgetIsInsufficient"

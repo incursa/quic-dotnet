@@ -38,6 +38,12 @@ internal sealed partial class QuicConnectionRuntime
         {
             stateChanged = UpdateActivePathTraffic(payloadBytes, nowTicks);
         }
+        else if (phase == QuicConnectionPhase.Closing)
+        {
+            // RFC 9000 §10.2.1 permits discarding traffic from an unvalidated address.
+            // Keep the closing path fixed so a change cannot start validation or trigger a reply.
+            return false;
+        }
         else
         {
             stateChanged = HandleAddressChangePacket(

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-CLOSE-0003",
+  "artifact_type": "architecture",
+  "title": "Isolate the retained path during Closing",
+  "status": "implemented",
+  "satisfies": [
+    "RFC9000-S10-2-1-P7-S1-R01",
+    "REQ-QUIC-CRT-0066",
+    "REQ-QUIC-CRT-0067"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-CRT-0005"
+  ],
+  "purpose": "Choose the discard option in RFC 9000 §10.2.1 for traffic outside the retained path.",
+  "design_summary": "Once a path exists, discard Closing traffic with a different path identity before migration, validation or reply processing. With no retained path the first attributed datagram initializes the path. Count attributed bytes on that path and debit every emitted close datagram against its own remaining budget.",
+  "key_components": [
+    "src/Incursa.Quic/QuicConnectionRuntime.Routing.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.Lifecycle.cs",
+    "src/Incursa.Quic/QuicConnectionRuntimeStateModels.cs"
+  ],
+  "edge_cases_and_constraints": [
+    "The local policy also discards changes of port, local endpoint and attempts to reuse a previous path. It leaves active migration outside Closing unchanged.",
+    "The per-address limit is independent of the cumulative limit when packet protection keys have been discarded."
+  ]
+}
