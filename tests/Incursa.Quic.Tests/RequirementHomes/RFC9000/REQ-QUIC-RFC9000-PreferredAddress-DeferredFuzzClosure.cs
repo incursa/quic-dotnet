@@ -91,6 +91,8 @@ public sealed class REQ_QUIC_RFC9000_PreferredAddress_DeferredFuzzClosure
                 preferredPath,
                 runtime: runtime);
 
+            QuicS9P6P1PreferredAddressTestSupport.ConfirmHandshake(runtime, observedAtTicks: 39 + iteration);
+
             QuicConnectionTransitionResult replyResult = runtime.Transition(
                 new QuicConnectionConnectionCloseFrameReceivedEvent(
                     ObservedAtTicks: 40 + iteration,
