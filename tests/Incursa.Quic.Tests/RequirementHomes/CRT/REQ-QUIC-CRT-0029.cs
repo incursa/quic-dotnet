@@ -13,7 +13,7 @@ public sealed class REQ_QUIC_CRT_0029
     {
         using QuicConnectionRuntime runtime = QuicCrtLifecycleRequirementTestSupport.CreateRuntime(new(0));
         QuicConnectionPathIdentity path = new("203.0.113.41", RemotePort: 443);
-        byte[] handshake = QuicS5P2PacketAssociationTestSupport.BuildHandshakeDatagram([0x30, 0x31]);
+        byte[] handshake = QuicCrtLifecycleRequirementTestSupport.BuildProtectedHandshakeDatagram();
         runtime.Transition(new QuicConnectionPacketReceivedEvent(1, path, handshake), 1);
         Assert.Equal(1, runtime.BufferedEstablishmentHandshakePacketCount);
 
