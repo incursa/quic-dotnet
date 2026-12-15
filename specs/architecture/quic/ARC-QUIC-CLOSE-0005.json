@@ -1,0 +1,36 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-CLOSE-0005",
+  "artifact_type": "architecture",
+  "title": "Close protection and Initial key lifetime",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0259",
+    "REQ-QUIC-CRT-0260",
+    "REQ-QUIC-CRT-0261",
+    "REQ-QUIC-CRT-0262",
+    "REQ-QUIC-CRT-0263",
+    "REQ-QUIC-RFC9000-S10P2P3-0003",
+    "REQ-QUIC-RFC9000-S10P2P3-0004",
+    "REQ-QUIC-RFC9000-S10P2P3-0005",
+    "REQ-QUIC-RFC9000-S10P2P3-0010"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-INITIAL",
+    "SPEC-QUIC-RFC9000"
+  ],
+  "purpose": "Keep close protection consistent with the live handshake attempt.",
+  "design_summary": "Select client Initial only before Handshake output when Handshake protection is unavailable. A server can send an additional Initial until it processes a Handshake packet. Send available Handshake and 1-RTT packets with separate path accounting. Retire Initial receive and send material together with recovery state.",
+  "key_components": [
+    "src/Incursa.Quic/QuicConnectionRuntime.Lifecycle.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.cs",
+    "src/Incursa.Quic/QuicHandshakeFlowCoordinator.cs"
+  ],
+  "edge_cases_and_constraints": [
+    "Suppress output without protection. Retain the deadline and reply path.",
+    "Use the Retry destination and token together. Preserve application details only in 1-RTT packets."
+  ]
+}

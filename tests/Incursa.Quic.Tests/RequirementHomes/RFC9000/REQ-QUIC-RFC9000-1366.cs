@@ -19,6 +19,7 @@ public sealed class REQ_QUIC_RFC9000_1366
     public void LocalCloseRequestedDuringEstablishment_UsesTransportApplicationErrorClose()
     {
         QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity path = new("203.0.113.71", RemotePort: 443);
 
         runtime.Transition(
@@ -48,13 +49,13 @@ public sealed class REQ_QUIC_RFC9000_1366
             triggeringFrameType: 0,
             []);
 
-        Assert.True(QuicFrameCodec.TryParseConnectionCloseFrame(send.Datagram.Span, out QuicConnectionCloseFrame parsedFrame, out int bytesConsumed));
+        Assert.True(QuicFrameCodec.TryParseConnectionCloseFrame(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram), out QuicConnectionCloseFrame parsedFrame, out int bytesConsumed));
         Assert.False(parsedFrame.IsApplicationError);
         Assert.Equal((byte)0x1C, parsedFrame.FrameType);
         Assert.Equal((ulong)QuicTransportErrorCode.ApplicationError, parsedFrame.ErrorCode);
         Assert.Equal(0UL, parsedFrame.TriggeringFrameType);
-        Assert.Equal(send.Datagram.Length, bytesConsumed);
-        Assert.True(send.Datagram.Span.SequenceEqual(QuicFrameTestData.BuildConnectionCloseFrame(expectedClose)));
+        Assert.Equal(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram).Length, bytesConsumed);
+        Assert.True(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram).SequenceEqual(QuicFrameTestData.BuildConnectionCloseFrame(expectedClose)));
         Assert.Equal(QuicConnectionPhase.Closing, runtime.Phase);
         Assert.Equal(closeMetadata, runtime.TerminalState?.Close);
     }
@@ -83,6 +84,7 @@ public sealed class REQ_QUIC_RFC9000_1366
         for (long observedAtTicks = 1; observedAtTicks <= 4; observedAtTicks++)
         {
             QuicConnectionRuntime runtime = CreateRuntime();
+            QuicProtectedCloseTestSupport.Configure(runtime);
             QuicConnectionPathIdentity path = new("203.0.113.71", RemotePort: 443);
 
             runtime.Transition(
@@ -105,7 +107,7 @@ public sealed class REQ_QUIC_RFC9000_1366
             QuicConnectionSendDatagramEffect send = Assert.IsType<QuicConnectionSendDatagramEffect>(
                 Assert.Single(result.Effects, effect => effect is QuicConnectionSendDatagramEffect));
 
-            Assert.True(QuicFrameCodec.TryParseConnectionCloseFrame(send.Datagram.Span, out QuicConnectionCloseFrame parsedFrame, out _));
+            Assert.True(QuicFrameCodec.TryParseConnectionCloseFrame(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram), out QuicConnectionCloseFrame parsedFrame, out _));
             Assert.False(parsedFrame.IsApplicationError);
             Assert.Equal((byte)0x1C, parsedFrame.FrameType);
             Assert.Equal((ulong)QuicTransportErrorCode.ApplicationError, parsedFrame.ErrorCode);

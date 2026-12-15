@@ -115,21 +115,7 @@ public sealed class RFC9000_S12_3_P10_S1_R01
         // The captured connection-4 qlog showed repeated client Initial and Handshake retransmissions
         // with identical protected bytes. Recovery probes must instead advance the packet number in
         // each packet number space when rebuilding the lost CRYPTO packets.
-        using QuicConnectionRuntime runtime = QuicS17P2P5P2TestSupport.CreateBootstrappedClientRuntime();
-        QuicConnectionPathIdentity pathIdentity = new("203.0.113.10", RemotePort: 443);
-
-        Assert.True(runtime.Transition(
-            new QuicConnectionPacketReceivedEvent(
-                ObservedAtTicks: 1,
-                pathIdentity,
-                new byte[1200]),
-            nowTicks: 1).StateChanged);
-        Assert.True(runtime.Transition(
-            new QuicConnectionPacketReceivedEvent(
-                ObservedAtTicks: 2,
-                pathIdentity,
-                new byte[1280]),
-            nowTicks: 2).StateChanged);
+        using QuicConnectionRuntime runtime = QuicS12P3TestSupport.CreateServerWithOutstandingInitial([0xAD, 0x9D, 0xCC, 0x5E]);
 
         ulong originalInitialPacketNumber = Assert.Single(
             runtime.SendRuntime.SentPackets.Keys,
@@ -177,11 +163,8 @@ public sealed class RFC9000_S12_3_P10_S1_R01
             out ReadOnlyMemory<byte> initialPacket,
             out ReadOnlyMemory<byte> handshakePacket);
 
-        Assert.True(QuicInitialPacketProtection.TryCreate(
-            QuicTlsRole.Client,
-            QuicS17P2P5P2TestSupport.OriginalDestinationConnectionId,
-            out QuicInitialPacketProtection initialProtection));
-        QuicHandshakeFlowCoordinator coordinator = QuicS17P2P5P2TestSupport.CreateClientCoordinator();
+        QuicInitialPacketProtection initialProtection = Assert.IsType<QuicInitialPacketProtection>(runtime.InitialPacketProtection);
+        QuicHandshakeFlowCoordinator coordinator = runtime.HandshakeFlowCoordinator;
         Assert.True(coordinator.TryOpenOutboundInitialPacket(
             initialPacket.Span,
             initialProtection,

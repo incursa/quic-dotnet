@@ -737,7 +737,7 @@ internal sealed partial class QuicConnectionRuntime
                 UpdateObservedPacketNumber(QuicPacketNumberSpace.Handshake, packetNumber);
             }
 
-            if (processed)
+            if (packetProcessed && tlsState.Role == QuicTlsRole.Server)
             {
                 processed |= TryPublishTlsKeyDiscard(
                     QuicTlsEncryptionLevel.Initial,
@@ -2988,6 +2988,11 @@ internal sealed partial class QuicConnectionRuntime
             currentPath.Identity,
             protectedPacket));
         ackFrame?.Dispose();
+        if (packetNumberSpace == QuicPacketNumberSpace.Handshake)
+        {
+            RetireClientInitialKeysAfterHandshakeSend(ref effects);
+        }
+
         return true;
     }
 
@@ -3045,8 +3050,14 @@ internal sealed partial class QuicConnectionRuntime
         return packetNumberSpace switch
         {
             QuicPacketNumberSpace.Initial => initialPacketProtection is not null
-                && handshakeFlowCoordinator.TryBuildProtectedInitialControlPacketForHandshakeDestination(
+                && handshakeFlowCoordinator.TryBuildProtectedInitialControlPacket(
                     framePayload,
+                    tlsState.Role == QuicTlsRole.Client
+                        ? GetClientInitialPacketDestinationConnectionId()
+                        : handshakeFlowCoordinator.DestinationConnectionId.Span,
+                    tlsState.Role == QuicTlsRole.Client
+                        ? (retryToken ?? initialAddressValidationToken).GetValueOrDefault().Span
+                        : default,
                     initialPacketProtection,
                     out packetNumber,
                     out protectedPacket),
@@ -4057,6 +4068,7 @@ internal sealed partial class QuicConnectionRuntime
                 AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
                     sendPathIdentity,
                     protectedPacket));
+                RetireClientInitialKeysAfterHandshakeSend(ref effects);
                 stateChanged = true;
 
                 datagramsSent++;
@@ -4908,6 +4920,14 @@ internal sealed partial class QuicConnectionRuntime
             : observedPeerInitialSourceConnectionId.Value.Span;
     }
 
+    private void RetireClientInitialKeysAfterHandshakeSend(ref QuicConnectionEffectAccumulator effects)
+    {
+        if (tlsState.Role == QuicTlsRole.Client && !initialKeysDiscarded)
+        {
+            TryPublishTlsKeyDiscard(QuicTlsEncryptionLevel.Initial, clock.Ticks, ref effects);
+        }
+    }
+
     private bool HandleTlsKeyDiscard(QuicTlsEncryptionLevel encryptionLevel, ref QuicConnectionEffectAccumulator effects)
     {
         _ = effects;
@@ -4916,6 +4936,10 @@ internal sealed partial class QuicConnectionRuntime
         switch (encryptionLevel)
         {
             case QuicTlsEncryptionLevel.Initial:
+                stateChanged = !initialKeysDiscarded;
+                initialKeysDiscarded = true;
+                initialPacketProtection = null;
+                peerInitialPacketProtection = null;
                 // Keep ACK history available after Initial keys are discarded so coalesced
                 // receive processing can still prove the recorded packet-number-space state.
                 stateChanged |= sendRuntime.TryDiscardPacketNumberSpace(

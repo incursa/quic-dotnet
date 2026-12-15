@@ -15,6 +15,7 @@ public sealed class REQ_QUIC_RFC9000_S10P2P1_0002
     public void LocalCloseRequested_ClearsIdleTimeoutStateAndRetainsTheSelectedConnectionIdentity()
     {
         QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity path = new("203.0.113.70", RemotePort: 443);
 
         Assert.True(runtime.Transition(
@@ -62,6 +63,7 @@ public sealed class REQ_QUIC_RFC9000_S10P2P1_0002
     public void LocalCloseRequested_WhileClosingDoesNotReplaceTheRetainedSelectedConnectionIdentity()
     {
         QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity path = new("203.0.113.71", RemotePort: 443);
 
         Assert.True(runtime.Transition(

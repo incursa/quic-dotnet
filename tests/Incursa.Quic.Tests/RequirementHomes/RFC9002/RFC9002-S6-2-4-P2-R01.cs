@@ -170,7 +170,7 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
     [Fact]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
-    public void HandleRecoveryTimerExpired_UsesTheSecondProbeForHandshakeWhenInitialPacketsAreStillOutstanding()
+    public void HandleRecoveryTimerExpired_ClientRepairsHandshakeWithoutRevivingInitial()
     {
         // Provenance:
         // C:\src\incursa\quic-dotnet.local\interop-evidence\artifacts\client-multiconnect-post-idletimerfix\20260421-102640827-client-chrome
@@ -179,7 +179,7 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
         //   live client qlog client-multiconnect-2e78ba5f48ba4329b23418af1aa554a9.qlog:
         //     event 8  -> client Handshake packet sent
         //     events 9-24 -> repeated client Initial retransmissions without a follow-up Handshake probe
-        // Keep the second PTO datagram available for a Handshake probe when Initial still has in-flight packets.
+        // Once the client sends Handshake, neither probe can retransmit Initial.
         using QuicConnectionRuntime runtime = QuicS17P2P5P2TestSupport.CreateBootstrappedClientRuntime();
         Assert.True(runtime.Transition(
             new QuicConnectionPacketReceivedEvent(
@@ -241,22 +241,25 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
             .ToArray();
         Assert.Equal(2, sendEffects.Length);
 
-        QuicConnectionSendDatagramEffect initialProbeEffect = FindInitialProbeEffect(sendEffects);
-        QuicConnectionSendDatagramEffect handshakeProbeEffect = FindHandshakeCryptoProbeEffect(
-            sendEffects,
-            coordinator,
-            handshakeMaterial,
-            handshakeCrypto);
+        Assert.Null(runtime.InitialPacketProtection);
+        Assert.DoesNotContain(runtime.SendRuntime.SentPackets.Values, p => p.PacketNumberSpace == QuicPacketNumberSpace.Initial);
+        Assert.All(sendEffects, send =>
+        {
+            Assert.True(QuicPacketParser.TryGetPacketNumberSpace(send.Datagram.Span, out var space));
+            Assert.Equal(QuicPacketNumberSpace.Handshake, space);
+        });
+        foreach (var probe in sendEffects)
+        {
+            Assert.True(coordinator.TryOpenHandshakePacket(probe.Datagram.Span, handshakeMaterial,
+                out var packet, out int offset, out int length));
+            Assert.True(TryParseCryptoFrameAfterControlFrames(packet.AsSpan(offset, length), out var frame, out _));
+            Assert.Equal(0UL, frame.Offset);
+            Assert.True(frame.CryptoData.SequenceEqual(handshakeCrypto));
+        }
 
-        Assert.NotSame(initialProbeEffect, handshakeProbeEffect);
-        Assert.Contains(
-            runtime.SendRuntime.SentPackets.Values,
-            packet => packet.ProbePacket
-                && packet.PacketBytes.Span.SequenceEqual(initialProbeEffect.Datagram.Span));
-        Assert.Contains(
-            runtime.SendRuntime.SentPackets.Values,
-            packet => packet.ProbePacket
-                && packet.PacketBytes.Span.SequenceEqual(handshakeProbeEffect.Datagram.Span));
+        // The second probe supersedes the first for the same CRYPTO range.
+        Assert.Contains(runtime.SendRuntime.SentPackets.Values,
+            packet => packet.ProbePacket && packet.PacketBytes.Span.SequenceEqual(sendEffects[1].Datagram.Span));
     }
 
     [Fact]
@@ -361,7 +364,7 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
     [Fact]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
-    public async Task HandleRecoveryTimerExpired_WhenInitialConsumesTheFirstProbeDatagram_CoalescesHandshakeAndApplicationDataOnTheSecondProbeDatagram()
+    public async Task HandleRecoveryTimerExpired_CoalescesHandshakeAndApplicationRepairAtMinimumDatagramSize()
     {
         // Provenance:
         // C:\src\incursa\quic-dotnet\artifacts\interop-runner\20260421-210708681-client-chrome
@@ -370,10 +373,8 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
         //   runner-logs\quic-go_chrome\handshakeloss\server\log.txt:
         //     quic-go processed a retransmitted client Initial, then buffered 1-RTT packets (537, 82, and 57 bytes)
         //     without receiving a timely Handshake repair before timeout.
-        // The live path still held the active-path maximum datagram size at the RFC minimum, so the
-        // first PTO datagram could only carry the Initial retransmission. The remaining probe
-        // datagram still needs to carry the Handshake repair together with the 1-RTT request repair
-        // when that smaller pair fits within the path limit.
+        // After sending Finished, the client can still repair Handshake and 1-RTT together
+        // within the minimum path budget, even though Initial has been retired.
         using QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
         List<QuicConnectionEffect> outboundEffects = [];
 
@@ -384,30 +385,12 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
             return true;
         });
 
-        Assert.True(QuicInitialPacketProtection.TryCreate(
-            QuicTlsRole.Client,
-            ApplicationPacketConnectionId,
-            out QuicInitialPacketProtection initialPacketProtection));
+        Assert.Null(runtime.InitialPacketProtection);
 
         QuicHandshakeFlowCoordinator cryptoProbeCoordinator = new(
             ApplicationPacketConnectionId,
             ApplicationPacketSourceConnectionId);
         Assert.True(cryptoProbeCoordinator.TrySetHandshakeDestinationConnectionId(ApplicationPacketConnectionId));
-
-        byte[] initialCrypto = CreateSequentialBytes(0x30, 16);
-        Assert.True(cryptoProbeCoordinator.TryBuildProtectedInitialPacket(
-            initialCrypto,
-            0,
-            initialPacketProtection,
-            out ulong initialPacketNumber,
-            out byte[] initialPacketBytes));
-        SeedOutstandingRecoveryPacket(
-            runtime,
-            QuicPacketNumberSpace.Initial,
-            initialPacketNumber,
-            initialPacketBytes,
-            sentAtMicros: 1,
-            QuicTlsEncryptionLevel.Initial);
 
         Assert.True(runtime.TlsState.TryGetHandshakeProtectPacketProtectionMaterial(out QuicTlsPacketProtectionMaterial handshakeMaterial));
         byte[] handshakeCrypto = CreateSequentialBytes(0x40, 16);
@@ -417,7 +400,7 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
             handshakeMaterial,
             out ulong handshakePacketNumber,
             out byte[] handshakePacketBytes));
-        ulong constrainedMaximumDatagramSizeBytes = (ulong)initialPacketBytes.Length;
+        ulong constrainedMaximumDatagramSizeBytes = QuicVersionNegotiation.Version1MinimumDatagramPayloadSize;
         Assert.True(runtime.TrySetActivePathMaximumDatagramSize(constrainedMaximumDatagramSizeBytes));
         Assert.Equal(
             constrainedMaximumDatagramSizeBytes,
@@ -450,9 +433,6 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
         QuicConnectionSendDatagramEffect requestEffect = Assert.Single(
             outboundEffects.OfType<QuicConnectionSendDatagramEffect>());
         Assert.True(
-            initialPacketBytes.Length + handshakePacketBytes.Length
-                > (long)constrainedMaximumDatagramSizeBytes);
-        Assert.True(
             requestEffect.Datagram.Length + handshakePacketBytes.Length
                 <= (long)constrainedMaximumDatagramSizeBytes);
 
@@ -473,17 +453,9 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
             .ToArray();
         Assert.Equal(2, sendEffects.Length);
 
-        QuicConnectionSendDatagramEffect initialProbeEffect = FindInitialProbeEffect(sendEffects);
-        Assert.False(TrySplitCoalescedInitialAndHandshakeProbeDatagram(initialProbeEffect, out _, out _));
-        Assert.Contains(
-            runtime.SendRuntime.SentPackets.Values,
-            packet => packet.PacketNumberSpace == QuicPacketNumberSpace.Initial
-                && packet.ProbePacket
-                && packet.PacketBytes.Span.SequenceEqual(initialProbeEffect.Datagram.Span));
-
-        QuicConnectionSendDatagramEffect remainingProbeEffect = Assert.Single(
-            sendEffects,
-            sendEffect => !sendEffect.Datagram.Span.SequenceEqual(initialProbeEffect.Datagram.Span));
+        Assert.True(QuicPacketParser.TryGetPacketNumberSpace(sendEffects[0].Datagram.Span, out var firstSpace));
+        Assert.Equal(QuicPacketNumberSpace.Handshake, firstSpace);
+        QuicConnectionSendDatagramEffect remainingProbeEffect = sendEffects[1];
         (ReadOnlyMemory<byte> handshakeRepairPacket, ReadOnlyMemory<byte> applicationRepairPacket) =
             SplitCoalescedHandshakeAndApplicationProbeDatagram(remainingProbeEffect);
 
@@ -530,7 +502,7 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
         //     quic-go processed the client's Initial packets, queued later-decryption 1-RTT packets
         //     (537, 57, and 57 bytes), and timed out before any timely client Handshake repair arrived.
         // The remaining PTO datagram still needs to carry a Handshake repair together with the 1-RTT
-        // request repair even when the selected crypto space is Handshake and Initial remains in flight.
+        // request repair when Handshake is the only remaining crypto space.
         using QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
         List<QuicConnectionEffect> outboundEffects = [];
 
@@ -541,23 +513,12 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
             return true;
         });
 
-        Assert.True(QuicInitialPacketProtection.TryCreate(
-            QuicTlsRole.Client,
-            ApplicationPacketConnectionId,
-            out QuicInitialPacketProtection initialPacketProtection));
+        Assert.Null(runtime.InitialPacketProtection);
 
         QuicHandshakeFlowCoordinator cryptoProbeCoordinator = new(
             ApplicationPacketConnectionId,
             ApplicationPacketSourceConnectionId);
         Assert.True(cryptoProbeCoordinator.TrySetHandshakeDestinationConnectionId(ApplicationPacketConnectionId));
-
-        byte[] initialCrypto = CreateSequentialBytes(0x30, 16);
-        Assert.True(cryptoProbeCoordinator.TryBuildProtectedInitialPacket(
-            initialCrypto,
-            0,
-            initialPacketProtection,
-            out ulong initialPacketNumber,
-            out byte[] initialPacketBytes));
 
         Assert.True(runtime.TlsState.TryGetHandshakeProtectPacketProtectionMaterial(out QuicTlsPacketProtectionMaterial handshakeMaterial));
         byte[] handshakeCrypto = CreateSequentialBytes(0x40, 16);
@@ -568,7 +529,7 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
             out ulong handshakePacketNumber,
             out byte[] handshakePacketBytes));
 
-        ulong constrainedMaximumDatagramSizeBytes = (ulong)initialPacketBytes.Length;
+        ulong constrainedMaximumDatagramSizeBytes = QuicVersionNegotiation.Version1MinimumDatagramPayloadSize;
         Assert.True(runtime.TrySetActivePathMaximumDatagramSize(constrainedMaximumDatagramSizeBytes));
         Assert.Equal(
             constrainedMaximumDatagramSizeBytes,
@@ -581,13 +542,6 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
             handshakePacketBytes,
             sentAtMicros: 1,
             QuicTlsEncryptionLevel.Handshake);
-        SeedOutstandingRecoveryPacket(
-            runtime,
-            QuicPacketNumberSpace.Initial,
-            initialPacketNumber,
-            initialPacketBytes,
-            sentAtMicros: 2,
-            QuicTlsEncryptionLevel.Initial);
 
         Assert.True(runtime.ActivePath.HasValue);
         Assert.True(runtime.Transition(
@@ -608,9 +562,6 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
         await stream.CompleteWritesAsync().AsTask();
         QuicConnectionSendDatagramEffect requestEffect = Assert.Single(
             outboundEffects.OfType<QuicConnectionSendDatagramEffect>());
-        Assert.True(
-            initialPacketBytes.Length + handshakePacketBytes.Length
-                > (long)constrainedMaximumDatagramSizeBytes);
         Assert.True(
             requestEffect.Datagram.Length + handshakePacketBytes.Length
                 <= (long)constrainedMaximumDatagramSizeBytes);
@@ -708,23 +659,12 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
                 return true;
             });
 
-            Assert.True(QuicInitialPacketProtection.TryCreate(
-                QuicTlsRole.Client,
-                ApplicationPacketConnectionId,
-                out QuicInitialPacketProtection initialPacketProtection));
+            Assert.Null(runtime.InitialPacketProtection);
 
             QuicHandshakeFlowCoordinator cryptoProbeCoordinator = new(
                 ApplicationPacketConnectionId,
                 ApplicationPacketSourceConnectionId);
             Assert.True(cryptoProbeCoordinator.TrySetHandshakeDestinationConnectionId(ApplicationPacketConnectionId));
-
-            byte[] initialCrypto = CreateSequentialBytes(0x30, 16);
-            Assert.True(cryptoProbeCoordinator.TryBuildProtectedInitialPacket(
-                initialCrypto,
-                0,
-                initialPacketProtection,
-                out ulong initialPacketNumber,
-                out byte[] initialPacketBytes));
 
             Assert.True(runtime.TlsState.TryGetHandshakeProtectPacketProtectionMaterial(out QuicTlsPacketProtectionMaterial handshakeMaterial));
             byte[] handshakeCrypto = CreateSequentialBytes(handshakeSeed, handshakeLength);
@@ -735,7 +675,7 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
                 out ulong handshakePacketNumber,
                 out byte[] handshakePacketBytes));
 
-            ulong constrainedMaximumDatagramSizeBytes = (ulong)initialPacketBytes.Length;
+            ulong constrainedMaximumDatagramSizeBytes = QuicVersionNegotiation.Version1MinimumDatagramPayloadSize;
             Assert.True(runtime.TrySetActivePathMaximumDatagramSize(constrainedMaximumDatagramSizeBytes));
             Assert.Equal(
                 constrainedMaximumDatagramSizeBytes,
@@ -748,13 +688,6 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
                 handshakePacketBytes,
                 sentAtMicros: 1,
                 QuicTlsEncryptionLevel.Handshake);
-            SeedOutstandingRecoveryPacket(
-                runtime,
-                QuicPacketNumberSpace.Initial,
-                initialPacketNumber,
-                initialPacketBytes,
-                sentAtMicros: 2,
-                QuicTlsEncryptionLevel.Initial);
 
             Assert.True(runtime.ActivePath.HasValue);
             Assert.True(runtime.Transition(
@@ -775,9 +708,6 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
             await stream.CompleteWritesAsync().AsTask();
             QuicConnectionSendDatagramEffect requestEffect = Assert.Single(
                 outboundEffects.OfType<QuicConnectionSendDatagramEffect>());
-            Assert.True(
-                initialPacketBytes.Length + handshakePacketBytes.Length
-                    > (long)constrainedMaximumDatagramSizeBytes);
             Assert.True(
                 requestEffect.Datagram.Length + handshakePacketBytes.Length
                     <= (long)constrainedMaximumDatagramSizeBytes);
@@ -864,27 +794,8 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
         //     with dcid=d731074f and trigger=unknown_connection_id.
         //   The peer had already issued a NEW_CONNECTION_ID, so the runtime's mutable destination-CID state
         //   diverged from the handshake-space destination used by the outstanding Handshake retransmission.
-        // Preserve Initial+Handshake ordering by coalescing the two crypto-space PTO retransmissions
-        // and pin the rebuilt client Initial probe to the outstanding Handshake packet's destination CID.
-        using QuicConnectionRuntime runtime = QuicS17P2P5P2TestSupport.CreateBootstrappedClientRuntime();
-        QuicConnectionPathIdentity pathIdentity = new("203.0.113.10", RemotePort: 443);
-
-        Assert.True(runtime.Transition(
-            new QuicConnectionPacketReceivedEvent(
-                ObservedAtTicks: 1,
-                pathIdentity,
-                new byte[1200]),
-            nowTicks: 1).StateChanged);
-        Assert.True(runtime.Transition(
-            new QuicConnectionPacketReceivedEvent(
-                ObservedAtTicks: 2,
-                pathIdentity,
-                new byte[1280]),
-            nowTicks: 2).StateChanged);
-        Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1280));
-        Assert.Equal(1280UL, runtime.ActivePath!.Value.MaximumDatagramSizeState.MaximumDatagramSizeBytes);
         byte[] handshakeDestinationConnectionId = [0xAD, 0x9D, 0xCC, 0x5E];
-        Assert.True(runtime.TrySetHandshakeDestinationConnectionId(handshakeDestinationConnectionId));
+        using QuicConnectionRuntime runtime = QuicS12P3TestSupport.CreateServerWithOutstandingInitial(handshakeDestinationConnectionId);
 
         QuicTlsPacketProtectionMaterial handshakeMaterial = CreateHandshakeMaterial();
         QuicHandshakeFlowCoordinator coordinator = QuicS17P2P5P2TestSupport.CreateClientCoordinator();
@@ -910,9 +821,7 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
 
         Assert.True(handshakeSendResult.StateChanged);
 
-        // Mimic the later NEW_CONNECTION_ID drift from the live multiconnect run. The recovery path
-        // must still rebuild the Initial probe for the handshake-space destination captured on the
-        // outstanding Handshake retransmission, not for the newer peer destination CID.
+        // Rotate the destination after the flight was sent.
         byte[] rotatedPeerDestinationConnectionId = [0x3B, 0xF2, 0x2B, 0xCC];
         Assert.True(runtime.TrySetHandshakeDestinationConnectionId(rotatedPeerDestinationConnectionId));
 
@@ -975,10 +884,7 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
         //   runner-logs\quic-go_chrome\handshakeloss\server\log.txt:
         //     quic-go queued three later-decryption 1-RTT packets (537, 57, and 83 bytes),
         //     then timed out before a usable Handshake repair arrived.
-        // The live failure proves that spending the remaining PTO datagram on 1-RTT alone is not
-        // enough on this path. When Initial+Handshake already consumed the first PTO datagram and
-        // the path can still carry more, keep a Handshake repair attached to the remaining 1-RTT
-        // repair so the peer can unlock the buffered request bytes in the same datagram flight.
+        // Repeat the Handshake repair alongside the request to unlock buffered data.
         using QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
         List<QuicConnectionEffect> outboundEffects = [];
 
@@ -989,30 +895,12 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
             return true;
         });
 
-        Assert.True(QuicInitialPacketProtection.TryCreate(
-            QuicTlsRole.Client,
-            ApplicationPacketConnectionId,
-            out QuicInitialPacketProtection initialPacketProtection));
+        Assert.Null(runtime.InitialPacketProtection);
 
         QuicHandshakeFlowCoordinator cryptoProbeCoordinator = new(
             ApplicationPacketConnectionId,
             ApplicationPacketSourceConnectionId);
         Assert.True(cryptoProbeCoordinator.TrySetHandshakeDestinationConnectionId(ApplicationPacketConnectionId));
-
-        byte[] initialCrypto = CreateSequentialBytes(0x30, 16);
-        Assert.True(cryptoProbeCoordinator.TryBuildProtectedInitialPacket(
-            initialCrypto,
-            0,
-            initialPacketProtection,
-            out ulong initialPacketNumber,
-            out byte[] initialPacketBytes));
-        SeedOutstandingRecoveryPacket(
-            runtime,
-            QuicPacketNumberSpace.Initial,
-            initialPacketNumber,
-            initialPacketBytes,
-            sentAtMicros: 1,
-            QuicTlsEncryptionLevel.Initial);
 
         Assert.True(runtime.TlsState.TryGetHandshakeProtectPacketProtectionMaterial(out QuicTlsPacketProtectionMaterial handshakeMaterial));
         byte[] handshakeCrypto = CreateSequentialBytes(0x40, 16);
@@ -1072,20 +960,9 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
             .ToArray();
         Assert.Equal(2, sendEffects.Length);
 
-        QuicConnectionSendDatagramEffect coalescedProbeEffect = Assert.Single(
-            sendEffects,
-            sendEffect => TrySplitCoalescedInitialAndHandshakeProbeDatagram(sendEffect, out _, out _));
-        (ReadOnlyMemory<byte> initialPacket, ReadOnlyMemory<byte> handshakePacket) =
-            SplitCoalescedInitialAndHandshakeProbeDatagram(coalescedProbeEffect);
-
-        Assert.Contains(
-            runtime.SendRuntime.SentPackets.Values,
-            packet => packet.ProbePacket
-                && packet.PacketBytes.Span.SequenceEqual(initialPacket.Span));
-
-        QuicConnectionSendDatagramEffect remainingProbeEffect = Assert.Single(
-            sendEffects,
-            sendEffect => !sendEffect.Datagram.Span.SequenceEqual(coalescedProbeEffect.Datagram.Span));
+        Assert.True(QuicPacketParser.TryGetPacketNumberSpace(sendEffects[0].Datagram.Span, out var firstSpace));
+        Assert.Equal(QuicPacketNumberSpace.Handshake, firstSpace);
+        QuicConnectionSendDatagramEffect remainingProbeEffect = sendEffects[1];
         (ReadOnlyMemory<byte> handshakeRepairPacket, ReadOnlyMemory<byte> applicationRepairPacket) =
             SplitCoalescedHandshakeAndApplicationProbeDatagram(remainingProbeEffect);
 
@@ -1143,30 +1020,12 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
             return true;
         });
 
-        Assert.True(QuicInitialPacketProtection.TryCreate(
-            QuicTlsRole.Client,
-            ApplicationPacketConnectionId,
-            out QuicInitialPacketProtection initialPacketProtection));
+        Assert.Null(runtime.InitialPacketProtection);
 
         QuicHandshakeFlowCoordinator cryptoProbeCoordinator = new(
             ApplicationPacketConnectionId,
             ApplicationPacketSourceConnectionId);
         Assert.True(cryptoProbeCoordinator.TrySetHandshakeDestinationConnectionId(ApplicationPacketConnectionId));
-
-        byte[] initialCrypto = CreateSequentialBytes(0x30, 16);
-        Assert.True(cryptoProbeCoordinator.TryBuildProtectedInitialPacket(
-            initialCrypto,
-            0,
-            initialPacketProtection,
-            out ulong initialPacketNumber,
-            out byte[] initialPacketBytes));
-        SeedOutstandingRecoveryPacket(
-            runtime,
-            QuicPacketNumberSpace.Initial,
-            initialPacketNumber,
-            initialPacketBytes,
-            sentAtMicros: 1,
-            QuicTlsEncryptionLevel.Initial);
 
         Assert.True(runtime.TlsState.TryGetHandshakeProtectPacketProtectionMaterial(out QuicTlsPacketProtectionMaterial handshakeMaterial));
         byte[] handshakeCrypto = CreateSequentialBytes(0x40, 16);
@@ -1240,12 +1099,9 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
             .ToArray();
         Assert.Equal(2, sendEffects.Length);
 
-        QuicConnectionSendDatagramEffect coalescedProbeEffect = Assert.Single(
-            sendEffects,
-            sendEffect => TrySplitCoalescedInitialAndHandshakeProbeDatagram(sendEffect, out _, out _));
-        QuicConnectionSendDatagramEffect remainingProbeEffect = Assert.Single(
-            sendEffects,
-            sendEffect => !sendEffect.Datagram.Span.SequenceEqual(coalescedProbeEffect.Datagram.Span));
+        Assert.True(QuicPacketParser.TryGetPacketNumberSpace(sendEffects[0].Datagram.Span, out var firstSpace));
+        Assert.Equal(QuicPacketNumberSpace.Handshake, firstSpace);
+        QuicConnectionSendDatagramEffect remainingProbeEffect = sendEffects[1];
         (ReadOnlyMemory<byte> handshakeRepairPacket, ReadOnlyMemory<byte> applicationRepairPacket) =
             SplitCoalescedHandshakeAndApplicationProbeDatagram(remainingProbeEffect);
 
@@ -1270,18 +1126,14 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
     [Fact]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
-    public async Task HandleRecoveryTimerExpired_AfterHandshakeConfirmationKeepsCryptoSpaceProbesAheadOfApplicationRepairWhileRepairingApplicationData()
+    public async Task HandleRecoveryTimerExpired_AfterHandshakeConfirmationRepairsApplicationDataWithoutRetiredSpaces()
     {
         // Provenance:
         // C:\src\incursa\quic-dotnet\artifacts\interop-runner\20260421-124332682-client-chrome
         //   runner-logs\quic-go_chrome\handshakeloss\output.txt
         //   runner-logs\quic-go_chrome\handshakeloss\server\log.txt
         // The confirmed client opened stream 0, logged that it sent "GET /clean-blue-chef\r\n",
-        // and still had outstanding Initial and Handshake packets in flight. Even after
-        // HANDSHAKE_DONE, those older crypto packet-number spaces remain responsible for the next
-        // PTO. RFC9002-S6-2-4-P2-R01 still expects the sender to use the remaining probe
-        // budget for other spaces with in-flight data, so the probe event must keep the crypto
-        // repair present while also repairing the 1-RTT request stream.
+        // with older packets still in flight. Discarded spaces cannot consume probe budget.
         using QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateConfirmedClientRuntimeWithValidatedActivePath();
         List<QuicConnectionEffect> outboundEffects = [];
 
@@ -1292,46 +1144,8 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
             return true;
         });
 
-        Assert.True(QuicInitialPacketProtection.TryCreate(
-            QuicTlsRole.Client,
-            ApplicationPacketConnectionId,
-            out QuicInitialPacketProtection initialPacketProtection));
-
-        QuicHandshakeFlowCoordinator cryptoProbeCoordinator = new(
-            ApplicationPacketConnectionId,
-            ApplicationPacketSourceConnectionId);
-        Assert.True(cryptoProbeCoordinator.TrySetHandshakeDestinationConnectionId(ApplicationPacketConnectionId));
-
-        byte[] initialCrypto = CreateSequentialBytes(0x30, 16);
-        Assert.True(cryptoProbeCoordinator.TryBuildProtectedInitialPacket(
-            initialCrypto,
-            0,
-            initialPacketProtection,
-            out ulong initialPacketNumber,
-            out byte[] initialPacketBytes));
-        SeedOutstandingRecoveryPacket(
-            runtime,
-            QuicPacketNumberSpace.Initial,
-            initialPacketNumber,
-            initialPacketBytes,
-            sentAtMicros: 1,
-            QuicTlsEncryptionLevel.Initial);
-
-        QuicTlsPacketProtectionMaterial handshakeMaterial = CreateHandshakeMaterial();
-        byte[] handshakeCrypto = CreateSequentialBytes(0x40, 16);
-        Assert.True(cryptoProbeCoordinator.TryBuildProtectedHandshakePacket(
-            handshakeCrypto,
-            0,
-            handshakeMaterial,
-            out ulong handshakePacketNumber,
-            out byte[] handshakePacketBytes));
-        SeedOutstandingRecoveryPacket(
-            runtime,
-            QuicPacketNumberSpace.Handshake,
-            handshakePacketNumber,
-            handshakePacketBytes,
-            sentAtMicros: 2,
-            QuicTlsEncryptionLevel.Handshake);
+        Assert.Null(runtime.InitialPacketProtection);
+        Assert.False(runtime.TlsState.TryGetHandshakeProtectPacketProtectionMaterial(out _));
 
         Assert.True(runtime.ActivePath.HasValue);
         Assert.True(runtime.Transition(
@@ -1393,19 +1207,7 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
             out applicationRepairPacket,
             out _));
 
-        if (!TrySplitCoalescedHandshakeAndApplicationProbeDatagram(
-                sendEffects[applicationProbeIndex],
-                out _,
-                out _))
-        {
-            int cryptoProbeIndex = Array.FindIndex(
-                sendEffects,
-                sendEffect => QuicPacketParser.TryParseLongHeader(sendEffect.Datagram.Span, out _));
-            Assert.True(cryptoProbeIndex >= 0, "Expected a crypto-space PTO probe datagram.");
-            Assert.True(
-                cryptoProbeIndex < applicationProbeIndex,
-                $"Expected the crypto-space PTO probe to precede the application repair probe, but cryptoProbeIndex was {cryptoProbeIndex} and applicationProbeIndex was {applicationProbeIndex}.");
-        }
+        Assert.DoesNotContain(sendEffects, send => QuicPacketParser.TryParseLongHeader(send.Datagram.Span, out _));
 
         Assert.Contains(
             runtime.SendRuntime.SentPackets.Values,
@@ -1907,22 +1709,6 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
         Assert.Equal(1, runtime.SendRuntime.PendingRetransmissionCount);
     }
 
-    private static QuicConnectionSendDatagramEffect FindInitialProbeEffect(
-        IEnumerable<QuicConnectionSendDatagramEffect> sendEffects)
-    {
-        foreach (QuicConnectionSendDatagramEffect sendEffect in sendEffects)
-        {
-            if (QuicPacketParser.TryParseLongHeader(sendEffect.Datagram.Span, out QuicLongHeaderPacket packet)
-                && packet.LongPacketTypeBits == QuicLongPacketTypeBits.Initial)
-            {
-                return sendEffect;
-            }
-        }
-
-        Assert.Fail("No Initial PTO probe datagram was emitted.");
-        return default!;
-    }
-
     private static bool TryParseCryptoFrameAfterControlFrames(
         ReadOnlySpan<byte> payload,
         out QuicCryptoFrame frame,
@@ -1992,43 +1778,6 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
         }
 
         Assert.Fail("No Handshake PTO probe datagram was emitted.");
-        return default!;
-    }
-
-    private static QuicConnectionSendDatagramEffect FindHandshakeCryptoProbeEffect(
-        IEnumerable<QuicConnectionSendDatagramEffect> sendEffects,
-        QuicHandshakeFlowCoordinator coordinator,
-        QuicTlsPacketProtectionMaterial handshakeMaterial,
-        byte[] expectedCrypto)
-    {
-        foreach (QuicConnectionSendDatagramEffect sendEffect in sendEffects)
-        {
-            if (!coordinator.TryOpenHandshakePacket(
-                    sendEffect.Datagram.Span,
-                    handshakeMaterial,
-                    out byte[] openedPacket,
-                    out int payloadOffset,
-                    out int payloadLength))
-            {
-                continue;
-            }
-
-            if (!TryParseCryptoFrameAfterControlFrames(
-                    openedPacket.AsSpan(payloadOffset, payloadLength),
-                    out QuicCryptoFrame cryptoFrame,
-                    out _))
-            {
-                continue;
-            }
-
-            if (cryptoFrame.Offset == 0UL
-                && expectedCrypto.AsSpan().SequenceEqual(cryptoFrame.CryptoData))
-            {
-                return sendEffect;
-            }
-        }
-
-        Assert.Fail("No Handshake PTO probe retransmitted the expected CRYPTO frame.");
         return default!;
     }
 

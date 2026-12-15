@@ -1,0 +1,46 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-CLOSE-0005",
+  "artifact_type": "verification",
+  "title": "Close protection and Initial key lifetime",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0259",
+    "REQ-QUIC-CRT-0260",
+    "REQ-QUIC-CRT-0261",
+    "REQ-QUIC-CRT-0262",
+    "REQ-QUIC-CRT-0263",
+    "REQ-QUIC-RFC9000-S10P2P3-0003",
+    "REQ-QUIC-RFC9000-S10P2P3-0004",
+    "REQ-QUIC-RFC9000-S10P2P3-0005",
+    "REQ-QUIC-RFC9000-S10P2P3-0010"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-INITIAL",
+    "SPEC-QUIC-RFC9000",
+    "ARC-QUIC-CLOSE-0005",
+    "WI-QUIC-CLOSE-0005"
+  ],
+  "scope": "Client and server close selection, Initial disposal, wire representation, dispatch and send budgets.",
+  "verification_method": "Run the focused Release tests, exercise the packet matrix and run the permanent close benchmark.",
+  "procedure": [
+    "Use client and server protection material separately. Open outgoing packets, inspect destination, token and frames. Compare path accounting with emitted lengths.",
+    "Test hosted rejection of bare payloads, reordered input, insufficient budget and failed packet opens. Verify both discard boundaries and check delayed Initial or Retry events.",
+    "Exercise recovery before and after retirement. Decode the protected probes and compare their numbers with the original packets. Inject a delayed Initial close into servers with live and discarded keys. Check dual-version lookup before retirement and after a negotiated loopback connection."
+  ],
+  "expected_result": "Only protected packets are sent. Discard follows the role-specific transition. A retired space stays unavailable.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0259.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2P3-0011.cs",
+    "benchmarks/QuicPathValidationBenchmarks.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-P6-S2-R01.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/RFC9002-S6-2-4-P2-R01.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0709.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-3-P10-S1-R01.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P2-S1-R01.cs",
+    "benchmarks/QuicEstablishmentHandshakeBufferingBenchmarks.cs"
+  ],
+  "status_summary": "Five test cases failed against the previous behavior. All 66 focused Release cases passed after the changes, including both roles across all eight protection combinations, a connected UDP socket with and without keys, valid and damaged Handshake packets, delayed Initial close, Retry, blocked sends, partial path budgets, dual-version key disposal, probe coalescing and packet number progression. The two benchmark suites executed 11 Dry cases as a smoke check only. These observations do not establish peer receipt, interoperability or throughput."
+}

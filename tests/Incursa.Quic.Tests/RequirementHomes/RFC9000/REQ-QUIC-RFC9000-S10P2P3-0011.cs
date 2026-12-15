@@ -24,6 +24,7 @@ public sealed class REQ_QUIC_RFC9000_S10P2P3_0011
     public void LocalCloseRequestedDuringEstablishment_UsesTransportApplicationErrorClose()
     {
         QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity path = new("203.0.113.73", RemotePort: 443);
 
         runtime.Transition(
@@ -53,13 +54,13 @@ public sealed class REQ_QUIC_RFC9000_S10P2P3_0011
             triggeringFrameType: 0,
             []);
 
-        Assert.True(QuicFrameCodec.TryParseConnectionCloseFrame(send.Datagram.Span, out QuicConnectionCloseFrame parsedFrame, out int bytesConsumed));
+        Assert.True(QuicFrameCodec.TryParseConnectionCloseFrame(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram), out QuicConnectionCloseFrame parsedFrame, out int bytesConsumed));
         Assert.False(parsedFrame.IsApplicationError);
         Assert.Equal((byte)0x1C, parsedFrame.FrameType);
         Assert.Equal((ulong)QuicTransportErrorCode.ApplicationError, parsedFrame.ErrorCode);
         Assert.Equal(0UL, parsedFrame.TriggeringFrameType);
-        Assert.Equal(send.Datagram.Length, bytesConsumed);
-        Assert.True(send.Datagram.Span.SequenceEqual(QuicFrameTestData.BuildConnectionCloseFrame(expectedClose)));
+        Assert.Equal(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram).Length, bytesConsumed);
+        Assert.True(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram).SequenceEqual(QuicFrameTestData.BuildConnectionCloseFrame(expectedClose)));
         Assert.Equal(QuicConnectionPhase.Closing, runtime.Phase);
         Assert.Equal(closeMetadata, runtime.TerminalState?.Close);
     }
@@ -314,7 +315,7 @@ public sealed class REQ_QUIC_RFC9000_S10P2P3_0011
     public void ConfirmedClientSendsOnlyProtectedApplicationClose()
     {
         using QuicConnectionRuntime client = QuicS13ApplicationSendDelayTestSupport.CreateConfirmedClientRuntimeWithValidatedActivePath();
-        QuicConnectionSendDatagramEffect send = Assert.Single(RequestClientClose(client));
+        QuicConnectionSendDatagramEffect send = Assert.Single(RequestLocalApplicationClose(client));
         AssertApplicationClosePayload(OpenApplicationClosePayload(client, send.Datagram));
     }
 
@@ -326,7 +327,7 @@ public sealed class REQ_QUIC_RFC9000_S10P2P3_0011
     {
         using QuicConnectionRuntime client = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
         Assert.False(client.HandshakeConfirmed);
-        QuicConnectionSendDatagramEffect send = Assert.Single(RequestClientClose(client), d => (d.Datagram.Span[0] & 0x80) == 0);
+        QuicConnectionSendDatagramEffect send = Assert.Single(RequestLocalApplicationClose(client), d => (d.Datagram.Span[0] & 0x80) == 0);
         AssertApplicationClosePayload(OpenApplicationClosePayload(client, send.Datagram));
     }
 
@@ -346,11 +347,73 @@ public sealed class REQ_QUIC_RFC9000_S10P2P3_0011
         Assert.DoesNotContain(result.Effects, e => e is QuicConnectionSendDatagramEffect);
     }
 
-    private static IEnumerable<QuicConnectionSendDatagramEffect> RequestClientClose(QuicConnectionRuntime client)
+    [Fact]
+    [Requirement("REQ-QUIC-CRT-0259")]
+    [Requirement("REQ-QUIC-RFC9000-S10P2P3-0003")]
+    [Requirement("REQ-QUIC-RFC9000-S10P2P3-0004")]
+    [Requirement("REQ-QUIC-RFC9000-S10P2P3-0005")]
+    [Requirement("REQ-QUIC-RFC9000-S10P2P3-0010")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void Fuzz_CloseUsesOnlyEligibleProtectionLevels()
+    {
+        foreach (QuicTlsRole role in new[] { QuicTlsRole.Client, QuicTlsRole.Server })
+        {
+            for (int mask = 0; mask < 8; mask++)
+            {
+                using QuicConnectionRuntime runtime = new(QuicConnectionStreamStateTestHelpers.CreateState(), tlsRole: role);
+                if ((mask & 1) != 0)
+                {
+                    Assert.True(runtime.TryConfigureInitialPacketProtection(InitialDestinationConnectionId));
+                }
+
+                Assert.True(runtime.TrySetHandshakeDestinationConnectionId(InitialSourceConnectionId));
+                Assert.True(runtime.TrySetHandshakeSourceConnectionId(ServerSourceConnectionId));
+                QuicCrtLifecycleRequirementTestSupport.ObservePath(runtime, new("203.0.113.74", RemotePort: 443));
+                if ((mask & 2) != 0)
+                {
+                    SeedProtectPacketProtectionMaterial(runtime, QuicTlsEncryptionLevel.Handshake,
+                        QuicTlsUpdateKind.HandshakeProtectPacketProtectionMaterialAvailable, 2);
+                }
+
+                if ((mask & 4) != 0)
+                {
+                    SeedProtectPacketProtectionMaterial(runtime, QuicTlsEncryptionLevel.OneRtt,
+                        QuicTlsUpdateKind.OneRttProtectPacketProtectionMaterialAvailable, 4);
+                }
+
+                Assert.False(runtime.HandshakeConfirmed);
+                var sends = RequestLocalApplicationClose(runtime).ToArray();
+                bool initial = (mask & 1) != 0 && (role == QuicTlsRole.Server || (mask & 2) == 0);
+                Assert.Equal((initial ? 1 : 0) + ((mask & 2) >> 1) + ((mask & 4) >> 2), sends.Length);
+                if (initial)
+                {
+                    var packet = AssertSingleSendByPacketNumberSpace(sends, QuicPacketNumberSpace.Initial);
+                    Assert.True(runtime.HandshakeFlowCoordinator.TryOpenOutboundInitialPacket(
+                        packet.Datagram.Span, runtime.InitialPacketProtection!, out var opened, out int offset, out int length));
+                    AssertDowngradedApplicationClosePayload(opened.AsSpan(offset, length));
+                }
+
+                if ((mask & 2) != 0)
+                {
+                    AssertDowngradedApplicationClosePayload(OpenHandshakeClosePayload(runtime,
+                        AssertSingleSendByPacketNumberSpace(sends, QuicPacketNumberSpace.Handshake).Datagram));
+                }
+
+                if ((mask & 4) != 0)
+                {
+                    AssertApplicationClosePayload(OpenApplicationClosePayload(runtime,
+                        AssertSingleSendByPacketNumberSpace(sends, QuicPacketNumberSpace.ApplicationData).Datagram));
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<QuicConnectionSendDatagramEffect> RequestLocalApplicationClose(QuicConnectionRuntime runtime)
     {
         QuicConnectionCloseMetadata close = new(null, 42, null, "client close");
-        var result = client.Transition(new QuicConnectionLocalCloseRequestedEvent(10, close), 10);
-        Assert.Equal(QuicConnectionPhase.Closing, client.Phase);
+        var result = runtime.Transition(new QuicConnectionLocalCloseRequestedEvent(10, close), 10);
+        Assert.Equal(QuicConnectionPhase.Closing, runtime.Phase);
         return result.Effects.OfType<QuicConnectionSendDatagramEffect>();
     }
 

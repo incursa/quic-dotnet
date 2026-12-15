@@ -254,6 +254,7 @@ public sealed class REQ_QUIC_RFC9000_AckLossRetransmission_DeferredFuzzClosure
         })
         {
             QuicConnectionRuntime runtime = CreateRuntimeWithActivePath();
+            QuicProtectedCloseTestSupport.Configure(runtime);
             int sentPacketCountBefore = runtime.SendRuntime.SentPackets.Count;
             int pendingRetransmissionCountBefore = runtime.SendRuntime.PendingRetransmissionCount;
 
@@ -270,10 +271,10 @@ public sealed class REQ_QUIC_RFC9000_AckLossRetransmission_DeferredFuzzClosure
             QuicConnectionSendDatagramEffect send = Assert.IsType<QuicConnectionSendDatagramEffect>(
                 Assert.Single(result.Effects, effect => effect is QuicConnectionSendDatagramEffect));
             Assert.True(QuicFrameCodec.TryParseConnectionCloseFrame(
-                send.Datagram.Span,
+                QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram),
                 out QuicConnectionCloseFrame closeFrame,
                 out int bytesConsumed));
-            Assert.Equal(send.Datagram.Length, bytesConsumed);
+            Assert.Equal(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram).Length, bytesConsumed);
             Assert.Equal((ulong)testCase.ErrorCode, closeFrame.ErrorCode);
             Assert.Equal(QuicConnectionPhase.Closing, runtime.Phase);
             Assert.Equal(QuicConnectionSendingMode.CloseOnly, runtime.SendingMode);

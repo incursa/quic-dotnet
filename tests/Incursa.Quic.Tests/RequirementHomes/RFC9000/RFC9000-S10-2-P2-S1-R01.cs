@@ -15,6 +15,7 @@ public sealed class RFC9000_S10_2_P2_S1_R01
     public void LocalCloseRequested_EmitsApplicationConnectionCloseAndEntersClosing()
     {
         QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity path = new("203.0.113.61", RemotePort: 443);
 
         runtime.Transition(
@@ -45,7 +46,7 @@ public sealed class RFC9000_S10_2_P2_S1_R01
             Assert.Single(result.Effects, effect => effect is QuicConnectionSendDatagramEffect));
 
         Assert.Equal(path, send.PathIdentity);
-        Assert.True(expectedDatagram.AsSpan().SequenceEqual(send.Datagram.Span));
+        Assert.True(expectedDatagram.AsSpan().SequenceEqual(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram)));
         Assert.Equal(QuicConnectionPhase.Closing, runtime.Phase);
         Assert.Equal(QuicConnectionSendingMode.CloseOnly, runtime.SendingMode);
         Assert.False(runtime.CanSendOrdinaryPackets);

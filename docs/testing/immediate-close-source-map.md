@@ -14,7 +14,8 @@ and the [verified errata](https://www.rfc-editor.org/rfc/inline-errata/rfc9000.h
 - Block numbers follow the RFC XML paragraph IDs. Prefix each block with
   `RFC9000:section-` to look up its source record.
 - The Manager column uses the `quic` project. Append each suffix to
-  `REQ-RFC9000-S10-N2-`. These mappings refer to requirement history version 1.
+  `REQ-RFC9000-S10-N2-`. The three entries under 10.2.3-2 use history
+  version 2. Other RFC 9000 entries use version 1.
   Recheck the mappings when the source or a requirement changes.
 - Local IDs refer to [transport](../../specs/requirements/quic/SPEC-QUIC-RFC9000.json)
   and [runtime](../../specs/requirements/quic/SPEC-QUIC-CRT.json) clauses.
@@ -48,9 +49,9 @@ and the [verified errata](https://www.rfc-editor.org/rfc/inline-errata/rfc9000.h
 | 10.2.2-2 | `N2-P2-S1-R-0001`, `N2-P2-S2-R-0001` | `RFC9000-S10-2-2-P2-S1-R01`, `RFC9000-S10-2-2-P2-S2-R01`, `REQ-QUIC-CRT-0076` | The endpoint may send one reply before Draining. The prohibition on further sends applies even when the endpoint chooses silence. |
 | 10.2.2-3 | `N2-P3-S1-R-0001`, `N2-P3-S2-R-0001` | `RFC9000-S10-2-2-P3-S1-R01`, `REQ-QUIC-CRT-0078` | Two separate decisions. Entering Draining from Closing is permitted. Taking the transition preserves the previous deadline. |
 | 10.2.3-1 | `N3-P1-S3-R-0001`, `N3-P1-S4-R-0001` | `REQ-QUIC-RFC9000-S10P2P3-0001`, `REQ-QUIC-RFC9000-S10P2P3-0002`, `REQ-QUIC-RFC9000-S10P2P3-0008`, `REQ-QUIC-RFC9000-S10P2P3-0009` | Keep the confirmed 1-RTT rule separate from pre-confirmation fallback. Review the two pairs of overlapping local clauses before retirement. |
-| 10.2.3-2.1 | `N3-P2-N1-S2-R-0001` | `REQ-QUIC-RFC9000-S10P2P3-0003` | Server recommendation is conditional on uncertainty about client Handshake keys. Preserve the condition in isolation. |
+| 10.2.3-2.1 | `N3-P2-N1-S2-R-0001` | `REQ-QUIC-RFC9000-S10P2P3-0003` | Server recommendation is conditional on uncertainty about client Handshake keys. Test both levels while Initial is live. |
 | 10.2.3-2.2 | — | — | Context on uncertain 0-RTT acceptance. An Initial packet can improve reachability. No guaranteed application-code delivery follows. |
-| 10.2.3-2.3 | `N3-P2-N3-S1-R-0001`, `N3-P2-N3-S2-R-0001` | `REQ-QUIC-RFC9000-S10P2P3-0004`, `REQ-QUIC-RFC9000-S10P2P3-0005`, `REQ-QUIC-RFC9000-S10P2P3-0010` | Before confirmation, distinguish general dual-level advice from the additional server Initial recommendation. Preserve the parent condition. |
+| 10.2.3-2.3 | `N3-P2-N3-S1-R-0001`, `N3-P2-N3-S2-R-0001` | `REQ-QUIC-RFC9000-S10P2P3-0004`, `REQ-QUIC-RFC9000-S10P2P3-0005`, `REQ-QUIC-RFC9000-S10P2P3-0010` | Before confirmation, distinguish general dual-level advice from the additional server Initial recommendation. Apply key retirement first. |
 | 10.2.3-3 | `N3-P3-S2-R-0001`, `N3-P3-S4-R-0001`, `N3-P3-S4-R-0002` | `RFC9000-S10-2-3-P3-S2-R01`, `REQ-QUIC-RFC9000-S10P2P3-0011`, `REQ-QUIC-RFC9000-S10P2P3-0012`, `REQ-QUIC-RFC9000-S10P2P3-0013` | Review the duplicate conversion clauses. Keep mandatory type conversion and reason clearing distinct from the recommended error code. |
 | 10.2.3-4 | — | — | Permitted coalescing is governed by §12.2. It does not mandate packing all levels into one datagram. |
 | 10.2.3-5 | `N3-P5-S6-R-0001` | `REQ-QUIC-RFC9000-S10P2P3-0007` | Discard of unauthenticated errors is permitted. Constrain the general immediate-close wording at 10.2-3 accordingly. |
@@ -109,3 +110,21 @@ The shorter forms carry the version mappings. Preserve the longer forms'
 context and separate tests when reviewing duplicates. Before confirmation
 the additional lower protection level is optional under paragraph 1.
 Check the conditional recommendations in paragraph 2 separately.
+
+## Protection before confirmation
+
+[Initial key lifetime](../../specs/requirements/quic/SPEC-QUIC-CRT-INITIAL.json)
+and [the close tests](../../specs/verification/quic/VER-QUIC-CLOSE-0005.json)
+connect paragraph 2 to [RFC 9001 §4.9.1](https://www.rfc-editor.org/rfc/rfc9001.html#section-4.9.1).
+Read Manager records `REQ-RFC9001-S4-N9-N1-P2-S2-R-0001`, `S2-R-0002` and
+`S3-R-0001` (same prefix, version 1) together. The last record's prohibition
+starts at a different event for each role.
+
+- A client retires Initial when it sends its first Handshake packet. A blocked
+  send leaves the keys live. With only Initial protection, use the destination
+  and token for the current attempt, including after Retry.
+- A server retires Initial when it first processes a Handshake packet successfully.
+  Until then it can send both Initial and Handshake, including during recovery.
+- An endpoint with no usable keys sends nothing. A close at Initial or Handshake
+  converts application errors to transport errors and clears the reason. Check
+  each protected datagram against the remaining path budget independently.

@@ -1,0 +1,153 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-INITIAL",
+  "artifact_type": "specification",
+  "title": "Close protection and Initial key lifetime",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-CLOSE-0005",
+    "WI-QUIC-CLOSE-0005",
+    "VER-QUIC-CLOSE-0005"
+  ],
+  "capability": "initial-protection-lifetime",
+  "purpose": "Bound local close output and the lifetime of Initial packet protection.",
+  "scope": "Connection-owned output before confirmation and retirement at the first Handshake send or successful receipt.",
+  "context": "Client and server use different key retirement triggers. The local output policy preserves the optional lower-level close only while the sender may use that level.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0259",
+      "title": "Suppress unprotected close output",
+      "statement": "If no eligible level can protect a local CONNECTION_CLOSE, the runtime MUST remain in Closing without sending any datagram or charging the path.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLOSE-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLOSE-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLOSE-0005"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §10.2.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0259.cs::HostedCloseWithoutKeysEmitsNothing",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-P6-S2-R01.cs::EndpointHostStillRespondsToClosingStatePacketsWhileTheSocketRemainsOpen"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0260",
+      "title": "Protect a client Initial close",
+      "statement": "Before sending Handshake packets, a client without usable Handshake protection MUST use available Initial protection for a local close, with the destination ID and token of the current attempt, subject to path send limits.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLOSE-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLOSE-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLOSE-0005"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §§7.2, 10.2.3, 14.1, 17.2.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0259.cs::ClientInitialCloseUsesCurrentAttempt"
+        ]
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0261",
+      "title": "Retire client Initial protection on send",
+      "statement": "A client MUST discard Initial keys exactly when it first sends a Handshake packet, excluding reception and attempts blocked by send limits.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLOSE-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLOSE-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLOSE-0005"
+        ],
+        "upstream_refs": [
+          "RFC 9001 §4.9.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0259.cs::ClientRetiresInitialOnHandshakeSend"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9001-S4-N9-N1-P2-S2-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0262",
+      "title": "Retire server Initial protection on processing",
+      "statement": "A server MUST discard Initial keys when it first processes a Handshake packet successfully, excluding outbound sends and failed packet opens.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLOSE-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLOSE-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLOSE-0005"
+        ],
+        "upstream_refs": [
+          "RFC 9001 §4.9.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0259.cs::ServerRetiresInitialOnSuccessfulHandshakeProcessing",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0259.cs::ServerRetiresBothInitialVersionsTogether"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9001-S4-N9-N1-P2-S2-R-0002",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0263",
+      "title": "Prevent use after Initial key retirement",
+      "statement": "Once Initial keys have been discarded for a connection, the runtime MUST NOT send Initial packets, process delayed Initial contents or restore Initial protection through Retry or reconfiguration.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLOSE-0005"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLOSE-0005"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLOSE-0005"
+        ],
+        "upstream_refs": [
+          "RFC 9001 §4.9.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0259.cs::DiscardedInitialProtectionCannotBeRestored",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0259.cs::DelayedInitialCannotCloseServerAfterRetirement",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/RFC9002-S6-2-4-P2-R01.cs::HandleRecoveryTimerExpired_ClientRepairsHandshakeWithoutRevivingInitial",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0259.cs::ServerRetiresBothInitialVersionsTogether"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9001-S4-N9-N1-P2-S3-R-0001",
+          "requirement_version": 1
+        }
+      },
+      "notes": [
+        "The source prohibition follows the client and server triggers in REQ-QUIC-CRT-0261 and REQ-QUIC-CRT-0262. The receive and reconfiguration checks enforce local retirement."
+      ]
+    }
+  ]
+}

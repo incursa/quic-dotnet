@@ -13792,9 +13792,9 @@
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.2.1"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-1-P5-S3-R01.cs::ClosingRuntimeReusesTheSamePlaintextConnectionCloseDatagramForRepeatedReplies",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-1-P5-S3-R01.cs::ClosingRuntimeProtectsTheSameCloseFrameForRepeatedReplies",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-1-P5-S3-R01.cs::ProtectedClosingRuntimeDoesNotPromiseByteForByteReuse",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-1-P5-S3-R01.cs::ClosingRuntimeReusesTheSamePlaintextConnectionCloseDatagramForDifferentAttributedPackets"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-1-P5-S3-R01.cs::ClosingRuntimeProtectsTheSameCloseFrameForDifferentAttributedPackets"
         ]
       }
     },
@@ -14093,7 +14093,7 @@
     {
       "id": "REQ-QUIC-RFC9000-S10P2P3-0003",
       "title": "Under these circumstances, a server SHOULD send a CONNECTION_CLOSE frame in both Handshake and Initial packets to ensure that at least one of them is processable by the client",
-      "statement": "Under these circumstances, a server SHOULD send a CONNECTION_CLOSE frame in both Handshake and Initial packets to ensure that at least one of them is processable by the client.",
+      "statement": "Before confirmation, when the server does not know whether the client has Handshake keys, it SHOULD send CONNECTION_CLOSE in both Handshake and Initial packets.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -14103,23 +14103,33 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RFC9000-0036"
+          "ARC-QUIC-RFC9000-0036",
+          "ARC-QUIC-CLOSE-0005"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RFC9000-0036"
+          "WI-QUIC-RFC9000-0036",
+          "WI-QUIC-CLOSE-0005"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
-          "VER-QUIC-RFC9000-0036"
+          "VER-QUIC-RFC9000-0036",
+          "VER-QUIC-CLOSE-0005"
         ],
         "upstream_refs": [
           "RFC 9000 §10.2.3 RFC9000-S10.2.3-B3-P0-S2",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.2.3"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2P3-0011.cs::LocalCloseRequestedBeforeHandshakeConfirmation_ServerSendsInitialAndHandshakeCloses"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2P3-0011.cs::LocalCloseRequestedBeforeHandshakeConfirmation_ServerSendsInitialAndHandshakeCloses",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2P3-0011.cs::Fuzz_CloseUsesOnlyEligibleProtectionLevels",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0259.cs::ServerCanStillSendHandshakeWhenPaddedInitialExceedsBudget"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S10-N2-N3-P2-N1-S2-R-0001",
+          "requirement_version": 2
+        }
       }
     },
     {
@@ -14135,29 +14145,38 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RFC9000-0036"
+          "ARC-QUIC-RFC9000-0036",
+          "ARC-QUIC-CLOSE-0005"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RFC9000-0036"
+          "WI-QUIC-RFC9000-0036",
+          "WI-QUIC-CLOSE-0005"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
-          "VER-QUIC-RFC9000-0036"
+          "VER-QUIC-RFC9000-0036",
+          "VER-QUIC-CLOSE-0005"
         ],
         "upstream_refs": [
           "RFC 9000 §10.2.3 RFC9000-S10.2.3-B5-P0-S1",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.2.3"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2P3-0011.cs::LocalCloseRequestedBeforeHandshakeConfirmation_SendsHandshakeAndOneRttCloses"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2P3-0011.cs::LocalCloseRequestedBeforeHandshakeConfirmation_SendsHandshakeAndOneRttCloses",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2P3-0011.cs::Fuzz_CloseUsesOnlyEligibleProtectionLevels"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S10-N2-N3-P2-N3-S1-R-0001",
+          "requirement_version": 2
+        }
       }
     },
     {
       "id": "REQ-QUIC-RFC9000-S10P2P3-0005",
       "title": "Also send a CONNECTION_CLOSE frame in an Initial packet",
-      "statement": "A server SHOULD also send a CONNECTION_CLOSE frame in an Initial packet.",
+      "statement": "Before handshake confirmation, a server SHOULD also send CONNECTION_CLOSE in an Initial packet while Initial keys remain available.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -14167,23 +14186,33 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RFC9000-0036"
+          "ARC-QUIC-RFC9000-0036",
+          "ARC-QUIC-CLOSE-0005"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RFC9000-0036"
+          "WI-QUIC-RFC9000-0036",
+          "WI-QUIC-CLOSE-0005"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
-          "VER-QUIC-RFC9000-0036"
+          "VER-QUIC-RFC9000-0036",
+          "VER-QUIC-CLOSE-0005"
         ],
         "upstream_refs": [
           "RFC 9000 §10.2.3 RFC9000-S10.2.3-B5-P0-S2",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.2.3"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2P3-0011.cs::LocalCloseRequestedBeforeHandshakeConfirmation_ServerSendsInitialAndHandshakeCloses"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2P3-0011.cs::LocalCloseRequestedBeforeHandshakeConfirmation_ServerSendsInitialAndHandshakeCloses",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2P3-0011.cs::Fuzz_CloseUsesOnlyEligibleProtectionLevels",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0259.cs::ServerCanStillSendHandshakeWhenPaddedInitialExceedsBudget"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S10-N2-N3-P2-N3-S2-R-0001",
+          "requirement_version": 2
+        }
       }
     },
     {
@@ -14312,22 +14341,26 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RFC9000-0036"
+          "ARC-QUIC-RFC9000-0036",
+          "ARC-QUIC-CLOSE-0005"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RFC9000-0036"
+          "WI-QUIC-RFC9000-0036",
+          "WI-QUIC-CLOSE-0005"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
-          "VER-QUIC-RFC9000-0036"
+          "VER-QUIC-RFC9000-0036",
+          "VER-QUIC-CLOSE-0005"
         ],
         "upstream_refs": [
           "RFC 9000 §10.2.3 RFC9000-S10.2.3-B5-P0-S1",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.2.3"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2P3-0011.cs::LocalCloseRequestedBeforeHandshakeConfirmation_SendsHandshakeAndOneRttCloses"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2P3-0011.cs::LocalCloseRequestedBeforeHandshakeConfirmation_SendsHandshakeAndOneRttCloses",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2P3-0011.cs::Fuzz_CloseUsesOnlyEligibleProtectionLevels"
         ]
       }
     },

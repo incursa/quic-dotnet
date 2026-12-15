@@ -13,6 +13,7 @@ public sealed class REQ_QUIC_CRT_0075
     {
         QuicCrtLifecycleClock clock = new(0);
         using QuicConnectionRuntime runtime = QuicCrtLifecycleRequirementTestSupport.CreateRuntime(clock);
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity pathIdentity = new("203.0.113.75", RemotePort: 443);
 
         QuicCrtLifecycleRequirementTestSupport.ObservePath(
@@ -33,10 +34,10 @@ public sealed class REQ_QUIC_CRT_0075
 
         Assert.Equal(pathIdentity, send.PathIdentity);
         Assert.True(QuicFrameCodec.TryParseConnectionCloseFrame(
-            send.Datagram.Span,
+            QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram),
             out QuicConnectionCloseFrame closeFrame,
             out int bytesConsumed));
-        Assert.Equal(send.Datagram.Length, bytesConsumed);
+        Assert.Equal(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram).Length, bytesConsumed);
         Assert.False(closeFrame.IsApplicationError);
         Assert.Equal((ulong)QuicTransportErrorCode.NoError, closeFrame.ErrorCode);
         Assert.Equal(0x1cUL, closeFrame.TriggeringFrameType);

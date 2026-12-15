@@ -59,6 +59,7 @@ public sealed class REQ_QUIC_RFC9000_CloseErrorsMaxStreams_DeferredFuzzClosure
         })
         {
             QuicConnectionRuntime runtime = CreateRuntime();
+            QuicProtectedCloseTestSupport.Configure(runtime);
             QuicConnectionPathIdentity path = new(testCase.RemoteAddress, RemotePort: 443);
 
             runtime.Transition(
@@ -88,10 +89,10 @@ public sealed class REQ_QUIC_RFC9000_CloseErrorsMaxStreams_DeferredFuzzClosure
                 Assert.Single(result.Effects, effect => effect is QuicConnectionSendDatagramEffect));
             Assert.Equal(path, send.PathIdentity);
             Assert.True(QuicFrameCodec.TryParseConnectionCloseFrame(
-                send.Datagram.Span,
+                QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram),
                 out QuicConnectionCloseFrame parsedClose,
                 out int bytesConsumed));
-            Assert.Equal(send.Datagram.Length, bytesConsumed);
+            Assert.Equal(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram).Length, bytesConsumed);
             Assert.Equal((ulong)testCase.ErrorCode, parsedClose.ErrorCode);
             Assert.Equal(testCase.TriggeringFrameType, parsedClose.TriggeringFrameType);
             Assert.Equal(QuicConnectionPhase.Closing, runtime.Phase);

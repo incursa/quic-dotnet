@@ -19,7 +19,7 @@ public sealed class REQ_QUIC_RFC9368_S4_0001
     [Fact]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
-    public async Task ConnectAsync_NegotiatesVersion2WhenBothEndpointsOfferCompatibleVersionsAndPreservesOriginalAndNegotiatedInitialProtections()
+    public async Task ConnectAsync_NegotiatesVersion2WhenBothEndpointsOfferCompatibleVersionsAndRetiresOriginalAndNegotiatedInitialProtections()
     {
         using X509Certificate2 serverCertificate = QuicLoopbackEstablishmentTestSupport.CreateServerCertificate();
         IPEndPoint listenEndPoint = QuicLoopbackEstablishmentTestSupport.GetUnusedLoopbackEndPoint();
@@ -63,23 +63,11 @@ public sealed class REQ_QUIC_RFC9368_S4_0001
             Assert.Equal(QuicVersionNegotiation.Version2, serverRuntime.VersionProfile.SelectedVersion);
             Assert.Equal(QuicVersionNegotiation.Version2, clientRuntime.VersionProfile.SelectedVersion);
 
-            Assert.NotNull(serverRuntime.PeerInitialPacketProtection);
-            Assert.Equal(QuicVersionNegotiation.Version1, serverRuntime.PeerInitialPacketProtection!.Version);
-            Assert.NotNull(serverRuntime.InitialPacketProtection);
-            Assert.Equal(QuicVersionNegotiation.Version2, serverRuntime.InitialPacketProtection!.Version);
-
-            Assert.NotNull(clientRuntime.InitialPacketProtection);
-            Assert.Equal(QuicVersionNegotiation.Version2, clientRuntime.InitialPacketProtection!.Version);
-
-            Assert.True(serverRuntime.TryGetIncomingInitialPacketProtection(
-                QuicVersionNegotiation.Version1,
-                out QuicInitialPacketProtection originalProtection));
-            Assert.Equal(QuicVersionNegotiation.Version1, originalProtection.Version);
-
-            Assert.True(serverRuntime.TryGetIncomingInitialPacketProtection(
-                QuicVersionNegotiation.Version2,
-                out QuicInitialPacketProtection negotiatedProtection));
-            Assert.Equal(QuicVersionNegotiation.Version2, negotiatedProtection.Version);
+            Assert.Null(serverRuntime.PeerInitialPacketProtection);
+            Assert.Null(serverRuntime.InitialPacketProtection);
+            Assert.Null(clientRuntime.InitialPacketProtection);
+            Assert.False(serverRuntime.TryGetIncomingInitialPacketProtection(QuicVersionNegotiation.Version1, out _));
+            Assert.False(serverRuntime.TryGetIncomingInitialPacketProtection(QuicVersionNegotiation.Version2, out _));
         }
         finally
         {

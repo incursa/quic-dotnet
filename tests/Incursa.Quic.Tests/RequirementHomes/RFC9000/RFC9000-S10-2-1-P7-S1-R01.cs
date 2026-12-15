@@ -15,6 +15,7 @@ public sealed class REQ_QUIC_RFC9000_0583
     public void ClosingRuntimeRepliesToAttributedPacketsAndStaysWithinTheThreeToOneBudget()
     {
         QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity path = new("203.0.113.10", RemotePort: 443);
         const int receivedPayloadBytes = 8_000;
 
@@ -197,6 +198,7 @@ public sealed class REQ_QUIC_RFC9000_0583
     public void ClosingDiscardsChangedPathsBeforeMigration(string address, int port, string localAddress)
     {
         using QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity original = new("203.0.113.10", "192.0.2.1", 443);
         Receive(runtime, original, 1200, 0);
         Close(runtime);
@@ -242,6 +244,7 @@ public sealed class REQ_QUIC_RFC9000_0583
     public void ClosingChargesOnlyTheFirstPathWhenNoPathWasRetained()
     {
         using QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity first = new("203.0.113.10", RemotePort: 443);
         Close(runtime);
         Assert.Null(runtime.ActivePath);
@@ -260,6 +263,7 @@ public sealed class REQ_QUIC_RFC9000_0583
     public void Fuzz_ClosingAccountsForEachEmittedByteAcrossMixedPaths()
     {
         using QuicConnectionRuntime runtime = CreateRuntime();
+        QuicProtectedCloseTestSupport.Configure(runtime);
         QuicConnectionPathIdentity original = new("203.0.113.10", RemotePort: 443);
         Receive(runtime, original, 1, 0);
         Close(runtime);

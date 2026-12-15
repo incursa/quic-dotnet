@@ -1738,7 +1738,7 @@ internal sealed class QuicHandshakeFlowCoordinator
             out protectedPacket);
     }
 
-    private bool TryBuildProtectedInitialControlPacket(
+    internal bool TryBuildProtectedInitialControlPacket(
         ReadOnlySpan<byte> framePayload,
         ReadOnlySpan<byte> destinationConnectionId,
         ReadOnlySpan<byte> token,

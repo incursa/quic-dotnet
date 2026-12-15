@@ -5,6 +5,29 @@ namespace Incursa.Quic.Tests;
 
 internal static class QuicS12P3TestSupport
 {
+    internal static QuicConnectionRuntime CreateServerWithOutstandingInitial(byte[] destination)
+    {
+        // Both crypto spaces remain live until the server processes a Handshake packet.
+        QuicConnectionRuntime runtime = new(
+            QuicConnectionStreamStateTestHelpers.CreateState(),
+            new FakeMonotonicClock(0),
+            tlsRole: QuicTlsRole.Server);
+        Assert.True(runtime.TryConfigureInitialPacketProtection(QuicS17P2P3TestSupport.InitialDestinationConnectionId));
+        Assert.True(runtime.TrySetHandshakeSourceConnectionId(QuicS17P2P3TestSupport.InitialSourceConnectionId));
+        Assert.True(runtime.TrySetHandshakeDestinationConnectionId(destination));
+        QuicConnectionPathIdentity path = new("203.0.113.10", RemotePort: 443);
+        runtime.Transition(new QuicConnectionPacketReceivedEvent(1, path, new byte[1200]), 1);
+        runtime.Transition(new QuicConnectionPacketReceivedEvent(2, path, new byte[1280]), 2);
+        Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1280));
+        var result = runtime.Transition(new QuicConnectionTlsStateUpdatedEvent(3,
+            new QuicTlsStateUpdate(QuicTlsUpdateKind.CryptoDataAvailable, QuicTlsEncryptionLevel.Initial,
+                CryptoDataOffset: 0, CryptoData: CreateSequentialBytes(0x30, 16))), 3);
+        var initial = Assert.Single(result.Effects.OfType<QuicConnectionSendDatagramEffect>());
+        Assert.True(QuicPacketParser.TryGetPacketNumberSpace(initial.Datagram.Span, out var space));
+        Assert.Equal(QuicPacketNumberSpace.Initial, space);
+        return runtime;
+    }
+
     internal static byte[] CreateSequentialBytes(byte startValue, int length)
     {
         byte[] bytes = new byte[length];

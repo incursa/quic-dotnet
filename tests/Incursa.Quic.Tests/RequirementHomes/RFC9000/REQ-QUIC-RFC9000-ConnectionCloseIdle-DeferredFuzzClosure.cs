@@ -59,6 +59,7 @@ public sealed class REQ_QUIC_RFC9000_ConnectionCloseIdle_DeferredFuzzClosure
         })
         {
             QuicConnectionRuntime runtime = CreateRuntimeWithActivePath();
+            QuicProtectedCloseTestSupport.Configure(runtime);
             QuicConnectionCloseMetadata closeMetadata = new(
                 TransportErrorCode: errorCode,
                 ApplicationErrorCode: null,
@@ -74,10 +75,10 @@ public sealed class REQ_QUIC_RFC9000_ConnectionCloseIdle_DeferredFuzzClosure
             QuicConnectionSendDatagramEffect send = Assert.IsType<QuicConnectionSendDatagramEffect>(
                 Assert.Single(result.Effects, effect => effect is QuicConnectionSendDatagramEffect));
             Assert.True(QuicFrameCodec.TryParseConnectionCloseFrame(
-                send.Datagram.Span,
+                QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram),
                 out QuicConnectionCloseFrame closeFrame,
                 out int bytesConsumed));
-            Assert.Equal(send.Datagram.Length, bytesConsumed);
+            Assert.Equal(QuicProtectedCloseTestSupport.OpenFrame(runtime, send.Datagram).Length, bytesConsumed);
             Assert.Equal((ulong)errorCode, closeFrame.ErrorCode);
             Assert.Equal(QuicConnectionPhase.Closing, runtime.Phase);
             Assert.Equal(QuicConnectionSendingMode.CloseOnly, runtime.SendingMode);
