@@ -16,6 +16,62 @@ internal static class QuicVersionNegotiation
     /// </summary>
     internal const uint VersionNegotiationVersion = 0x00000000;
 
+    // RFC 9368 §10.2 extends the base RFC 9000 error registry.
+    internal const QuicTransportErrorCode NegotiationError = (QuicTransportErrorCode)0x11;
+
+    internal static uint? SelectRestartVersion(
+        ReadOnlySpan<uint> preferences,
+        QuicVersionNegotiationPacket response)
+    {
+        foreach (uint candidate in preferences)
+        {
+            if (!IsSupportedTransportVersion(candidate))
+            {
+                continue;
+            }
+
+            for (int i = 0; i < response.SupportedVersionCount; i++)
+            {
+                if (response.GetSupportedVersion(i) == candidate)
+                {
+                    return candidate;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    internal static bool IsAuthenticatedRestart(
+        ReadOnlySpan<uint> originalPreferences,
+        uint selectedVersion,
+        QuicVersionInformation? information)
+    {
+        if (information is null || information.ChosenVersion != selectedVersion
+            || information.AvailableVersions.Length == 0)
+        {
+            return false;
+        }
+
+        // Reconstruct the original choice including the negotiated version,
+        // even when it is absent from the server's fully deployed set.
+        foreach (uint candidate in originalPreferences)
+        {
+            if (candidate == selectedVersion)
+            {
+                return true;
+            }
+
+            if (IsSupportedTransportVersion(candidate)
+                && information.AvailableVersions.AsSpan().Contains(candidate))
+            {
+                return false;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// The QUIC version number assigned to RFC 9000 version 1.
     /// </summary>

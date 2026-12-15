@@ -128,19 +128,24 @@
       "statement": "An endpoint awaiting TLS processing SHOULD continue to process and respond to packets for which it has usable keys.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RECEIVE-0001"
+          "ARC-QUIC-RECEIVE-0001",
+          "ARC-QUIC-RESTART-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RECEIVE-0001"
+          "WI-QUIC-RECEIVE-0001",
+          "WI-QUIC-RESTART-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RECEIVE-0001"
+          "VER-QUIC-RECEIVE-0001",
+          "VER-QUIC-RESTART-0001"
         ],
         "upstream_refs": [
           "RFC 9001 §4.1.4"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::DeferredHandshakeWaitsForBothInitialAndKeys"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0264.cs::DeferredHandshakeWaitsForBothInitialAndKeys",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::ReadyHandshakeStillAcknowledged",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs::ClientEmitsHandshakeAckWhileApplicationKeysArePending"
         ],
         "x_specattest": {
           "project_id": "quic",

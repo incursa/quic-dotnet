@@ -63,7 +63,7 @@ internal sealed partial class QuicConnectionRuntime :
     internal const int HostedApplicationDatagramBatchSegmentSize = 1_472;
     internal const int HostedApplicationDatagramBatchCapacity = QuicSendPolicy.EstablishedQueuedApplicationSendBurstDatagrams;
     private const int HandshakeEgressChunkBytes = QuicVersionNegotiation.Version1MinimumDatagramPayloadSize;
-    private const int MaximumBufferedEstablishmentHandshakePackets = 8;
+    private const int MaximumPendingPacketsPerLevel = 8;
     private const int InitialHostedTimerUpdateCapacity = 8;
     private const int InitialHostedSendDatagramUpdateCapacity = 16;
     private const int UnconfiguredReceiveCreditPolicyMode = -1;
@@ -204,7 +204,7 @@ internal sealed partial class QuicConnectionRuntime :
     private readonly QuicStreamObserverDirectory streamObservers = new();
     private readonly QuicConnectionIssuedConnectionIdState issuedConnectionIdState = new();
     private readonly Dictionary<string, QuicConnectionNewTokenEmissionRecord> newTokenEmissionsByRemoteAddress = new(StringComparer.Ordinal);
-    private readonly List<BufferedEstablishmentHandshakePacket> bufferedEstablishmentHandshakePackets = new(MaximumBufferedEstablishmentHandshakePackets);
+    private readonly List<DeferredPacket> bufferedEstablishmentHandshakePackets = new(MaximumPendingPacketsPerLevel);
     private readonly QuicConnectionPeerConnectionIdState peerConnectionIdState = new();
     private readonly long timeOriginTicks;
     private readonly QuicHandshakeFlowCoordinator handshakeFlowCoordinator;
@@ -250,6 +250,9 @@ internal sealed partial class QuicConnectionRuntime :
         new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool hasSuccessfullyProcessedAnotherPacket;
     private bool clientVersionNegotiated;
+    private readonly uint[]? originalVersionPreferences;
+
+    internal uint? RestartVersion { get; private set; }
 
     private int consumerStarted;
     private int disposed;
@@ -302,21 +305,23 @@ internal sealed partial class QuicConnectionRuntime :
     private long? pendingPathMtuProbeDueTicks;
     private QuicConnectionPathIdentity? pendingPathMtuProbePathIdentity;
 
-    private sealed class BufferedEstablishmentHandshakePacket : IDisposable
+    private sealed class DeferredPacket : IDisposable
     {
         private byte[]? sourceConnectionIdOwner;
         private byte[]? datagramOwner;
         private readonly int sourceConnectionIdLength;
         private readonly int datagramLength;
 
-        internal BufferedEstablishmentHandshakePacket(
+        internal DeferredPacket(
             QuicConnectionPathIdentity pathIdentity,
-            byte[] sourceConnectionIdOwner,
+            byte[]? sourceConnectionIdOwner,
             int sourceConnectionIdLength,
             byte[] datagramOwner,
             int datagramLength,
-            QuicEcnCounts? ecnCounts)
+            QuicEcnCounts? ecnCounts,
+            ulong? routedConnectionId)
         {
+            RoutedConnectionId = routedConnectionId;
             PathIdentity = pathIdentity;
             this.sourceConnectionIdOwner = sourceConnectionIdOwner;
             this.sourceConnectionIdLength = sourceConnectionIdLength;
@@ -325,6 +330,7 @@ internal sealed partial class QuicConnectionRuntime :
             EcnCounts = ecnCounts;
         }
 
+        internal ulong? RoutedConnectionId { get; }
         internal QuicConnectionPathIdentity PathIdentity { get; }
         internal ReadOnlyMemory<byte> SourceConnectionId => sourceConnectionIdOwner is null
             ? ReadOnlyMemory<byte>.Empty
@@ -3462,8 +3468,11 @@ internal sealed partial class QuicConnectionRuntime :
             congestionPacingProfileObservationMode =
                 QuicCongestionPacingProfileObservationMode.Disabled,
         QuicCongestionPacingProfilePolicyValue?
-            forcedCongestionPacingProfilePolicyValue = null)
+            forcedCongestionPacingProfilePolicyValue = null,
+        uint[]? originalVersionPreferences = null)
     {
+        this.originalVersionPreferences = originalVersionPreferences is null ? null : (uint[])originalVersionPreferences.Clone();
+        canDeferEarlyData = tlsRole == QuicTlsRole.Server && enableServerEarlyData;
         this.clock = clock ?? new MonotonicClock();
         this.applicationSendTurnPlanner = applicationSendTurnPlanner;
         this.applicationDatagramBatchPolicy = applicationDatagramBatchPolicy;
@@ -6682,6 +6691,12 @@ internal sealed partial class QuicConnectionRuntime :
             _ => false,
         };
 
+        if (connectionEvent is QuicConnectionTlsStateUpdatedEvent or QuicConnectionCryptoFrameReceivedEvent
+            or QuicConnectionPeerHandshakeTranscriptCompletedEvent)
+        {
+            stateChanged |= ReplayReadyPackets(nowTicks, ref effects);
+        }
+
         QuicConnectionTransitionResult result = new(
             transitionSequence,
             nowTicks,
@@ -6883,7 +6898,7 @@ internal sealed partial class QuicConnectionRuntime :
                 QuicBufferReleaseReason.Disposed);
             peerConnectionIdState.Clear();
             issuedConnectionIdState.Reset();
-            ClearBufferedEstablishmentHandshakePackets();
+            ClearDeferredPackets();
         }
         finally
         {

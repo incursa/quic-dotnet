@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Incursa LLC.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Security;
@@ -23,6 +24,8 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
     private const int ReplayPacketValidationFailureTokenMismatch = 2;
 
     private readonly QuicClientConnectionSettings settings;
+    private readonly Func<IQuicDiagnosticsSink>? diagnosticsSinkFactory;
+    private readonly Action<QuicTlsKeyLogSecret>? tlsKeyLogSecretObserver;
     private readonly TaskCompletionSource<QuicConnection> establishedConnection = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly QuicConnectionRuntimeEndpoint endpoint;
     private readonly QuicConnectionRuntime runtime;
@@ -57,6 +60,8 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
         Func<IQuicDiagnosticsSink>? diagnosticsSinkFactory = null,
         Action<QuicTlsKeyLogSecret>? tlsKeyLogSecretObserver = null)
     {
+        this.diagnosticsSinkFactory = diagnosticsSinkFactory;
+        this.tlsKeyLogSecretObserver = tlsKeyLogSecretObserver;
         this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
 
         initialDestinationConnectionId = new byte[RouteConnectionIdLength];
@@ -140,6 +145,31 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
             throw new InvalidOperationException("The client host can only be started once.");
         }
 
+        long startedAt = Stopwatch.GetTimestamp();
+        return settings.SupportedVersions is { Length: > 1 }
+            ? ConnectWithRestartAsync(startedAt, cancellationToken)
+            : StartAttemptAsync(startedAt, cancellationToken);
+    }
+
+    private async ValueTask<QuicConnection> ConnectWithRestartAsync(long startedAt, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await StartAttemptAsync(startedAt, cancellationToken).ConfigureAwait(false);
+        }
+        catch (QuicException ex) when (ex.QuicError == QuicError.VersionNegotiationError
+            && runtime.RestartVersion is uint version)
+        {
+            // The first attempt has released its socket, including any explicit local binding.
+            cancellationToken.ThrowIfCancellationRequested();
+            _ = RemainingTimeout(settings.Options.HandshakeTimeout, Stopwatch.GetElapsedTime(startedAt));
+            var replacement = new QuicClientConnectionHost(settings.Restart(version), diagnosticsSinkFactory, tlsKeyLogSecretObserver);
+            return await replacement.StartAttemptAsync(startedAt, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private void StartHandshake()
+    {
         Task runningTask = endpointHost.RunAsync();
         _ = ObserveCompletionAsync(runningTask);
 
@@ -152,8 +182,6 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
         {
             throw new InvalidOperationException("The client runtime could not bootstrap the handshake.");
         }
-
-        return AwaitConnectionAsync(cancellationToken);
     }
 
     internal bool RetryBootstrapReplayDatagramSent => Volatile.Read(ref retryBootstrapReplayDatagramSent) != 0;
@@ -186,15 +214,29 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
         }
     }
 
-    private async ValueTask<QuicConnection> AwaitConnectionAsync(CancellationToken cancellationToken)
+    internal static TimeSpan RemainingTimeout(TimeSpan timeout, TimeSpan elapsed)
+    {
+        if (!IsHandshakeTimeoutEnabled(timeout))
+        {
+            return Timeout.InfiniteTimeSpan;
+        }
+
+        return elapsed < timeout ? timeout - elapsed : throw CreateHandshakeTimeoutException(timeout, new TimeoutException());
+    }
+
+    private async ValueTask<QuicConnection> StartAttemptAsync(long startedAt, CancellationToken cancellationToken)
     {
         TimeSpan handshakeTimeout = settings.Options.HandshakeTimeout;
 
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            _ = RemainingTimeout(handshakeTimeout, Stopwatch.GetElapsedTime(startedAt));
+            StartHandshake();
             if (IsHandshakeTimeoutEnabled(handshakeTimeout))
             {
-                return await establishedConnection.Task.WaitAsync(handshakeTimeout, cancellationToken).ConfigureAwait(false);
+                return await establishedConnection.Task.WaitAsync(
+                    RemainingTimeout(handshakeTimeout, Stopwatch.GetElapsedTime(startedAt)), cancellationToken).ConfigureAwait(false);
             }
 
             return await establishedConnection.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -416,6 +458,7 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
             diagnosticsSink: diagnosticsSink,
             enableRandomizedSpinBitSelection: true,
             supportedVersions: settings.SupportedVersions,
+            originalVersionPreferences: settings.OriginalVersionPreferences,
             allowClientPeerInitialReplacementBeforeTranscript: settings.AllowClientPeerInitialReplacementBeforeTranscript,
             selectedCipherSuite: settings.SelectedCipherSuite,
             tlsKeyLogSecretObserver: tlsKeyLogSecretObserver,
@@ -495,7 +538,9 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
         if (terminalState.Close.TransportErrorCode.HasValue)
         {
             return new QuicException(
-                QuicError.TransportError,
+                terminalState.Close.TransportErrorCode == QuicVersionNegotiation.NegotiationError
+                    ? QuicError.VersionNegotiationError
+                    : QuicError.TransportError,
                 null,
                 (long)terminalState.Close.TransportErrorCode.Value,
                 terminalState.Close.ReasonPhrase ?? "The client connection terminated during establishment.");

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "ARC-QUIC-RESTART-0001",
+  "artifact_type": "architecture",
+  "title": "Client version restart and pending TLS receive levels",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0283",
+    "REQ-QUIC-CRT-0284",
+    "REQ-QUIC-CRT-0285",
+    "REQ-QUIC-CRT-0286",
+    "REQ-QUIC-CRT-0287",
+    "REQ-QUIC-CRT-0288",
+    "REQ-QUIC-CRT-0289",
+    "REQ-QUIC-CRT-0290",
+    "REQ-QUIC-CRT-0291",
+    "REQ-QUIC-CRT-0292",
+    "REQ-QUIC-CRT-0293",
+    "REQ-QUIC-CRT-0294",
+    "REQ-QUIC-CRT-0295",
+    "REQ-QUIC-CRT-0296",
+    "REQ-QUIC-CRT-0297",
+    "REQ-QUIC-CRT-0298",
+    "REQ-QUIC-CRT-0299",
+    "REQ-QUIC-CRT-0300",
+    "REQ-QUIC-CRT-0301",
+    "REQ-QUIC-CRT-0268"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RESTART",
+    "SPEC-QUIC-CRT-RECEIVE",
+    "SPEC-QUIC-RFC9368"
+  ],
+  "purpose": "Separate the connect operation from a single connection attempt.",
+  "design_summary": "Dispose the original host before binding a fresh socket. Carry the preference snapshot and monotonic deadline into the second attempt and offer only the selected version. Use one listener profile for admission, negotiation and authenticated transport parameters. Require authenticated reselection before activation. Keep independent bounded queues for Handshake, server early data and short headers. Replay through the normal packet handlers when read keys and admission allow, retaining path and ECN without repeating receive accounting.",
+  "key_components": [
+    "QuicClientConnectionHost.cs",
+    "QuicListenerHost.cs",
+    "QuicVersionNegotiation.cs",
+    "QuicConnectionRuntime.Protocol.cs",
+    "QuicConnectionRuntime.Deferred.cs"
+  ],
+  "edge_cases_and_constraints": [
+    "Initial keys derive from the destination and do not wait for TLS. An authentication failure with keys in hand does not justify waiting.",
+    "Retain the client Handshake source binding. Retire early data on rejection and release pending work on key retirement, retry, shutdown or peer reset.",
+    "The per-level limit and fresh token and ticket policy are local implementation decisions."
+  ]
+}

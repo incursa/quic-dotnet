@@ -1,0 +1,52 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "VER-QUIC-RESTART-0001",
+  "artifact_type": "verification",
+  "title": "Client version restart and pending TLS receive levels",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0283",
+    "REQ-QUIC-CRT-0284",
+    "REQ-QUIC-CRT-0285",
+    "REQ-QUIC-CRT-0286",
+    "REQ-QUIC-CRT-0287",
+    "REQ-QUIC-CRT-0288",
+    "REQ-QUIC-CRT-0289",
+    "REQ-QUIC-CRT-0290",
+    "REQ-QUIC-CRT-0291",
+    "REQ-QUIC-CRT-0292",
+    "REQ-QUIC-CRT-0293",
+    "REQ-QUIC-CRT-0294",
+    "REQ-QUIC-CRT-0295",
+    "REQ-QUIC-CRT-0296",
+    "REQ-QUIC-CRT-0297",
+    "REQ-QUIC-CRT-0298",
+    "REQ-QUIC-CRT-0299",
+    "REQ-QUIC-CRT-0300",
+    "REQ-QUIC-CRT-0301",
+    "REQ-QUIC-CRT-0268"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RESTART",
+    "SPEC-QUIC-CRT-RECEIVE",
+    "SPEC-QUIC-RFC9368",
+    "ARC-QUIC-RESTART-0001",
+    "WI-QUIC-RESTART-0001"
+  ],
+  "scope": "One client restart and pending packet processing during establishment.",
+  "verification_method": "Loopback UDP, protected packets, deterministic state and preference variations, Release regression and benchmark smoke checks.",
+  "procedure": [
+    "Complete real loopback handshakes against a listener limited to the alternate version. Inspect new connection IDs, selected version, cancellation, time budget and response loop suppression.",
+    "Validate authenticated choice, empty or absent lists and preferred alternatives.",
+    "Exercise delayed read keys on both roles, independent ACK generation, rejection, discarded keys, duplicate packets, overflow and terminal cleanup."
+  ],
+  "expected_result": "Only consistent restarts can complete. Eligible packets resume once and ready levels keep processing.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0283.cs",
+    "benchmarks/QuicVersionRestartBenchmarks.cs",
+    "benchmarks/QuicEstablishmentHandshakeBufferingBenchmarks.cs"
+  ],
+  "status_summary": "All 25 focused Release cases passed. Loopback peers completed both v1 to v2 and v2 to v1 restarts. A server advertising the preferred original version caused the restarted client to fail with code 0x11. Tests vary 512 version lists and 32 queue histories, with cancellation, prior state isolation, delayed keys, rejection, overflow, close and key retirement. A client send effect decoded to a protected Handshake ACK while a 1-RTT packet waited. The server test verifies ACK construction. These observations exclude end-to-end response latency and asynchronous certificate APIs. Nineteen benchmark Dry cases exercised version processing, pending packet storage and parsing without establishing throughput."
+}

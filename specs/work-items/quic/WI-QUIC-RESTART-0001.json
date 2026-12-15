@@ -1,0 +1,49 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "WI-QUIC-RESTART-0001",
+  "artifact_type": "work_item",
+  "title": "Client version restart and pending TLS receive levels",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0283",
+    "REQ-QUIC-CRT-0284",
+    "REQ-QUIC-CRT-0285",
+    "REQ-QUIC-CRT-0286",
+    "REQ-QUIC-CRT-0287",
+    "REQ-QUIC-CRT-0288",
+    "REQ-QUIC-CRT-0289",
+    "REQ-QUIC-CRT-0290",
+    "REQ-QUIC-CRT-0291",
+    "REQ-QUIC-CRT-0292",
+    "REQ-QUIC-CRT-0293",
+    "REQ-QUIC-CRT-0294",
+    "REQ-QUIC-CRT-0295",
+    "REQ-QUIC-CRT-0296",
+    "REQ-QUIC-CRT-0297",
+    "REQ-QUIC-CRT-0298",
+    "REQ-QUIC-CRT-0299",
+    "REQ-QUIC-CRT-0300",
+    "REQ-QUIC-CRT-0301",
+    "REQ-QUIC-CRT-0268"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RESTART",
+    "SPEC-QUIC-CRT-RECEIVE",
+    "SPEC-QUIC-RFC9368"
+  ],
+  "design_links": [
+    "ARC-QUIC-RESTART-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-RESTART-0001"
+  ],
+  "summary": "Recover from incompatible versions and unblock available receive levels.",
+  "planned_changes": "Restart once, authenticate the selection and bound retained receive work.",
+  "verification_plan": "Test a loopback response, deadline, selection permutations, pending read keys and terminal cleanup.",
+  "out_of_scope": [
+    "New public version policy",
+    "Asynchronous certificate callback APIs"
+  ]
+}

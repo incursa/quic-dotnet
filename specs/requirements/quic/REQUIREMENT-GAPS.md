@@ -13,10 +13,6 @@ This ledger tracks open questions, ambiguities, and follow-up decisions for QUIC
 
 ## Open Gaps
 
-- `incompatible-version-restart` — Specify the multi-version client decision after a valid Version Negotiation packet under RFC 9368 §§2.1 and 4. Define the no-common-version outcome, fresh connection state, token and resumption policy, shared handshake deadline, loop prevention and authenticated version-list checks. Keep this separate from compatible negotiation on the existing connection in SPEC-QUIC-CRT-ATTEMPT.
-
-- `tls-processing-deferral` — RFC 9001 §4.1.4 covers more than the client Handshake queue in SPEC-QUIC-CRT-RECEIVE. Define which other levels and roles can receive packets during asynchronous TLS processing, what each may buffer, and when a response is due. Distinguish unavailable keys from failed authentication and discarded keys.
-
 - `immediate-close-source-review` — Use the [RFC 9000 §10.2 source
   map](../../../docs/testing/immediate-close-source-map.md) to review the
   cumulative limit after dropping keys and the no-state exception. Check

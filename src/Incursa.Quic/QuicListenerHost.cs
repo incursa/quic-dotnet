@@ -15,11 +15,7 @@ namespace Incursa.Quic;
 
 internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
 {
-    private static readonly uint[] ListenerSupportedVersions =
-    [
-        QuicVersionNegotiation.Version1,
-        QuicVersionNegotiation.Version2,
-    ];
+    private readonly uint[] listenerSupportedVersions;
     private const int BitsPerByte = 8;
     private const int RouteConnectionIdLength = 8;
     private const ulong MinimumActiveConnectionIdLimit = 2;
@@ -126,8 +122,17 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
             congestionPacingProfileObservationMode =
                 QuicCongestionPacingProfileObservationMode.Disabled,
         QuicCongestionPacingProfilePolicyValue?
-            forcedCongestionPacingProfilePolicyValue = null)
+            forcedCongestionPacingProfilePolicyValue = null,
+        uint? onlySupportedVersion = null)
     {
+        if (onlySupportedVersion.HasValue && !QuicVersionNegotiation.IsSupportedTransportVersion(onlySupportedVersion.Value))
+        {
+            throw new ArgumentOutOfRangeException(nameof(onlySupportedVersion));
+        }
+
+        listenerSupportedVersions = onlySupportedVersion.HasValue
+            ? [onlySupportedVersion.Value]
+            : [QuicVersionNegotiation.Version1, QuicVersionNegotiation.Version2];
         ArgumentNullException.ThrowIfNull(listenEndPoint);
         ArgumentNullException.ThrowIfNull(applicationProtocols);
         ArgumentNullException.ThrowIfNull(connectionOptionsCallback);
@@ -616,7 +621,7 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
                 QuicListenerPreAcceptanceDatagramAction action =
                     QuicListenerPreAcceptanceIngressPolicy.ClassifyUnroutedDatagram(
                         datagram.Span,
-                        ListenerSupportedVersions,
+                        listenerSupportedVersions,
                         retryBootstrapEnabled,
                         maximumBufferedZeroRttDatagramsPerConnection: MaximumBufferedZeroRttDatagramsPerConnection);
                 EmitListenerPreAcceptanceClassified(pathIdentity, action);
@@ -1433,7 +1438,7 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
             || !QuicVersionNegotiation.ShouldSendVersionNegotiation(
                 longHeader.Version,
                 datagram.Length,
-                ListenerSupportedVersions)
+                listenerSupportedVersions)
             || !TryReserveVersionNegotiationResponse(pathIdentity.RemoteAddress))
         {
             return false;
@@ -1448,7 +1453,7 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
                     longHeader.Version,
                     longHeader.DestinationConnectionId,
                     longHeader.SourceConnectionId,
-                    ListenerSupportedVersions,
+                    listenerSupportedVersions,
                     responseDatagram,
                     out int bytesWritten))
             {
@@ -1714,7 +1719,7 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
                 && QuicVersionNegotiation.TrySelectCompatibleVersion(
                     initialVersion,
                     clientVersionInformation.AvailableVersions,
-                    ListenerSupportedVersions,
+                    listenerSupportedVersions,
                     out uint negotiatedVersion))
             {
                 selectedVersion = negotiatedVersion;
@@ -2557,16 +2562,16 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
     private static int GetEffectiveInboundDatagramQueueSize(QuicConnectionOptions options)
         => options.MaxDatagramFrameSize > 0 ? options.MaxInboundDatagramQueueSize : 0;
 
-    private static uint[] BuildRuntimeSupportedVersions(uint initialVersion)
+    private uint[] BuildRuntimeSupportedVersions(uint initialVersion)
     {
-        bool containsInitialVersion = Array.IndexOf(ListenerSupportedVersions, initialVersion) >= 0;
-        uint[] supportedVersions = new uint[ListenerSupportedVersions.Length + (containsInitialVersion ? 0 : 1)];
+        bool containsInitialVersion = Array.IndexOf(listenerSupportedVersions, initialVersion) >= 0;
+        uint[] supportedVersions = new uint[listenerSupportedVersions.Length + (containsInitialVersion ? 0 : 1)];
         supportedVersions[0] = initialVersion;
 
         int index = 1;
-        for (int i = 0; i < ListenerSupportedVersions.Length; i++)
+        for (int i = 0; i < listenerSupportedVersions.Length; i++)
         {
-            uint version = ListenerSupportedVersions[i];
+            uint version = listenerSupportedVersions[i];
             if (version == initialVersion)
             {
                 continue;
