@@ -9,6 +9,62 @@ public sealed class REQ_QUIC_API_0020
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public async Task StoppedHostCannotPreventDisposal(bool explicitClose)
+    {
+        HostedCloseTestSupport host = new(defaultCode: 17);
+        await using QuicConnectionRuntimeShard shard = host.Shard;
+        await using QuicConnectionRuntimeHost dispatcher = new(1);
+        var handle = dispatcher.AllocateConnectionHandle();
+        Assert.True(dispatcher.TryRegisterConnection(handle, host.Runtime));
+        host.Runtime.SetLocalApiEventDispatcher(e => dispatcher.TryPostEvent(handle, e), dispatcher);
+        await dispatcher.DisposeAsync();
+
+        if (explicitClose)
+        {
+            await Assert.ThrowsAsync<ObjectDisposedException>(async () => await host.Connection.CloseAsync(42));
+        }
+
+        await host.Connection.DisposeAsync();
+        await host.Connection.DisposeAsync();
+        Assert.Null(host.Runtime.TerminalState);
+        Assert.Equal(1, host.Releases);
+    }
+
+    [Fact]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
+    public async Task LiveRejectionIsNotHostShutdown()
+    {
+        HostedCloseTestSupport host = new(defaultCode: 17);
+        await using QuicConnectionRuntimeShard shard = host.Shard;
+        host.Runtime.SetLocalApiEventDispatcher(_ => false);
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await host.Connection.DisposeAsync());
+        Assert.Equal(1, host.Releases);
+    }
+
+    [Fact]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
+    public async Task AdmittedDispatchFailureRemainsObservable()
+    {
+        HostedCloseTestSupport host = new(defaultCode: 17);
+        await using QuicConnectionRuntimeShard shard = host.Shard;
+        var failure = new ObjectDisposedException("send");
+        host.Runtime.SetLocalApiEventDispatcher(e =>
+        {
+            Assert.IsType<QuicConnectionLocalCloseRequestedEvent>(e).DispatchCompletion!.SetException(failure);
+            return true;
+        });
+        Assert.Same(failure, await Assert.ThrowsAsync<ObjectDisposedException>(async () => await host.Connection.CloseAsync(42)));
+        Assert.Same(failure, await Assert.ThrowsAsync<ObjectDisposedException>(async () => await host.Connection.DisposeAsync()));
+        Assert.Equal(1, host.Releases);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public async Task DisposeWaitsForDispatch(bool explicitClose)

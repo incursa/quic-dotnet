@@ -100,7 +100,8 @@ prefix. They do not extend the scope of the corresponding Manager clauses.
 | CRT-0021, CRT-0022, CRT-0103, CRT-0107 | Drive the TLS bridge with ordered fragments in both roles. Keep staging, commitment, transcript completion and confirmation distinct. A confirmed local close requires a protected 1-RTT packet. Suppress the send if it cannot be built. |
 | CRT-0028, CRT-0029, CRT-0043 | Inspect pending candidates before the transition and the actual destination of any final send. On entry release migration records and deferred Handshake packets. Retain the reply path in Closing and drop it in Draining. Late TLS or validation events cannot replace the terminal outcome. |
 | CRT-0101 | Compare the absolute deadline with three probe timeouts rounded up to ticks. An early notification must leave the timer armed. Transitioning to Draining preserves the deadline. |
-| API-0008 | Check cancellation before and during pending work, the listener-owned callback token, the client handshake timeout and disposal. Once a close has been submitted, cancellation only stops that caller's wait. |
+| API-0008 | Check cancellation before and during pending work, the listener-owned callback token, the client handshake timeout and disposal. During terminal publication, optional accept returns no stream and public accept reports a QUIC error. Once a close has been submitted, cancellation only stops that caller's wait. |
+| API-0020 | Separate rejection by a stopped host from a live dispatcher failure. An explicit close reports the rejection. Disposal still releases the connection and waits for any admitted work. |
 
 The two local pairs 0001 and 0008, and 0002 and 0009 under
 `REQ-QUIC-RFC9000-S10P2P3-` share their respective source clauses.

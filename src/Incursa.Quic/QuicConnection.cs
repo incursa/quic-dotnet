@@ -20,6 +20,7 @@ public sealed class QuicConnection : IAsyncDisposable
     private readonly IAsyncDisposable? lifetimeOwner;
     private readonly Lock closeGate = new();
     private Task? closeDispatch;
+    private bool closeRejectedDuringShutdown;
     private Task? disposal;
     private Action<QuicConnection, QuicStreamCapacityChangedArgs>? streamCapacityCallback;
     private int resumptionOutcome = (int)QuicResumptionOutcome.NotAttempted;
@@ -275,7 +276,10 @@ public sealed class QuicConnection : IAsyncDisposable
 
         if (!runtime.TryPostLocalApiEvent(closeEvent))
         {
-            completion.SetException(new InvalidOperationException("The runtime rejected the local close request."));
+            closeRejectedDuringShutdown = runtime.IsDisposed || runtime.IsLocalApiHostStopped;
+            completion.SetException(closeRejectedDuringShutdown
+                ? new ObjectDisposedException(nameof(QuicConnection), "The connection host stopped before accepting the close.")
+                : new InvalidOperationException("The runtime rejected the local close request."));
         }
 
         return completion.Task;
@@ -295,6 +299,10 @@ public sealed class QuicConnection : IAsyncDisposable
             {
                 await closeDispatch.ConfigureAwait(false);
             }
+        }
+        catch (ObjectDisposedException) when (closeRejectedDuringShutdown)
+        {
+            // CloseAsync reports the rejection. There is no admitted work for disposal to drain.
         }
         finally
         {

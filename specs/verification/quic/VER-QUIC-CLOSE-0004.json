@@ -8,6 +8,7 @@
   "status": "passed",
   "verifies": [
     "REQ-QUIC-API-0008",
+    "REQ-QUIC-API-0020",
     "REQ-QUIC-CRT-0021",
     "REQ-QUIC-CRT-0022",
     "REQ-QUIC-CRT-0028",
@@ -26,14 +27,16 @@
     "SPEC-QUIC-API",
     "SPEC-QUIC-RFC9000",
     "ARC-QUIC-CLOSE-0004",
-    "WI-QUIC-CLOSE-0004"
+    "WI-QUIC-CLOSE-0004",
+    "SPEC-QUIC-API-CLOSE"
   ],
   "scope": "Transport phases, late events, path and deferred handshake retention, deadline arithmetic, protected local close and cancellation of pending public operations.",
   "verification_method": "Exercise runtime transitions, observe effects and timers, open protected packets, drive the TLS bridge and cancel public operations.",
   "procedure": [
     "Run the linked API, CRT and RFC 9000 requirement homes in Release, including the existing server close, transcript, idle timer and stream disposal cases.",
     "Observe phase and flags before and after confirmation. Compare unconfirmed and confirmed client output, server packets and unavailable protection. Inject late TLS and validation events in terminal phases.",
-    "Compare deadlines to independent wide arithmetic and vary fragment boundaries and late event order. Verify buffered packets and candidate paths are released, and a canceled wait does not withdraw a submitted close."
+    "Compare deadlines to independent wide arithmetic and vary fragment boundaries and late event order. Verify buffered packets and candidate paths are released, and a canceled wait does not withdraw a submitted close.",
+    "Exercise optional accept for every terminal phase before metadata publication. Compare stopped host rejection with live rejection and an admitted failure. Run the HTTP/3 invalid index and DoQ multiple query regressions."
   ],
   "expected_result": "Closing retains only the reply path among migration records. No delayed work can promote a path or change the terminal outcome. Draining sends nothing. Deadline conversion never shortens the representable interval. Confirmed sends use 1-RTT.",
   "evidence": [
@@ -54,7 +57,11 @@
     "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-1-P2-S1-R01.cs",
     "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S9-3-P2-S1-R01.cs",
     "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-PreferredAddress-DeferredFuzzClosure.cs",
-    "benchmarks/QuicEstablishmentHandshakeBufferingBenchmarks.cs"
+    "benchmarks/QuicEstablishmentHandshakeBufferingBenchmarks.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0020.cs",
+    "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::RequestInvalidQPackStaticIndex_ClosesConnectionWithDecompressionFailed",
+    "tests/Incursa.Quic.Tests/DoqStreamLifecycleTests.cs::ServerTreatsMultipleQueriesOnOneStreamAsFatalProtocolError",
+    "tests/Incursa.Quic.Tests/DoqStreamLifecycleTests.cs::ServerRejectsOversizedZeroRttResponseByAmplificationLimit"
   ],
-  "status_summary": "Ten regression cases failed on the previous runtime. The focused Release run passed all 568 cases, including 60 in the nine API and runtime requirement homes. The tests cover TLS sequencing and fragment boundaries, delayed events, path and packet retention, early wakeups, large probe timeouts, client and server packet protection, and public cancellation. Both benchmark suites ran with the Dry job (ten cases) as an execution check only. Retention checks cover deferred Handshake packets and path state. They do not inventory all connection memory or establish the full pre-confirmation key matrix."
+  "status_summary": "Ten regression cases failed on the original runtime. Six more cases reproduced accept and disposal failures during concurrent shutdown. The focused Release run passed all 583 cases, including 65 in the nine primary API and runtime requirement homes. The HTTP/3 invalid QPACK index and both DoQ regressions passed. Negative controls preserve rejection by a live dispatcher and failures after admission. The tests cover TLS sequencing and fragment boundaries, delayed events, path and packet retention, early wakeups, large probe timeouts, client and server packet protection, and public cancellation. Both benchmark suites ran with the Dry job (ten cases) as an execution check only. Retention checks cover deferred Handshake packets and path state. They do not inventory all connection memory or establish the full pre-confirmation key matrix."
 }

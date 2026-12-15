@@ -18,6 +18,47 @@ namespace Incursa.Quic.Tests;
 [Collection(QuicLoopbackNetworkTestCollection.Name)]
 public sealed class REQ_QUIC_API_0008
 {
+    [Theory]
+    [InlineData((int)QuicConnectionPhase.Closing)]
+    [InlineData((int)QuicConnectionPhase.Draining)]
+    [InlineData((int)QuicConnectionPhase.Discarded)]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public async Task OptionalAcceptDuringTerminalPublicationReturnsNoStream(int phase)
+    {
+        using QuicConnectionRuntime runtime = new(QuicConnectionStreamStateTestHelpers.CreateState());
+        runtime.SetPhaseForTesting((QuicConnectionPhase)phase);
+        Assert.Null(runtime.TerminalState);
+        Assert.Null(await runtime.TryAcceptInboundStreamAsync());
+    }
+
+    [Fact]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
+    public async Task PublicAcceptDuringShutdownReportsQuicError()
+    {
+        using QuicConnectionRuntime runtime = new(QuicConnectionStreamStateTestHelpers.CreateState());
+        runtime.SetPhaseForTesting(QuicConnectionPhase.Closing);
+        var aborted = await Assert.ThrowsAsync<QuicException>(async () => await runtime.AcceptInboundStreamAsync());
+        Assert.Equal(QuicError.OperationAborted, aborted.QuicError);
+
+        using QuicConnectionRuntime closed = QuicCrtLifecycleRequirementTestSupport.CreateRuntime(new(0));
+        QuicCrtLifecycleRequirementTestSupport.RequestLocalClose(closed);
+        var error = await Assert.ThrowsAsync<QuicException>(async () => await closed.AcceptInboundStreamAsync());
+        Assert.Equal(QuicError.TransportError, error.QuicError);
+        Assert.Equal((long)QuicTransportErrorCode.NoError, error.TransportErrorCode);
+    }
+
+    [Fact]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
+    public async Task AcceptBeforeEstablishmentRemainsInvalid()
+    {
+        using QuicConnectionRuntime runtime = new(QuicConnectionStreamStateTestHelpers.CreateState());
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await runtime.TryAcceptInboundStreamAsync());
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await runtime.AcceptInboundStreamAsync());
+    }
+
     [Fact]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]

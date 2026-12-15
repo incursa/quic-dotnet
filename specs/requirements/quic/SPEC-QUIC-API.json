@@ -248,7 +248,10 @@
           "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0008.cs::PreCanceledListenerOperationsDoNotStartWork",
           "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0008.cs::ListenerShutdownCancelsPendingOptionsCallback",
           "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0021.cs::CancellationDoesNotWithdrawClose",
-          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0019.cs::Fuzz_CloseCancellationAndDisposalOrdering"
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0019.cs::Fuzz_CloseCancellationAndDisposalOrdering",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0008.cs::OptionalAcceptDuringTerminalPublicationReturnsNoStream",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0008.cs::AcceptBeforeEstablishmentRemainsInvalid",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0008.cs::PublicAcceptDuringShutdownReportsQuicError"
         ]
       },
       "notes": [
@@ -256,7 +259,8 @@
         "Cancellation does not retroactively undo a committed connection, accepted stream, or completed close.",
         "Pending connect cancellation, timeout, and disposal must not fabricate handshake completion.",
         "Stream-capacity callback dispatch must not revive a disposed public connection facade.",
-        "Idempotent close and dispose semantics are consumer-facing terminal behavior, not a hidden runtime optimization."
+        "Idempotent close and dispose semantics are consumer-facing terminal behavior, not a hidden runtime optimization.",
+        "Once Closing, Draining or Discarded is visible, an internal optional stream accept MUST return no stream even if terminal metadata is still being published. Establishing remains an invalid phase for accept. Public accept MUST report a QUIC terminal exception, preserving published error metadata or indicating an aborted operation if it is unavailable."
       ]
     },
     {
