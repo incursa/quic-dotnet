@@ -13819,13 +13819,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-CLOSE-0002"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-CLOSE-0002"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-CLOSE-0002"
         ],
         "upstream_refs": [
           "RFC 9000 §10.2.2 RFC9000-S10.2.2-B2-P1-S2",
@@ -13834,28 +13837,36 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2P2-0001.cs::TryEnterDrainingState_DisablesSendingPackets",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2P2-0001.cs::TryEnterDrainingState_ReturnsFalseWhenAlreadyDraining"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S10-N2-N2-P1-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
       "id": "RFC9000-S10-2-2-P2-S1-R01",
-      "title": "That receives a CONNECTION_CLOSE frame MAY send a single packet containing a CONNECTION_CLOSE frame before entering the draining state, using a NO_ERROR code if appropriate",
+      "title": "Allow one final CONNECTION_CLOSE reply before Draining",
       "statement": "An endpoint that receives a CONNECTION_CLOSE frame MAY send a single packet containing a CONNECTION_CLOSE frame before entering the draining state, using a NO_ERROR code if appropriate.",
       "coverage": {
-        "positive": "optional",
+        "positive": "required",
         "negative": "required",
         "edge": "required",
-        "fuzz": "deferred"
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-CLOSE-0002"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-CLOSE-0002"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-CLOSE-0002"
         ],
         "upstream_refs": [
           "RFC 9000 §10.2.2 RFC9000-S10.2.2-B3-P2-S1",
@@ -13865,39 +13876,59 @@
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-2-P2-S1-R01.cs::ReceivedConnectionCloseFrame_EmitsANoErrorReplyBeforeDraining",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-2-P2-S1-R01.cs::ReceivedConnectionCloseFrame_WhileAlreadyDrainingDoesNotEmitAnotherClosePacket",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-2-P2-S1-R01.cs::ReceivedConnectionCloseFrame_WithoutAmplificationBudgetStillEntersDrainingWithoutReply",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-2-P2-S1-R01.cs::Fuzz_ReceivedConnectionCloseSendsAtMostOneNoErrorReplyBeforeDraining",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-2-P2-S2-R01.cs::HostedReplyPrecedesDrainingAndIsNotRedispatched",
           "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0026.cs::ReceivedConnectionCloseTransitionsTheRuntimeToDraining",
           "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0026.cs::DrainingAfterClosingPreservesTheExistingTerminalEndTime"
-        ]
-      }
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S10-N2-N2-P2-S1-R-0001",
+          "requirement_version": 1
+        }
+      },
+      "notes": [
+        "Incursa sends a single protected NO_ERROR reply on a confirmed connection with an eligible path and sufficient budget. It declines the option before confirmation, while already Closing, or when protection is unavailable. This policy concerns replies only."
+      ]
     },
     {
       "id": "RFC9000-S10-2-2-P2-S2-R01",
-      "title": "Send further packets",
-      "statement": "An endpoint MUST NOT send further packets.",
+      "title": "Suppress further packets after receiving CONNECTION_CLOSE",
+      "statement": "After receiving a CONNECTION_CLOSE frame, an endpoint MUST NOT send any packets beyond the optional single reply before Draining.",
       "coverage": {
         "positive": "required",
         "negative": "required",
-        "edge": "optional",
-        "fuzz": "not_applicable"
+        "edge": "required",
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-CLOSE-0002"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-CLOSE-0002"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-CLOSE-0002"
         ],
         "upstream_refs": [
           "RFC 9000 §10.2.2 RFC9000-S10.2.2-B3-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.2.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-2-P2-S2-R01.cs::TryEnterClosingState_DisablesFurtherPackets",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-2-P2-S2-R01.cs::TryEnterClosingState_ReturnsFalseAfterDraining"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-2-P2-S2-R01.cs::HostedReplyPrecedesDrainingAndIsNotRedispatched",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-2-P2-S2-R01.cs::UnconfirmedPeerCloseDrainsWithoutAnyReply",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-2-P2-S2-R01.cs::FailedReplyStillEntersDraining",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-2-P2-S2-R01.cs::Fuzz_PeerCloseSuppressesQueuedResponsesAndLaterPackets"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S10-N2-N2-P2-S2-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {

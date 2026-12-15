@@ -257,6 +257,10 @@ internal sealed record QuicConnectionCryptoFrameReceivedEvent(
 
 internal abstract record QuicConnectionEffect(QuicConnectionEffectKind Kind);
 
+internal sealed record QuicPendingPeerClose(
+    QuicConnectionCloseMetadata Close,
+    QuicConnectionSendDatagramEffect Reply);
+
 internal sealed record QuicConnectionSendDatagramEffect(
     QuicConnectionPathIdentity PathIdentity,
     ReadOnlyMemory<byte> Datagram,
@@ -442,6 +446,31 @@ internal struct QuicConnectionEffectAccumulator
     }
 
     internal bool HasEffects => Count > 0;
+
+    internal QuicPendingPeerClose? PendingPeerClose { get; set; }
+
+    internal void CancelPendingSends()
+    {
+        // The shard releases unconsumed hosted buffers at the end of the turn.
+        if (effectList is not null)
+        {
+            effectList.RemoveAll(static effect => effect is QuicConnectionSendDatagramEffect
+                or QuicConnectionHostedSendDatagramMarkerEffect);
+            return;
+        }
+
+        QuicConnectionEffectAccumulator retained = default;
+        for (int index = 0; index < effectCount; index++)
+        {
+            QuicConnectionEffect effect = GetEffect(index);
+            if (effect is not (QuicConnectionSendDatagramEffect or QuicConnectionHostedSendDatagramMarkerEffect))
+            {
+                retained.Add(effect);
+            }
+        }
+
+        this = retained;
+    }
 
     internal int Count => effectList?.Count ?? effectCount;
 
@@ -671,6 +700,10 @@ internal readonly struct QuicConnectionTransitionResult
     public bool StateChanged { get; }
 
     internal int EffectCount => effects?.Length ?? effectAccumulator.Count;
+
+    internal QuicPendingPeerClose? PendingPeerClose => effectAccumulator.PendingPeerClose;
+
+    internal QuicConnectionEffectAccumulator PendingEffects => effectAccumulator;
 
     internal QuicConnectionEffect GetEffect(int index)
     {

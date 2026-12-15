@@ -13,16 +13,8 @@ public sealed class REQ_QUIC_CRT_0026
     [Trait("Category", "Positive")]
     public void ReceivedConnectionCloseTransitionsTheRuntimeToDraining()
     {
-        FakeMonotonicClock clock = new(0);
-        QuicConnectionRuntime runtime = CreateRuntime(clock);
         QuicConnectionPathIdentity path = new("203.0.113.20", RemotePort: 443);
-
-        runtime.Transition(
-            new QuicConnectionPacketReceivedEvent(
-                ObservedAtTicks: 0,
-                path,
-                new byte[QuicVersionNegotiation.Version1MinimumDatagramPayloadSize]),
-            nowTicks: MicrosecondsToTicks(50));
+        using QuicConnectionRuntime runtime = QuicPathMigrationRecoveryTestSupport.CreateServerRuntimeWithConfirmedHandshakeAndActivePath(path);
 
         QuicConnectionCloseMetadata closeMetadata = new(
             TransportErrorCode: QuicTransportErrorCode.ProtocolViolation,
@@ -38,11 +30,6 @@ public sealed class REQ_QUIC_CRT_0026
 
         Assert.True(runtime.ActivePath.HasValue);
 
-        QuicConnectionCloseFrame expectedReply = new(
-            QuicTransportErrorCode.NoError,
-            triggeringFrameType: 0x1c,
-            []);
-        byte[] expectedDatagram = QuicFrameTestData.BuildConnectionCloseFrame(expectedReply);
         QuicConnectionSendDatagramEffect send = Assert.IsType<QuicConnectionSendDatagramEffect>(
             Assert.Single(result.Effects, effect => effect is QuicConnectionSendDatagramEffect));
 
@@ -55,7 +42,7 @@ public sealed class REQ_QUIC_CRT_0026
         Assert.Null(runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.IdleTimeout));
         Assert.NotNull(runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.DrainLifetime));
         Assert.Equal(path, send.PathIdentity);
-        Assert.True(expectedDatagram.AsSpan().SequenceEqual(send.Datagram.Span));
+        QuicPeerCloseTestSupport.AssertProtectedReply(runtime, send);
         Assert.Contains(result.Effects, effect => effect is QuicConnectionNotifyStreamsOfTerminalStateEffect);
         Assert.Contains(result.Effects, effect => effect is QuicConnectionArmTimerEffect arm && arm.TimerKind == QuicConnectionTimerKind.DrainLifetime);
     }

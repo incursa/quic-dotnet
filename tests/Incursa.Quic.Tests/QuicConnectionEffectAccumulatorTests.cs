@@ -39,6 +39,27 @@ public sealed class QuicConnectionEffectAccumulatorTests
         Assert.Equal(effects, accumulator.ToList());
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(16)]
+    public void CancelPendingSendsPreservesOtherEffectsInOrder(int count)
+    {
+        QuicConnectionEffectAccumulator accumulator = default;
+        QuicConnectionEffect[] timers = CreateTimerEffects(count);
+        accumulator.Add(QuicConnectionHostedSendDatagramMarkerEffect.Instance);
+        foreach (QuicConnectionEffect timer in timers)
+        {
+            accumulator.Add(timer);
+        }
+
+        accumulator.Add(new QuicConnectionSendDatagramEffect(default, ReadOnlyMemory<byte>.Empty));
+        accumulator.CancelPendingSends();
+
+        Assert.Equal(timers, accumulator.ToArray());
+    }
+
     private static QuicConnectionEffect[] CreateTimerEffects(int count)
     {
         QuicConnectionEffect[] effects = new QuicConnectionEffect[count];

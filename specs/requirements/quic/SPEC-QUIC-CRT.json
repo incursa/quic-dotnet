@@ -1156,13 +1156,16 @@
       "statement": "While in Draining or Discarded, the runtime MUST NOT emit packets for that connection.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-CRT-0004"
+          "ARC-QUIC-CRT-0004",
+          "ARC-QUIC-CLOSE-0002"
         ],
         "implemented_by": [
-          "WI-QUIC-CRT-0004"
+          "WI-QUIC-CRT-0004",
+          "WI-QUIC-CLOSE-0002"
         ],
         "verified_by": [
-          "VER-QUIC-CRT-0004"
+          "VER-QUIC-CRT-0004",
+          "VER-QUIC-CLOSE-0002"
         ],
         "upstream_refs": [
           "RFC 9000 Section 10.2.2",
@@ -1170,9 +1173,13 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0076.cs::DrainingDoesNotEmitPacketsForLaterDatagrams",
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0076.cs::DiscardedDoesNotEmitPacketsForLaterDatagrams"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0076.cs::DiscardedDoesNotEmitPacketsForLaterDatagrams",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-2-P2-S2-R01.cs::HostedReplyPrecedesDrainingAndIsNotRedispatched"
         ]
-      }
+      },
+      "notes": [
+        "Pending datagrams from the receive turn cannot be dispatched after Draining. The host hands off an optional final reply before the runtime enters Draining."
+      ]
     },
     {
       "id": "REQ-QUIC-CRT-0077",

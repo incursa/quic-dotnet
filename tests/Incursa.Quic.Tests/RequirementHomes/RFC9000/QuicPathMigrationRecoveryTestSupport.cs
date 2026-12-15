@@ -152,7 +152,8 @@ internal static class QuicPathMigrationRecoveryTestSupport
         QuicConnectionPathIdentity activePath,
         IQuicDiagnosticsSink? diagnosticsSink = null,
         ulong connectionSendLimit = 4096,
-        ulong streamSendLimit = 4096)
+        ulong streamSendLimit = 4096,
+        int receivedBytes = QuicVersionNegotiation.Version1MinimumDatagramPayloadSize)
     {
         QuicConnectionRuntime runtime = new(
             QuicConnectionStreamStateTestHelpers.CreateState(
@@ -171,7 +172,7 @@ internal static class QuicPathMigrationRecoveryTestSupport
             new QuicConnectionPacketReceivedEvent(
                 ObservedAtTicks: 2,
                 activePath,
-                new byte[QuicVersionNegotiation.Version1MinimumDatagramPayloadSize]),
+                new byte[receivedBytes]),
             nowTicks: 2).StateChanged);
 
         CommitPeerTransportParametersAndSeedOneRttPacketProtectionMaterial(

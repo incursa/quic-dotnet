@@ -94,6 +94,11 @@ internal sealed partial class QuicConnectionRuntime
                 ref effects);
         }
 
+        if (effects.PendingPeerClose is not null || phase is QuicConnectionPhase.Draining or QuicConnectionPhase.Discarded)
+        {
+            return stateChanged;
+        }
+
         bool flushedHandshakePackets = TryFlushHandshakePackets(ref effects);
         stateChanged |= flushedHandshakePackets;
         if (!flushedHandshakePackets)
@@ -271,6 +276,11 @@ internal sealed partial class QuicConnectionRuntime
 
                 default:
                     return stateChanged;
+            }
+
+            if (effects.PendingPeerClose is not null || phase is QuicConnectionPhase.Draining or QuicConnectionPhase.Discarded)
+            {
+                return stateChanged;
             }
 
             packetOffset += packetLength;
@@ -632,17 +642,44 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        bool shouldSendReplyClosePacket = phase != QuicConnectionPhase.Closing;
+        effects.CancelPendingSends();
 
         if (TryHandlePacketNumberExhaustion(QuicPacketNumberSpace.ApplicationData, ref effects))
         {
             return true;
         }
 
+        // The optional response is one protected packet, even when a locally
+        // initiated close could use several encryption levels.
+        if (phase == QuicConnectionPhase.Active && HandshakeConfirmed && activePath is { } path
+            && TryFormatOneRttConnectionCloseDatagram(CreatePeerConnectionCloseReplyMetadata(), ref effects, out var reply)
+            && path.AmplificationState.TryConsumeSendBudget(reply.Length, out var budget))
+        {
+            activePath = path with { AmplificationState = budget };
+            effects.PendingPeerClose = new QuicPendingPeerClose(
+                connectionCloseFrameReceivedEvent.Close,
+                new QuicConnectionSendDatagramEffect(path.Identity, reply, sendRuntime.CurrentEcnMarking));
+            return true;
+        }
+
+        // Protection failure can discard the connection. Never reopen it.
+        if (phase != QuicConnectionPhase.Discarded)
+        {
+            EnterPeerDraining(connectionCloseFrameReceivedEvent.Close, nowTicks, ref effects);
+        }
+
+        return true;
+    }
+
+    private void EnterPeerDraining(
+        QuicConnectionCloseMetadata close,
+        long nowTicks,
+        ref QuicConnectionEffectAccumulator effects)
+    {
         EnterTerminalPhase(
             QuicConnectionPhase.Draining,
             QuicConnectionCloseOrigin.Remote,
-            connectionCloseFrameReceivedEvent.Close,
+            close,
             nowTicks,
             preserveTerminalEndTicks: phase == QuicConnectionPhase.Closing);
 
@@ -654,13 +691,26 @@ internal sealed partial class QuicConnectionRuntime
         }
 
         AppendTerminalEffects(ref effects, emitClosePacket: false);
-        if (shouldSendReplyClosePacket)
+        AppendLifecycleTimerEffects(ref effects);
+    }
+
+    internal QuicConnectionTransitionResult CompletePeerClose(
+        in QuicConnectionTransitionResult result,
+        bool includeReply)
+    {
+        QuicPendingPeerClose pending = result.PendingPeerClose
+            ?? throw new InvalidOperationException("No peer close is pending.");
+        QuicConnectionEffectAccumulator effects = result.PendingEffects;
+        effects.PendingPeerClose = null;
+        if (includeReply)
         {
-            AppendConnectionClosePacket(ref effects, CreatePeerConnectionCloseReplyMetadata());
+            effects.Add(pending.Reply);
         }
 
-        AppendLifecycleTimerEffects(ref effects);
-        return true;
+        EnterPeerDraining(pending.Close, result.ObservedAtTicks, ref effects);
+        return new QuicConnectionTransitionResult(
+            result.Sequence, result.ObservedAtTicks, result.EventKind, result.PreviousPhase,
+            phase, true, effects);
     }
 
     private bool HandleAcceptedStatelessReset(
