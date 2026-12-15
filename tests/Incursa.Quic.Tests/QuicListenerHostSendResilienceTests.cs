@@ -106,26 +106,24 @@ public sealed class QuicListenerHostSendResilienceTests
             runtimeShardCount: 4,
             datagramSender: (payload, destination) =>
             {
-                bool carriesFin = serverConnection is not null && LatestApplicationPacketCarriesFin(serverConnection.Runtime);
-                if (carriesFin
-                    && Volatile.Read(ref dropNextSend) != 0
-                    && Interlocked.Exchange(ref dropNextSend, 0) != 0)
+                // A batch can already have later packets in the send history. Inspect this dispatch.
+                if ((Volatile.Read(ref dropNextSend) != 0 || Volatile.Read(ref droppedFin) != 0)
+                    && Volatile.Read(ref retransmittedFin) == 0
+                    && TryGetFinPacketNumber(serverConnection!.Runtime, payload.Span, out ulong packetNumber))
                 {
-                    Interlocked.Increment(ref droppedSends);
-                    Interlocked.Exchange(
-                        ref droppedFinPacketNumber,
-                        checked((long)GetLatestApplicationPacketNumber(serverConnection!.Runtime)));
-                    Volatile.Write(ref droppedFin, 1);
+                    if (Interlocked.Exchange(ref dropNextSend, 0) != 0)
+                    {
+                        Interlocked.Increment(ref droppedSends);
+                        Interlocked.Exchange(ref droppedFinPacketNumber, checked((long)packetNumber));
+                        Volatile.Write(ref droppedFin, 1);
+                        throw new SocketException((int)SocketError.NoBufferSpaceAvailable);
+                    }
 
-                    throw new SocketException((int)SocketError.NoBufferSpaceAvailable);
-                }
-
-                if (Volatile.Read(ref droppedFin) != 0
-                    && ApplicationPacketWithFinWasSentAfter(
-                        serverConnection!.Runtime,
-                        checked((ulong)Volatile.Read(ref droppedFinPacketNumber))))
-                {
-                    Volatile.Write(ref retransmittedFin, 1);
+                    if (Volatile.Read(ref droppedFin) != 0
+                        && packetNumber > checked((ulong)Volatile.Read(ref droppedFinPacketNumber)))
+                    {
+                        Volatile.Write(ref retransmittedFin, 1);
+                    }
                 }
 
                 return listenerHost!.Socket.SendTo(payload.Span, SocketFlags.None, destination);
@@ -140,11 +138,11 @@ public sealed class QuicListenerHostSendResilienceTests
         await using QuicConnection ownedServerConnection = serverConnection;
 
         await AssertFinRecoveryAsync(clientConnection, ownedServerConnection, () => Volatile.Write(ref dropNextSend, 1));
-        await AssertSimpleRoundTripAsync(clientConnection, ownedServerConnection);
 
         Assert.Equal(1, droppedSends);
         Assert.Equal(1, droppedFin);
         Assert.Equal(1, retransmittedFin);
+        await AssertSimpleRoundTripAsync(clientConnection, ownedServerConnection);
         Assert.False(listenerTask.IsFaulted);
 
         await listenerHost.DisposeAsync();
@@ -569,34 +567,42 @@ public sealed class QuicListenerHostSendResilienceTests
         }
     }
 
-    private static bool LatestApplicationPacketCarriesFin(QuicConnectionRuntime runtime)
+    private static bool TryGetFinPacketNumber(
+        QuicConnectionRuntime runtime,
+        ReadOnlySpan<byte> datagram,
+        out ulong packetNumber)
     {
-        QuicConnectionSentPacket packet = runtime.SendRuntime.SentPackets
-            .Where(static entry => entry.Key.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData)
-            .OrderByDescending(static entry => entry.Key.PacketNumber)
-            .Select(static entry => entry.Value)
-            .FirstOrDefault();
+        packetNumber = 0;
+        ulong expected = runtime.SendRuntime.GetLargestTrackedPacketNumber(QuicPacketNumberSpace.ApplicationData) ?? 0;
+        ReadOnlyMemory<byte> destination = runtime.CurrentPeerDestinationConnectionId;
+        QuicHandshakeFlowCoordinator sender = new(destination);
+        if (!sender.TryOpenProtectedApplicationDataPacket(
+                datagram,
+                runtime.TlsState.OneRttProtectPacketProtectionMaterial!.Value,
+                expected,
+                allowClearedFixedBit: runtime.TlsState.PeerTransportParameters?.GreaseQuicBit == true,
+                out byte[] packet,
+                out int payloadOffset,
+                out int payloadLength,
+                out _)
+            || !PacketCarriesFin(packet.AsSpan(payloadOffset, payloadLength)))
+        {
+            return false;
+        }
 
-        return PacketCarriesFin(packet);
+        int numberOffset = 1 + destination.Length;
+        ulong truncated = 0;
+        for (int index = numberOffset; index < payloadOffset; index++)
+        {
+            truncated = (truncated << 8) | packet[index];
+        }
+
+        packetNumber = QuicPacketNumberEncoding.ExpandTruncatedPacketNumber(truncated, payloadOffset - numberOffset, expected);
+        return true;
     }
 
-    private static ulong GetLatestApplicationPacketNumber(QuicConnectionRuntime runtime)
-        => runtime.SendRuntime.SentPackets
-            .Where(static entry => entry.Key.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData)
-            .Max(static entry => entry.Key.PacketNumber);
-
-    private static bool ApplicationPacketWithFinWasSentAfter(
-        QuicConnectionRuntime runtime,
-        ulong packetNumber)
-        => runtime.SendRuntime.SentPackets
-            .Where(entry => entry.Key.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData
-                && entry.Key.PacketNumber > packetNumber)
-            .Select(static entry => entry.Value)
-            .Any(PacketCarriesFin);
-
-    private static bool PacketCarriesFin(QuicConnectionSentPacket packet)
+    private static bool PacketCarriesFin(ReadOnlySpan<byte> payload)
     {
-        ReadOnlySpan<byte> payload = packet.PlaintextPayload.Span;
         int offset = 0;
         while (offset < payload.Length)
         {
@@ -612,15 +618,11 @@ public sealed class QuicListenerHostSendResilienceTests
                 continue;
             }
 
-            if (QuicFrameCodec.TryParsePaddingFrame(remaining, out int paddingBytesConsumed))
+            if (QuicFrameCodec.TryParsePaddingFrame(remaining, out int consumed)
+                || QuicFrameCodec.TryParsePingFrame(remaining, out consumed)
+                || QuicFrameCodec.TryConsumeAckFrame(remaining, out consumed))
             {
-                offset += paddingBytesConsumed;
-                continue;
-            }
-
-            if (QuicFrameCodec.TryConsumeAckFrame(remaining, out int ackBytesConsumed))
-            {
-                offset += ackBytesConsumed;
+                offset += consumed;
                 continue;
             }
 

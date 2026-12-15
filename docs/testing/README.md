@@ -4,6 +4,10 @@ title: "Testing Docs"
 
 # Testing Docs
 
+The [immediate close source map](immediate-close-source-map.md) relates
+the RFC 9000 shutdown rules to Manager versions, local requirements and
+the limits of the stream and timer tests.
+
 This folder documents the testing strategy and generated inventory outputs for `Incursa.Quic`.
 
 Testing is one part of the proof burden. Protocol work also requires traceability, fuzzing, and benchmark evidence for wire-facing and hot-path code.

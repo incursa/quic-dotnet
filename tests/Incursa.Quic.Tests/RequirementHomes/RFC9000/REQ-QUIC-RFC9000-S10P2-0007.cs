@@ -101,6 +101,50 @@ public sealed class REQ_QUIC_RFC9000_S10P2_0007
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public async Task ConnectionClose_TerminatesAllOpenDirectionsAndPreservesCompletedFin(bool closeFromClient)
+    {
+        await using LoopbackStreamPair pair = await LoopbackStreamPair.CreateAsync();
+        using CancellationTokenSource timeout = new(ClosePropagationTimeout);
+        Task<QuicStream> accept = pair.ServerConnection.AcceptInboundStreamAsync(timeout.Token).AsTask();
+        await using QuicStream client = await pair.ClientConnection.OpenOutboundStreamAsync(
+            QuicStreamType.Bidirectional, timeout.Token);
+        await using QuicStream server = await accept;
+        Assert.Equal(client.Id, server.Id);
+        Assert.NotEqual(pair.ClientStream.Id, client.Id);
+
+        await pair.ClientStream.CompleteWritesAsync(timeout.Token);
+        Assert.Equal(0, await pair.ServerStream.ReadAsync(new byte[1].AsMemory(), timeout.Token));
+        await pair.ClientStream.WritesClosed.WaitAsync(timeout.Token);
+        await pair.ServerStream.ReadsClosed.WaitAsync(timeout.Token);
+
+        Task[] pending =
+        [
+            pair.ClientStream.ReadsClosed, pair.ServerStream.WritesClosed,
+            client.ReadsClosed, client.WritesClosed, server.ReadsClosed, server.WritesClosed,
+        ];
+        Assert.All(pending, task => Assert.False(task.IsCompleted));
+
+        QuicConnection initiator = closeFromClient ? pair.ClientConnection : pair.ServerConnection;
+        await initiator.CloseAsync(21, timeout.Token);
+        foreach (Task task in pending)
+        {
+            await AssertConnectionAbortedAsync(task, 21);
+        }
+
+        Assert.True(pair.ClientStream.WritesClosed.IsCompletedSuccessfully);
+        Assert.True(pair.ServerStream.ReadsClosed.IsCompletedSuccessfully);
+        foreach (QuicStream stream in new[] { pair.ClientStream, pair.ServerStream, client, server })
+        {
+            Assert.False(stream.CanRead);
+            Assert.False(stream.CanWrite);
+        }
+    }
+
     private static async Task AssertConnectionAbortedAsync(Task closedTask, long expectedApplicationErrorCode)
     {
         QuicException exception = await Assert.ThrowsAsync<QuicException>(

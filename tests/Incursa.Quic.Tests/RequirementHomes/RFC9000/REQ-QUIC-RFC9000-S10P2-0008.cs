@@ -8,9 +8,10 @@ using System.Security.Cryptography.X509Certificates;
 namespace Incursa.Quic.Tests;
 
 /// <workbench-requirements generated="true" source="manual">
-///   <workbench-requirement requirementId="REQ-QUIC-RFC9000-S10P2-0008">Open streams MUST be implicitly reset when a CONNECTION_CLOSE frame is sent.</workbench-requirement>
+///   <workbench-requirement requirementId="REQ-QUIC-RFC9000-S10P2-0008">On application connection close, Incursa.Quic MUST notify observers of each open stream of connection termination with the application error code.</workbench-requirement>
 /// </workbench-requirements>
 [Requirement("REQ-QUIC-RFC9000-S10P2-0008")]
+[Collection(QuicLoopbackNetworkTestCollection.Name)]
 public sealed class REQ_QUIC_RFC9000_S10P2_0008
 {
     [Fact]

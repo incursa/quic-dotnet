@@ -1,0 +1,36 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-CLOSE-0001",
+  "artifact_type": "verification",
+  "title": "Immediate close stream effects and deadline verification",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-RFC9000-S10P2-0007",
+    "REQ-QUIC-RFC9000-S10P2-0008",
+    "REQ-QUIC-CRT-0078"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-CLOSE-0001",
+    "WI-QUIC-CLOSE-0001"
+  ],
+  "scope": "Application close on established loopback connections and the runtime transition from Closing to Draining.",
+  "verification_method": "Inspect the source map and exercise the real stream API, stream observers and terminal reducer with a deterministic clock.",
+  "procedure": [
+    "Run the Release tests matching REQ_QUIC_RFC9000_S10P2_0007, REQ_QUIC_RFC9000_S10P2_0008 and REQ_QUIC_CRT_0078.",
+    "Verify that ordinary streams stay open before close, that previously completed directions retain success, and that all remaining directions report connection termination for either initiator.",
+    "Vary the time of the peer close through the last tick before the closing deadline. Deliver duplicate peer close events, then expire the drain timer at the inherited instant.",
+    "Run the repository core validator and check each source mapping against the named requirement version."
+  ],
+  "expected_result": "Both endpoints observe terminal outcomes on all remaining stream directions and retain the correct application error. Draining neither transmits nor renews the closing deadline. The original expiry discards the connection.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2-0007.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S10P2-0008.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0078.cs",
+    "docs/testing/immediate-close-source-map.md"
+  ],
+  "status_summary": "All 11 Release cases passed. Five covered open stream outcomes, three covered observer behavior and three covered deadline inheritance, including 64 seeded transition timings. The proof scope excludes packet loss, handshake packet selection, remote timing guarantees and interoperability with independent implementations."
+}
