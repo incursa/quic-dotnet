@@ -6099,27 +6099,40 @@
       "coverage": {
         "positive": "required",
         "negative": "required",
-        "edge": "optional",
-        "fuzz": "deferred"
+        "edge": "required",
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-CLOSE-0003"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-CLOSE-0003"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-CLOSE-0003"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-1-P7-S1-R01.cs::ClosingRuntimeRepliesToAttributedPacketsAndStaysWithinTheThreeToOneBudget",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-1-P7-S1-R01.cs::ClosingRuntimeSuppressesRepliesWhenTheClosePacketWouldExceedTheReplyBudget"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-1-P7-S1-R01.cs::ClosingRuntimeSuppressesRepliesWhenTheClosePacketWouldExceedTheReplyBudget",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-1-P7-S1-R01.cs::ClosingDiscardsChangedPathsBeforeMigration",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-1-P7-S1-R01.cs::ClosingIgnoresPendingValidationTraffic",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-1-P7-S1-R01.cs::ClosingChargesOnlyTheFirstPathWhenNoPathWasRetained",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-1-P7-S1-R01.cs::Fuzz_ClosingRuntimeKeepsUnvalidatedAddressRepliesWithinThreeToOneBudget",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-1-P7-S1-R01.cs::Fuzz_ClosingAccountsForEachEmittedByteAcrossMixedPaths"
         ],
         "upstream_refs": [
           "RFC9000 10.2.1 RFC9000-S10P2P1-B7-P7-S2",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.2.1"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S10-N2-N1-P7-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {

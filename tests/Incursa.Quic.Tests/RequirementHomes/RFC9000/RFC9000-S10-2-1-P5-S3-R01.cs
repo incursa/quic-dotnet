@@ -118,7 +118,7 @@ public sealed class REQ_QUIC_RFC9000_S10P2P1_0006
     [Trait("Category", "Edge")]
     public void ClosingRuntimeReusesTheSamePlaintextConnectionCloseDatagramForDifferentAttributedPackets()
     {
-        QuicConnectionRuntime runtime = CreateRuntime();
+        using QuicConnectionRuntime runtime = CreateRuntime();
         QuicConnectionPathIdentity firstPath = new("203.0.113.60", RemotePort: 443);
         QuicConnectionPathIdentity secondPath = new("203.0.113.61", RemotePort: 443);
         byte[] receivedPayload = new byte[QuicVersionNegotiation.Version1MinimumDatagramPayloadSize];
@@ -149,12 +149,20 @@ public sealed class REQ_QUIC_RFC9000_S10P2P1_0006
                 receivedPayload),
             nowTicks: 2);
 
-        QuicConnectionTransitionResult secondResult = runtime.Transition(
+        QuicConnectionTransitionResult changedPathResult = runtime.Transition(
             new QuicConnectionPacketReceivedEvent(
                 ObservedAtTicks: 3,
                 secondPath,
                 receivedPayload),
             nowTicks: 3);
+        Assert.Empty(changedPathResult.Effects);
+
+        QuicConnectionTransitionResult secondResult = runtime.Transition(
+            new QuicConnectionPacketReceivedEvent(
+                ObservedAtTicks: 4,
+                firstPath,
+                new byte[] { 0x40, 0x00 }),
+            nowTicks: 4);
 
         byte[] expectedDatagram = QuicFrameTestData.BuildConnectionCloseFrame(
             new QuicConnectionCloseFrame(
@@ -165,6 +173,8 @@ public sealed class REQ_QUIC_RFC9000_S10P2P1_0006
         QuicConnectionSendDatagramEffect firstSend = SelectConnectionCloseDatagram(firstResult.Effects, expectedDatagram);
         QuicConnectionSendDatagramEffect secondSend = SelectConnectionCloseDatagram(secondResult.Effects, expectedDatagram);
 
+        Assert.Equal(firstPath, firstSend.PathIdentity);
+        Assert.Equal(firstPath, secondSend.PathIdentity);
         Assert.True(expectedDatagram.AsSpan().SequenceEqual(firstSend.Datagram.Span));
         Assert.True(secondSend.Datagram.Span.SequenceEqual(expectedDatagram));
         Assert.True(firstSend.Datagram.Span.SequenceEqual(secondSend.Datagram.Span));

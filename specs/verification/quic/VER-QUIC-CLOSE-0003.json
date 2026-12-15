@@ -1,0 +1,36 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-CLOSE-0003",
+  "artifact_type": "verification",
+  "title": "Address-specific reply limits in Closing",
+  "status": "passed",
+  "verifies": [
+    "RFC9000-S10-2-1-P7-S1-R01",
+    "REQ-QUIC-CRT-0066",
+    "REQ-QUIC-CRT-0067"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-CLOSE-0003",
+    "WI-QUIC-CLOSE-0003"
+  ],
+  "scope": "Packets received during Closing, including a path first established in Closing and an existing validation candidate.",
+  "verification_method": "Compare observable datagram effects and per-path counters with an independent running byte total.",
+  "procedure": [
+    "Run the RFC 9000 §10.2.1 paragraph 7 requirement home and CRT-0066 and CRT-0067 tests in Release.",
+    "Vary remote addresses, ports and local endpoints. Check that no new candidate or send effect results and that existing accounting and the close deadline remain unchanged.",
+    "Interleave seeded payload sizes on the retained and alternate paths, including insufficient and replenished budgets. Sum every emitted datagram."
+  ],
+  "expected_result": "Only the retained path receives replies. Cumulative bytes sent on an unvalidated path never exceed three times the bytes attributed to it.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-1-P7-S1-R01.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0066.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0067.cs",
+    "benchmarks/QuicPathValidationBenchmarks.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-2-1-P5-S3-R01.cs"
+  ],
+  "status_summary": "Six changed-path cases failed before the routing change. All 213 focused Release cases passed after the change and the updated reply reuse check. The nine paragraph 7 cases include 128 seeded receives, an existing validation candidate, a path first established during Closing and changes to the remote address, remote port or local address. No alternate-path receive produced a send. All five path validation benchmarks ran with the Dry job. These checks establish reducer behavior, without a performance or packet protection claim."
+}
