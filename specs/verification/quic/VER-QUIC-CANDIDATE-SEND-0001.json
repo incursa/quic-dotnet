@@ -1,0 +1,36 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-CANDIDATE-SEND-0001",
+  "artifact_type": "verification",
+  "title": "STREAM packet sizes during candidate path validation",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0590",
+    "REQ-QUIC-CRT-0591",
+    "REQ-QUIC-CRT-0592",
+    "REQ-QUIC-CRT-0593",
+    "REQ-QUIC-CRT-0594"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CANDIDATE-SEND",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-RFC9000",
+    "ARC-QUIC-CANDIDATE-SEND-0001",
+    "WI-QUIC-CANDIDATE-SEND-0001"
+  ],
+  "scope": "STREAM packet sizes during candidate path validation",
+  "verification_method": "Run REQ_QUIC_CRT_0590 and the packet-size, application send delay and migration suites. Exercise candidate selection with QuicPathSelectionBenchmarks.",
+  "procedure": [
+    "Start a peer migration with a protected packet. Keep the larger active path validated and exercise writes and FIN before promoting the candidate.",
+    "Observe limited credit on the candidate then validate it. Check that emitted STREAM bytes, offsets, FIN and unique send credit agree with the original write.",
+    "Repeat with different data lengths and address changes."
+  ],
+  "expected_result": "Protected datagrams stay within the candidate limit. Temporary credit exhaustion preserves the outstanding write and validation permits it to finish once.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0590.cs",
+    "benchmarks/QuicPathSelectionBenchmarks.cs"
+  ],
+  "status_summary": "Candidate paths with a smaller payload allowance carried protected STREAM data and FIN within 1200 bytes for address and port changes. Exhausted amplification credit left data queued until validation. Delivery preserved byte order, unique credit and final size."
+}

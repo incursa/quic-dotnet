@@ -23,6 +23,7 @@
     "The runtime-selection helpers preserve the original-version Initial protection on the server while rekeying the client to the negotiated version."
   ],
   "procedure": [
+    "Delay certificate policy through the first Handshake ACK. Check that compatible negotiation succeeds after Initial key discard and a mismatched Chosen Version is still rejected.",
     "Run `dotnet test tests/Incursa.Quic.Tests/Incursa.Quic.Tests.csproj --filter FullyQualifiedName~RFC9368`.",
     "Run `dotnet test tests/Incursa.Quic.Tests/Incursa.Quic.Tests.csproj --filter FullyQualifiedName~REQ_QUIC_INT_0018|FullyQualifiedName~ChildProcessV2EmitsLifecycleMarkersInOrderAndKeepsStderrEmptyOnTheGreenPath`.",
     "Run `dotnet build Incursa.Quic.slnx --no-restore`.",
@@ -32,6 +33,7 @@
   ],
   "expected_result": "The focused RFC 9368 requirement-home tests pass, the loopback negotiation proof shows the server selecting the negotiated version and retaining the original-version protection for version-authentication checks, the targeted v2 interop sanity checks stay green, core SpecTrace validation accepts the JSON artifacts, the generated QUIC requirement coverage reports the RFC 9368 runtime-selection slice as traceable, and no whitespace hygiene issues are introduced.",
   "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0586.cs",
     "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P2-S1-R01.cs",
     "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P2-S2-R01.cs",
     "tests/Incursa.Quic.Tests/RequirementHomes/INT/REQ-QUIC-INT-0018.cs",

@@ -13,6 +13,10 @@ This ledger tracks open questions, ambiguities, and follow-up decisions for QUIC
 
 ## Open Gaps
 
+- `rfc9368-source-identity` — The similar identifiers `RFC9368-S4-P2-S1-R01` and `REQ-RFC9368-S4-P2-S1-R-0001` describe different obligations. The former is the repository contract for compatible selection, linked to `REQ-QUIC-RFC9368-S4-0001`. The latter is a client Version Negotiation packet discard rule. Audit source paragraphs and actors before importing adjacent RFC 9368 requirements by identifier.
+
+- `owner-boundary-audit` — The certificate policy handoff is one boundary within REQ-QUIC-CRT-0039 through REQ-QUIC-CRT-0041. Classify diagnostics, scheduling, other observers and shared lock ownership across the event and packet reducers. Distinguish an internal value update from a call into consumer code. Verify each external effect and the absence of waits before claiming whole-reducer compliance.
+
 - `delivery-overlapping-ranges` — `SPEC-QUIC-CRT-REPAIR` covers splits of a retained packet. Define how to prove common delivery if a future sender combines ranges from independent STREAM or CRYPTO sends. Matching bytes or stream identifiers alone does not establish shared delivery.
 
 - `immediate-close-source-review` — Use the [RFC 9000 §10.2 source

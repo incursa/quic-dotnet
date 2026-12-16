@@ -185,13 +185,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9368-0002"
+          "ARC-QUIC-RFC9368-0002",
+          "ARC-QUIC-ORIGINAL-VERSION-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9368-0002"
+          "WI-QUIC-RFC9368-0002",
+          "WI-QUIC-ORIGINAL-VERSION-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9368-0002"
+          "VER-QUIC-RFC9368-0002",
+          "VER-QUIC-ORIGINAL-VERSION-0001"
         ],
         "upstream_refs": [
           "RFC 9368 §2.3",
@@ -203,8 +206,14 @@
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P2-S1-R01.cs::ConnectAsync_NegotiatesVersion2WhenBothEndpointsOfferCompatibleVersionsAndRetiresOriginalAndNegotiatedInitialProtections",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P2-S1-R01.cs::TrySelectCompatibleVersion_RejectsMissingOrIncompatibleVersionSets",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P2-S1-R01.cs::TrySelectCompatibleVersion_FallsBackToTheOriginalVersionWhenItIsTheOnlyMutuallySupportedVersion",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P2-S1-R01.cs::Fuzz_TrySelectCompatibleVersion_RespectsCompatibilityAndServerOrderingAcrossRepresentativeVersionSets"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9368/RFC9368-S4-P2-S1-R01.cs::Fuzz_TrySelectCompatibleVersion_RespectsCompatibilityAndServerOrderingAcrossRepresentativeVersionSets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0586.cs::Delayed"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "RFC9368-S4-P2-S1-R01",
+          "requirement_version": 1
+        }
       }
     },
     {

@@ -39,6 +39,7 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
     private readonly SslClientAuthenticationOptions? clientAuthenticationOptions;
     private readonly byte[]? pinnedPeerLeafCertificateSha256;
     private readonly RemoteCertificateValidationCallback? remoteCertificateValidationCallback;
+    private QuicCertificatePolicyRequest? pendingCertificatePolicy;
     private readonly bool emitKeyLogSecrets;
     private X509ChainPolicy? serverClientCertificateChainPolicy;
     private X509RevocationMode serverClientCertificateRevocationCheckMode = X509RevocationMode.NoCheck;
@@ -142,6 +143,10 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
     /// Gets the endpoint role owned by the driver.
     /// </summary>
     public QuicTlsRole Role { get; }
+
+    internal bool DeferCertificatePolicy { get; init; }
+
+    internal QuicCertificatePolicyRequest? PendingCertificatePolicy => Volatile.Read(ref pendingCertificatePolicy);
 
     /// <summary>
     /// Gets the underlying bridge state owned by the runtime.
@@ -357,6 +362,11 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
             return QuicTlsStateUpdateBatch.Empty;
         }
 
+        if (PendingCertificatePolicy is not null)
+        {
+            return QuicTlsStateUpdateBatch.Empty;
+        }
+
         if (bridgeState.InitialIngressCryptoBuffer.BufferedBytes <= 0
             && bridgeState.HandshakeIngressCryptoBuffer.BufferedBytes <= 0
             && bridgeState.OneRttIngressCryptoBuffer.BufferedBytes <= 0)
@@ -475,6 +485,7 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
         }
 
         bool stateChanged = false;
+        CancelCertificatePolicy();
         stateChanged |= handshakeTranscriptProgress.TryResetClientPeerHandshakeAttempt();
         stateChanged |= keySchedule?.TryResetClientPeerHandshakeAttempt() ?? false;
         stateChanged |= bridgeState.TryResetClientPeerHandshakeAttempt();
@@ -945,7 +956,7 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
 
         if (Role == QuicTlsRole.Server && serverClientCertificateRequired)
         {
-            return PublishServerClientCertificateAcceptance();
+            return BeginPeerCertificatePolicy(server: true);
         }
 
         if (clientCertificatePolicySnapshot is not null)
@@ -953,14 +964,9 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
             return PublishSnapshotAcceptedPeerCertificatePolicy();
         }
 
-        if (clientAuthenticationOptions is not null)
+        if (clientAuthenticationOptions is not null || remoteCertificateValidationCallback is not null)
         {
-            return PublishStandardValidationAcceptedPeerCertificatePolicy();
-        }
-
-        if (remoteCertificateValidationCallback is not null)
-        {
-            return PublishCallbackAcceptedPeerCertificatePolicy();
+            return BeginPeerCertificatePolicy(server: false);
         }
 
         if (pinnedPeerLeafCertificateSha256 is null || pinnedPeerLeafCertificateSha256.Length == 0)
@@ -1037,150 +1043,137 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
         }
     }
 
-    private QuicTlsStateUpdateBatch PublishStandardValidationAcceptedPeerCertificatePolicy()
+    private QuicTlsStateUpdateBatch BeginPeerCertificatePolicy(bool server)
     {
-        if (keySchedule is null
-            || clientAuthenticationOptions is null
-            || !bridgeState.CanEmitPeerCertificatePolicyAccepted())
-        {
-            return QuicTlsStateUpdateBatch.Empty;
-        }
-
-        if (!keySchedule.TryCreatePeerLeafCertificate(out X509Certificate2? peerCertificate)
-            || peerCertificate is null)
+        byte[]? leaf = keySchedule?.CopyPeerLeafCertificate();
+        RemoteCertificateValidationCallback? callback = server
+            ? serverRemoteCertificateValidationCallback
+            : remoteCertificateValidationCallback;
+        if (leaf is null || (server && callback is null))
         {
             return PublishFatalAlert(PeerCertificatePolicyMismatchAlertDescription);
         }
 
-        using (peerCertificate)
-        using (X509Chain chain = new X509Chain())
-        {
-            ConfigureClientCertificateChainPolicy(chain, clientAuthenticationOptions);
-
-            SslPolicyErrors sslPolicyErrors = ValidateStandardPeerCertificate(chain, peerCertificate, clientAuthenticationOptions);
-
-            if (remoteCertificateValidationCallback is not null)
+        // The worker must not read handshake state. Capture the options it needs
+        // before yielding and use this driver only as the callback sender.
+        SslClientAuthenticationOptions? client = !server && clientAuthenticationOptions is { } options
+            ? new SslClientAuthenticationOptions
             {
-                try
-                {
-                    bool accepted = remoteCertificateValidationCallback(
-                        sender: this,
-                        certificate: peerCertificate,
-                        chain: chain,
-                        sslPolicyErrors: sslPolicyErrors);
-
-                    return accepted
-                        ? PublishUpdate(new QuicTlsStateUpdate(QuicTlsUpdateKind.PeerCertificatePolicyAccepted))
-                        : PublishFatalAlert(PeerCertificatePolicyMismatchAlertDescription);
-                }
-                catch (Exception ex)
-                {
-                    throw new QuicException(
-                        QuicError.CallbackError,
-                        null,
-                        "The remote certificate validation callback failed.",
-                        ex);
-                }
+                TargetHost = options.TargetHost,
+                CertificateChainPolicy = options.CertificateChainPolicy?.Clone(),
+                CertificateRevocationCheckMode = options.CertificateRevocationCheckMode,
             }
-
-            return sslPolicyErrors == SslPolicyErrors.None
-                ? PublishUpdate(new QuicTlsStateUpdate(QuicTlsUpdateKind.PeerCertificatePolicyAccepted))
-                : PublishFatalAlert(PeerCertificatePolicyMismatchAlertDescription);
-        }
-    }
-
-    private QuicTlsStateUpdateBatch PublishCallbackAcceptedPeerCertificatePolicy()
-    {
-        if (remoteCertificateValidationCallback is null
-            || keySchedule is null
-            || !keySchedule.TryCreatePeerLeafCertificate(out X509Certificate2? peerCertificate)
-            || peerCertificate is null)
+            : null;
+        X509ChainPolicy? policy = server ? serverClientCertificateChainPolicy?.Clone() : null;
+        X509RevocationMode revocation = server ? serverClientCertificateRevocationCheckMode : X509RevocationMode.NoCheck;
+        var request = new QuicCertificatePolicyRequest(
+            () => EvaluatePeerCertificate(this, leaf, client, policy, revocation, callback));
+        if (DeferCertificatePolicy)
         {
+            pendingCertificatePolicy = request;
             return QuicTlsStateUpdateBatch.Empty;
         }
 
-        using (peerCertificate)
+        // The standalone TLS driver has no connection event loop.
+        var decision = request.Evaluate()!;
+        if (decision.CallbackError is not null)
         {
-            try
-            {
-                bool accepted = remoteCertificateValidationCallback(
-                    sender: this,
-                    certificate: peerCertificate,
-                    chain: null,
-                    sslPolicyErrors: SslPolicyErrors.RemoteCertificateChainErrors);
+            throw decision.CallbackError;
+        }
 
-                return accepted
-                    ? PublishUpdate(new QuicTlsStateUpdate(QuicTlsUpdateKind.PeerCertificatePolicyAccepted))
-                    : PublishFatalAlert(PeerCertificatePolicyMismatchAlertDescription);
-            }
-            catch (Exception ex)
+        return PublishCertificateDecision(decision);
+    }
+
+    private static bool EvaluatePeerCertificate(
+        object sender,
+        byte[] leaf,
+        SslClientAuthenticationOptions? client,
+        X509ChainPolicy? serverPolicy,
+        X509RevocationMode revocation,
+        RemoteCertificateValidationCallback? callback)
+    {
+        using X509Certificate2 certificate = X509CertificateLoader.LoadCertificate(leaf);
+        using X509Chain? chain = client is not null || serverPolicy is not null || revocation != X509RevocationMode.NoCheck
+            ? new X509Chain()
+            : null;
+        SslPolicyErrors errors = SslPolicyErrors.RemoteCertificateChainErrors;
+        if (client is not null)
+        {
+            ConfigureClientCertificateChainPolicy(chain!, client);
+            errors = ValidateStandardPeerCertificate(chain!, certificate, client);
+        }
+        else if (chain is not null)
+        {
+            if (serverPolicy is not null)
             {
-                throw new QuicException(
-                    QuicError.CallbackError,
-                    null,
-                    "The remote certificate validation callback failed.",
-                    ex);
+                ConfigureServerClientCertificateChainPolicy(chain, serverPolicy);
             }
+            else
+            {
+                ConfigureServerClientCertificateRevocationCheckMode(chain, revocation);
+            }
+
+            if (chain.Build(certificate))
+            {
+                errors = SslPolicyErrors.None;
+            }
+        }
+
+        if (callback is null)
+        {
+            return errors == SslPolicyErrors.None;
+        }
+
+        try
+        {
+            return callback(sender, certificate, chain, errors);
+        }
+        catch (Exception ex)
+        {
+            throw new QuicException(
+                QuicError.CallbackError,
+                null,
+                "The remote certificate validation callback failed.",
+                ex);
         }
     }
 
-    private QuicTlsStateUpdateBatch PublishServerClientCertificateAcceptance()
+    private QuicTlsStateUpdateBatch PublishCertificateDecision(QuicCertificatePolicyRequest.Decision decision)
+        => decision.Accepted
+            ? PublishUpdate(new QuicTlsStateUpdate(QuicTlsUpdateKind.PeerCertificatePolicyAccepted))
+            : PublishFatalAlert(PeerCertificatePolicyMismatchAlertDescription);
+
+    internal void CancelCertificatePolicy()
+        => Interlocked.Exchange(ref pendingCertificatePolicy, null)?.Cancel();
+
+    internal bool TryResumeCertificatePolicy(
+        QuicCertificatePolicyRequest.Decision decision,
+        out QuicTlsStateUpdateBatch updates)
     {
-        if (serverRemoteCertificateValidationCallback is null
-            || keySchedule is null
-            || !keySchedule.TryCreatePeerLeafCertificate(out X509Certificate2? peerCertificate)
-            || peerCertificate is null)
+        updates = QuicTlsStateUpdateBatch.Empty;
+        if (bridgeState.IsTerminal
+            || !ReferenceEquals(
+                Interlocked.CompareExchange(ref pendingCertificatePolicy, null, decision.Request),
+                decision.Request))
         {
-            return PublishFatalAlert(PeerCertificatePolicyMismatchAlertDescription);
+            return false;
         }
 
-        using (peerCertificate)
+        updates = PublishCertificateDecision(decision);
+        if (!decision.Accepted || !bridgeState.PeerCertificatePolicyAccepted)
         {
-            X509Chain? chain = null;
-            SslPolicyErrors sslPolicyErrors = SslPolicyErrors.RemoteCertificateChainErrors;
-
-            try
-            {
-                if (serverClientCertificateChainPolicy is not null)
-                {
-                    chain = new X509Chain();
-                    ConfigureServerClientCertificateChainPolicy(chain, serverClientCertificateChainPolicy);
-                    sslPolicyErrors = chain.Build(peerCertificate)
-                        ? SslPolicyErrors.None
-                        : SslPolicyErrors.RemoteCertificateChainErrors;
-                }
-                else if (serverClientCertificateRevocationCheckMode != X509RevocationMode.NoCheck)
-                {
-                    chain = new X509Chain();
-                    ConfigureServerClientCertificateRevocationCheckMode(chain, serverClientCertificateRevocationCheckMode);
-                    sslPolicyErrors = chain.Build(peerCertificate)
-                        ? SslPolicyErrors.None
-                        : SslPolicyErrors.RemoteCertificateChainErrors;
-                }
-
-                bool accepted = serverRemoteCertificateValidationCallback(
-                    sender: this,
-                    certificate: peerCertificate,
-                    chain: chain,
-                    sslPolicyErrors: sslPolicyErrors);
-
-                return accepted
-                    ? PublishUpdate(new QuicTlsStateUpdate(QuicTlsUpdateKind.PeerCertificatePolicyAccepted))
-                    : PublishFatalAlert(PeerCertificatePolicyMismatchAlertDescription);
-            }
-            catch (Exception ex)
-            {
-                throw new QuicException(
-                    QuicError.CallbackError,
-                    null,
-                    "The remote certificate validation callback failed.",
-                    ex);
-            }
-            finally
-            {
-                chain?.Dispose();
-            }
+            return true;
         }
+
+        QuicTlsStateUpdateBatch.Builder resumed = default;
+        AppendPublishedUpdates(ref resumed, updates);
+        // Finished may already be in the transcript, or queued at the CRYPTO
+        // boundary in a later packet. Drain both without waiting for a new arrival.
+        DriveTranscriptProgress(ref resumed);
+        AppendPublishedUpdates(ref resumed, AdvanceHandshakeTranscript(QuicTlsEncryptionLevel.Handshake));
+        AppendPublishedUpdates(ref resumed, AdvanceHandshakeTranscript(QuicTlsEncryptionLevel.OneRtt));
+        updates = resumed.ToBatch();
+        return true;
     }
 
     private static void ConfigureServerClientCertificateChainPolicy(
@@ -1290,7 +1283,7 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
 
     private void DriveTranscriptProgress(ref QuicTlsStateUpdateBatch.Builder updates)
     {
-        while (true)
+        while (PendingCertificatePolicy is null)
         {
             QuicTlsTranscriptStep step = handshakeTranscriptProgress.Advance(Role);
 
@@ -1325,7 +1318,7 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
                     }
 
                     AppendPublishedUpdates(ref updates, PublishKeyScheduleUpdates(step));
-                    if (bridgeState.IsTerminal)
+                    if (bridgeState.IsTerminal || PendingCertificatePolicy is not null)
                     {
                         return;
                     }

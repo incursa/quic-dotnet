@@ -295,7 +295,7 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
 
         if (runtime.TerminalState is QuicConnectionTerminalState terminalState)
         {
-            establishedConnection.TrySetException(MapTerminalState(terminalState));
+            establishedConnection.TrySetException(runtime.CertificateCallbackError ?? MapTerminalState(terminalState));
             return;
         }
 

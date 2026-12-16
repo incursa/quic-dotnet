@@ -227,6 +227,7 @@ internal sealed partial class QuicConnectionRuntime :
     private QuicInitialPacketProtection? initialPacketProtection;
     private bool initialKeysDiscarded;
     private QuicInitialPacketProtection? peerInitialPacketProtection;
+    private uint? peerOriginalVersion;
     private QuicConnectionPathIdentity? bootstrapOutboundPathIdentity;
     private ReadOnlyMemory<byte>? initialBootstrapClientHelloBytes;
     private ReadOnlyMemory<byte>? ownedResumptionTicketBytes;
@@ -283,6 +284,7 @@ internal sealed partial class QuicConnectionRuntime :
     private QuicReceivedPacketHistory initialHistory;
     private QuicReceivedPacketHistory handshakeHistory;
     private QuicReceivedPacketHistory applicationHistory;
+    private QuicNonProbingPacketHistory nonProbingHistory;
     private ulong lowestObservedCurrentOneRttKeyPhasePacketNumber;
     private ulong observedCurrentOneRttKeyPhase;
     private long nextStreamActionRequestId;
@@ -3549,7 +3551,10 @@ internal sealed partial class QuicConnectionRuntime :
             enableServerEarlyData,
             serverResumptionTicketStore,
             emitKeyLogSecrets: tlsKeyLogSecretObserver is not null,
-            transportVersion: versionProfile.SelectedVersion);
+            transportVersion: versionProfile.SelectedVersion)
+        {
+            DeferCertificatePolicy = true,
+        };
         inbox = Channel.CreateUnbounded<QuicConnectionEvent>(new UnboundedChannelOptions
         {
             SingleReader = true,
@@ -4986,6 +4991,9 @@ internal sealed partial class QuicConnectionRuntime :
             return false;
         }
 
+        // A Handshake ACK may retire Initial keys before the authenticated
+        // client transport parameters arrive. Retain the version, not the keys.
+        peerOriginalVersion = protection.Version;
         peerInitialPacketProtection = protection;
         return true;
     }
@@ -6620,7 +6628,7 @@ internal sealed partial class QuicConnectionRuntime :
     public QuicConnectionTransitionResult Transition(QuicConnectionEvent connectionEvent, long nowTicks)
     {
         QuicConnectionTransitionResult result = ReduceEvent(connectionEvent, nowTicks);
-        return result.PendingPeerClose is null ? result : CompletePeerClose(result, includeReply: true);
+        return FinishManualTransition(result);
     }
 
     internal QuicConnectionTransitionResult ReduceEvent(QuicConnectionEvent connectionEvent, long nowTicks)
@@ -6653,6 +6661,8 @@ internal sealed partial class QuicConnectionRuntime :
                 => HandleHandshakeBootstrapRequested(handshakeBootstrapRequestedEvent, nowTicks, ref effects),
             QuicConnectionTransportParametersCommittedEvent transportParametersCommittedEvent
                 => ApplyTransportParameters(transportParametersCommittedEvent, nowTicks, ref effects),
+            QuicConnectionCertificatePolicyCompletedEvent completed
+                => ApplyCertificatePolicy(completed.Decision, nowTicks, ref effects),
             QuicConnectionTlsStateUpdatedEvent tlsStateUpdatedEvent
                 => HandleTlsStateUpdated(tlsStateUpdatedEvent, nowTicks, ref effects),
             QuicConnectionCryptoFrameReceivedEvent cryptoFrameReceivedEvent
@@ -6725,7 +6735,7 @@ internal sealed partial class QuicConnectionRuntime :
         bool deferApplicationAckFinalization = false)
     {
         QuicConnectionTransitionResult result = ReducePacketReceived(packetReceived, nowTicks, deferApplicationAckFinalization);
-        return result.PendingPeerClose is null ? result : CompletePeerClose(result, includeReply: true);
+        return FinishManualTransition(result);
     }
 
     internal QuicConnectionTransitionResult ReducePacketReceived(
@@ -6878,6 +6888,7 @@ internal sealed partial class QuicConnectionRuntime :
 
         try
         {
+            CancelPendingCertificatePolicy();
             // A hosted consumer may still be handling an ACK. It owns the sent
             // packet index until its final work item releases its resources.
             if (localApiEventDispatcher is not null && Volatile.Read(ref actorShardOutstandingWorkItemCount) > 0)
@@ -6963,12 +6974,15 @@ internal sealed partial class QuicConnectionRuntime :
                         transitionCompleted = true;
                         transitionObserver?.Invoke(result);
 
-                        if (effectObserver is not null)
+                        for (int index = 0; index < result.EffectCount; index++)
                         {
-                            for (int index = 0; index < result.EffectCount; index++)
+                            QuicConnectionEffect effect = result.GetEffect(index);
+                            if (effect is QuicConnectionEvaluateCertificatePolicyEffect policy)
                             {
-                                effectObserver(result.GetEffect(index));
+                                DispatchCertificatePolicy(policy.Request);
                             }
+
+                            effectObserver?.Invoke(effect);
                         }
 
                     }

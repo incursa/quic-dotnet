@@ -1,0 +1,234 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-PATH-REUSE",
+  "artifact_type": "specification",
+  "title": "Non-probing packet order on validated QUIC paths",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-PATH-REUSE-0001",
+    "WI-QUIC-PATH-REUSE-0001",
+    "VER-QUIC-PATH-REUSE-0001"
+  ],
+  "capability": "path-reuse",
+  "purpose": "Separate application packet deduplication from path selection when a peer returns to an already validated path.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0578",
+      "title": "Return to the path of the latest non-probing packet",
+      "statement": "On receipt of a new highest non-probing protected packet from a cached validated peer path, a confirmed connection permitting migration MUST promote that path without further address validation.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REUSE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REUSE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REUSE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-9.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0578.cs::Fresh"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0578",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0579",
+      "title": "Keep a validated alternate path passive during probes",
+      "statement": "A protected packet containing only probing frames on a cached peer path MUST NOT change the active destination or cause retained STREAM data to move.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REUSE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REUSE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REUSE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-9.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0578.cs::OnlyProbes"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0579",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0580",
+      "title": "Recheck packet eligibility on a repeated path",
+      "statement": "Having a validated candidate already in the path table MUST NOT bypass packet processing or permit a duplicate to promote that candidate.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REUSE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REUSE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REUSE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-9.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0578.cs::Repeat"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0580",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0581",
+      "title": "Reject an older migration signal",
+      "statement": "A delayed non-probing packet below the highest non-probing packet number already received MUST NOT move the active address, including after multiple arrivals on the validated candidate.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REUSE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REUSE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REUSE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-9.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0578.cs::Delayed"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0581",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0582",
+      "title": "Compare non-probing numbers independently",
+      "statement": "When a newer probing-only packet arrives first, its packet number MUST NOT disqualify a later non-probing packet that advances the highest non-probing number.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REUSE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REUSE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REUSE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-9.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0578.cs::Interleave"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0582",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0583",
+      "title": "Retain the path of a challenge response",
+      "statement": "Responding to a PATH_CHALLENGE on a previously validated alternate path MUST direct its PATH_RESPONSE to the challenge path while leaving ordinary traffic on the active path.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REUSE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REUSE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REUSE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-8.2.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0578.cs::Response"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0583",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0584",
+      "title": "Order path selection by non-probing traffic",
+      "statement": "Across reordered protected packets and duplicates on two validated paths, the selected path MUST follow the greatest non-probing packet number with no promotion effect for any ineligible receipt.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REUSE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REUSE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REUSE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-9.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0578.cs::Permute"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0584",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0585",
+      "title": "Keep a candidate eligible across active path probes",
+      "statement": "A higher-numbered probe on the current path MUST NOT displace a permitted candidate that still holds the most recent non-probing packet for ordinary traffic.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REUSE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REUSE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REUSE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-9.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0578.cs::ActiveProbe"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0585",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,450 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-CERTIFICATE-OWNER",
+  "artifact_type": "specification",
+  "title": "Peer certificate validation outside the connection owner",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-CERTIFICATE-OWNER-0001",
+    "WI-QUIC-CERTIFICATE-OWNER-0001",
+    "VER-QUIC-CERTIFICATE-OWNER-0001"
+  ],
+  "capability": "certificate-owner",
+  "purpose": "Hand certificate chain evaluation and application policy to a worker while the connection continues servicing other events. Resume the suspended transcript only from the current decision.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0547",
+      "title": "Separate client validation from packet processing",
+      "statement": "For a verified server certificate requiring platform or application validation, the QUIC client MUST emit peer policy work instead of evaluating the chain or invoking the application inside a connection transition.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT.json#L943-L955"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs::Client"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0547",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0548",
+      "title": "Separate server policy from client authentication",
+      "statement": "When a server requires a client certificate and its proof succeeds, the QUIC server MUST hand client certificate evaluation to a worker outside connection ownership.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT.json#L943-L955"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs::Server"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0548",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0549",
+      "title": "Pause progress at certificate verification",
+      "statement": "While awaiting peer certificate policy, the TLS bridge MUST withhold peer handshake completion and subsequent transcript processing until the matching acceptance.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT.json#L943-L955"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs::Hold"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0549",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0550",
+      "title": "Resume buffered handshake data",
+      "statement": "An accepted policy completion MUST resume the suspended peer transcript and process buffered CRYPTO in order without requiring a further packet.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT.json#L943-L955"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs::Resume"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0550",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0551",
+      "title": "Honor rejection before finishing the handshake",
+      "statement": "A rejected policy decision MUST fail the handshake with the existing certificate policy alert without admitting the connection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT.json#L943-L955"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs::Reject"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0551",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0552",
+      "title": "Report application callback failure",
+      "statement": "An application certificate callback exception MUST surface as CallbackError with the original exception as its cause, isolated to the affected connection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT.json#L943-L955"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs::Throwing"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0552",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0553",
+      "title": "Evaluate a request only once",
+      "statement": "Repeated dispatch of one peer certificate policy request MUST cause at most one application invocation, including concurrent attempts.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT.json#L943-L955"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs::Once"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0553",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0554",
+      "title": "Ignore mismatched policy completions",
+      "statement": "A policy result MUST be applied only to the connection and handshake attempt holding the corresponding pending request.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT.json#L943-L955"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs::Identity"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0554",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0555",
+      "title": "Ignore duplicate results",
+      "statement": "A second completion for an already consumed policy request MUST leave the transcript, peer acceptance and emitted effects unchanged.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT.json#L943-L955"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs::Replay"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0555",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0556",
+      "title": "Abandon pending validation on shutdown",
+      "statement": "Closing or disposing a connection MUST invalidate outstanding certificate policy work without waiting for an application callback to return.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT.json#L943-L955"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs::Cancel"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0556",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0557",
+      "title": "Preserve independent reader progress",
+      "statement": "The independent connection reader MUST remain able to process further events while peer certificate validation is running.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT.json#L943-L955"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs::Dedicated"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0557",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0558",
+      "title": "Keep other connections on the same shard responsive",
+      "statement": "A pending policy callback on one connection MUST NOT prevent the same shard from processing an unrelated connection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT.json#L943-L955"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs::Shard"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0558",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0559",
+      "title": "Keep policy inputs valid for the callback",
+      "statement": "A deferred certificate evaluation MUST preserve the peer leaf, chain policy, target name and validation errors applicable to the request when invoking the configured callback.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT.json#L943-L955"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs::Inputs"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0559",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0560",
+      "title": "Release the worker’s certificate inputs",
+      "statement": "Worker-owned certificate and chain instances MUST be disposed after evaluation, including rejection or exception, without retaining an application callback on completed work.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT.json#L943-L955"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs::Lifetime"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0560",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0561",
+      "title": "Suppress canceled work before evaluation",
+      "statement": "A policy request invalidated before worker acquisition MUST NOT invoke the application callback.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT.json#L943-L955"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs::Abandon"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0561",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0562",
+      "title": "Keep the first valid outcome across competing transitions",
+      "statement": "For any ordering of close, work execution and completion, the connection MUST apply at most one decision from the live request and never allow a stale acceptance to revive a terminal handshake.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CERTIFICATE-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT.json#L943-L955"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs::Orderings"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0562",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

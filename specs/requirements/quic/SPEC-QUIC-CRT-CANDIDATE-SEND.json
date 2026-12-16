@@ -1,0 +1,153 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-CANDIDATE-SEND",
+  "artifact_type": "specification",
+  "title": "STREAM packet sizes during candidate path validation",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-CANDIDATE-SEND-0001",
+    "WI-QUIC-CANDIDATE-SEND-0001",
+    "VER-QUIC-CANDIDATE-SEND-0001"
+  ],
+  "capability": "candidate-send",
+  "purpose": "Bound ordinary application writes by the path chosen for transmission while peer migration is pending.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0590",
+      "title": "Size final STREAM writes for the candidate",
+      "statement": "While a permitted peer migration candidate is the ordinary send destination, a final STREAM write MUST use that candidate’s maximum datagram size including packet protection overhead.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CANDIDATE-SEND-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CANDIDATE-SEND-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CANDIDATE-SEND-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-14"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0590.cs::Final"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0590",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0591",
+      "title": "Size queued application data for the selected path",
+      "statement": "The sender MUST constrain queued STREAM packet composition to the selected candidate’s payload budget even if the validated path permits larger datagrams.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CANDIDATE-SEND-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CANDIDATE-SEND-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CANDIDATE-SEND-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-14"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0590.cs::Queued"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0591",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0592",
+      "title": "Keep amplification blocking transient during migration",
+      "statement": "Insufficient amplification credit on the selected candidate MUST defer a queued STREAM transmission without failing the write or charging the validated path instead.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CANDIDATE-SEND-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CANDIDATE-SEND-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CANDIDATE-SEND-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-8"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0590.cs::Limited"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0592",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0593",
+      "title": "Complete a candidate write after validation",
+      "statement": "A pending final write that was limited by the candidate path MUST remain deliverable after validation with its data, send credit and final offset applied exactly once.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CANDIDATE-SEND-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CANDIDATE-SEND-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CANDIDATE-SEND-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-14"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0590.cs::Resume"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0593",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0594",
+      "title": "Account for changing candidate packet limits",
+      "statement": "For writes spanning the candidate datagram boundary, the sender MUST preserve the payload and final size across all fragments for both rebinding and address changes.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CANDIDATE-SEND-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CANDIDATE-SEND-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CANDIDATE-SEND-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-14"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0590.cs::Bounds"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0594",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

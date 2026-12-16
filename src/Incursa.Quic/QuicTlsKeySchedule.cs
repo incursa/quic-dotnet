@@ -690,6 +690,8 @@ internal sealed class QuicTlsKeySchedule
         return true;
     }
 
+    internal byte[]? CopyPeerLeafCertificate() => peerLeafCertificateDer?.ToArray();
+
     internal bool TryCreatePeerLeafCertificate(out X509Certificate2? certificate)
     {
         certificate = null;

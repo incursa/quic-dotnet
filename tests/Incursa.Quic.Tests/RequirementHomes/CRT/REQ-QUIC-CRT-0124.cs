@@ -16,6 +16,40 @@ public sealed class REQ_QUIC_CRT_0124
     [Trait("Category", "Positive")]
     public void ServerRoleEmitsCertificateRequestAndAcceptsClientCertificatePresentationThroughTheCallbackSeam()
     {
+        bool callbackInvoked = false;
+        byte[]? observedCertificateDer = null;
+        SslPolicyErrors observedErrors = default;
+
+        var (driver, clientLeafCertificateDer, clientCertificateVerifyTranscript) = PrepareClientCertificate(
+            (_, certificate, chain, errors) =>
+            {
+                callbackInvoked = true;
+                observedCertificateDer = certificate?.GetRawCertData();
+                observedErrors = errors;
+                Assert.Null(chain);
+                return true;
+            }, deferPolicy: false);
+
+        IReadOnlyList<QuicTlsStateUpdate> certificateVerifyUpdates = driver.ProcessCryptoFrame(
+            QuicTlsEncryptionLevel.Handshake,
+            clientCertificateVerifyTranscript);
+        Assert.Contains(
+            certificateVerifyUpdates,
+            update => update.Kind == QuicTlsUpdateKind.TranscriptProgressed
+                && update.HandshakeMessageType == QuicTlsHandshakeMessageType.CertificateVerify);
+        Assert.Contains(certificateVerifyUpdates, update => update.Kind == QuicTlsUpdateKind.PeerCertificateVerifyVerified);
+        Assert.Contains(certificateVerifyUpdates, update => update.Kind == QuicTlsUpdateKind.PeerCertificatePolicyAccepted);
+        Assert.True(callbackInvoked);
+        Assert.NotNull(observedCertificateDer);
+        Assert.Equal(clientLeafCertificateDer, observedCertificateDer);
+        Assert.Equal(SslPolicyErrors.RemoteCertificateChainErrors, observedErrors);
+        Assert.True(driver.State.PeerCertificatePolicyAccepted);
+    }
+
+    internal static (QuicTlsTransportBridgeDriver Driver, byte[] Leaf, byte[] Verify) PrepareClientCertificate(
+        RemoteCertificateValidationCallback callback,
+        bool deferPolicy)
+    {
         byte[] serverHandshakePrivateKey = CreateScalar(0x22);
         byte[] serverSigningPrivateKey = CreateScalar(0x44);
         byte[] clientHandshakePrivateKey = CreateScalar(0x11);
@@ -41,28 +75,20 @@ public sealed class REQ_QUIC_CRT_0124
 
         byte[] clientLeafCertificateDer = QuicTlsCertificateVerifyTestSupport.CreateLeafCertificateDer(clientCertificateKey);
 
-        bool callbackInvoked = false;
-        byte[]? observedCertificateDer = null;
-        SslPolicyErrors observedErrors = default;
-
         QuicTlsTransportBridgeDriver driver = new(
             QuicTlsRole.Server,
             localHandshakePrivateKey: serverHandshakePrivateKey,
             localServerLeafCertificateDer: serverLeafCertificateDer,
-            localServerLeafSigningPrivateKey: serverSigningPrivateKey);
+            localServerLeafSigningPrivateKey: serverSigningPrivateKey)
+        {
+            DeferCertificatePolicy = deferPolicy,
+        };
 
         Assert.True(driver.TryConfigureServerAuthenticationMaterial(
             serverLeafCertificateDer,
             serverSigningPrivateKey,
             clientCertificateRequired: true,
-            serverRemoteCertificateValidationCallback: (_, certificate, chain, errors) =>
-            {
-                callbackInvoked = true;
-                observedCertificateDer = certificate?.GetRawCertData();
-                observedErrors = errors;
-                Assert.Null(chain);
-                return true;
-            }));
+            serverRemoteCertificateValidationCallback: callback));
 
         Assert.Single(driver.StartHandshake(localTransportParameters));
 
@@ -98,20 +124,7 @@ public sealed class REQ_QUIC_CRT_0124
         Assert.Single(certificateUpdates);
         Assert.Equal(QuicTlsHandshakeMessageType.Certificate, certificateUpdates[0].HandshakeMessageType);
 
-        IReadOnlyList<QuicTlsStateUpdate> certificateVerifyUpdates = driver.ProcessCryptoFrame(
-            QuicTlsEncryptionLevel.Handshake,
-            clientCertificateVerifyTranscript);
-        Assert.Contains(
-            certificateVerifyUpdates,
-            update => update.Kind == QuicTlsUpdateKind.TranscriptProgressed
-                && update.HandshakeMessageType == QuicTlsHandshakeMessageType.CertificateVerify);
-        Assert.Contains(certificateVerifyUpdates, update => update.Kind == QuicTlsUpdateKind.PeerCertificateVerifyVerified);
-        Assert.Contains(certificateVerifyUpdates, update => update.Kind == QuicTlsUpdateKind.PeerCertificatePolicyAccepted);
-        Assert.True(callbackInvoked);
-        Assert.NotNull(observedCertificateDer);
-        Assert.Equal(clientLeafCertificateDer, observedCertificateDer);
-        Assert.Equal(SslPolicyErrors.RemoteCertificateChainErrors, observedErrors);
-        Assert.True(driver.State.PeerCertificatePolicyAccepted);
+        return (driver, clientLeafCertificateDer, clientCertificateVerifyTranscript);
     }
 
     [Fact]

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-ORIGINAL-VERSION-0001",
+  "artifact_type": "work_item",
+  "title": "Original Version lifetime during compatible negotiation",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0586",
+    "REQ-QUIC-CRT-0587",
+    "REQ-QUIC-CRT-0588",
+    "REQ-QUIC-CRT-0589",
+    "RFC9368-S4-P2-S1-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-ORIGINAL-VERSION",
+    "SPEC-QUIC-RFC9368",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-ORIGINAL-VERSION-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-ORIGINAL-VERSION-0001"
+  ],
+  "summary": "Original Version lifetime during compatible negotiation",
+  "planned_changes": "Keep the first flight version available for authentication independently of Initial packet protection.",
+  "verification_plan": "Run REQ_QUIC_CRT_0586 and the RFC 9368 and v2 interop suites. Check rejection origin and the availability of both Initial contexts.",
+  "out_of_scope": [
+    "New cipher support",
+    "Expanding compatible negotiation to Retry or early data"
+  ]
+}
