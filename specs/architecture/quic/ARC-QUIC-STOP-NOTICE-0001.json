@@ -1,0 +1,38 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-STOP-NOTICE-0001",
+  "artifact_type": "architecture",
+  "title": "Notification of peer cancellation after send delivery",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0539",
+    "REQ-QUIC-CRT-0540",
+    "REQ-QUIC-CRT-0541",
+    "REQ-QUIC-CRT-0542",
+    "REQ-QUIC-CRT-0543",
+    "REQ-QUIC-CRT-0544",
+    "REQ-QUIC-CRT-0545",
+    "REQ-QUIC-CRT-0546"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-STOP-NOTICE",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Expose the first STOP_SENDING request to a waiting protocol while keeping a delivered send half terminal.",
+  "design_summary": "Record a separate peer-stop indication on the connection-owned stream. Publish it once when the peer has already acknowledged the send. Recheck the latched error after registering an abort waiter. Do not convert prior successful write completion into a failure. Keep RESET_STREAM generation for the ordinary active-write path.",
+  "key_components": [
+    "QuicConnectionStreamState",
+    "QuicConnectionRuntime",
+    "QuicStream",
+    "QuicStreamNotification"
+  ],
+  "edge_cases_and_constraints": [
+    "Stop before the protocol starts waiting",
+    "Repeated control with a different error",
+    "Already disposed stream",
+    "Response bytes in the opposite direction"
+  ]
+}

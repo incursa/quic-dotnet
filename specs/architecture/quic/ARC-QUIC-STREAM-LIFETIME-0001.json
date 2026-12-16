@@ -1,0 +1,46 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-STREAM-LIFETIME-0001",
+  "artifact_type": "architecture",
+  "title": "Bounded history for completed streams",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0505",
+    "REQ-QUIC-CRT-0506",
+    "REQ-QUIC-CRT-0507",
+    "REQ-QUIC-CRT-0508",
+    "REQ-QUIC-CRT-0509",
+    "REQ-QUIC-CRT-0510",
+    "REQ-QUIC-CRT-0511",
+    "REQ-QUIC-CRT-0512",
+    "REQ-QUIC-CRT-0513",
+    "REQ-QUIC-CRT-0514",
+    "REQ-QUIC-CRT-0515",
+    "REQ-QUIC-CRT-0516",
+    "REQ-QUIC-CRT-0517",
+    "REQ-QUIC-CRT-0097",
+    "RFC9000-S4-5-P5-S2-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-STREAM-LIFETIME",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Release completed stream state without losing ownership, double counting peer capacity or reopening retired streams.",
+  "design_summary": "Under the stream-state lock, join application disposal with terminal send and receive states and the completed peer credit update. Store closed ordinals in merged ranges per stream type. Retain the last 256 receive final sizes independently of those ranges, enforcing final-size errors while the size is available. After eviction ignore delayed input to that retired receive half. RFC 9000 Section 4.5 permits limiting the commitment to prior final sizes. Direction errors still apply.",
+  "key_components": [
+    "QuicConnectionStreamState",
+    "QuicRetiredStreamHistory",
+    "QuicStream",
+    "QuicConnectionRuntime"
+  ],
+  "edge_cases_and_constraints": [
+    "Peer reset queued before application acceptance",
+    "Zero-length FIN and data preceding a missing byte",
+    "Repeated resets, STOP_SENDING, credit and FIN",
+    "Implicit openings and retired neighbors",
+    "Limit already at the maximum stream count"
+  ]
+}

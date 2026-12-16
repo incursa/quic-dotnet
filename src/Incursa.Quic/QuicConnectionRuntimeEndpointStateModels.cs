@@ -3,6 +3,7 @@
 
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 
 namespace Incursa.Quic;
 
@@ -118,20 +119,31 @@ internal readonly record struct QuicConnectionIdKey(
 
 internal readonly record struct QuicConnectionStatelessResetTokenKey(
     ulong Part0,
-    ulong Part1)
+    ulong Part1,
+    ulong Part2,
+    ulong Part3)
 {
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool TryCreate(ReadOnlySpan<byte> token, out QuicConnectionStatelessResetTokenKey key)
+    internal static bool TryCreate(
+        ReadOnlySpan<byte> indexKey,
+        ReadOnlySpan<byte> token,
+        out QuicConnectionStatelessResetTokenKey key)
     {
-        if (token.Length != QuicStatelessReset.StatelessResetTokenLength)
+        if (token.Length != QuicStatelessReset.StatelessResetTokenLength || indexKey.Length != HMACSHA256.HashSizeInBytes)
         {
             key = default;
             return false;
         }
 
+        // RFC 9000 Section 10.3.1 permits lookup on a keyed transformation.
+        // Hash table operations compare the digest instead of the wire token.
+        const int ThirdWordOffset = 2 * sizeof(ulong);
+        Span<byte> digest = stackalloc byte[HMACSHA256.HashSizeInBytes];
+        HMACSHA256.HashData(indexKey, token, digest);
         key = new QuicConnectionStatelessResetTokenKey(
-            BinaryPrimitives.ReadUInt64LittleEndian(token[..sizeof(ulong)]),
-            BinaryPrimitives.ReadUInt64LittleEndian(token[sizeof(ulong)..]));
+            BinaryPrimitives.ReadUInt64LittleEndian(digest),
+            BinaryPrimitives.ReadUInt64LittleEndian(digest[sizeof(ulong)..]),
+            BinaryPrimitives.ReadUInt64LittleEndian(digest[ThirdWordOffset..]),
+            BinaryPrimitives.ReadUInt64LittleEndian(digest[^sizeof(ulong)..]));
         return true;
     }
 }

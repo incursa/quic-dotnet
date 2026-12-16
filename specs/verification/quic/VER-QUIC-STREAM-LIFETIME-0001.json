@@ -1,0 +1,46 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-STREAM-LIFETIME-0001",
+  "artifact_type": "verification",
+  "title": "Bounded history for completed streams",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0505",
+    "REQ-QUIC-CRT-0506",
+    "REQ-QUIC-CRT-0507",
+    "REQ-QUIC-CRT-0508",
+    "REQ-QUIC-CRT-0509",
+    "REQ-QUIC-CRT-0510",
+    "REQ-QUIC-CRT-0511",
+    "REQ-QUIC-CRT-0512",
+    "REQ-QUIC-CRT-0513",
+    "REQ-QUIC-CRT-0514",
+    "REQ-QUIC-CRT-0515",
+    "REQ-QUIC-CRT-0516",
+    "REQ-QUIC-CRT-0517",
+    "REQ-QUIC-CRT-0097",
+    "RFC9000-S4-5-P5-S2-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-STREAM-LIFETIME",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-STREAM-LIFETIME-0001",
+    "WI-QUIC-STREAM-LIFETIME-0001"
+  ],
+  "scope": "Bounded history for completed streams",
+  "verification_method": "Run REQ_QUIC_CRT_0505 and the stream lifecycle regressions, including deterministic order permutations. Exercise turnover and delayed lookups under QuicStreamDeliveryBenchmarks.",
+  "procedure": [
+    "Dispose streams before and after acknowledgment. Hold a reader, an undelivered FIN and unsettled peer credit in separate cases.",
+    "Drive stream turnover through a bounded credit window. Compare live counts, cumulative openings, contiguous retired intervals, late acceptance and duplicate accounting.",
+    "Shuffle the prerequisite events and exercise delayed frames on both sides of the final-size retention boundary."
+  ],
+  "expected_result": "Only completed and released records are removed. Retired IDs remain closed, recent size conflicts fail and independent streams retain their own capacity.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0505.cs",
+    "benchmarks/QuicStreamDeliveryBenchmarks.cs"
+  ],
+  "status_summary": "Disposal and terminal delivery released live records in either order. Unread data and outstanding credit kept records live. Delayed frames could not reopen a retired stream and retained final sizes rejected conflicts. The churn check covers the stream bookkeeping portion of CRT-0097."
+}

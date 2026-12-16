@@ -1,0 +1,234 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-STOP-NOTICE",
+  "artifact_type": "specification",
+  "title": "Notification of peer cancellation after send delivery",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-STOP-NOTICE-0001",
+    "WI-QUIC-STOP-NOTICE-0001",
+    "VER-QUIC-STOP-NOTICE-0001"
+  ],
+  "capability": "stop-notice",
+  "purpose": "Expose the first STOP_SENDING request to a waiting protocol while keeping a delivered send half terminal.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0539",
+      "title": "Notify a protocol after acknowledged delivery",
+      "statement": "When STOP_SENDING arrives on a live Data Recvd sending half, an application waiting for a peer stop MUST observe the peer application error.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STOP-NOTICE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STOP-NOTICE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STOP-NOTICE-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-RFC9250-0057"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0539.cs::Waiting"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0539",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0540",
+      "title": "Retain the first peer stop for a future waiter",
+      "statement": "A protocol that starts observing after the peer stop MUST receive the original application error from the live stream.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STOP-NOTICE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STOP-NOTICE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STOP-NOTICE-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-RFC9000-S2P4-0008"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0539.cs::LateWait"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0540",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0541",
+      "title": "Keep delivered data terminal",
+      "statement": "A STOP_SENDING received in Data Recvd MUST leave the sending half terminal without emitting RESET_STREAM.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STOP-NOTICE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STOP-NOTICE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STOP-NOTICE-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0539.cs::NoReset"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0541",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0542",
+      "title": "Preserve successful write completion",
+      "statement": "A peer stop received after delivery MUST NOT change a successful WritesClosed outcome.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STOP-NOTICE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STOP-NOTICE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STOP-NOTICE-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-RFC9000-S2P4-0008"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0539.cs::WritesClosed"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0542",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0543",
+      "title": "Publish the late peer stop once",
+      "statement": "A repeated STOP_SENDING on an acknowledged stream MUST NOT repeat the peer stop notification or replace the first error.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STOP-NOTICE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STOP-NOTICE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STOP-NOTICE-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-RFC9000-S2P4-0008"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0539.cs::Repeated"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0543",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0544",
+      "title": "Keep receiving the response",
+      "statement": "After a post-delivery peer stop the receiving direction MUST remain available for independently delivered data.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STOP-NOTICE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STOP-NOTICE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STOP-NOTICE-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 3.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0539.cs::Opposite"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0544",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0545",
+      "title": "Make observer registration independent of request order",
+      "statement": "A waiter registering concurrently with a post-delivery peer stop MUST complete with the peer error regardless of registration order.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STOP-NOTICE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STOP-NOTICE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STOP-NOTICE-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-RFC9000-S2P4-0008"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0539.cs::Race"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0545",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0546",
+      "title": "Exclude retired sender records",
+      "statement": "A delayed STOP_SENDING on a retired stream MUST NOT publish a new stream observer notification.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STOP-NOTICE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STOP-NOTICE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STOP-NOTICE-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-CRT-0512"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0539.cs::Retired"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0546",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

@@ -71,6 +71,7 @@ public sealed class REQ_QUIC_RFC9000_S3P1_0007
 
     [Fact]
     [Requirement("REQ-QUIC-RFC9000-S3P1-0007")]
+    [Requirement("REQ-QUIC-RFC9000-S3P1-0013")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public async Task WriteAsync_ResumesOneMiBWriteAsPeerExtendsStreamCredit()
@@ -108,10 +109,21 @@ public sealed class REQ_QUIC_RFC9000_S3P1_0007
         byte[] received = await receiveTask.WaitAsync(TimeSpan.FromSeconds(30));
         Assert.Equal(payload, received);
 
-        Assert.True(serverStream.Bookkeeping.TryGetStreamSnapshot(
-            (ulong)serverStream.Id,
-            out QuicConnectionStreamSnapshot completedSnapshot));
-        Assert.Equal(QuicStreamSendState.DataSent, completedSnapshot.SendState);
+        // The peer can deliver EOF before its ACK reaches the sending endpoint.
+        using var ackTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        QuicConnectionStreamSnapshot completedSnapshot;
+        while (true)
+        {
+            Assert.True(serverStream.Bookkeeping.TryGetStreamSnapshot((ulong)serverStream.Id, out completedSnapshot));
+            if (completedSnapshot.SendState != QuicStreamSendState.DataSent)
+            {
+                break;
+            }
+
+            await Task.Delay(10, ackTimeout.Token);
+        }
+
+        Assert.Equal(QuicStreamSendState.DataRecvd, completedSnapshot.SendState);
         Assert.True(completedSnapshot.HasFinalSize);
         Assert.Equal((ulong)PayloadBytes, completedSnapshot.FinalSize);
     }

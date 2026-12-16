@@ -3713,7 +3713,12 @@ internal sealed partial class QuicConnectionRuntime
             protectedPacket));
 
         _ = streamRegistry.Bookkeeping.TryMarkLocalStopSendingFrameSent(streamId, out _);
-        TryReleasePeerStreamCapacity(streamId, ref effects);
+        if (streamRegistry.Bookkeeping.TrySettleAbandonedRead(streamId, abandon: true, out var credit))
+        {
+            _ = sendRuntime.TrySuppressStopSendingRetransmissionForStream(streamId);
+            PublishAbandonedReadCredit(streamId, credit, ref effects);
+        }
+
         NotifyStreamObservers(
             streamId,
             new QuicStreamNotification(
@@ -7702,8 +7707,15 @@ internal sealed partial class QuicConnectionRuntime
         out QuicTransportErrorCode errorCode,
         ref QuicConnectionEffectAccumulator effects)
     {
-        if (!streamRegistry.Bookkeeping.TryReceiveStopSendingFrame(frame, out var reset, out errorCode))
+        if (!streamRegistry.Bookkeeping.TryReceiveStopSendingFrame(frame, out var reset, out errorCode, out bool notifyDeliveredStream))
         {
+            if (notifyDeliveredStream)
+            {
+                NotifyStreamObservers(frame.StreamId, new QuicStreamNotification(
+                    QuicStreamNotificationKind.PeerStoppedReading,
+                    CreateStreamWriteAbortedException(frame.ApplicationProtocolErrorCode)));
+            }
+
             // Delayed copies after a committed reset or an acknowledged FIN are harmless.
             return errorCode == default;
         }
@@ -7711,6 +7723,43 @@ internal sealed partial class QuicConnectionRuntime
         QueuePeerStreamOnce(frame.StreamId);
         CommitStreamReset(reset, CreateStreamWriteAbortedException(frame.ApplicationProtocolErrorCode), ref effects);
         return true;
+    }
+
+    private void OnStreamDataReceived(ulong id, ref QuicConnectionEffectAccumulator effects)
+    {
+        if (!streamRegistry.Bookkeeping.TryGetStreamSnapshot(id, out var snapshot))
+        {
+            return;
+        }
+
+        bool complete = snapshot.ReceiveState is QuicStreamReceiveState.DataRecvd or QuicStreamReceiveState.DataRead;
+        if (complete)
+        {
+            _ = sendRuntime.TrySuppressStopSendingRetransmissionForStream(id);
+            if (streamRegistry.Bookkeeping.TrySettleAbandonedRead(id, abandon: false, out var credit))
+            {
+                PublishAbandonedReadCredit(id, credit, ref effects);
+                return;
+            }
+        }
+
+        if (snapshot.HasContiguousReadableBytes || complete)
+        {
+            NotifyStreamObservers(id, new QuicStreamNotification(QuicStreamNotificationKind.DataAvailable, null));
+        }
+
+        QueuePeerStreamOnce(id);
+    }
+
+    private void PublishAbandonedReadCredit(ulong id, QuicMaxDataFrame credit, ref QuicConnectionEffectAccumulator effects)
+    {
+        if (credit.MaximumData != 0)
+        {
+            _ = TryDeferFlowControlCreditUpdate(credit, default);
+            _ = TryFlushPendingFlowControlCreditUpdates(ref effects);
+        }
+
+        HandleReleaseCapacityStreamAction(id, ref effects);
     }
 
     private void QueuePeerStreamOnce(ulong streamId)

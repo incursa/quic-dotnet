@@ -118,7 +118,10 @@ internal sealed class QuicRetransmissionQueue
         => TryRemovePendingRetransmission(key, copies, out _);
 
     internal bool TryRemovePendingRetransmission(
-        QuicConnectionSentPacketKey key, HashSet<QuicConnectionSentPacketKey>? copies, out ulong? resetStreamId)
+        QuicConnectionSentPacketKey key,
+        HashSet<QuicConnectionSentPacketKey>? copies,
+        out ulong? resetStreamId,
+        QuicConnectionStreamState? streams = null)
     {
         resetStreamId = null;
         int pendingCount = pendingRetransmissions.Count;
@@ -135,6 +138,7 @@ internal sealed class QuicRetransmissionQueue
             QuicConnectionSentPacketKey candidate = new(retransmission.PacketNumberSpace, retransmission.PacketNumber);
             if (candidate == key || copies?.Contains(candidate) == true)
             {
+                streams?.AcknowledgeStreamFrames(retransmission.PlaintextPayload.Span);
                 resetStreamId ??= QuicConnectionSendRuntime.GetResetStreamId(retransmission.PlaintextPayload.Span);
                 removedOldest |= RecordRemoval(retransmission);
                 QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(

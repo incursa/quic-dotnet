@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 
 namespace Incursa.Quic;
 
@@ -11,6 +12,7 @@ namespace Incursa.Quic;
 internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposable
 {
     private readonly IMonotonicClock clock;
+    private readonly byte[] resetIndexKey = RandomNumberGenerator.GetBytes(HMACSHA256.HashSizeInBytes);
     private readonly QuicConnectionRuntimeHost host;
     private readonly ConcurrentDictionary<QuicConnectionHandle, byte> registeredHandles = new();
     private readonly ConcurrentDictionary<QuicConnectionHandle, QuicConnectionPathIdentity> pathByHandle = new();
@@ -289,7 +291,7 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
         foreach (ulong connectionId in tokenIds.Keys)
         {
             if (!statelessResetBindingsByConnectionId.TryGetValue((handle, connectionId), out var binding)
-                || !QuicConnectionStatelessResetTokenKey.TryCreate(binding.Token, out var tokenKey))
+                || !QuicConnectionStatelessResetTokenKey.TryCreate(resetIndexKey, binding.Token, out var tokenKey))
             {
                 return false;
             }
@@ -370,7 +372,7 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
         }
 
         byte[] tokenBuffer = token.ToArray();
-        if (!QuicConnectionStatelessResetTokenKey.TryCreate(tokenBuffer, out QuicConnectionStatelessResetTokenKey tokenKey))
+        if (!QuicConnectionStatelessResetTokenKey.TryCreate(resetIndexKey, tokenBuffer, out QuicConnectionStatelessResetTokenKey tokenKey))
         {
             tokenIds.TryRemove(connectionId, out _);
             if (tokenIds.IsEmpty)
@@ -736,7 +738,14 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
 
     public async ValueTask DisposeAsync()
     {
-        await host.DisposeAsync().ConfigureAwait(false);
+        try
+        {
+            await host.DisposeAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(resetIndexKey);
+        }
 
         registeredHandles.Clear();
         pathByHandle.Clear();
@@ -1050,6 +1059,7 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
     {
         if (!TryCreateStatelessResetMatchKey(pathIdentity.RemoteAddress, datagram.Span, out QuicConnectionStatelessResetMatchKey matchKey)
             || !statelessResetBindingsByMatchKey.TryGetValue(matchKey, out QuicConnectionStatelessResetBinding? binding)
+            || !QuicStatelessReset.MatchesAnyStatelessResetToken(datagram.Span, binding.Token)
             || !pathByHandle.TryGetValue(binding.Handle, out var currentPath)
             || !string.Equals(currentPath.RemoteAddress, pathIdentity.RemoteAddress, StringComparison.Ordinal))
         {
@@ -1070,14 +1080,14 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
         return true;
     }
 
-    private static bool TryCreateStatelessResetMatchKey(
+    private bool TryCreateStatelessResetMatchKey(
         string remoteAddress,
         ReadOnlySpan<byte> datagram,
         out QuicConnectionStatelessResetMatchKey matchKey)
     {
         if (!QuicStatelessReset.IsPotentialStatelessReset(datagram)
             || !QuicStatelessReset.TryGetTrailingStatelessResetToken(datagram, out ReadOnlySpan<byte> trailingToken)
-            || !QuicConnectionStatelessResetTokenKey.TryCreate(trailingToken, out QuicConnectionStatelessResetTokenKey tokenKey))
+            || !QuicConnectionStatelessResetTokenKey.TryCreate(resetIndexKey, trailingToken, out QuicConnectionStatelessResetTokenKey tokenKey))
         {
             matchKey = default;
             return false;
@@ -1098,7 +1108,7 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
     private void TryRemoveStatelessResetBinding(QuicConnectionHandle handle, ulong connectionId, bool preserveEmissionState = false)
     {
         if (!statelessResetBindingsByConnectionId.TryGetValue((handle, connectionId), out QuicConnectionStatelessResetBinding? binding)
-            || !QuicConnectionStatelessResetTokenKey.TryCreate(binding.Token, out QuicConnectionStatelessResetTokenKey tokenKey))
+            || !QuicConnectionStatelessResetTokenKey.TryCreate(resetIndexKey, binding.Token, out QuicConnectionStatelessResetTokenKey tokenKey))
         {
             return;
         }

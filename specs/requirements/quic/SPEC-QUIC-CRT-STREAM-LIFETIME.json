@@ -1,0 +1,369 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-STREAM-LIFETIME",
+  "artifact_type": "specification",
+  "title": "Bounded history for completed streams",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-STREAM-LIFETIME-0001",
+    "WI-QUIC-STREAM-LIFETIME-0001",
+    "VER-QUIC-STREAM-LIFETIME-0001"
+  ],
+  "capability": "stream-lifetime",
+  "purpose": "Release completed stream state without losing ownership, double counting peer capacity or reopening retired streams.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0505",
+      "title": "Release the stream only after application disposal",
+      "statement": "While an application stream remains undisposed the runtime MUST retain its terminal observations for that stream.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-CRT-0097"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0505.cs::LastOwner"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0505",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0506",
+      "title": "Wait for the terminal send acknowledgment",
+      "statement": "After application disposal the runtime MUST retain a sending half until it reaches Data Recvd or Reset Recvd.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0505.cs::AckAfterDispose"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0506",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0507",
+      "title": "Preserve unread stream data",
+      "statement": "Retiring the sending half MUST NOT release stream records whose receiving half has unread bytes or an unconsumed final event.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0505.cs::Unread"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0507",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0508",
+      "title": "Preserve pending peer credit",
+      "statement": "When additional peer stream credit can be granted, the runtime MUST keep a completed peer record until its capacity release is committed.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0505.cs::CreditPending"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0508",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0509",
+      "title": "Reclaim completed stream records",
+      "statement": "After application release, terminal stream directions and settlement of any peer stream credit, the runtime MUST remove the full stream record.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-CRT-0097"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0505.cs::Churn"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0509",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0510",
+      "title": "Remember retired identifiers compactly",
+      "statement": "The stream index MUST coalesce adjacent retired ordinals separately for each initiator and direction while leaving untouched lower ordinals available.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-CRT-0097"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0505.cs::Sparse"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0510",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0511",
+      "title": "Suppress delayed delivery to retired streams",
+      "statement": "Duplicate STREAM and RESET_STREAM frames for a retired stream MUST NOT requeue acceptance or charge receive credit again.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 4.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0505.cs::LateData"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0511",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0512",
+      "title": "Ignore late controls on retired directions",
+      "statement": "A legal late MAX_STREAM_DATA, STREAM_DATA_BLOCKED or STOP_SENDING for a retired stream MUST NOT recreate it or produce a new transmission.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0505.cs::LateControls"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0512",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0513",
+      "title": "Check direction after retirement",
+      "statement": "When a late frame refers to a nonexistent stream direction, the receiver MUST preserve STREAM_STATE_ERROR even after retirement.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0505.cs::WrongDirection"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0513",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0514",
+      "title": "Validate a retained final size",
+      "statement": "While the receive final size is retained, a mismatched FIN or RESET_STREAM final size for that retired stream MUST cause FINAL_SIZE_ERROR.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 4.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0505.cs::FinalConflict"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0514",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0515",
+      "title": "Limit closed receive history",
+      "statement": "The runtime MUST keep the most recent 256 retired receive final sizes and preserve rejection of stream reopening after an older size expires.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-CRT-0097"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0505.cs::Eviction"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0515",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0516",
+      "title": "Preserve diagnostic counts after retirement",
+      "statement": "Peer capacity accounting MUST exclude retired ordinals from the count of implicitly open streams without reducing cumulative stream openings.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-CRT-0097"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0505.cs::Capacity"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0516",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0517",
+      "title": "Retire once in any completion order",
+      "statement": "The order of application release, terminal acknowledgment and credit settlement MUST NOT change the final retired identity or grant additional peer credit.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-CRT-0097"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0505.cs::Orders"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0517",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}
