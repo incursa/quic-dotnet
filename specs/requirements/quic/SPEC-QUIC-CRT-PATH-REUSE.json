@@ -17,7 +17,7 @@
     {
       "id": "REQ-QUIC-CRT-0578",
       "title": "Return to the path of the latest non-probing packet",
-      "statement": "On receipt of a new highest non-probing protected packet from a cached validated peer path, a confirmed connection permitting migration MUST promote that path without further address validation.",
+      "statement": "A confirmed connection permitting migration MUST treat a protected PING as non-probing and promote a previously validated return path without another challenge when that PING sets the highest non-probing packet number.",
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-PATH-REUSE-0001"
