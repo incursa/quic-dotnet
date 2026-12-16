@@ -1,0 +1,46 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-OWNER-PARITY-0001",
+  "artifact_type": "architecture",
+  "title": "Execution profile parity for QUIC connections",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0433",
+    "REQ-QUIC-CRT-0434",
+    "REQ-QUIC-CRT-0435",
+    "REQ-QUIC-CRT-0436",
+    "REQ-QUIC-CRT-0437",
+    "REQ-QUIC-CRT-0438",
+    "REQ-QUIC-CRT-0439",
+    "REQ-QUIC-CRT-0440",
+    "REQ-QUIC-CRT-0441",
+    "REQ-QUIC-CRT-0442",
+    "REQ-QUIC-CRT-0443",
+    "REQ-QUIC-CRT-0008",
+    "REQ-QUIC-CRT-0044",
+    "REQ-QUIC-CRT-0099",
+    "REQ-QUIC-CRT-0100"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-OWNER-PARITY",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Compare observable connection behavior under a dedicated reader and a shared shard with independent keys and a controlled clock.",
+  "design_summary": "Drive both production readers with equivalent authenticated input, typed shard work items and API requests. Capture phase, timers, stream outcomes and the ordered effect values. Decrypt sends with each endpoint's own material before comparison. Bind opaque challenge bytes to their echoed values rather than equating random samples.",
+  "key_components": [
+    "QuicConnectionRuntime",
+    "QuicConnectionRuntimeShard",
+    "QuicOwnerReplay",
+    "FakeMonotonicClock"
+  ],
+  "edge_cases_and_constraints": [
+    "Reordered and repeated packets",
+    "Error on receive-only stream",
+    "Write stalled by credit",
+    "Cross-path validation response and stale timer",
+    "Closing and silent draining"
+  ]
+}

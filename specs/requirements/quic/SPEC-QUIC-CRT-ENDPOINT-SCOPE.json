@@ -1,0 +1,315 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-ENDPOINT-SCOPE",
+  "artifact_type": "specification",
+  "title": "Connection-owned effects on shared endpoints",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-ENDPOINT-SCOPE-0001",
+    "WI-QUIC-ENDPOINT-SCOPE-0001",
+    "VER-QUIC-ENDPOINT-SCOPE-0001"
+  ],
+  "capability": "endpoint-scope",
+  "purpose": "Apply endpoint changes to the intended connection even when multiple owners use the same sequence number, and preserve fixed processing and effect order.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0474",
+      "title": "Separate per-connection sequence spaces",
+      "statement": "A shared endpoint MUST accept distinct live bindings for the same numeric connection ID sequence on different connection handles.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntimeEndpoint.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs::SharedSequence"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0474",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0475",
+      "title": "Reject a repeated live binding",
+      "statement": "A duplicate sequence on the same connection handle MUST NOT replace its active binding.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntimeEndpoint.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs::Duplicate"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0475",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0476",
+      "title": "Preserve address-scoped matching",
+      "statement": "An already matched remote address and reset token pair MUST NOT be claimed by a second handle.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntimeEndpoint.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs::Duplicate"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0476",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0477",
+      "title": "Bind migration to its connection owner",
+      "statement": "Applying a path promotion MUST move only the issuing handle's endpoint bindings.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntimeEndpoint.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs::Promotion"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0477",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0478",
+      "title": "Roll back a failed path change",
+      "statement": "If a target binding conflicts with another connection, a rejected path change MUST leave all prior bindings of the moving connection intact.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntimeEndpoint.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs::FailedMove"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0478",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0479",
+      "title": "Isolate retirement by handle",
+      "statement": "Retiring a numeric sequence on one handle MUST leave bindings for equal sequences on other handles intact.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntimeEndpoint.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs::Retirement"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0479",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0480",
+      "title": "Preserve other owners' retained routes",
+      "statement": "Disposing or retiring an active binding MUST NOT invalidate a retained route for another handle with the same numeric sequence.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntimeEndpoint.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs::RetainedRoute"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0480",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0481",
+      "title": "Keep routing effects separate from the reducer",
+      "statement": "An issuance or retirement decision MUST change endpoint routing only when the endpoint applies the corresponding effects.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntime.Routing.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs::Retirement"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0481",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0482",
+      "title": "Order terminal side effects",
+      "statement": "A connection entering Closing MUST expose terminal notification, close transmission and lifetime scheduling through explicit effects before final discard.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntime.Routing.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs::TerminalEffects"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0482",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0483",
+      "title": "Apply lifecycle gates before packet work",
+      "statement": "In Draining the connection owner MUST ignore application packet contents before path or stream processing.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntime.Routing.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs::Gate"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0483",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0484",
+      "title": "Keep simultaneous owners independent",
+      "statement": "Registration and removal on separately owned connections MUST preserve per-handle endpoint lookups under concurrent execution.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntimeEndpoint.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs::Interleaved"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0484",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

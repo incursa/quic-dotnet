@@ -1,0 +1,41 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-PEER-CONTROL-0001",
+  "artifact_type": "verification",
+  "title": "Peer control frames that open streams",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0444",
+    "REQ-QUIC-CRT-0445",
+    "REQ-QUIC-CRT-0446",
+    "REQ-QUIC-CRT-0447",
+    "REQ-QUIC-CRT-0448",
+    "REQ-QUIC-CRT-0449",
+    "REQ-QUIC-CRT-0450",
+    "REQ-QUIC-CRT-0451",
+    "REQ-QUIC-CRT-0452",
+    "REQ-QUIC-RFC9000-0098",
+    "REQ-RFC9000-S19-N13-P2-R-0001"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PEER-CONTROL",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-PEER-CONTROL-0001",
+    "WI-QUIC-PEER-CONTROL-0001"
+  ],
+  "scope": "Peer control frames that open streams",
+  "verification_method": "Run REQ_QUIC_CRT_0444, including the seeded control-order sweep and fatal-error checks. Exercise stream opening via the benchmark smoke run.",
+  "procedure": [
+    "Drive authenticated packets through stream dispatch. Accept and read after reset and write on the surviving half of a bidirectional stream.",
+    "Permute controls and data and check unique acceptance, released credit, terminal errors and absence of later state mutations."
+  ],
+  "expected_result": "Each valid peer stream is offered once. A reset preserves the peer error and charges and retires the final size once. Rejected frames cannot publish or advance later frames.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0444.cs",
+    "benchmarks/QuicPeerStreamOpeningBenchmarks.cs"
+  ],
+  "status_summary": "Protected first controls offered one stream. The accepted reset preserved the peer error, released unread credit once and left the other direction writable. Invalid controls and fatal suffixes produced no subsequent stream activity."
+}

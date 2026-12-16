@@ -150,17 +150,29 @@ internal static class QuicPacketFrameLegality
             && bytesConsumed > 0;
     }
 
-    internal static bool IsMaxStreamsFrameType(ulong frameType)
+    internal static QuicTransportErrorCode ValidateOneRttFrameType(ReadOnlySpan<byte> payload, out ulong frameType)
     {
-        return frameType is HandshakePacketMaxStreamsBidirectionalFrameType
-            or HandshakePacketMaxStreamsUnidirectionalFrameType;
+        // All supported 1-RTT frames have one-byte types. Decode wider prefixes only
+        // to distinguish an overlong known type from an unknown or incomplete type.
+        if (!payload.IsEmpty && IsSupportedOneRttFrameType(payload[0]))
+        {
+            frameType = payload[0];
+            return QuicTransportErrorCode.NoError;
+        }
+
+        if (!TryReadApplicationFrameType(payload, out frameType))
+        {
+            frameType = 0;
+            return QuicTransportErrorCode.FrameEncodingError;
+        }
+
+        return IsSupportedOneRttFrameType(frameType)
+            ? QuicTransportErrorCode.ProtocolViolation
+            : QuicTransportErrorCode.FrameEncodingError;
     }
 
-    internal static bool IsStreamsBlockedFrameType(ulong frameType)
-    {
-        return frameType is HandshakePacketStreamsBlockedBidirectionalFrameType
-            or HandshakePacketStreamsBlockedUnidirectionalFrameType;
-    }
+    private static bool IsSupportedOneRttFrameType(ulong frameType)
+        => frameType <= HandshakePacketHandshakeDoneFrameType || IsDatagramFrameType(frameType);
 
     internal static bool IsDatagramFrameType(ulong frameType)
     {

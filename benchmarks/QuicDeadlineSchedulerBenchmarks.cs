@@ -11,6 +11,29 @@ namespace Incursa.Quic.Benchmarks;
 [MemoryDiagnoser]
 public class QuicDeadlineSchedulerBenchmarks
 {
+    /// <summary>Record successful receipt and the first eligible send, then replace the idle deadline.</summary>
+    [Benchmark(OperationsPerInvoke = 128)]
+    public int RepeatedIdleActivity()
+    {
+        using var runtime = CreateRuntime();
+        QuicConnectionRuntimeDeadlineScheduler scheduler = new();
+        QuicConnectionHandle handle = new(1);
+        QuicIdleTimeoutState idle = new(10_000);
+        for (ulong i = 0; i < 128; i++)
+        {
+            idle.RecordPeerPacketProcessed(i * 10);
+            idle.RecordAckElicitingPacketSent(i * 10 + 1);
+            idle.RecordAckElicitingPacketSent(i * 10 + 2);
+            foreach (var effect in runtime.SetTimerDeadline(
+                QuicConnectionTimerKind.IdleTimeout, (long)idle.IdleTimeoutDeadlineMicros * 10))
+            {
+                scheduler.Apply(handle, runtime, effect);
+            }
+        }
+
+        return scheduler.ScheduledEntryCount;
+    }
+
     /// <summary>
     /// Measures repeated re-arming of one timer, where old heap entries become stale.
     /// </summary>

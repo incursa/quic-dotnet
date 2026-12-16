@@ -130,7 +130,26 @@
       "statement": "The connection runtime MUST use a fixed protocol-specific processing order rather than application-extensible middleware.",
       "notes": [
         "A typical internal stage order is lifecycle gate, path classification, frame or API application, lifecycle effect derivation, and timer recomputation."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs::Gate"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0003",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0004",
@@ -225,14 +244,25 @@
       "statement": "All execution profiles MUST preserve the same single-owner ordering semantics, state transitions, and externally visible protocol behavior.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-CRT-0001"
+          "ARC-QUIC-CRT-0001",
+          "ARC-QUIC-OWNER-PARITY-0001"
         ],
         "verified_by": [
-          "VER-QUIC-CRT-0001"
+          "VER-QUIC-CRT-0001",
+          "VER-QUIC-OWNER-PARITY-0001"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0008.cs::DedicatedAndShardedOwnersApplyTheSameConnectionTransition"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0008.cs::DedicatedAndShardedOwnersApplyTheSameConnectionTransition",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs::ProtectedData"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OWNER-PARITY-0001"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0008",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -400,17 +430,26 @@
       ],
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-CRT-0003"
+          "ARC-QUIC-CRT-0003",
+          "ARC-QUIC-ENDPOINT-SCOPE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-CRT-0003"
+          "WI-QUIC-CRT-0003",
+          "WI-QUIC-ENDPOINT-SCOPE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-CRT-0003"
+          "VER-QUIC-CRT-0003",
+          "VER-QUIC-ENDPOINT-SCOPE-0001"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0016.cs::EndpointAppliesBindingEffectsAndRetiresThemExplicitly"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0016.cs::EndpointAppliesBindingEffectsAndRetiresThemExplicitly",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs::Retirement"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0016",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -816,7 +855,26 @@
     {
       "id": "REQ-QUIC-CRT-0036",
       "title": "Represent all side effects explicitly",
-      "statement": "The runtime MUST represent send operations, timer operations, endpoint-binding updates, path promotion, token retirement, stream notifications, and state discard as explicit effects."
+      "statement": "The runtime MUST represent send operations, timer operations, endpoint-binding updates, path promotion, token retirement, stream notifications, and state discard as explicit effects.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs::TerminalEffects"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0036",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0037",
@@ -851,7 +909,26 @@
       "statement": "The connection owner MUST process each event in a fixed internal stage order.",
       "notes": [
         "A recommended order is lifecycle gate, path classification, frame or API application, lifecycle effect derivation, then timer recomputation."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs::Gate"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0038",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0039",
@@ -922,7 +999,26 @@
       "statement": "Reducer-focused tests MUST assert both post-transition state and the full set of emitted effects for each scenario.",
       "notes": [
         "Tests should avoid depending on a real socket layer."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OWNER-PARITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OWNER-PARITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OWNER-PARITY-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs::Lifecycle"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0044",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0045",
@@ -1140,18 +1236,29 @@
       "statement": "Idle timeout restart logic MUST be triggered only by events permitted by RFC 9000.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-CRT-0004"
+          "ARC-QUIC-CRT-0004",
+          "ARC-QUIC-IDLE-RECEIPT-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-CRT-0004"
+          "WI-QUIC-CRT-0004",
+          "WI-QUIC-IDLE-RECEIPT-0001"
         ],
         "verified_by": [
-          "VER-QUIC-CRT-0004"
+          "VER-QUIC-CRT-0004",
+          "VER-QUIC-IDLE-RECEIPT-0001"
         ],
         "upstream_refs": [
           "RFC 9000 Section 10.1",
           "QuicIdleTimeoutState.cs"
-        ]
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0485.cs::Discarded"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0056",
+          "requirement_version": 1
+        }
       },
       "notes": [
         "The critical events are successfully processed received packets and the first ack-eliciting send since the last receive."
@@ -1806,14 +1913,25 @@
       "statement": "Connection-ID retirement MUST produce retirement of any associated stateless-reset tokens in endpoint memory.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-CRT-0003"
+          "ARC-QUIC-CRT-0003",
+          "ARC-QUIC-ENDPOINT-SCOPE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-CRT-0003"
+          "WI-QUIC-CRT-0003",
+          "WI-QUIC-ENDPOINT-SCOPE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-CRT-0003"
-        ]
+          "VER-QUIC-CRT-0003",
+          "VER-QUIC-ENDPOINT-SCOPE-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs::Retirement"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0086",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -2084,7 +2202,26 @@
     {
       "id": "REQ-QUIC-CRT-0099",
       "title": "Prove execution-profile equivalence",
-      "statement": "Verification of the runtime MUST demonstrate that dedicated-owner and sharded profiles produce the same externally visible connection semantics for the same event sequence."
+      "statement": "Verification of the runtime MUST demonstrate that dedicated-owner and sharded profiles produce the same externally visible connection semantics for the same event sequence.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OWNER-PARITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OWNER-PARITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OWNER-PARITY-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs::ProtectedData"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0099",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0100",
@@ -2094,7 +2231,24 @@
         "upstream_refs": [
           "connection-runtime-state-machine.md",
           "monotonic-clock-guide.md"
-        ]
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-OWNER-PARITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OWNER-PARITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OWNER-PARITY-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs::Retirement"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0100",
+          "requirement_version": 1
+        }
       },
       "notes": [
         "These are the blocker seams identified in the current decision brief."

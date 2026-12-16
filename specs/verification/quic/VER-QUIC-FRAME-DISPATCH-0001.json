@@ -1,0 +1,43 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-FRAME-DISPATCH-0001",
+  "artifact_type": "verification",
+  "title": "Authenticated 1-RTT frame boundaries and errors",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0463",
+    "REQ-QUIC-CRT-0464",
+    "REQ-QUIC-CRT-0465",
+    "REQ-QUIC-CRT-0466",
+    "REQ-QUIC-CRT-0467",
+    "REQ-QUIC-CRT-0468",
+    "REQ-QUIC-CRT-0469",
+    "REQ-QUIC-CRT-0470",
+    "REQ-QUIC-CRT-0471",
+    "REQ-QUIC-CRT-0472",
+    "REQ-QUIC-CRT-0473",
+    "REQ-QUIC-RFC9000-S12P4-0017",
+    "REQ-QUIC-RFC9000-S12P4-0021"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-FRAME-DISPATCH",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-FRAME-DISPATCH-0001",
+    "WI-QUIC-FRAME-DISPATCH-0001"
+  ],
+  "scope": "Authenticated 1-RTT frame boundaries and errors",
+  "verification_method": "Run REQ_QUIC_CRT_0463, the frame legality cases and the frame type benchmark smoke run.",
+  "procedure": [
+    "Send protected payloads containing valid and invalid fields, including every truncation point of selected frames. Decode the returned protected close and compare its error and triggering type.",
+    "Check the same inputs behind authentication and packet-number filtering. Follow fatal controls with valid frames and verify no resulting stream or credit changes."
+  ],
+  "expected_result": "The receiver reports the appropriate error and full triggering type, accepts wide ordinary fields and leaves trailing input unapplied. Rejected authentication and duplicate numbers cannot cause a frame error.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0463.cs",
+    "benchmarks/QuicApplicationFrameTypeBenchmarks.cs"
+  ],
+  "status_summary": "Decrypted transport closes carried the expected error and type for malformed, incomplete, overlong and unknown inputs. Wide ordinary fields were accepted. Duplicate numbers and failed authentication produced no frame error, and terminal prefixes prevented later mutations."
+}

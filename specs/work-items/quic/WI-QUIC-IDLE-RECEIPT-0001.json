@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-IDLE-RECEIPT-0001",
+  "artifact_type": "work_item",
+  "title": "QUIC idle activity after packet processing",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0485",
+    "REQ-QUIC-CRT-0486",
+    "REQ-QUIC-CRT-0487",
+    "REQ-QUIC-CRT-0488",
+    "REQ-QUIC-CRT-0489",
+    "REQ-QUIC-CRT-0490",
+    "REQ-QUIC-CRT-0491",
+    "REQ-QUIC-CRT-0492",
+    "REQ-QUIC-CRT-0056",
+    "RFC9000-S10-1-P3-S1-R01",
+    "RFC9000-S10-1-P3-S2-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-IDLE-RECEIPT",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-IDLE-RECEIPT-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-IDLE-RECEIPT-0001"
+  ],
+  "summary": "QUIC idle activity after packet processing",
+  "planned_changes": "Restart peer idle time on successful processing of a fresh packet. Keep the first eligible local send independent of discarded or duplicate input.",
+  "verification_plan": "Run REQ_QUIC_CRT_0485, REQ_QUIC_CRT_0056 and the profile parity suite. Exercise idle activity and scheduling in the deadline benchmark.",
+  "out_of_scope": [
+    "Throughput claims",
+    "Changing the PTO minimum or negotiated timeout"
+  ]
+}

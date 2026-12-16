@@ -7670,6 +7670,7 @@ internal sealed partial class QuicConnectionRuntime
                 ref effects);
         }
 
+        QueuePeerStreamOnce(resetStreamFrame.StreamId);
         if (maxDataFrame.MaximumData != 0)
         {
             _ = TryDeferFlowControlCreditUpdate(maxDataFrame, default);

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-IDLE-RECEIPT-0001",
+  "artifact_type": "verification",
+  "title": "QUIC idle activity after packet processing",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0485",
+    "REQ-QUIC-CRT-0486",
+    "REQ-QUIC-CRT-0487",
+    "REQ-QUIC-CRT-0488",
+    "REQ-QUIC-CRT-0489",
+    "REQ-QUIC-CRT-0490",
+    "REQ-QUIC-CRT-0491",
+    "REQ-QUIC-CRT-0492",
+    "REQ-QUIC-CRT-0056",
+    "RFC9000-S10-1-P3-S1-R01",
+    "RFC9000-S10-1-P3-S2-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-IDLE-RECEIPT",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-IDLE-RECEIPT-0001",
+    "WI-QUIC-IDLE-RECEIPT-0001"
+  ],
+  "scope": "QUIC idle activity after packet processing",
+  "verification_method": "Run REQ_QUIC_CRT_0485, REQ_QUIC_CRT_0056 and the profile parity suite. Exercise idle activity and scheduling in the deadline benchmark.",
+  "procedure": [
+    "Record idle origin, deadline and generation on a controlled clock, apply rejected and accepted inputs, then inspect owner effects.",
+    "Replay queued data after installing keys, coalesce good and rejected members and verify expiry at the unextended deadline."
+  ],
+  "expected_result": "Successful packets restart idle activity at processing time and publish deadlines. Unprocessed traffic cannot extend activity or enable another first send.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0485.cs",
+    "benchmarks/QuicDeadlineSchedulerBenchmarks.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0056.cs"
+  ],
+  "status_summary": "Discarded bytes and duplicate packet numbers preserved the deadline. Accepted non-ack-eliciting packets, replay after key installation and coalesced members restarted activity at processing time. The first-send allowance and silent expiry were checked separately."
+}

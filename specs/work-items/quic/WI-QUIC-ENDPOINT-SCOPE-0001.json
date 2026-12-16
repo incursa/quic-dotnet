@@ -1,0 +1,45 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-ENDPOINT-SCOPE-0001",
+  "artifact_type": "work_item",
+  "title": "Connection-owned effects on shared endpoints",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0474",
+    "REQ-QUIC-CRT-0475",
+    "REQ-QUIC-CRT-0476",
+    "REQ-QUIC-CRT-0477",
+    "REQ-QUIC-CRT-0478",
+    "REQ-QUIC-CRT-0479",
+    "REQ-QUIC-CRT-0480",
+    "REQ-QUIC-CRT-0481",
+    "REQ-QUIC-CRT-0482",
+    "REQ-QUIC-CRT-0483",
+    "REQ-QUIC-CRT-0484",
+    "REQ-QUIC-CRT-0016",
+    "REQ-QUIC-CRT-0036",
+    "REQ-QUIC-CRT-0086",
+    "REQ-QUIC-CRT-0003",
+    "REQ-QUIC-CRT-0038"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-ENDPOINT-SCOPE",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-ENDPOINT-SCOPE-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-ENDPOINT-SCOPE-0001"
+  ],
+  "summary": "Connection-owned effects on shared endpoints",
+  "planned_changes": "Apply endpoint changes to the intended connection even when multiple owners use the same sequence number, and preserve fixed processing and effect order.",
+  "verification_plan": "Run REQ_QUIC_CRT_0474, the owner profile suite and the endpoint registration benchmark. Inspect the ordered transition and effect records for each lifecycle scenario.",
+  "out_of_scope": [
+    "Changing reset token generation",
+    "Reassigning owner handles or changing stream scheduling"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-ENDPOINT-SCOPE-0001",
+  "artifact_type": "verification",
+  "title": "Connection-owned effects on shared endpoints",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0474",
+    "REQ-QUIC-CRT-0475",
+    "REQ-QUIC-CRT-0476",
+    "REQ-QUIC-CRT-0477",
+    "REQ-QUIC-CRT-0478",
+    "REQ-QUIC-CRT-0479",
+    "REQ-QUIC-CRT-0480",
+    "REQ-QUIC-CRT-0481",
+    "REQ-QUIC-CRT-0482",
+    "REQ-QUIC-CRT-0483",
+    "REQ-QUIC-CRT-0484",
+    "REQ-QUIC-CRT-0016",
+    "REQ-QUIC-CRT-0036",
+    "REQ-QUIC-CRT-0086",
+    "REQ-QUIC-CRT-0003",
+    "REQ-QUIC-CRT-0038"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-ENDPOINT-SCOPE",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-ENDPOINT-SCOPE-0001",
+    "WI-QUIC-ENDPOINT-SCOPE-0001"
+  ],
+  "scope": "Connection-owned effects on shared endpoints",
+  "verification_method": "Run REQ_QUIC_CRT_0474, the owner profile suite and the endpoint registration benchmark. Inspect the ordered transition and effect records for each lifecycle scenario.",
+  "procedure": [
+    "Register two owners, compare route and token lookup before and after applying reducer effects, promote one path, reject a conflicting move and retire one sequence.",
+    "Repeat equal-sequence operations concurrently. Verify retained routing after unrelated cleanup and check the lifecycle gate, terminal notification, transmission, scheduling and final discard."
+  ],
+  "expected_result": "Binding changes remain scoped to a handle. Rejected updates preserve source matches. Event gating precedes application work and effects are delivered with the corresponding transition.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0474.cs",
+    "benchmarks/QuicEndpointBindingBenchmarks.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs"
+  ],
+  "status_summary": "Independent owners registered and retired equal sequences, including concurrent operations. A rejected multi-binding move preserved all original matches. Promotion, retained-route lookup, lifecycle gating and explicit terminal effects were checked separately."
+}

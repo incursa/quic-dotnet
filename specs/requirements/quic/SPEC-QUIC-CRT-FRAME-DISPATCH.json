@@ -1,0 +1,315 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-FRAME-DISPATCH",
+  "artifact_type": "specification",
+  "title": "Authenticated 1-RTT frame boundaries and errors",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-FRAME-DISPATCH-0001",
+    "WI-QUIC-FRAME-DISPATCH-0001",
+    "VER-QUIC-FRAME-DISPATCH-0001"
+  ],
+  "capability": "frame-dispatch",
+  "purpose": "Give the connection owner a complete transport-error outcome for invalid frame prefixes and bodies after packet authentication and duplicate filtering.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0463",
+      "title": "Close on malformed 1-RTT control frames",
+      "statement": "When an authenticated 1-RTT packet ends inside a required stream control field, the receiver MUST close with FRAME_ENCODING_ERROR.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 20.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0463.cs::TruncatedControl"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0463",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0464",
+      "title": "Reject an incomplete frame type",
+      "statement": "A frame type that cannot be decoded within the authenticated 1-RTT payload MUST cause FRAME_ENCODING_ERROR with a zero triggering type on the wire.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 20.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0463.cs::IncompleteType"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0464",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0465",
+      "title": "Terminate on a truncated STREAM body",
+      "statement": "A STREAM length extending past the end of the authenticated 1-RTT payload MUST cause FRAME_ENCODING_ERROR.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 12.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0463.cs::TruncatedBodies"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0465",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0466",
+      "title": "Reject an overlong known type",
+      "statement": "A supported 1-RTT frame type encoded with extra bytes MUST cause PROTOCOL_VIOLATION under the strict receive policy.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 12.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0463.cs::OverlongType"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0466",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0467",
+      "title": "Permit extra width for ordinary integers",
+      "statement": "The receiver MUST allow legal non-minimal integer encodings in 1-RTT frame fields whose width is unrestricted.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 16"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0463.cs::WideFields"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0467",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0468",
+      "title": "Report the decoded type on a transport close",
+      "statement": "The 1-RTT close for an unrecognized frame MUST report the decoded triggering type without truncating it.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 20.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0463.cs::UnknownType"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0468",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0469",
+      "title": "Stop frame processing after a terminal decision",
+      "statement": "Once a frame causes a terminal transition, the receiver MUST NOT apply any remaining frames of that 1-RTT packet.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0463.cs::FatalPrefix"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0469",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0470",
+      "title": "Disregard unauthenticated frame bytes",
+      "statement": "A packet that fails authentication MUST NOT cause a frame decoding error based on its contents.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9001 Section 5.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0463.cs::Authentication"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0470",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0471",
+      "title": "Reject incomplete 1-RTT frame bodies",
+      "statement": "When mandatory bytes of a recognized non-stream frame are absent from a 1-RTT packet, the receiver MUST signal FRAME_ENCODING_ERROR.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 20.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0463.cs::TruncatedBodies"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0471",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0472",
+      "title": "Keep parsing within the current packet",
+      "statement": "A 1-RTT decode failure MUST NOT defer the missing bytes for completion by a later packet.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 12.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0463.cs::TruncatedControl"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0472",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0473",
+      "title": "Preserve idempotent packets before frame dispatch",
+      "statement": "A protected 1-RTT packet with an already processed packet number MUST be discarded before interpreting its frame types.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-FRAME-DISPATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 12.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0463.cs::Duplicates"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0473",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

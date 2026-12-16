@@ -56,12 +56,6 @@ internal sealed partial class QuicConnectionRuntime
                 out packetDiscarded);
         }
 
-        if (idleTimeoutState is not null)
-        {
-            idleTimeoutState.RecordPeerPacketProcessed(GetElapsedMicros(nowTicks));
-            stateChanged = true;
-        }
-
         if (packetDiscarded)
         {
             if (stateChanged)

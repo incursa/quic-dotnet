@@ -1,0 +1,42 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-IMPLICIT-INDEX-0001",
+  "artifact_type": "architecture",
+  "title": "Logical stream opening across sparse peer identifiers",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0453",
+    "REQ-QUIC-CRT-0454",
+    "REQ-QUIC-CRT-0455",
+    "REQ-QUIC-CRT-0456",
+    "REQ-QUIC-CRT-0457",
+    "REQ-QUIC-CRT-0458",
+    "REQ-QUIC-CRT-0459",
+    "REQ-QUIC-CRT-0460",
+    "REQ-QUIC-CRT-0461",
+    "REQ-QUIC-CRT-0462",
+    "RFC9000-S3-2-P6-R01",
+    "REQ-QUIC-RFC9000-S2P1-0014"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-IMPLICIT-INDEX",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Open the complete lower sequence within the negotiated limit while bounding per-stream storage by the number of streams actually referenced.",
+  "design_summary": "Track the count of opened peer streams independently for each direction. Under the existing state lock, a dictionary miss within an open peer range obtains normal stream state on first use. A successful opening extends just its range. Capacity diagnostics include untouched streams in their initial receive and send states using full-width counts.",
+  "key_components": [
+    "QuicConnectionStreamState",
+    "QuicPeerStreamCapacityStateSnapshot",
+    "QuicConnectionRuntime"
+  ],
+  "edge_cases_and_constraints": [
+    "Client and server initiators",
+    "Largest legal stream index",
+    "Limits and direction errors",
+    "Late lower IDs and repeated control frames",
+    "Implicit send and credit changes"
+  ]
+}

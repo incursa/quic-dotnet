@@ -1,0 +1,42 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-IMPLICIT-INDEX-0001",
+  "artifact_type": "verification",
+  "title": "Logical stream opening across sparse peer identifiers",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0453",
+    "REQ-QUIC-CRT-0454",
+    "REQ-QUIC-CRT-0455",
+    "REQ-QUIC-CRT-0456",
+    "REQ-QUIC-CRT-0457",
+    "REQ-QUIC-CRT-0458",
+    "REQ-QUIC-CRT-0459",
+    "REQ-QUIC-CRT-0460",
+    "REQ-QUIC-CRT-0461",
+    "REQ-QUIC-CRT-0462",
+    "RFC9000-S3-2-P6-R01",
+    "REQ-QUIC-RFC9000-S2P1-0014"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-IMPLICIT-INDEX",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-IMPLICIT-INDEX-0001",
+    "WI-QUIC-IMPLICIT-INDEX-0001"
+  ],
+  "scope": "Logical stream opening across sparse peer identifiers",
+  "verification_method": "Run REQ_QUIC_CRT_0453 and the stream state suite. Exercise sequential and sparse openings under the benchmark harness.",
+  "procedure": [
+    "Exercise the boundary at the largest representable stream count and inspect record counts before and after lower access. Verify rejection preserves earlier state.",
+    "Compare shuffled lower IDs with individual openings, checking credit, send preparation, closure and per-stream state. Verify acceptance order on protected input."
+  ],
+  "expected_result": "Only referenced peer streams have individual records. Lower IDs remain available with correct directions, credit, transitions and logical counts.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0453.cs",
+    "benchmarks/QuicPeerStreamOpeningBenchmarks.cs"
+  ],
+  "status_summary": "The maximum permitted range retained records only for referenced IDs. Lower lookups, negotiated credit, prepared writes, shuffled references, rejection and directional capacity counts matched the expected logical range."
+}
