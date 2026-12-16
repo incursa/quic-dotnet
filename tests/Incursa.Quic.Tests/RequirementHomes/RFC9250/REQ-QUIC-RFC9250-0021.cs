@@ -164,7 +164,9 @@ public sealed class REQ_QUIC_RFC9250_0021
 
         Assert.True(state.TryGetStreamSnapshot(frame.StreamId.Value, out QuicConnectionStreamSnapshot snapshot));
         Assert.Equal(RawLabStreamReceiveLimit, snapshot.ReceiveLimit);
-        Assert.Equal(1UL, state.ConnectionAccountedBytesReceived);
+        Assert.Equal(1UL, snapshot.UniqueBytesReceived);
+        Assert.Equal(DefaultStreamReceiveLimit + 2, snapshot.AccountedBytesReceived);
+        Assert.Equal(DefaultStreamReceiveLimit + 2, state.ConnectionAccountedBytesReceived);
     }
 
     [Fact]
