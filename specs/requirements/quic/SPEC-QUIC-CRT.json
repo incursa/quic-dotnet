@@ -1363,8 +1363,23 @@
       "statement": "An active-path switch MUST be reported as an explicit effect so endpoint bindings and diagnostics can be updated outside the reducer.",
       "trace": {
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0071.cs::ActivePathPromotionEmitsAnEndpointApplicableBindingEffect"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0071.cs::ActivePathPromotionEmitsAnEndpointApplicableBindingEffect",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0386.cs::ReturnPath"
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-PATH-VALIDATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-VALIDATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-VALIDATION-0001"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0071",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -1376,8 +1391,23 @@
           "RFC 9000 Section 9.3.3"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0072.cs::CandidateValidationFailureKeepsTheLastValidatedActivePath"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0072.cs::CandidateValidationFailureKeepsTheLastValidatedActivePath",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0386.cs::Fallback"
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-PATH-VALIDATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-VALIDATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-VALIDATION-0001"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0072",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -1389,8 +1419,23 @@
       ],
       "trace": {
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0073.cs::ValidationFailureWithoutAnyValidatedPathSurfacesDiagnosticsAndDiscard"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0073.cs::ValidationFailureWithoutAnyValidatedPathSurfacesDiagnosticsAndDiscard",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0386.cs::LastPath"
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-PATH-VALIDATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-VALIDATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-VALIDATION-0001"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0073",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -1667,20 +1712,29 @@
       "statement": "When the connection enters Closing, Draining, or Discarded, the runtime MUST notify live streams of the terminal connection state.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-CRT-0004"
+          "ARC-QUIC-CRT-0004",
+          "ARC-QUIC-STREAM-OWNER-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-CRT-0004"
+          "WI-QUIC-CRT-0004",
+          "WI-QUIC-STREAM-OWNER-0001"
         ],
         "verified_by": [
-          "VER-QUIC-CRT-0004"
+          "VER-QUIC-CRT-0004",
+          "VER-QUIC-STREAM-OWNER-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0025.cs::LocalCloseTransitionsTheRuntimeToClosingAndEmitsCloseEffects",
           "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0026.cs::ReceivedConnectionCloseTransitionsTheRuntimeToDraining",
           "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0056.cs::IdleTimeoutExpiresAfterTheRuntimeArmsAndRestartsTheIdleTimer",
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0084.cs::AcceptedStatelessResetSuppressesTheOrdinaryCloseHandshake"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0084.cs::AcceptedStatelessResetSuppressesTheOrdinaryCloseHandshake",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0428.cs::TerminalOwner"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0087",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -1691,28 +1745,121 @@
         "upstream_refs": [
           "connection-runtime-state-machine.md",
           "QuicConnectionStreamState.cs"
-        ]
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-OWNER-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0428.cs::Registry"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0088",
+          "requirement_version": 1
+        }
       }
     },
     {
       "id": "REQ-QUIC-CRT-0089",
       "title": "Keep stream storage single-owner",
-      "statement": "The live stream registry MUST use single-owner mutable structures rather than concurrent collections."
+      "statement": "The live stream registry MUST use single-owner mutable structures rather than concurrent collections.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-OWNER-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0428.cs::Registry"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0089",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0090",
       "title": "Gate stream actions through connection and stream state",
-      "statement": "Inbound stream frames and outbound stream API actions MUST be accepted or rejected by consulting both the connection phase and the stream's own state."
+      "statement": "Inbound stream frames and outbound stream API actions MUST be accepted or rejected by consulting both the connection phase and the stream's own state.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-OWNER-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0428.cs::PhaseRules"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0090",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0091",
       "title": "Route stream lifecycle through the reducer",
-      "statement": "Stream open, write, finish, stop-sending, reset, and abort transitions MUST pass through the same reducer ownership model as connection lifecycle."
+      "statement": "Stream open, write, finish, stop-sending, reset, and abort transitions MUST pass through the same reducer ownership model as connection lifecycle.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-OWNER-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0428.cs::ApiActions"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0091",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0092",
       "title": "Coordinate abort and final-size rules centrally",
-      "statement": "Abort handling, final-size enforcement, and connection-terminal stream cleanup MUST be coordinated through the connection owner rather than split across independently scheduled components."
+      "statement": "Abort handling, final-size enforcement, and connection-terminal stream cleanup MUST be coordinated through the connection owner rather than split across independently scheduled components.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-OWNER-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0428.cs::TerminalOwner"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0092",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0093",
@@ -1877,7 +2024,24 @@
       "trace": {
         "upstream_refs": [
           "RFC 9000 Section 8.2.4"
-        ]
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-PATH-VALIDATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-VALIDATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-VALIDATION-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0386.cs::Cadence"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0102",
+          "requirement_version": 1
+        }
       },
       "notes": [
         "A practical baseline is three times the larger of the current PTO and the new path PTO."

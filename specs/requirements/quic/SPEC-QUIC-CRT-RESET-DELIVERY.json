@@ -1,0 +1,261 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-RESET-DELIVERY",
+  "artifact_type": "specification",
+  "title": "Admission and recovery of committed stream resets",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-RESET-DELIVERY-0001",
+    "WI-QUIC-RESET-DELIVERY-0001",
+    "VER-QUIC-RESET-DELIVERY-0001"
+  ],
+  "capability": "reset-delivery",
+  "purpose": "Preserve peer and local cancellation when congestion or amplification budget delays the first reset transmission.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0413",
+      "title": "Unsent reset ownership",
+      "statement": "When packet admission temporarily fails, the connection owner MUST retain the committed RESET_STREAM until it can send or the connection terminates.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0413.cs::PeerRetry"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0413",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0414",
+      "title": "Retry payload",
+      "statement": "Deferred reset admission MUST preserve the original stream ID, application error code and final size.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0413.cs::PeerRetry"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0414",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0415",
+      "title": "Reset progress",
+      "statement": "After a send block clears, recovery progress MUST offer unsent resets for transmission even when the stream data queue is empty.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0413.cs::LocalRetry"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0415",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0416",
+      "title": "Local abort notification",
+      "statement": "A committed local write reset MUST complete a blocked write with a local operation abort independently of reset packet admission.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §11.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0413.cs::LocalBlocked"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0416",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0417",
+      "title": "Reset release",
+      "statement": "Terminal connection cleanup MUST release any unsent reset without sending it on subsequent progress.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §10.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0413.cs::TerminalReset"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0417",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0418",
+      "title": "Reset identity",
+      "statement": "Repeated cancellation of the same stopped sender MUST NOT enqueue a second initial RESET_STREAM.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0413.cs::PeerRetry"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0418",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0419",
+      "title": "Independent reset progress",
+      "statement": "When multiple streams reset under pressure, resumed transmission MUST preserve each stream's distinct cancellation outcome.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §3.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0413.cs::MultipleResets"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0419",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0420",
+      "title": "Reset recovery handoff",
+      "statement": "Once admitted, a deferred reset MUST be eligible for ordinary packet loss recovery.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0413.cs::LocalRetry"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0420",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0421",
+      "title": "Local reset code range",
+      "statement": "An application code outside the QUIC variable integer range MUST be rejected before the local send state changes.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §19.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0413.cs::InvalidCode"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0421",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

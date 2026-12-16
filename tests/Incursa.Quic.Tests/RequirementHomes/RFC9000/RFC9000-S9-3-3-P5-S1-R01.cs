@@ -86,7 +86,7 @@ public sealed class REQ_QUIC_RFC9000_0502
 
         QuicConnectionSendDatagramEffect send = Assert.Single(result.Effects.OfType<QuicConnectionSendDatagramEffect>());
         Assert.Equal(candidatePath, send.PathIdentity);
-        Assert.True(QuicS8P2PathValidationTestSupport.TryOpenPathChallengePayload(
+        Assert.False(QuicS8P2PathValidationTestSupport.TryOpenPathChallengePayload(
             runtime,
             send.Datagram.Span,
             out _,

@@ -56,7 +56,7 @@ public sealed class REQ_QUIC_RFC9000_S11P2_0004
     [Requirement("REQ-QUIC-RFC9000-S11P2-0004")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
-    public void TryReceiveStopSendingFrame_RejectsStreamsAlreadyResetByThePeer()
+    public void TryReceiveStopSendingFrame_ResetsSenderAfterReceiveReset()
     {
         QuicConnectionStreamState state = QuicConnectionStreamStateTestHelpers.CreateState();
 
@@ -77,11 +77,11 @@ public sealed class REQ_QUIC_RFC9000_S11P2_0004
         Assert.Equal(QuicStreamSendState.Ready, snapshot.SendState);
         Assert.Equal(QuicStreamReceiveState.ResetRecvd, snapshot.ReceiveState);
 
-        Assert.False(state.TryReceiveStopSendingFrame(
+        Assert.True(state.TryReceiveStopSendingFrame(
             new QuicStopSendingFrame(streamId.Value, 0x77),
             out QuicResetStreamFrame resetStreamFrame,
             out errorCode));
-        Assert.Equal(default, resetStreamFrame);
-        Assert.Equal(QuicTransportErrorCode.StreamStateError, errorCode);
+        Assert.Equal(new QuicResetStreamFrame(streamId.Value, 0x77, 0), resetStreamFrame);
+        Assert.Equal(default, errorCode);
     }
 }

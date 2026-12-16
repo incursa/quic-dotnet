@@ -1,0 +1,234 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-PATH-MTU",
+  "artifact_type": "specification",
+  "title": "Path validation datagram size and admission",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-PATH-MTU-0001",
+    "WI-QUIC-PATH-MTU-0001",
+    "VER-QUIC-PATH-MTU-0001"
+  ],
+  "capability": "path-mtu",
+  "purpose": "Use protected datagrams for validation when keys exist, fit the path budget including protection overhead and distinguish address proof from minimum datagram size proof.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0396",
+      "title": "Protected path validation",
+      "statement": "When 1-RTT write keys are installed, a validation challenge MUST be emitted in a protected application packet on the selected path.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-MTU-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-MTU-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-MTU-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §12.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0396.cs::ProtectedChallenge"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0396",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0397",
+      "title": "Protected size accounting",
+      "statement": "The runtime MUST include the short header and authentication tag in the 1200-byte target for validation datagrams.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-MTU-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-MTU-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-MTU-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0396.cs::ProtectedChallenge"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0397",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0398",
+      "title": "Validation budget",
+      "statement": "The candidate path MUST be charged the full datagram size only after successful admission.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-MTU-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-MTU-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-MTU-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0396.cs::Budget"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0398",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0399",
+      "title": "Small-probe response",
+      "statement": "A matching response to a challenge sent below the minimum datagram size MUST establish address reachability without authorizing ordinary traffic on that candidate.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-MTU-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-MTU-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-MTU-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.2.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0396.cs::SmallProbe"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0399",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0400",
+      "title": "Follow-up challenge identity",
+      "statement": "The runtime MUST require a matching response to an expanded challenge before treating the minimum datagram size as verified on a budget-limited path.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-MTU-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-MTU-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-MTU-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.2.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0396.cs::SmallProbe"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0400",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0401",
+      "title": "Echo independence",
+      "statement": "A reply to an incoming PATH_CHALLENGE MUST NOT repeat an outstanding local challenge.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-MTU-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-MTU-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-MTU-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0396.cs::Echo"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0401",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0402",
+      "title": "Unsent challenge state",
+      "statement": "A declined protected send MUST NOT register a challenge identifier or consume a probe attempt.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-MTU-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-MTU-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-MTU-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0396.cs::Budget"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0402",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0403",
+      "title": "Response datagram budget",
+      "statement": "The endpoint MUST limit the protected response to its remaining path budget, using the 1200-byte target whenever permitted.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-MTU-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-MTU-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-MTU-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.2.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0396.cs::Echo"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0403",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

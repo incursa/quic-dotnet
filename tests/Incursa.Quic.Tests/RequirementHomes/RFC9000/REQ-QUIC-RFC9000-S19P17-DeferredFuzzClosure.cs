@@ -38,10 +38,8 @@ public sealed class REQ_QUIC_RFC9000_S19P17_DeferredFuzzClosure
 
             QuicConnectionSendDatagramEffect send = Assert.Single(result.Effects.OfType<QuicConnectionSendDatagramEffect>());
             Assert.Equal(migratedPath, send.PathIdentity);
-            Assert.True(QuicFrameCodec.TryParsePathChallengeFrame(
-                send.Datagram.Span,
-                out QuicPathChallengeFrame parsedChallenge,
-                out int bytesConsumed));
+            Assert.True(QuicS8P2PathValidationTestSupport.TryOpenPathChallengePayload(
+                runtime, send.Datagram.Span, out QuicPathChallengeFrame parsedChallenge, out int bytesConsumed, out _));
             Assert.Equal(QuicPathValidation.PathChallengeDataLength + 1, bytesConsumed);
             Assert.Equal(QuicPathValidation.PathChallengeDataLength, parsedChallenge.Data.Length);
         }

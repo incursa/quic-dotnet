@@ -1,0 +1,261 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-STREAM-STOP",
+  "artifact_type": "specification",
+  "title": "Peer cancellation of QUIC stream writes",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-STREAM-STOP-0001",
+    "WI-QUIC-STREAM-STOP-0001",
+    "VER-QUIC-STREAM-STOP-0001"
+  ],
+  "capability": "stream-stop",
+  "purpose": "Apply STOP_SENDING to the sending direction with exact error propagation, immutable final size and bounded cancellation of outstanding work.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0404",
+      "title": "Independent sending direction",
+      "statement": "A peer reset of the receiving direction MUST leave an open sending direction eligible for STOP_SENDING.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-STOP-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-STOP-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-STOP-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §3.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0404.cs::Directions"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0404",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0405",
+      "title": "Terminal send replay",
+      "statement": "A delayed STOP_SENDING for an acknowledged FIN or a committed reset MUST leave the send outcome unchanged.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-STOP-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-STOP-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-STOP-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0404.cs::TerminalReplay"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0405",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0406",
+      "title": "Trailing control frames",
+      "statement": "Processing a redundant STOP_SENDING MUST allow later frames in the same packet to take effect.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-STOP-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-STOP-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-STOP-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0404.cs::TrailingCredit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0406",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0407",
+      "title": "Blocked write release",
+      "statement": "Committing a peer stop MUST fail the stopped stream's pending writes with the peer application error without waiting for new credit.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-STOP-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-STOP-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-STOP-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §11.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0404.cs::BlockedPeerWrite"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0407",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0408",
+      "title": "Unrelated writes",
+      "statement": "Cancelling one sending direction MUST preserve other streams' independently blocked writes.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-STOP-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-STOP-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-STOP-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §3.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0404.cs::BlockedPeerWrite"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0408",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0409",
+      "title": "Abandoned stream data",
+      "statement": "Committing a peer stop MUST remove queued data and suppress further STREAM repairs for that sender.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-STOP-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-STOP-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-STOP-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0404.cs::AbandonData"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0409",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0410",
+      "title": "Final size on cancellation",
+      "statement": "A peer stop in Data Sent MUST preserve the committed final size when the endpoint elects to reset immediately.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-STOP-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-STOP-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-STOP-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §3.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0404.cs::TerminalReplay"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0410",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0411",
+      "title": "Stop stream limit",
+      "statement": "A STOP_SENDING opening a peer bidirectional stream over the advertised limit MUST close the connection with STREAM_LIMIT_ERROR.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-STOP-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-STOP-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-STOP-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0404.cs::StopLimit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0411",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0412",
+      "title": "Zero application code",
+      "statement": "The write abort notification for an accepted STOP_SENDING MUST preserve an explicit zero error code.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-STOP-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-STOP-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-STOP-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §11.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0404.cs::BlockedPeerWrite"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0412",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

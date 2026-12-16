@@ -1,0 +1,288 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-PATH-VALIDATION",
+  "artifact_type": "specification",
+  "title": "Candidate path timing and response ownership",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-PATH-VALIDATION-0001",
+    "WI-QUIC-PATH-VALIDATION-0001",
+    "VER-QUIC-PATH-VALIDATION-0001"
+  ],
+  "capability": "path-validation",
+  "purpose": "Bound candidate validation retries while allowing a slower path to answer any outstanding challenge. Route expiry through the connection owner.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0386",
+      "title": "Path abandonment window",
+      "statement": "The runtime MUST fix the abandonment deadline at the start of each validation attempt using three times the larger of the current PTO and the initial PTO for the candidate path.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-VALIDATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-VALIDATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-VALIDATION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.2.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0386.cs::Window"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0386",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0387",
+      "title": "Retry cadence",
+      "statement": "A path challenge retry MUST wait for at least the larger of the current PTO and the initial PTO for the new path.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-VALIDATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-VALIDATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-VALIDATION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0386.cs::Cadence"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0387",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0388",
+      "title": "Bounded attempt",
+      "statement": "A candidate MUST stop sending challenges after three admitted probes in the same validation attempt.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-VALIDATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-VALIDATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-VALIDATION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.2.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0386.cs::Cadence"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0388",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0389",
+      "title": "Refused probes",
+      "statement": "A refused probe MUST leave the outstanding challenge set and the original abandonment deadline unchanged.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-VALIDATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-VALIDATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-VALIDATION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.2.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0386.cs::Refusal"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0389",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0390",
+      "title": "Expired path timer",
+      "statement": "An expired attempt MUST follow the same path fallback and no-viable-path policy as explicit failure.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-VALIDATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-VALIDATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-VALIDATION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.2.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0386.cs::Fallback"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0390",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0391",
+      "title": "Validation timer precision",
+      "statement": "Path timer arithmetic MUST round up to the runtime clock and saturate at its maximum representable deadline.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-VALIDATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-VALIDATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-VALIDATION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.2.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0386.cs::Window"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0391",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0392",
+      "title": "Return path independence",
+      "statement": "A matching PATH_RESPONSE received on any path MUST validate the path on which its challenge was sent.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-VALIDATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-VALIDATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-VALIDATION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.2.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0386.cs::ReturnPath"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0392",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0393",
+      "title": "Outstanding responses",
+      "statement": "The runtime MUST accept a matching response to any admitted challenge still outstanding in the same attempt.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-VALIDATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-VALIDATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-VALIDATION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.2.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0386.cs::OldestResponse"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0393",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0394",
+      "title": "Transition ordering",
+      "statement": "The first terminal transition processed by the connection owner MUST determine the outcome of a response and abandonment timer at the same instant.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-VALIDATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-VALIDATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-VALIDATION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.2.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0386.cs::TimerRace"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0394",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0395",
+      "title": "Terminal responses",
+      "statement": "A late response to a completed or abandoned attempt MUST NOT promote a different candidate or repeat the original promotion.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-VALIDATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-VALIDATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-VALIDATION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.2.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0386.cs::TimerRace"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0395",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

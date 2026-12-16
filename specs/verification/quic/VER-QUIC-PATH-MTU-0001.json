@@ -1,0 +1,46 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-PATH-MTU-0001",
+  "artifact_type": "verification",
+  "title": "Path validation datagram size and admission",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0396",
+    "REQ-QUIC-CRT-0397",
+    "REQ-QUIC-CRT-0398",
+    "REQ-QUIC-CRT-0399",
+    "REQ-QUIC-CRT-0400",
+    "REQ-QUIC-CRT-0401",
+    "REQ-QUIC-CRT-0402",
+    "REQ-QUIC-CRT-0403",
+    "RFC9000-S8-2-1-P3-S1-R01",
+    "RFC9000-S8-2-1-P5-S1-R01",
+    "RFC9000-S8-2-1-P6-S1-R01",
+    "RFC9000-S8-2-1-P7-S1-R01",
+    "RFC9000-S8-2-2-P2-S3-R01",
+    "RFC9000-S8-2-3-P2-S3-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PATH-MTU",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002",
+    "ARC-QUIC-PATH-MTU-0001",
+    "WI-QUIC-PATH-MTU-0001"
+  ],
+  "scope": "Path validation datagram size and admission",
+  "verification_method": "Protected application packet round trips, generated amplification budgets, cross-path response tests and a permanent size-selection benchmark.",
+  "procedure": [
+    "Open a protected challenge and response and verify the exact datagram length, bytes charged and payload.",
+    "Generate budgets around the overhead, challenge and expansion thresholds. Verify that refusal commits no probe or debit.",
+    "Return a short probe response, duplicate it and complete the expanded exchange separately.",
+    "Deliver a matching response via the original path and verify the candidate identity."
+  ],
+  "expected_result": "Every permitted send respects the complete datagram budget. Short probes prove the address separately from the minimum usable datagram size.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0396.cs",
+    "benchmarks/QuicPathValidationRuntimeBenchmarks.cs"
+  ],
+  "status_summary": "Decrypted probe sizing, exact budget admission, short address validation, expansion retries and response padding are checked on candidate and active paths."
+}

@@ -845,11 +845,25 @@ internal sealed class QuicConnectionSendRuntime
         QuicPacketNumberSpace packetNumberSpace,
         ulong packetNumber,
         bool handshakeConfirmed = false)
+        => TryAcknowledgePacket(packetNumberSpace, packetNumber, out _, handshakeConfirmed);
+
+    // Locally emitted resets occupy the start of their retained control payload.
+    internal static ulong? GetResetStreamId(ReadOnlySpan<byte> payload)
+        => !payload.IsEmpty && payload[0] == QuicPacketFrameLegality.HandshakePacketResetStreamFrameType
+            && QuicFrameCodec.TryParseResetStreamFrame(payload, out var reset, out _)
+            ? reset.StreamId
+            : null;
+
+    internal bool TryAcknowledgePacket(
+        QuicPacketNumberSpace packetNumberSpace,
+        ulong packetNumber,
+        out ulong? resetStreamId,
+        bool handshakeConfirmed = false)
     {
         QuicConnectionSentPacketKey key = new(packetNumberSpace, packetNumber);
         bool removedSentPacket = TryRemoveSentPacket(key, out QuicConnectionSentPacket acknowledgedPacket);
         var copies = deliveryHistory?.TakeDelivery(key);
-        bool delivered = retransmissionQueue.TryRemovePendingRetransmission(key, copies);
+        bool delivered = retransmissionQueue.TryRemovePendingRetransmission(key, copies, out resetStreamId);
         ReadOnlyMemory<byte> payload = acknowledgedPacket.PlaintextPayload;
         if (copies is not null)
         {
@@ -880,6 +894,7 @@ internal sealed class QuicConnectionSendRuntime
             return false;
         }
 
+        resetStreamId ??= GetResetStreamId(payload.Span);
         _ = TrySuppressResetStreamRetransmissionForAcknowledgedStreamData(payload.Span);
         if (removedSentPacket)
         {

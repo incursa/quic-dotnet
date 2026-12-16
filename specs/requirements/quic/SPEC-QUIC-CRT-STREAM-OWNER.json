@@ -1,0 +1,153 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-STREAM-OWNER",
+  "artifact_type": "specification",
+  "title": "Connection ownership and reset delivery for QUIC streams",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-STREAM-OWNER-0001",
+    "WI-QUIC-STREAM-OWNER-0001",
+    "VER-QUIC-STREAM-OWNER-0001"
+  ],
+  "capability": "stream-owner",
+  "purpose": "Maintain live stream records under reducer ownership. Propagate terminal errors to pending operations and reconcile reset acknowledgments before releasing recovery payloads.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0428",
+      "title": "Published stream ownership",
+      "statement": "The connection reducer MUST record each published stream ID with its initiator and direction when it opens locally or enters the peer accept queue.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0428.cs::Registry"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0428",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0429",
+      "title": "Terminal registry disposal",
+      "statement": "Terminal cleanup MUST remove the connection's live stream records without erasing the protocol outcomes used by existing handles.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §10.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0428.cs::TerminalOwner"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0429",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0430",
+      "title": "Reset delivery isolation",
+      "statement": "An acknowledgment for a different control packet MUST NOT advance a reset sender to Reset Recvd.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0428.cs::ResetAck"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0430",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0431",
+      "title": "Late reset delivery",
+      "statement": "An ACK of a lost reset still awaiting repair MUST complete the original reset sender and remove the pending copy.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0428.cs::LateResetAck"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0431",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0432",
+      "title": "Stream record retirement",
+      "statement": "The connection owner MUST retire a published stream from the live registry when its last direction closes.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §3.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0428.cs::Retire"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0432",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

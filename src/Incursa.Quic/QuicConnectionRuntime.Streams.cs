@@ -458,6 +458,7 @@ internal sealed partial class QuicConnectionRuntime
                     return true;
                 }
 
+                streamRegistry.Publish(congestionCommittedStreamId.Value, QuicConnectionStreamOwnership.Local, lastTransitionTicks);
                 openCompletion!.TrySetResult(congestionCommittedStreamId.Value);
                 return true;
             }
@@ -484,6 +485,7 @@ internal sealed partial class QuicConnectionRuntime
             protectedPacket);
         AppendLifecycleTimerEffects(ref effects);
 
+        streamRegistry.Publish(committedStreamId.Value, QuicConnectionStreamOwnership.Local, lastTransitionTicks);
         openCompletion!.TrySetResult(committedStreamId.Value);
         return true;
     }
@@ -2198,7 +2200,7 @@ internal sealed partial class QuicConnectionRuntime
         out Exception? exception)
     {
         exception = null;
-        bool stateChanged = false;
+        bool stateChanged = TryFlushPendingStreamResets(ref effects);
         int queuedWritesBefore = applicationSendQueue.Count;
         bool observeApplicationSendTurn = HasApplicationSendTurnObservation();
         bool observeQueuedSendBurst = HasQueuedSendBurstObservation();
@@ -3628,6 +3630,12 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
+        if (applicationErrorCode > QuicVariableLengthInteger.MaxValue)
+        {
+            completion.TrySetException(new ArgumentOutOfRangeException(nameof(applicationErrorCode)));
+            return false;
+        }
+
         if (!streamRegistry.Bookkeeping.TryAbortLocalStreamWrites(
             streamId,
             out ulong finalSize,
@@ -3643,45 +3651,10 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        TryRemoveQueuedApplicationSendsForStream(streamId, ref effects);
-
-        if (!TryBuildOutboundResetPayload(streamId, applicationErrorCode, finalSize, out byte[] streamPayload))
-        {
-            completion.TrySetException(new InvalidOperationException("The connection runtime could not build the stream reset payload."));
-            return false;
-        }
-
-        if (!TryProtectAndAccountApplicationPayload(
-            streamPayload,
-            "The connection runtime could not protect the stream reset packet.",
-            "The connection cannot send the stream reset packet.",
-            ref effects,
-            out QuicConnectionActivePathRecord currentPath,
-            out QuicConnectionPathAmplificationState updatedAmplificationState,
-            out ReadOnlyMemory<byte> protectedPacket,
-            out exception))
-        {
-            completion.TrySetException(MaterializeApplicationSendException(exception!));
-            return false;
-        }
-
-        activePath = currentPath with
-        {
-            AmplificationState = updatedAmplificationState,
-        };
-
-        AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
-            currentPath.Identity,
-            protectedPacket));
-
-        TryReleasePeerStreamCapacity(streamId, ref effects);
-        _ = sendRuntime.TrySuppressRetransmissionForStream(streamId);
-        NotifyStreamObservers(
-            streamId,
-            new QuicStreamNotification(
-                QuicStreamNotificationKind.WriteAborted,
-                CreateLocalOperationAbortedException("The local write side was aborted.")));
-
+        CommitStreamReset(
+            new QuicResetStreamFrame(streamId, applicationErrorCode, finalSize),
+            CreateLocalOperationAbortedException("The local write side was aborted."),
+            ref effects);
         completion.TrySetResult();
         return true;
     }
@@ -3741,7 +3714,6 @@ internal sealed partial class QuicConnectionRuntime
 
         _ = streamRegistry.Bookkeeping.TryMarkLocalStopSendingFrameSent(streamId, out _);
         TryReleasePeerStreamCapacity(streamId, ref effects);
-        _ = sendRuntime.TrySuppressRetransmissionForStream(streamId);
         NotifyStreamObservers(
             streamId,
             new QuicStreamNotification(
@@ -3873,7 +3845,14 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        if (!streamRegistry.Bookkeeping.TryPeekPeerStreamCapacityRelease(streamId, out QuicMaxStreamsFrame maxStreamsFrame))
+        bool release = streamRegistry.Bookkeeping.TryPeekPeerStreamCapacityRelease(
+            streamId, out QuicMaxStreamsFrame maxStreamsFrame, out bool closed);
+        if (closed)
+        {
+            streamRegistry.TryRemoveStream(streamId);
+        }
+
+        if (!release)
         {
             return false;
         }
@@ -7717,56 +7696,114 @@ internal sealed partial class QuicConnectionRuntime
         return true;
     }
 
-    private bool TryHandleStopSendingFrame(QuicStopSendingFrame stopSendingFrame, ref QuicConnectionEffectAccumulator effects)
+    private bool TryHandleStopSendingFrame(
+        QuicStopSendingFrame frame,
+        out QuicTransportErrorCode errorCode,
+        ref QuicConnectionEffectAccumulator effects)
     {
-        if (!streamRegistry.Bookkeeping.TryReceiveStopSendingFrame(
-            stopSendingFrame,
-            out QuicResetStreamFrame resetStreamFrame,
-            out QuicTransportErrorCode errorCode))
+        if (!streamRegistry.Bookkeeping.TryReceiveStopSendingFrame(frame, out var reset, out errorCode))
         {
-            _ = errorCode;
+            // Delayed copies after a committed reset or an acknowledged FIN are harmless.
+            return errorCode == default;
+        }
+
+        QueuePeerStreamOnce(frame.StreamId);
+        CommitStreamReset(reset, CreateStreamWriteAbortedException(frame.ApplicationProtocolErrorCode), ref effects);
+        return true;
+    }
+
+    private void QueuePeerStreamOnce(ulong streamId)
+    {
+        if (streamRegistry.Bookkeeping.TryMarkPeerAcceptQueued(streamId))
+        {
+            TryQueueInboundStreamId(streamId);
+        }
+    }
+
+    private void CommitStreamReset(
+        QuicResetStreamFrame reset,
+        Exception writeError,
+        ref QuicConnectionEffectAccumulator effects)
+    {
+        TryRemoveQueuedApplicationSendsForStream(reset.StreamId, ref effects);
+        _ = sendRuntime.TrySuppressRetransmissionForStream(reset.StreamId);
+        FailPendingStreamWrites(reset.StreamId, writeError);
+        NotifyStreamObservers(reset.StreamId, new QuicStreamNotification(QuicStreamNotificationKind.WriteAborted, writeError));
+
+        // The state machine commits each sender once. Only admission can be retried.
+        if (pendingStreamResets is { Count: > 0 } || !TrySendStreamReset(reset, ref effects))
+        {
+            if (terminalState is null && !IsDisposed)
+            {
+                (pendingStreamResets ??= new()).Enqueue(reset);
+            }
+        }
+    }
+
+    private void FailPendingStreamWrites(ulong streamId, Exception error)
+    {
+        List<StreamActionRequestCompletionSource>? failed = null;
+        lock (pendingStreamActionRequestsGate)
+        {
+            foreach (var (id, request) in pendingStreamActionRequests)
+            {
+                if (request.StreamId != streamId
+                    || request.ActionKind is not (QuicConnectionStreamActionKind.Write or QuicConnectionStreamActionKind.Finish))
+                {
+                    continue;
+                }
+
+                pendingStreamActionRequests.Remove(id);
+                if (request.TryClearQueuedForWriteRetry())
+                {
+                    pendingStreamWriteRetryRequests.Remove(id, out _, out _);
+                }
+
+                (failed ??= []).Add(request);
+            }
+        }
+
+        if (failed is not null)
+        {
+            foreach (var request in failed)
+            {
+                request.TrySetException(error);
+            }
+        }
+    }
+
+    private bool TryFlushPendingStreamResets(ref QuicConnectionEffectAccumulator effects)
+    {
+        bool sent = false;
+        while (pendingStreamResets is { Count: > 0 } queue && TrySendStreamReset(queue.Peek(), ref effects))
+        {
+            queue.Dequeue();
+            sent = true;
+        }
+
+        return sent;
+    }
+
+    private bool TrySendStreamReset(QuicResetStreamFrame reset, ref QuicConnectionEffectAccumulator effects)
+    {
+        if (!TryValidateStreamSendBoundary(out _)
+            || !TryBuildOutboundResetPayload(reset.StreamId, reset.ApplicationProtocolErrorCode, reset.FinalSize, out byte[] payload)
+            || !TryProtectAndAccountApplicationPayload(
+                payload,
+                "The connection runtime could not protect the stream reset packet.",
+                "The connection cannot send the stream reset packet.",
+                ref effects,
+                out var currentPath,
+                out var updatedAmplificationState,
+                out var protectedPacket,
+                out _))
+        {
             return false;
         }
 
-        NotifyStreamObservers(
-            stopSendingFrame.StreamId,
-            new QuicStreamNotification(
-                QuicStreamNotificationKind.WriteAborted,
-                CreateStreamWriteAbortedException(stopSendingFrame.ApplicationProtocolErrorCode)));
-
-        if (!TryBuildOutboundResetPayload(
-            resetStreamFrame.StreamId,
-            resetStreamFrame.ApplicationProtocolErrorCode,
-            resetStreamFrame.FinalSize,
-            out byte[] streamPayload))
-        {
-            return false;
-        }
-
-        if (!TryProtectAndAccountApplicationPayload(
-            streamPayload,
-            "The connection runtime could not protect the stream reset packet.",
-            "The connection cannot send the stream reset packet.",
-            ref effects,
-            out QuicConnectionActivePathRecord currentPath,
-            out QuicConnectionPathAmplificationState updatedAmplificationState,
-            out ReadOnlyMemory<byte> protectedPacket,
-            out Exception? exception))
-        {
-            _ = exception;
-            return false;
-        }
-
-        activePath = currentPath with
-        {
-            AmplificationState = updatedAmplificationState,
-        };
-
-        AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
-            currentPath.Identity,
-            protectedPacket));
-
-        TryReleasePeerStreamCapacity(stopSendingFrame.StreamId, ref effects);
+        activePath = currentPath with { AmplificationState = updatedAmplificationState };
+        AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(currentPath.Identity, protectedPacket));
+        TryReleasePeerStreamCapacity(reset.StreamId, ref effects);
         return true;
     }
 
@@ -7777,6 +7814,7 @@ internal sealed partial class QuicConnectionRuntime
             Console.Error.WriteLine($"app-rx queue-inbound-stream role={tlsState.Role} stream={streamId}.");
         }
 
+        streamRegistry.Publish(streamId, QuicConnectionStreamOwnership.Remote, lastTransitionTicks);
         _ = inboundStreamIds.Writer.TryWrite(streamId);
     }
 
@@ -7800,6 +7838,8 @@ internal sealed partial class QuicConnectionRuntime
 
     private void CompletePendingStreamOperations(Exception completionException)
     {
+        streamRegistry.Clear();
+        pendingStreamResets = null;
         CompleteInboundStreamQueue(completionException);
         CompleteInboundDatagramQueue(completionException);
         CompletePendingStreamOpenRequests(completionException);

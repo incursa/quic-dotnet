@@ -40,10 +40,12 @@ public sealed class REQ_QUIC_RFC9000_S19P17_0001
 
         QuicConnectionSendDatagramEffect send = Assert.Single(result.Effects.OfType<QuicConnectionSendDatagramEffect>());
         Assert.Equal(MigratedPath, send.PathIdentity);
-        Assert.True(QuicFrameCodec.TryParsePathChallengeFrame(
+        Assert.True(QuicS8P2PathValidationTestSupport.TryOpenPathChallengePayload(
+            runtime,
             send.Datagram.Span,
             out QuicPathChallengeFrame parsedChallenge,
-            out int bytesConsumed));
+            out int bytesConsumed,
+            out _));
         Assert.Equal(QuicPathValidation.PathChallengeDataLength + 1, bytesConsumed);
         Assert.Equal(QuicPathValidation.PathChallengeDataLength, parsedChallenge.Data.Length);
     }
@@ -67,7 +69,7 @@ public sealed class REQ_QUIC_RFC9000_S19P17_0001
         Assert.Contains(firstResult.Effects, effect =>
             effect is QuicConnectionSendDatagramEffect sendDatagramEffect
             && sendDatagramEffect.PathIdentity == MigratedPath
-            && QuicFrameCodec.TryParsePathChallengeFrame(sendDatagramEffect.Datagram.Span, out _, out _));
+            && QuicS8P2PathValidationTestSupport.TryOpenPathChallengePayload(runtime, sendDatagramEffect.Datagram.Span, out _, out _, out _));
 
         Assert.True(runtime.CandidatePaths.TryGetValue(MigratedPath, out QuicConnectionCandidatePathRecord candidatePath));
         long? validationDeadline = candidatePath.Validation.ValidationDeadlineTicks;

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-PATH-MTU-0001",
+  "artifact_type": "work_item",
+  "title": "Path validation datagram size and admission",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0396",
+    "REQ-QUIC-CRT-0397",
+    "REQ-QUIC-CRT-0398",
+    "REQ-QUIC-CRT-0399",
+    "REQ-QUIC-CRT-0400",
+    "REQ-QUIC-CRT-0401",
+    "REQ-QUIC-CRT-0402",
+    "REQ-QUIC-CRT-0403",
+    "RFC9000-S8-2-1-P3-S1-R01",
+    "RFC9000-S8-2-1-P5-S1-R01",
+    "RFC9000-S8-2-1-P6-S1-R01",
+    "RFC9000-S8-2-1-P7-S1-R01",
+    "RFC9000-S8-2-2-P2-S3-R01",
+    "RFC9000-S8-2-3-P2-S3-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PATH-MTU",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "design_links": [
+    "ARC-QUIC-PATH-MTU-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-PATH-MTU-0001"
+  ],
+  "summary": "Path validation datagram size and admission",
+  "planned_changes": "Use protected datagrams for validation when keys exist, fit the path budget including protection overhead and distinguish address proof from minimum datagram size proof.",
+  "verification_plan": "Protected application packet round trips, generated amplification budgets, cross-path response tests and a permanent size-selection benchmark.",
+  "out_of_scope": [
+    "General PMTU discovery above 1200 bytes",
+    "Negotiating connection ID length"
+  ]
+}

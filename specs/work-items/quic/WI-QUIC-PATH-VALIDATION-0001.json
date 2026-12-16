@@ -1,0 +1,46 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-PATH-VALIDATION-0001",
+  "artifact_type": "work_item",
+  "title": "Candidate path timing and response ownership",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0386",
+    "REQ-QUIC-CRT-0387",
+    "REQ-QUIC-CRT-0388",
+    "REQ-QUIC-CRT-0389",
+    "REQ-QUIC-CRT-0390",
+    "REQ-QUIC-CRT-0391",
+    "REQ-QUIC-CRT-0392",
+    "REQ-QUIC-CRT-0393",
+    "REQ-QUIC-CRT-0394",
+    "REQ-QUIC-CRT-0395",
+    "REQ-QUIC-CRT-0071",
+    "REQ-QUIC-CRT-0072",
+    "REQ-QUIC-CRT-0073",
+    "REQ-QUIC-CRT-0102",
+    "RFC9000-S8-2-4-P2-R01",
+    "REQ-QUIC-RFC9000-S8P2P4-0003"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PATH-VALIDATION",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-PATH-VALIDATION-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-PATH-VALIDATION-0001"
+  ],
+  "summary": "Candidate path timing and response ownership",
+  "planned_changes": "Bound candidate validation retries while allowing a slower path to answer any outstanding challenge. Route expiry through the connection owner.",
+  "verification_plan": "Use protected response tests and generated clock boundaries. Exercise candidate lookup and deadline calculation in the path validation benchmark.",
+  "out_of_scope": [
+    "Selecting a new congestion controller",
+    "Changing the policy for intentional active migration"
+  ]
+}

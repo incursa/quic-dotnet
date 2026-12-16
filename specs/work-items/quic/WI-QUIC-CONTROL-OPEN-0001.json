@@ -1,0 +1,38 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-CONTROL-OPEN-0001",
+  "artifact_type": "work_item",
+  "title": "Inbound QUIC streams opened by control frames",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0422",
+    "REQ-QUIC-CRT-0423",
+    "REQ-QUIC-CRT-0424",
+    "REQ-QUIC-CRT-0425",
+    "REQ-QUIC-CRT-0426",
+    "REQ-QUIC-CRT-0427",
+    "REQ-QUIC-RFC9000-0097",
+    "REQ-QUIC-RFC9000-S3P2-0007",
+    "REQ-RFC9000-S19-N10-P2-S1-R-0001",
+    "REQ-RFC9000-S19-N10-P2-S2-R-0001"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CONTROL-OPEN",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "design_links": [
+    "ARC-QUIC-CONTROL-OPEN-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-CONTROL-OPEN-0001"
+  ],
+  "summary": "Inbound QUIC streams opened by control frames",
+  "planned_changes": "Make peer bidirectional streams observable when a control frame arrives first and preserve direction-specific protocol errors.",
+  "verification_plan": "Run REQ_QUIC_CRT_0422 and RFC 9000 stream direction tests with the stream control benchmark.",
+  "out_of_scope": [
+    "Higher-level stream dispatch"
+  ]
+}

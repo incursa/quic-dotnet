@@ -1,0 +1,44 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-STREAM-OWNER-0001",
+  "artifact_type": "verification",
+  "title": "Connection ownership and reset delivery for QUIC streams",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0428",
+    "REQ-QUIC-CRT-0429",
+    "REQ-QUIC-CRT-0430",
+    "REQ-QUIC-CRT-0431",
+    "REQ-QUIC-CRT-0432",
+    "REQ-QUIC-CRT-0087",
+    "REQ-QUIC-CRT-0088",
+    "REQ-QUIC-CRT-0089",
+    "REQ-QUIC-CRT-0090",
+    "REQ-QUIC-CRT-0091",
+    "REQ-QUIC-CRT-0092",
+    "REQ-QUIC-RFC9000-S3P1-0017"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-STREAM-OWNER",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-STREAM-OWNER-0001",
+    "WI-QUIC-STREAM-OWNER-0001"
+  ],
+  "scope": "Connection ownership and reset delivery for QUIC streams",
+  "verification_method": "Run REQ_QUIC_CRT_0428, the stream lifecycle and repair suites, and the stream control benchmark.",
+  "procedure": [
+    "Inspect registry contents at open, inbound acceptance, direction closure and terminal cleanup. Drive stream API calls through the connection dispatcher.",
+    "Deliver protected acknowledgments for a sent reset, lost reset and unrelated control. Verify that only a matching sender advances."
+  ],
+  "expected_result": "Live records match published handles, abort and terminal errors reach waiters, and an ACK consumes only the corresponding reset outcome.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0428.cs",
+    "benchmarks/QuicStreamControlRuntimeBenchmarks.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/QuicStreamLifecycleTestSupport.cs"
+  ],
+  "status_summary": "The reducer cases cover registry publication and disposal, terminal operations, action dispatch, unrelated acknowledgments and delayed acknowledgment of a pending repair."
+}

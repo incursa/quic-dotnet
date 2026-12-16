@@ -164,6 +164,7 @@ public sealed class REQ_QUIC_RFC9000_0454
                 new byte[QuicVersionNegotiation.Version1MinimumDatagramPayloadSize]),
             nowTicks: 2).StateChanged);
 
+        Assert.True(runtime.TryMarkPeerAddressValidatedByAddressValidationToken(nowTicks: 3));
         QuicConnectionTransitionResult startResult = QuicS8P2PathValidationTestSupport.StartCandidatePath(
             runtime,
             candidatePath,

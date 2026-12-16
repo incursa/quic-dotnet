@@ -92,22 +92,8 @@ public sealed class RFC9000_S8P2P2_PathResponse_DeferredFuzzClosure
 
         Assert.Equal(QuicConnectionPhase.Active, runtime.Phase);
         Assert.True(runtime.ActivePath.HasValue);
-        if (respondOnCandidatePath)
-        {
-            Assert.True(responseResult.StateChanged);
-            Assert.Equal(candidatePath, runtime.ActivePath!.Value.Identity);
-            Assert.DoesNotContain(runtime.CandidatePaths, entry => entry.Key == candidatePath);
-        }
-        else
-        {
-            Assert.Equal(activePath, runtime.ActivePath!.Value.Identity);
-            Assert.True(runtime.CandidatePaths.TryGetValue(candidatePath, out QuicConnectionCandidatePathRecord stillPendingCandidate));
-            Assert.False(stillPendingCandidate.Validation.IsValidated);
-            Assert.False(stillPendingCandidate.Validation.IsAbandoned);
-            Assert.DoesNotContain(
-                responseResult.Effects,
-                effect => effect is QuicConnectionPromoteActivePathEffect promote
-                    && promote.PathIdentity == candidatePath);
-        }
+        Assert.True(responseResult.StateChanged);
+        Assert.Equal(candidatePath, runtime.ActivePath!.Value.Identity);
+        Assert.DoesNotContain(runtime.CandidatePaths, entry => entry.Key == candidatePath);
     }
 }

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-RESET-DELIVERY-0001",
+  "artifact_type": "architecture",
+  "title": "Admission and recovery of committed stream resets",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0413",
+    "REQ-QUIC-CRT-0414",
+    "REQ-QUIC-CRT-0415",
+    "REQ-QUIC-CRT-0416",
+    "REQ-QUIC-CRT-0417",
+    "REQ-QUIC-CRT-0418",
+    "REQ-QUIC-CRT-0419",
+    "REQ-QUIC-CRT-0420",
+    "REQ-QUIC-CRT-0421"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RESET-DELIVERY",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "purpose": "Preserve peer and local cancellation when congestion or amplification budget delays the first reset transmission.",
+  "design_summary": "At reset commitment release the producer and abandon stream data. Hold the immutable control in a connection-owned FIFO only on backpressure. Drain on progress until blocked, transfer accepted packets to loss recovery and discard waiting controls on terminal cleanup.",
+  "key_components": [
+    "QuicConnectionRuntime.Streams",
+    "QuicConnectionRuntime.Routing",
+    "QuicConnectionSendRuntime"
+  ],
+  "edge_cases_and_constraints": [
+    "No queued application data",
+    "Reset of several streams in one packet",
+    "Repeated stop before admission",
+    "Close during backpressure"
+  ]
+}

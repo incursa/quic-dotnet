@@ -44,7 +44,7 @@ public sealed class REQ_QUIC_RFC9000_0152
     [Requirement("RFC9000-S3-5-P6-S1-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
-    public void TryReceiveStopSendingFrame_RejectsStreamsThatHaveAlreadyBeenResetByThePeer()
+    public void TryReceiveStopSendingFrame_ResetsOnlyTheRemainingSendingDirection()
     {
         QuicConnectionStreamState state = QuicConnectionStreamStateTestHelpers.CreateState();
 
@@ -64,15 +64,15 @@ public sealed class REQ_QUIC_RFC9000_0152
         Assert.True(state.TryGetStreamSnapshot(streamId.Value, out QuicConnectionStreamSnapshot snapshot));
         Assert.Equal(QuicStreamReceiveState.ResetRecvd, snapshot.ReceiveState);
 
-        Assert.False(state.TryReceiveStopSendingFrame(
+        Assert.True(state.TryReceiveStopSendingFrame(
             new QuicStopSendingFrame(streamId.Value, 0x44),
             out QuicResetStreamFrame resetStreamFrame,
             out errorCode));
-        Assert.Equal(default, resetStreamFrame);
-        Assert.Equal(QuicTransportErrorCode.StreamStateError, errorCode);
+        Assert.Equal(new QuicResetStreamFrame(streamId.Value, 0x44, 0), resetStreamFrame);
+        Assert.Equal(default, errorCode);
 
         Assert.True(state.TryGetStreamSnapshot(streamId.Value, out snapshot));
-        Assert.Equal(QuicStreamSendState.Ready, snapshot.SendState);
+        Assert.Equal(QuicStreamSendState.ResetSent, snapshot.SendState);
         Assert.Equal(QuicStreamReceiveState.ResetRecvd, snapshot.ReceiveState);
     }
 
@@ -127,7 +127,7 @@ public sealed class REQ_QUIC_RFC9000_0152
     [Requirement("RFC9000-S3-5-P6-S1-R01")]
     [CoverageType(RequirementCoverageType.Fuzz)]
     [Trait("Category", "Fuzz")]
-    public void Fuzz_TryReceiveStopSendingFrame_AcceptsOnlyStreamsNotAlreadyResetByThePeer()
+    public void Fuzz_TryReceiveStopSendingFrame_AcceptsIndependentSendersRegardlessOfReceiveReset()
     {
         for (int streamIndex = 0; streamIndex < 5; streamIndex++)
         {
@@ -154,12 +154,12 @@ public sealed class REQ_QUIC_RFC9000_0152
             Assert.Equal(default, errorCode);
             Assert.Equal(default, maxDataFrame);
 
-            Assert.False(resetState.TryReceiveStopSendingFrame(
+            Assert.True(resetState.TryReceiveStopSendingFrame(
                 new QuicStopSendingFrame(resetStreamId.Value, 0x50UL + (ulong)streamIndex),
-                out QuicResetStreamFrame rejectedResetStreamFrame,
+                out QuicResetStreamFrame independentReset,
                 out errorCode));
-            Assert.Equal(default, rejectedResetStreamFrame);
-            Assert.Equal(QuicTransportErrorCode.StreamStateError, errorCode);
+            Assert.Equal(new QuicResetStreamFrame(resetStreamId.Value, 0x50UL + (ulong)streamIndex, 0), independentReset);
+            Assert.Equal(default, errorCode);
         }
     }
 
