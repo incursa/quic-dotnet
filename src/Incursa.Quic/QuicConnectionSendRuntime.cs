@@ -744,9 +744,6 @@ internal sealed class QuicConnectionSendRuntime
 
         if (packet.AckEliciting && !packet.ProbePacket)
         {
-            ProbeTimeoutCount = QuicRecoveryTiming.ResetProbeTimeoutBackoffCount(
-                ProbeTimeoutCount,
-                ackElicitingPacketSent: true);
             LossDetectionDeadlineMicros = null;
         }
 
@@ -1046,6 +1043,32 @@ internal sealed class QuicConnectionSendRuntime
         }
 
         return updated;
+    }
+
+    internal bool TryQueueProbeCopy(QuicConnectionSentPacketKey key)
+    {
+        if (!sentPackets.TryGetValue(key, out QuicConnectionSentPacket packet)
+            || !packet.Retransmittable || !packet.AckEliciting)
+        {
+            return false;
+        }
+
+        // The original remains independently acknowledgeable. A queued probe may
+        // outlive its source, so it cannot borrow pooled storage or release tokens.
+        retransmissionQueue.QueueRetransmission(new QuicConnectionRetransmissionPlan(
+            packet.PacketNumberSpace,
+            packet.PacketNumber,
+            packet.PayloadBytes,
+            packet.SentAtMicros,
+            packet.ProbePacket,
+            packet.CryptoMetadata,
+            packet.PacketBytes.ToArray(),
+            packet.PacketProtectionLevel,
+            packet.StreamId,
+            packet.StreamIds,
+            packet.PlaintextPayload.ToArray(),
+            packet.OneRttKeyPhase));
+        return true;
     }
 
     /// <summary>

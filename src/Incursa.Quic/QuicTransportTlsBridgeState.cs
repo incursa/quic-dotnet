@@ -1641,6 +1641,7 @@ internal sealed class QuicTransportTlsBridgeState
             InitialMaxStreamDataUni = parameters.InitialMaxStreamDataUni,
             InitialMaxStreamsBidi = parameters.InitialMaxStreamsBidi,
             InitialMaxStreamsUni = parameters.InitialMaxStreamsUni,
+            AckDelayExponent = parameters.AckDelayExponent,
             MaxAckDelay = parameters.MaxAckDelay,
             DisableActiveMigration = parameters.DisableActiveMigration,
             PreferredAddress = ClonePreferredAddress(parameters.PreferredAddress),
@@ -1712,6 +1713,7 @@ internal sealed class QuicTransportTlsBridgeState
             && left.InitialMaxStreamDataUni == right.InitialMaxStreamDataUni
             && left.InitialMaxStreamsBidi == right.InitialMaxStreamsBidi
             && left.InitialMaxStreamsUni == right.InitialMaxStreamsUni
+            && left.AckDelayExponent == right.AckDelayExponent
             && left.MaxAckDelay == right.MaxAckDelay
             && left.DisableActiveMigration == right.DisableActiveMigration
             && AreEquivalent(left.PreferredAddress, right.PreferredAddress)

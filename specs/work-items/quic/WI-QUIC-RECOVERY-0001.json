@@ -1,0 +1,51 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "WI-QUIC-RECOVERY-0001",
+  "artifact_type": "work_item",
+  "title": "ACK delay, loss dispatch and probe accounting",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0302",
+    "REQ-QUIC-CRT-0303",
+    "REQ-QUIC-CRT-0304",
+    "REQ-QUIC-CRT-0305",
+    "REQ-QUIC-CRT-0306",
+    "REQ-QUIC-CRT-0307",
+    "REQ-QUIC-CRT-0308",
+    "REQ-QUIC-CRT-0309",
+    "REQ-QUIC-CRT-0310",
+    "REQ-QUIC-CRT-0311",
+    "REQ-QUIC-CRT-0312",
+    "REQ-QUIC-CRT-0313",
+    "REQ-QUIC-CRT-0314",
+    "REQ-QUIC-CRT-0315",
+    "REQ-QUIC-CRT-0316",
+    "REQ-QUIC-CRT-0317",
+    "REQ-QUIC-CRT-0318",
+    "REQ-QUIC-CRT-0319",
+    "REQ-QUIC-CRT-0320",
+    "REQ-QUIC-CRT-0321",
+    "REQ-QUIC-CRT-0322",
+    "REQ-QUIC-CRT-0323"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RECOVERY",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "design_links": [
+    "ARC-QUIC-RECOVERY-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-RECOVERY-0001"
+  ],
+  "summary": "ACK delay, loss dispatch and probe accounting",
+  "planned_changes": "Validate both delay parameters and apply defaults. Separate ACK retirement from reordering history. Dispatch loss and probe deadlines separately and preserve original packet ownership.",
+  "verification_plan": "Use deterministic microsecond deadlines, protected datagrams, parameter round trips, generated histories and hot path benchmarks.",
+  "out_of_scope": [
+    "Congestion controller selection",
+    "Pacing policy"
+  ]
+}

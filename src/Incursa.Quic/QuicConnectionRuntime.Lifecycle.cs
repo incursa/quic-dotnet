@@ -414,7 +414,7 @@ internal sealed partial class QuicConnectionRuntime
     private void RefreshCurrentProbeTimeoutMicros(long nowTicks)
     {
         _ = nowTicks;
-        ulong maxAckDelayMicros = tlsState.PeerTransportParameters?.MaxAckDelay ?? 0;
+        ulong maxAckDelayMicros = QuicMaxAckDelayPolicy.ToMicroseconds(tlsState.PeerTransportParameters?.MaxAckDelay);
         bool isHandshakeConfirmed = HandshakeConfirmed;
 
         if (!recoveryController.TrySelectPtoDurationAndSpace(

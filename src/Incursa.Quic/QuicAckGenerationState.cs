@@ -70,6 +70,7 @@ internal sealed class QuicAckGenerationState
     // paths allocation-free. Larger histories fall back to ArrayPool only when
     // the retained ACK set is genuinely bigger than the hot-path shape.
     private const int StackPacketRangeCapacity = 32;
+    private const int MaximumSentAckHistory = 32;
     private const int StackAckFramePacketNumberCapacity = 32;
     private const int InitialPacketNumberSpaceCapacity = 32;
 
@@ -123,7 +124,14 @@ internal sealed class QuicAckGenerationState
     {
         SpaceState state = GetOrCreateSpaceState(packetNumberSpace);
         QuicImmediateAckTrigger immediateAckTrigger = QuicImmediateAckTrigger.None;
-        if (ackEliciting && state.LargestAckElicitingPacketNumber is ulong previousLargestAckElicitingPacketNumber)
+        // ACK-of-ACK can retire the largest receipt before a delayed lower packet arrives.
+        ulong? highWater = state.LargestAckElicitingPacketNumber;
+        if (state.LastAckFrameTriggerPacketNumber is ulong last && (!highWater.HasValue || last > highWater))
+        {
+            highWater = last;
+        }
+
+        if (ackEliciting && highWater is ulong previousLargestAckElicitingPacketNumber)
         {
             bool packetIsReordered = packetNumber < previousLargestAckElicitingPacketNumber;
             bool packetHasAckElicitingNumberGap = packetNumber > previousLargestAckElicitingPacketNumber
@@ -167,7 +175,7 @@ internal sealed class QuicAckGenerationState
             immediateAckTrigger = QuicImmediateAckTrigger.HandshakePacket;
         }
 
-        if (congestionExperienced)
+        if (ackEliciting && congestionExperienced)
         {
             state.ImmediateAckRequired = true;
             immediateAckTrigger = QuicImmediateAckTrigger.CongestionExperienced;
@@ -380,7 +388,8 @@ internal sealed class QuicAckGenerationState
 
         if (state.LargestAckElicitingPacketNumber is ulong largestAckElicitingPacketNumber)
         {
-            state.LastAckFrameTriggerPacketNumber = largestAckElicitingPacketNumber;
+            state.LastAckFrameTriggerPacketNumber = Math.Max(
+                state.LastAckFrameTriggerPacketNumber ?? 0, largestAckElicitingPacketNumber);
         }
     }
 
@@ -396,11 +405,24 @@ internal sealed class QuicAckGenerationState
     {
         ArgumentNullException.ThrowIfNull(ackFrame);
 
-        SentAckFrameState ackedRanges = BuildAckFrameRanges(ackFrame);
+        SentAckFrameState ackedRanges = BuildAckFrameRanges(ackFrame, sentAtMicros);
         MarkAckFrameSent(packetNumberSpace, sentAtMicros, ackOnlyPacket);
 
         SpaceState state = GetOrCreateSpaceState(packetNumberSpace);
-        state.SentAckFrames[packetNumber] = ackedRanges;
+        // A one-way sender may never acknowledge our ACK-only packets.
+        // Eviction forgets the association, not the receipts it described.
+        if (state.SentAckFrames.Remove(packetNumber, out var previous))
+        {
+            ReturnAckFrameRanges(previous.AckedRanges);
+        }
+        else if (state.SentAckFrames.Count == MaximumSentAckHistory)
+        {
+            ulong oldest = state.SentAckFrames.Keys.Min();
+            ReturnAckFrameRanges(state.SentAckFrames[oldest].AckedRanges);
+            state.SentAckFrames.Remove(oldest);
+        }
+
+        state.SentAckFrames.Add(packetNumber, ackedRanges);
     }
 
     /// <summary>
@@ -489,6 +511,11 @@ internal sealed class QuicAckGenerationState
         return true;
     }
 
+    internal ulong? GetAckSentAtMicros(QuicPacketNumberSpace space, ulong packetNumber) =>
+        TryGetSpaceState(space, out SpaceState? state) && state.SentAckFrames.TryGetValue(packetNumber, out SentAckFrameState sent)
+            ? sent.SentAtMicros
+            : null;
+
     private static bool AckFrameAcknowledgesPacketNumber(QuicAckFrame ackFrame, ulong packetNumber)
     {
         ulong firstRangeSmallestAcknowledged = ackFrame.LargestAcknowledged - ackFrame.FirstAckRange;
@@ -570,7 +597,7 @@ internal sealed class QuicAckGenerationState
         ranges[rangeCount++] = range;
     }
 
-    private static SentAckFrameState BuildAckFrameRanges(QuicAckFrame frame)
+    private static SentAckFrameState BuildAckFrameRanges(QuicAckFrame frame, ulong sentAtMicros)
     {
         if (frame.FirstAckRange > frame.LargestAcknowledged)
         {
@@ -586,7 +613,7 @@ internal sealed class QuicAckGenerationState
             ranges[rangeIndex++] = new PacketRange(additionalRange.SmallestAcknowledged, additionalRange.LargestAcknowledged);
         }
 
-        return new SentAckFrameState(ranges, rangeCount);
+        return new SentAckFrameState(ranges, rangeCount, sentAtMicros);
     }
 
     private static void ReturnAckFrameRanges(PacketRange[] ranges)
@@ -694,7 +721,7 @@ internal sealed class QuicAckGenerationState
 
     private readonly record struct PacketRange(ulong Smallest, ulong Largest);
 
-    private readonly record struct SentAckFrameState(PacketRange[] AckedRanges, int AckedRangeCount);
+    private readonly record struct SentAckFrameState(PacketRange[] AckedRanges, int AckedRangeCount, ulong SentAtMicros);
 
     private sealed class SpaceState
     {

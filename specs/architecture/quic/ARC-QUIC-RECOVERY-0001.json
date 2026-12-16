@@ -1,0 +1,54 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "ARC-QUIC-RECOVERY-0001",
+  "artifact_type": "architecture",
+  "title": "ACK delay, loss dispatch and probe accounting",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0302",
+    "REQ-QUIC-CRT-0303",
+    "REQ-QUIC-CRT-0304",
+    "REQ-QUIC-CRT-0305",
+    "REQ-QUIC-CRT-0306",
+    "REQ-QUIC-CRT-0307",
+    "REQ-QUIC-CRT-0308",
+    "REQ-QUIC-CRT-0309",
+    "REQ-QUIC-CRT-0310",
+    "REQ-QUIC-CRT-0311",
+    "REQ-QUIC-CRT-0312",
+    "REQ-QUIC-CRT-0313",
+    "REQ-QUIC-CRT-0314",
+    "REQ-QUIC-CRT-0315",
+    "REQ-QUIC-CRT-0316",
+    "REQ-QUIC-CRT-0317",
+    "REQ-QUIC-CRT-0318",
+    "REQ-QUIC-CRT-0319",
+    "REQ-QUIC-CRT-0320",
+    "REQ-QUIC-CRT-0321",
+    "REQ-QUIC-CRT-0322",
+    "REQ-QUIC-CRT-0323"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RECOVERY",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "purpose": "Keep elapsed microseconds separate from wire representations and select one reason per recovery timer.",
+  "design_summary": "Translate transport parameters at the timing boundary and scale ACK Delay once at the packet boundary. Keep up to 32 sent ACK snapshots per space. Eviction releases only the snapshot and never retires receipts. Fit padded Initial control packets to the route budget after computing the encoded Length width. Keep per-space acknowledgment history and a shared path estimator. Service eligible loss ahead of probes. Retain original flight accounting when scheduling a copy. Anchor the client validation timeout until progress or key change.",
+  "key_components": [
+    "QuicHandshakeFlowCoordinator.cs",
+    "QuicMaxAckDelayPolicy.cs",
+    "QuicTransportParametersCodec.cs",
+    "QuicAckGenerationState.cs",
+    "QuicRecoveryTiming.cs",
+    "QuicConnectionRuntime.Routing.cs",
+    "QuicConnectionRuntime.Protocol.cs",
+    "QuicConnectionSendRuntime.cs"
+  ],
+  "edge_cases_and_constraints": [
+    "Distinguish packet zero from absent history. A delayed or duplicate notification cannot advance two recovery events.",
+    "Probe backoff is shared across spaces. Only the unvalidated client needs a timer without outstanding data."
+  ]
+}

@@ -91,9 +91,14 @@ public sealed class REQ_QUIC_RFC9002_StateAccounting_DeferredFuzzClosure
 
         foreach (int ptoCount in new[] { 0, 1, 3 })
         {
-            Assert.Equal(0, QuicRecoveryTiming.ResetProbeTimeoutBackoffCount(
-                ptoCount,
-                ackElicitingPacketSent: true));
+            var recovery = new QuicRecoveryController();
+            for (int i = 0; i < ptoCount; i++)
+            {
+                recovery.RecordProbeTimeoutExpired();
+            }
+
+            recovery.RecordPacketSent(QuicPacketNumberSpace.Handshake, 0, 100);
+            Assert.Equal(ptoCount, recovery.ProbeTimeoutBackoffCount);
         }
 
         foreach (QuicPacketNumberSpace packetNumberSpace in new[]

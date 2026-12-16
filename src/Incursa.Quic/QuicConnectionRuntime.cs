@@ -48,7 +48,6 @@ internal sealed partial class QuicConnectionRuntime :
     // sequence is used for duplicate checks and route registration.
     private const ulong PreferredAddressConnectionIdSequence = 1;
     private const ulong ApplicationSendDelayMicros = 1_000UL;
-    private const ulong DefaultMaxAckDelayMicros = QuicMaxAckDelayPolicy.DefaultMaxAckDelayMicros;
     private const string CongestionControllerExhaustedMessage = "The congestion controller cannot send another ordinary packet.";
     private static readonly InvalidOperationException CongestionControllerExhaustedException =
         new(CongestionControllerExhaustedMessage);

@@ -1,0 +1,612 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "SPEC-QUIC-CRT-RECOVERY",
+  "artifact_type": "specification",
+  "title": "ACK delay, loss dispatch and probe accounting",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-RECOVERY-0001",
+    "WI-QUIC-RECOVERY-0001",
+    "VER-QUIC-RECOVERY-0001"
+  ],
+  "capability": "ack-loss-pto",
+  "purpose": "Bind transport delay fields to recovery timing and distinguish outstanding data from detected loss.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0302",
+      "title": "Delay Limit",
+      "statement": "The transport parameter codec MUST reject max_ack_delay values of 16384 milliseconds or larger.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §18.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0302.cs::DelayParameterBounds"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0302",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0303",
+      "title": "Exponent Limit",
+      "statement": "The transport parameter codec MUST reject ack_delay_exponent values above 20.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §18.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0302.cs::DelayParameterBounds"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S18-N2-P4-N26-R-0001",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0304",
+      "title": "Delay Units",
+      "statement": "The endpoint MUST convert the advertised max_ack_delay from milliseconds to microseconds for scheduling, using 25 milliseconds when absent.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §18.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0302.cs::DeadlineUsesMilliseconds"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0304",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0305",
+      "title": "Encode Delay",
+      "statement": "The sender MUST divide measured microseconds by two raised to its ACK delay exponent, defaulting to three, rounding down for transmission.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §19.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0302.cs::DelayWireRoundTrip"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0305",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0306",
+      "title": "Decode Delay",
+      "statement": "The receiver MUST scale the ACK Delay field by two raised to the peer exponent, defaulting to three, without wrapping the microsecond result.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §19.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0302.cs::DelayWireRoundTrip"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0306",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0307",
+      "title": "Feedback",
+      "statement": "A non-ack-eliciting packet alone MUST NOT trigger an ACK-only response even with a gap or ECN congestion marking.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0307.cs::NonElicitingCeDoesNotSolicitAck"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S13-N2-N1-P4-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0308",
+      "title": "Deadline",
+      "statement": "The receiver MUST acknowledge an eliciting application packet within its advertised delay even after retiring earlier ACK ranges.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0307.cs::AckRetirementPreservesReordering"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S13-N2-N1-P2-R-0002",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0309",
+      "title": "First Sample",
+      "statement": "The sender MUST sample packet zero when it is the largest newly acknowledged packet and elicits an acknowledgment.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0309.cs::PacketZeroSamplesOnce"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S5-N1-P1-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0310",
+      "title": "Timestamp",
+      "statement": "The sender MUST NOT substitute time zero for a missing send timestamp when processing a mixed ACK.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §5.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0309.cs::MixedAckUsesLargestTimestamp"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S5-N1-P6-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0311",
+      "title": "Remaining Delay",
+      "statement": "After a later acknowledgment in the same space the sender MUST retain the earliest remaining time threshold for an eligible packet below the packet threshold.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §6.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0311.cs::GeneratedThresholdsRespectSpace"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S6-N1-N2-P3-S1-R-0001",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0312",
+      "title": "Priority",
+      "statement": "A pending loss deadline MUST take precedence over PTO across packet number spaces.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §6.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0311.cs::LossExpiryIsNotPto"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S6-N2-N1-P12-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0313",
+      "title": "Dispatch",
+      "statement": "At a loss deadline the runtime MUST process eligible losses in the selected space and rearm recovery without advancing probe backoff.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §A.9"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0311.cs::LossExpiryIsNotPto"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-SA-N9-P3-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0314",
+      "title": "Retention",
+      "statement": "Selecting retransmittable data for a PTO probe MUST NOT itself remove the original packet from flight or report congestion loss.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §6.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0314.cs::ProbeKeepsOriginalInFlight"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S6-N2-P3-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0315",
+      "title": "Backoff",
+      "statement": "The sender MUST preserve the shared exponential PTO backoff across sends until qualifying acknowledgment progress or a recovery reset.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §6.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0314.cs::BackoffSurvivesSends"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S6-N2-N1-P9-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0316",
+      "title": "Validation",
+      "statement": "Until confirmation or acknowledgment of Handshake data a client without ack-eliciting packets in flight MUST keep a stable PTO deadline.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §6.2.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0316.cs::ValidationDeadlineDoesNotSlide"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S6-N2-N2-N1-P3-S2-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0317",
+      "title": "Initial Probe",
+      "statement": "Without Handshake keys the client MUST send its validation probe in an Initial datagram of at least 1200 bytes.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §6.2.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0316.cs::InitialProbeIsPadded"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S6-N2-N2-N1-P3-S3-R-0002",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0318",
+      "title": "Handshake Probe",
+      "statement": "With Handshake keys the client MUST send its validation probe in a Handshake packet.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §6.2.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0316.cs::HandshakeProbeUsesHandshakeKeys"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S6-N2-N2-N1-P3-S3-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0319",
+      "title": "Discard",
+      "statement": "Discarding Initial or Handshake keys MUST remove that space from recovery timing and reset PTO backoff.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §6.2.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0316.cs::DiscardAndRetryClearRecovery"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S6-N2-N2-P3-S2-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0320",
+      "title": "Early Expiry",
+      "statement": "An early or obsolete timer notification MUST NOT cause a probe or a loss declaration before the selected deadline.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §6.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0311.cs::EarlyRecoveryDoesNotSend"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0320",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0321",
+      "title": "Application Pto",
+      "statement": "Before confirmation the sender MUST exclude application data from PTO selection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §6.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0311.cs::GeneratedThresholdsRespectSpace"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S6-N2-N1-P7-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0322",
+      "title": "ACK send history",
+      "statement": "The runtime MUST retain the packet number, send time and ranges of standalone application ACKs for retirement within a bounded history of 32 sent ACK frames per space.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.2.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0307.cs::StandaloneAckRetiresOnlyItsOwnRanges"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0322",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0323",
+      "title": "Initial padding budget",
+      "statement": "When a client Initial probe fits in the minimum datagram budget, the sender MUST account for growth of the Length field while padding to exactly 1200 bytes.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECOVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §14.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0316.cs::InitialProbeIsPadded"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0323",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

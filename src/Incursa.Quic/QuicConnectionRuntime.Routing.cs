@@ -1000,6 +1000,12 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
+        if (timerExpiredEvent.TimerKind is QuicConnectionTimerKind.Recovery or QuicConnectionTimerKind.AckDelay
+            && TimerState.GetDueTicks(timerExpiredEvent.TimerKind) is long dueTicks && nowTicks < dueTicks)
+        {
+            return false;
+        }
+
         if (!lifecycleTimerState.TryConsumeTimerExpiration(timerExpiredEvent.TimerKind, timerExpiredEvent.Generation))
         {
             return false;
@@ -1055,22 +1061,29 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        if (!TrySelectRecoveryTimer(nowTicks, out _, out QuicPacketNumberSpace selectedPacketNumberSpace))
+        if (!TrySelectRecoveryTimer(nowTicks, out ulong deadline, out QuicPacketNumberSpace selectedPacketNumberSpace)
+            || deadline > GetElapsedMicros(nowTicks))
         {
+            AppendLifecycleTimerEffects(ref effects);
             return false;
         }
 
-        bool stateChanged = TryRegisterDetectedLosses(nowTicks);
-        bool sentProbe = TrySendRecoveryProbes(selectedPacketNumberSpace, nowTicks, ref effects);
+        // RFC 9002 A.9: a loss alarm is not a PTO, even if another space is overdue.
+        if (TryRegisterDetectedLosses(nowTicks, selectedPacketNumberSpace))
+        {
+            _ = TryFlushPendingRetransmissions(selectedPacketNumberSpace, nowTicks, probePacket: false, ref effects);
+            _ = TryFlushPendingApplicationSendsAfterRecoveryProgress(nowTicks, ref effects);
+            AppendLifecycleTimerEffects(ref effects);
+            return true;
+        }
 
+        bool validationProbe = !recoveryController.HasAnyAckElicitingPacketsInFlight;
+        bool sentProbe = validationProbe
+            ? TrySendLongHeaderAckProbePacket(selectedPacketNumberSpace, nowTicks, probePacket: true, requireAckFrame: false, ref effects)
+            : TrySendRecoveryProbes(selectedPacketNumberSpace, nowTicks, ref effects);
         if (!sentProbe)
         {
-            if (stateChanged)
-            {
-                AppendLifecycleTimerEffects(ref effects);
-            }
-
-            return stateChanged;
+            return false;
         }
 
         recoveryController.RecordProbeTimeoutExpired();
@@ -1096,7 +1109,7 @@ internal sealed partial class QuicConnectionRuntime
         out QuicPacketNumberSpace selectedPacketNumberSpace)
     {
         ulong nowMicros = GetElapsedMicros(nowTicks);
-        ulong maxAckDelayMicros = tlsState.PeerTransportParameters?.MaxAckDelay ?? 0;
+        ulong maxAckDelayMicros = QuicMaxAckDelayPolicy.ToMicroseconds(tlsState.PeerTransportParameters?.MaxAckDelay);
         bool isHandshakeConfirmed = HandshakeConfirmed;
         bool serverAtAntiAmplificationLimit = tlsState.Role == QuicTlsRole.Server
             && (activePath is null
@@ -1111,7 +1124,10 @@ internal sealed partial class QuicConnectionRuntime
             peerAddressValidationComplete,
             tlsState.HandshakeKeysAvailable,
             out selectedRecoveryTimerMicros,
-            out selectedPacketNumberSpace);
+            out selectedPacketNumberSpace,
+            armClientValidation: tlsState.Role == QuicTlsRole.Client
+                && phase == QuicConnectionPhase.Establishing
+                && (initialPacketProtection is not null || tlsState.HandshakeKeysAvailable));
     }
 
     private bool TrySendRecoveryProbes(
@@ -1156,7 +1172,8 @@ internal sealed partial class QuicConnectionRuntime
         }
 
         return selectedPacketNumberSpace == QuicPacketNumberSpace.ApplicationData
-            && TrySendRecoveryPingProbe(ref effects);
+            ? TrySendRecoveryPingProbe(ref effects)
+            : TrySendLongHeaderAckProbePacket(selectedPacketNumberSpace, nowTicks, probePacket: true, requireAckFrame: false, ref effects);
     }
 
     internal bool TrySendRecoveryProbeDatagram(
@@ -1174,7 +1191,16 @@ internal sealed partial class QuicConnectionRuntime
         QuicPacketNumberSpace packetNumberSpace,
         long nowTicks,
         ref QuicConnectionEffectAccumulator effects)
+        => TrySendRecoveryProbeDatagram(packetNumberSpace, nowTicks, ref effects, out _);
+
+    private bool TrySendRecoveryProbeDatagram(
+        QuicPacketNumberSpace packetNumberSpace,
+        long nowTicks,
+        ref QuicConnectionEffectAccumulator effects,
+        out QuicConnectionSentPacketKey? source,
+        QuicConnectionSentPacketKey? previousSource = null)
     {
+        source = null;
         return packetNumberSpace switch
         {
             QuicPacketNumberSpace.Initial => TryFlushInitialPackets(
@@ -1186,7 +1212,7 @@ internal sealed partial class QuicConnectionRuntime
                     nowTicks,
                     probePacket: true,
                     ref effects)
-                || TryPromoteOutstandingProbePacket(QuicPacketNumberSpace.Initial)
+                || TryPromoteOutstandingProbePacket(QuicPacketNumberSpace.Initial, out source, previousSource)
                 && TryFlushPendingRetransmissions(
                     QuicPacketNumberSpace.Initial,
                     nowTicks,
@@ -1201,7 +1227,7 @@ internal sealed partial class QuicConnectionRuntime
                     nowTicks,
                     probePacket: true,
                     ref effects)
-                || TryPromoteOutstandingProbePacket(QuicPacketNumberSpace.Handshake)
+                || TryPromoteOutstandingProbePacket(QuicPacketNumberSpace.Handshake, out source, previousSource)
                 && TryFlushPendingRetransmissions(
                     QuicPacketNumberSpace.Handshake,
                     nowTicks,
@@ -1220,7 +1246,7 @@ internal sealed partial class QuicConnectionRuntime
                     nowTicks,
                     probePacket: true,
                     ref effects)
-                || TryPromoteOutstandingProbePacket(QuicPacketNumberSpace.ApplicationData)
+                || TryPromoteOutstandingProbePacket(QuicPacketNumberSpace.ApplicationData, out source, previousSource)
                 && TryFlushPendingRetransmissions(
                     QuicPacketNumberSpace.ApplicationData,
                     nowTicks,
@@ -1231,7 +1257,14 @@ internal sealed partial class QuicConnectionRuntime
     }
 
     private bool TryPromoteOutstandingProbePacket(QuicPacketNumberSpace packetNumberSpace)
+        => TryPromoteOutstandingProbePacket(packetNumberSpace, out _, null);
+
+    private bool TryPromoteOutstandingProbePacket(
+        QuicPacketNumberSpace packetNumberSpace,
+        out QuicConnectionSentPacketKey? source,
+        QuicConnectionSentPacketKey? previousSource)
     {
+        source = null;
         bool preferStreamData = packetNumberSpace == QuicPacketNumberSpace.ApplicationData;
         bool preferCryptoData = packetNumberSpace is QuicPacketNumberSpace.Initial or QuicPacketNumberSpace.Handshake;
         QuicConnectionSentPacketKey? candidateKey = null;
@@ -1251,6 +1284,14 @@ internal sealed partial class QuicConnectionRuntime
             }
 
             QuicConnectionSentPacket packet = entry.Value;
+            // Prefer distinct stream work on the second probe. CRYPTO can repeat
+            // a flight when it is the only way to make handshake progress.
+            if (previousSource.HasValue && packetNumberSpace == QuicPacketNumberSpace.ApplicationData
+                && (entry.Key == previousSource.Value || packet.ProbePacket))
+            {
+                continue;
+            }
+
             if (!packet.AckEliciting
                 || packet.AckOnlyPacket
                 || !packet.Retransmittable
@@ -1364,11 +1405,8 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        return sendRuntime.TryRegisterLoss(
-            candidateKey.Value.PacketNumberSpace,
-            candidateKey.Value.PacketNumber,
-            handshakeConfirmed: HandshakeConfirmed,
-            scheduleRetransmission: true);
+        source = candidateKey;
+        return sendRuntime.TryQueueProbeCopy(candidateKey.Value);
     }
 
     private static bool IsPreferredOutstandingCryptoProbeCandidate(
@@ -1644,7 +1682,7 @@ internal sealed partial class QuicConnectionRuntime
             return true;
         }
 
-        if (!TrySendRecoveryProbeDatagram(firstPacketNumberSpace, nowTicks, ref effects))
+        if (!TrySendRecoveryProbeDatagram(firstPacketNumberSpace, nowTicks, ref effects, out var firstSource))
         {
             return false;
         }
@@ -1655,7 +1693,8 @@ internal sealed partial class QuicConnectionRuntime
             thirdPacketNumberSpace,
             nowTicks,
             initialAndHandshakeAlreadyCoalesced: false,
-            ref effects);
+            ref effects,
+            firstSource);
         return true;
     }
 
@@ -1685,7 +1724,8 @@ internal sealed partial class QuicConnectionRuntime
         QuicPacketNumberSpace thirdPacketNumberSpace,
         long nowTicks,
         bool initialAndHandshakeAlreadyCoalesced,
-        ref QuicConnectionEffectAccumulator effects)
+        ref QuicConnectionEffectAccumulator effects,
+        QuicConnectionSentPacketKey? firstSource = null)
     {
         if (initialAndHandshakeAlreadyCoalesced)
         {
@@ -1710,7 +1750,7 @@ internal sealed partial class QuicConnectionRuntime
                     ref effects)
                 || TrySendRecoveryProbeDatagram(secondPacketNumberSpace, nowTicks, ref effects)
                 || TrySendRecoveryProbeDatagram(thirdPacketNumberSpace, nowTicks, ref effects)
-                || TrySendRecoveryProbeDatagram(firstPacketNumberSpace, nowTicks, ref effects);
+                || TrySendRecoveryProbeDatagram(firstPacketNumberSpace, nowTicks, ref effects, out _, firstSource);
         }
 
         if (IsInitialAndHandshakePair(firstPacketNumberSpace, secondPacketNumberSpace)
@@ -1732,10 +1772,10 @@ internal sealed partial class QuicConnectionRuntime
         if (IsInitialAndHandshakePair(firstPacketNumberSpace, secondPacketNumberSpace))
         {
             return TrySendRecoveryProbeDatagram(secondPacketNumberSpace, nowTicks, ref effects)
-                || TrySendRecoveryProbeDatagram(firstPacketNumberSpace, nowTicks, ref effects);
+                || TrySendRecoveryProbeDatagram(firstPacketNumberSpace, nowTicks, ref effects, out _, firstSource);
         }
 
-        return TrySendRecoveryProbeDatagram(firstPacketNumberSpace, nowTicks, ref effects);
+        return TrySendRecoveryProbeDatagram(firstPacketNumberSpace, nowTicks, ref effects, out _, firstSource);
     }
 
     internal bool TrySendRecoveryPingProbe(ref List<QuicConnectionEffect>? effects)

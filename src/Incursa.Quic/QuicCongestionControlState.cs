@@ -1407,6 +1407,19 @@ internal sealed class QuicSenderFlowController
     /// <summary>
     /// Builds an ACK frame for the given packet number space.
     /// </summary>
+    internal int LocalAckDelayExponent { get; set; } = QuicMaxAckDelayPolicy.DefaultExponent;
+
+    internal bool TryBuildWireAckFrame(QuicPacketNumberSpace packetNumberSpace, ulong nowMicros, out QuicAckFrame frame)
+    {
+        if (!TryBuildAckFrame(packetNumberSpace, nowMicros, out frame))
+        {
+            return false;
+        }
+
+        frame.AckDelay >>= LocalAckDelayExponent;
+        return true;
+    }
+
     internal bool TryBuildAckFrame(QuicPacketNumberSpace packetNumberSpace, ulong nowMicros, out QuicAckFrame frame)
     {
         return AckGenerationState.TryBuildAckFrame(packetNumberSpace, nowMicros, out frame);

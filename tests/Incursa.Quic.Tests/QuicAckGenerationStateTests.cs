@@ -154,7 +154,7 @@ public sealed class QuicAckGenerationStateTests
     }
 
     [Fact]
-    public void RetiringLargestAckElicitingPacketRefreshesGapDetectionState()
+    public void RetiringLargestReceiptPreservesTheReorderingTrigger()
     {
         QuicAckGenerationState state = new();
         state.RecordProcessedPacket(
@@ -189,7 +189,7 @@ public sealed class QuicAckGenerationStateTests
             ackEliciting: true,
             receivedAtMicros: 1_300);
 
-        Assert.False(state.ShouldSendAckImmediately(QuicPacketNumberSpace.ApplicationData));
+        Assert.True(state.ShouldSendAckImmediately(QuicPacketNumberSpace.ApplicationData));
     }
 
     [Fact]
