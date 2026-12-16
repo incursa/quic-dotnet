@@ -356,7 +356,8 @@
           "https://www.rfc-editor.org/rfc/rfc9002#section-6.2.1"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::Timer"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::Timer",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::CoincidentDeadline"
         ],
         "x_specattest": {
           "project_id": "quic",

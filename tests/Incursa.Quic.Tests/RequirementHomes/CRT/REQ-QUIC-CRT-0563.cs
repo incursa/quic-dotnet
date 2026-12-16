@@ -10,6 +10,7 @@ namespace Incursa.Quic.Tests;
 public sealed class REQ_QUIC_CRT_0563
 {
     private static readonly QuicConnectionPathIdentity Next = new("203.0.113.123", RemotePort: 443);
+    private const long SendTicks = 20;
     private const QuicConnectionTimerKind Recovery = QuicConnectionTimerKind.Recovery;
 
     [Fact]
@@ -144,16 +145,48 @@ public sealed class REQ_QUIC_CRT_0563
         using var runtime = await Prepare();
         var stale = runtime.TimerState.GetGeneration(Recovery);
         long due = runtime.TimerState.GetDueTicks(Recovery)!.Value;
-        var moved = Move(runtime);
+        // Recovery tracks microseconds. A few raw stopwatch ticks can represent
+        // the same send time on a high-frequency clock.
+        const ulong promotedAtMicros = 1_000;
+        long promotedAt = QuicCrtLifecycleRequirementTestSupport.MicrosecondsToTicks(promotedAtMicros);
+        Paths.StartCandidatePath(runtime, Next, 30);
+        var moved = QuicPathMigrationRecoveryTestSupport.ValidatePath(runtime, Next, promotedAt);
         var generation = runtime.TimerState.GetGeneration(Recovery);
+        long current = runtime.TimerState.GetDueTicks(Recovery)!.Value;
+        Assert.NotEmpty(Repairs(runtime, moved));
+        Assert.Equal(QuicCrtLifecycleRequirementTestSupport.MicrosecondsToTicks(
+            promotedAtMicros + runtime.CurrentProbeTimeoutMicros), current);
+        Assert.True(current > due);
         Assert.NotEqual(stale, generation);
         Assert.Contains(moved.Effects, e => e is QuicConnectionArmTimerEffect timer
-            && timer.TimerKind == Recovery && timer.Generation == generation);
-        long current = runtime.TimerState.GetDueTicks(Recovery)!.Value;
-        Assert.True(current > 40);
+            && timer.TimerKind == Recovery && timer.Generation == generation && timer.Priority.DueTicks == current);
         var ignored = runtime.Transition(new QuicConnectionTimerExpiredEvent(due, Recovery, stale), due);
         Assert.DoesNotContain(ignored.Effects, e => e is QuicConnectionSendDatagramEffect);
         Assert.Equal(current, runtime.TimerState.GetDueTicks(Recovery));
+        Assert.Equal(generation, runtime.TimerState.GetGeneration(Recovery));
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-CRT-0575")]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public async Task CoincidentDeadline()
+    {
+        using var runtime = await Prepare();
+        var generation = runtime.TimerState.GetGeneration(Recovery);
+        long due = runtime.TimerState.GetDueTicks(Recovery)!.Value;
+        Paths.StartCandidatePath(runtime, Next, SendTicks);
+        var moved = QuicPathMigrationRecoveryTestSupport.ValidatePath(runtime, Next, SendTicks);
+        Assert.NotEmpty(Repairs(runtime, moved));
+        Assert.Equal(due, runtime.TimerState.GetDueTicks(Recovery));
+        Assert.Equal(generation, runtime.TimerState.GetGeneration(Recovery));
+        Assert.DoesNotContain(moved.Effects, e => e is QuicConnectionArmTimerEffect { TimerKind: Recovery });
+
+        var expiry = new QuicConnectionTimerExpiredEvent(due, Recovery, generation);
+        var probes = runtime.Transition(expiry, due).Effects.OfType<QuicConnectionSendDatagramEffect>().ToArray();
+        Assert.NotEmpty(probes);
+        Assert.All(probes, probe => Assert.Equal(Next, probe.PathIdentity));
+        Assert.DoesNotContain(runtime.Transition(expiry, due).Effects, e => e is QuicConnectionSendDatagramEffect);
     }
 
     [Fact]
@@ -259,7 +292,7 @@ public sealed class REQ_QUIC_CRT_0563
             connectionSendLimit: 8192, localBidirectionalSendLimit: 4096);
         runtime.SetLocalApiEventDispatcher(input =>
         {
-            runtime.Transition(input, 20);
+            runtime.Transition(input, SendTicks);
             return true;
         });
         Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1450));

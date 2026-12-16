@@ -34,6 +34,7 @@
   "verification_method": "Run REQ_QUIC_CRT_0563 with the path validation, packet delivery, repair and stream delivery suites. Exercise QuicMigratedDeliveryBenchmarks with retained application data.",
   "procedure": [
     "Promote a validated candidate with an outstanding STREAM frame. Inspect the path effect, timer generation, opened repair payload, packet numbers and flight accounting. Check failed validation, rebinding and reuse separately.",
+    "Compare the repair send time plus PTO to the scheduled deadline. Promote at the original send instant and, in a separate case, at one millisecond on the test clock. Deliver equal and stale expirations and check the selected path.",
     "Vary the lost fragment, STOP_SENDING order, late source or replacement acknowledgment and local or peer shutdown. Verify final size, separate reset, pending read and exact credit.",
     "Carry an outstanding probe and its original through promotion. Verify a single repair and check delivery via each source."
   ],
@@ -42,5 +43,5 @@
     "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs",
     "benchmarks/QuicMigratedDeliveryBenchmarks.cs"
   ],
-  "status_summary": "Actual final writes crossed validated address and port changes. Protected repairs fit the promoted path and preserved offsets and FIN. Late source and replacement ACKs settled the sender independently of flight, stream reset and pending reads. Return to a cached address emitted repairs during promotion and armed recovery."
+  "status_summary": "Actual final writes crossed validated address and port changes. Protected repairs fit the promoted path and preserved offsets and FIN. Late source and replacement ACKs settled the sender independently of flight, stream reset and pending reads. Return to a cached address emitted repairs during promotion and armed recovery. A distinct deadline invalidated the old wakeup. A coincident deadline probed the promoted path once."
 }
