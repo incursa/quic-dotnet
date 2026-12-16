@@ -1,0 +1,35 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-EVENT-ORDER-0001",
+  "artifact_type": "verification",
+  "title": "QUIC event ordering and monotonic time",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0007",
+    "REQ-QUIC-CRT-0019",
+    "REQ-QUIC-CRT-0037",
+    "REQ-QUIC-CRT-0042",
+    "REQ-QUIC-CRT-0046",
+    "REQ-QUIC-CRT-0058"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-EVENT-ORDER-0001",
+    "WI-QUIC-EVENT-ORDER-0001"
+  ],
+  "scope": "QUIC event ordering and monotonic time",
+  "verification_method": "Run REQ_QUIC_CRT_0007 with the path validation tests and inspect the resulting state and timer actions.",
+  "procedure": [
+    "Queue interleaved input before starting the reader and verify the transition sequence and single reader guard.",
+    "Hold a stream request in the dispatcher and observe state before and after delivery.",
+    "Advance injected time around path and closing deadlines and compare explicit event observations to reducer time."
+  ],
+  "expected_result": "Events remain ordered, queued requests do not mutate stream state before consumption and deadlines advance only with the monotonic input.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0007.cs",
+    "tests/Incursa.Quic.Tests/TestDoubles/FakeMonotonicClock.cs"
+  ],
+  "status_summary": "The dedicated reader consumes network, timer and application requests in order. A held dispatch preserves pre-open state and fake time isolates expiry from event timestamps."
+}

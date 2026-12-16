@@ -1,0 +1,33 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-EVENT-ORDER-0001",
+  "artifact_type": "work_item",
+  "title": "QUIC event ordering and monotonic time",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0007",
+    "REQ-QUIC-CRT-0019",
+    "REQ-QUIC-CRT-0037",
+    "REQ-QUIC-CRT-0042",
+    "REQ-QUIC-CRT-0046",
+    "REQ-QUIC-CRT-0058"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-EVENT-ORDER-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-EVENT-ORDER-0001"
+  ],
+  "summary": "QUIC event ordering and monotonic time",
+  "planned_changes": "Exercise existing ownership contracts at the dedicated reader, explicit transition and application action boundaries.",
+  "verification_plan": "Run REQ_QUIC_CRT_0007 with the path validation tests and inspect the resulting state and timer actions.",
+  "out_of_scope": [
+    "Equivalence across different scheduler implementations",
+    "Wall-clock timestamps exposed by diagnostics"
+  ]
+}

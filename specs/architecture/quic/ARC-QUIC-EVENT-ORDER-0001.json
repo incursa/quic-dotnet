@@ -1,0 +1,34 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-EVENT-ORDER-0001",
+  "artifact_type": "architecture",
+  "title": "QUIC event ordering and monotonic time",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0007",
+    "REQ-QUIC-CRT-0019",
+    "REQ-QUIC-CRT-0037",
+    "REQ-QUIC-CRT-0042",
+    "REQ-QUIC-CRT-0046",
+    "REQ-QUIC-CRT-0058"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Exercise existing ownership contracts at the dedicated reader, explicit transition and application action boundaries.",
+  "design_summary": "The connection inbox has one logical reader. Network, timer and API producers share its ordering. Transition time comes from the explicit tick or the injected monotonic clock. The owner processes an action before completing the application request.",
+  "key_components": [
+    "QuicConnectionRuntime",
+    "QuicConnectionRuntime.Routing",
+    "QuicConnectionTimerState",
+    "FakeMonotonicClock"
+  ],
+  "edge_cases_and_constraints": [
+    "No mutation while the owner has yet to consume an open",
+    "Duplicate owner startup",
+    "Early and stale timer generations",
+    "Explicit time distinct from event observation"
+  ]
+}

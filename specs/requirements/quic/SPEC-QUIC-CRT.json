@@ -198,7 +198,26 @@
       "statement": "The implementation MAY provide a dedicated-owner execution profile with one logical run loop per connection for diagnostics, focused testing, or lower-density deployments.",
       "notes": [
         "The dedicated profile does not change protocol semantics."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EVENT-ORDER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EVENT-ORDER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EVENT-ORDER-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0007.cs::InboxOrder"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0007",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0008",
@@ -433,7 +452,26 @@
     {
       "id": "REQ-QUIC-CRT-0019",
       "title": "Prevent direct mutation from API callers",
-      "statement": "Application-facing APIs MUST enqueue connection or stream actions rather than mutating connection-owned state directly."
+      "statement": "Application-facing APIs MUST enqueue connection or stream actions rather than mutating connection-owned state directly.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EVENT-ORDER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EVENT-ORDER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EVENT-ORDER-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0007.cs::ApiAdmission"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0019",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0020",
@@ -786,7 +824,26 @@
       "statement": "The transition surface MUST accept connection state, one event, and the current monotonic tick value as explicit inputs.",
       "notes": [
         "A reducer-style signature keeps timer-sensitive logic testable."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EVENT-ORDER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EVENT-ORDER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EVENT-ORDER-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0007.cs::ExplicitTicks"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0037",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0038",
@@ -817,7 +874,26 @@
       "statement": "All event sources MUST share the same ordering surface for a given connection owner.",
       "notes": [
         "This is what makes idle-timeout, path-validation, stateless-reset, and close interactions deterministic."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EVENT-ORDER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EVENT-ORDER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EVENT-ORDER-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0007.cs::InboxOrder"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0042",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0043",
@@ -881,7 +957,24 @@
       "trace": {
         "upstream_refs": [
           "monotonic-clock-guide.md"
-        ]
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-EVENT-ORDER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EVENT-ORDER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EVENT-ORDER-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0007.cs::MonotonicDeadline"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0046",
+          "requirement_version": 1
+        }
       },
       "notes": [
         "This keeps timeout behavior immune to NTP or manual clock changes."
@@ -1087,7 +1180,24 @@
       "trace": {
         "upstream_refs": [
           "monotonic-clock-guide.md"
-        ]
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-EVENT-ORDER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EVENT-ORDER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EVENT-ORDER-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0007.cs::MonotonicDeadline"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0058",
+          "requirement_version": 1
+        }
       }
     },
     {
