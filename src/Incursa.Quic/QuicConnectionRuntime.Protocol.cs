@@ -1077,10 +1077,11 @@ internal sealed partial class QuicConnectionRuntime
             payloadOffset += bytesConsumed;
         }
 
-        stateChanged |= TryFlushInitialPackets(ref effects);
-        stateChanged |= TryFlushHandshakePackets(ref effects);
+        bool flushedCrypto = TryFlushInitialPackets(ref effects);
+        flushedCrypto |= TryFlushHandshakePackets(ref effects);
+        stateChanged |= flushedCrypto;
         stateChanged |= TryFlushOneRttCryptoPackets(ref effects);
-        if (processedCryptoFrame && !progressedTranscript && !replayedDuplicateInitialCrypto)
+        if (processedCryptoFrame && !progressedTranscript && !flushedCrypto && !replayedDuplicateInitialCrypto)
         {
             stateChanged |= TryReplayOutstandingCryptoAfterDuplicateInitialIngress(
                 encryptionLevel,
@@ -2558,6 +2559,8 @@ internal sealed partial class QuicConnectionRuntime
         ArgumentNullException.ThrowIfNull(ackFrame);
 
         ulong ackReceivedAtMicros = GetElapsedMicros(nowTicks);
+        bool windowUsed = sendRuntime.FlowController.CongestionControlState.IsWindowFullyUsed
+            || applicationSendQueue.Count > 0;
         ulong[]? rentedNewlyAcknowledgedAckElicitingPacketNumbers = null;
         int newlyAcknowledgedAckElicitingPacketNumberCount = 0;
         bool acknowledgedCurrentOneRttKeyPhasePacket = false;
@@ -2689,10 +2692,12 @@ internal sealed partial class QuicConnectionRuntime
                         new QuicConnectionSentPacketKey(packetNumberSpace, packetNumber),
                         out QuicConnectionSentPacket sentPacket))
                 {
+                    recoveryController.RecordCongestionOutcome(
+                        packetNumberSpace, packetNumber, sentPacket.SentAtMicros, acknowledged: true);
                     stateChanged |= sendRuntime.FlowController.TryRegisterExternallyRetainedAcknowledgment(
                         sentPacket,
                         ackReceivedAtMicros,
-                        pacingLimited: applicationSendQueue.Count > 0);
+                        pacingLimited: windowUsed);
                     largestAcknowledgedPacketSentAtMicros = Math.Max(
                         largestAcknowledgedPacketSentAtMicros,
                         sentPacket.SentAtMicros);
@@ -2727,6 +2732,14 @@ internal sealed partial class QuicConnectionRuntime
                         acknowledgedPathMtuProbes ??= [];
                         acknowledgedPathMtuProbes.Add((pathIdentity, maximumDatagramSizeBytes));
                         stateChanged = true;
+                    }
+                }
+                else
+                {
+                    recoveryController.RecordLateAcknowledgment(packetNumberSpace, packetNumber);
+                    if (sendRuntime.FlowController.AckGenerationState.GetAckSentAtMicros(packetNumberSpace, packetNumber) is ulong ackSent)
+                    {
+                        recoveryController.RecordCongestionOutcome(packetNumberSpace, packetNumber, ackSent, acknowledged: true);
                     }
                 }
 
@@ -3629,22 +3642,6 @@ internal sealed partial class QuicConnectionRuntime
                         initialPacketProtection,
                         out packetNumber,
                         out protectedPacket);
-
-                    if (!builtProtectedPacket)
-                    {
-                        break;
-                    }
-
-                    if (!tlsBridgeDriver.TryDequeueOutgoingCryptoData(
-                        QuicTlsEncryptionLevel.Initial,
-                        cryptoChunk[..cryptoBytesWritten],
-                        out ulong dequeuedOffset,
-                        out int dequeuedBytesWritten)
-                        || dequeuedOffset != cryptoOffset
-                        || dequeuedBytesWritten != cryptoBytesWritten)
-                    {
-                        break;
-                    }
                 }
                 else
                 {
@@ -3655,22 +3652,26 @@ internal sealed partial class QuicConnectionRuntime
                         initialPacketProtection,
                         out packetNumber,
                         out protectedPacket);
+                }
 
-                    if (!builtProtectedPacket)
-                    {
-                        break;
-                    }
+                if (!builtProtectedPacket
+                    || !sendRuntime.FlowController.CanSend(QuicPacketNumberSpace.Initial, (ulong)protectedPacket.Length,
+                        isAckOnlyPacket: false, isProbePacket: probePacket)
+                    || (tlsState.Role == QuicTlsRole.Server
+                        && !TryConsumeHandshakeSendBudget(pathIdentity, protectedPacket.Length, out _)))
+                {
+                    break;
+                }
 
-                    if (!tlsBridgeDriver.TryDequeueOutgoingCryptoData(
-                        QuicTlsEncryptionLevel.Initial,
-                        cryptoChunk[..cryptoBytesWritten],
-                        out ulong dequeuedOffset,
-                        out int dequeuedBytesWritten)
-                        || dequeuedOffset != cryptoOffset
-                        || dequeuedBytesWritten != cryptoBytesWritten)
-                    {
-                        break;
-                    }
+                if (!tlsBridgeDriver.TryDequeueOutgoingCryptoData(
+                    QuicTlsEncryptionLevel.Initial,
+                    cryptoChunk[..cryptoBytesWritten],
+                    out ulong dequeuedOffset,
+                    out int dequeuedBytesWritten)
+                    || dequeuedOffset != cryptoOffset
+                    || dequeuedBytesWritten != cryptoBytesWritten)
+                {
+                    break;
                 }
             }
             finally
@@ -3952,6 +3953,7 @@ internal sealed partial class QuicConnectionRuntime
             or QuicConnectionPhase.Draining
             or QuicConnectionPhase.Discarded
             || activePath is null
+            || tlsState.InitialEgressCryptoBuffer.BufferedBytes > 0
             || tlsState.HandshakeEgressCryptoBuffer.BufferedBytes <= 0
             || !tlsState.TryGetHandshakeProtectPacketProtectionMaterial(out QuicTlsPacketProtectionMaterial packetProtectionMaterial))
         {
@@ -4007,6 +4009,8 @@ internal sealed partial class QuicConnectionRuntime
                 }
 
                 if (!TryGetHandshakeOutboundPath(out QuicConnectionPathIdentity pathIdentity)
+                    || !sendRuntime.FlowController.CanSend(QuicPacketNumberSpace.Handshake, (ulong)protectedPacket.Length,
+                        isAckOnlyPacket: false, isProbePacket: probePacket)
                     || !TryConsumeHandshakeSendBudget(
                         pathIdentity,
                         protectedPacket.Length,

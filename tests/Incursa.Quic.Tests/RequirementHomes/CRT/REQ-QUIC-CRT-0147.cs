@@ -541,7 +541,7 @@ public sealed class REQ_QUIC_CRT_0147
             applicationProtocols: [SslApplicationProtocol.Http3.Protocol.ToArray()]);
         byte[][] clientInitialPackets = CreateClientInitialPacketsWithZeroSourceConnectionId(
             originalDestinationConnectionId,
-            retryEligibleClientHello);
+            retryEligibleClientHello, minimumProtectedPacketLength: 1_200);
 
         using X509Certificate2 serverCertificate = QuicLoopbackEstablishmentTestSupport.CreateServerCertificate("server4");
         QuicServerConnectionSettings serverSettings = QuicServerConnectionOptionsValidator.Capture(
@@ -1177,8 +1177,14 @@ public sealed class REQ_QUIC_CRT_0147
             ],
             applicationProtocols: applicationProtocols);
 
+    internal static void VerifyServerInitialBudget()
+    {
+        using var scenario = CreatePostHrrServerFlightReplayScenario(1_200, startWithoutCredit: true);
+        Assert.Equal(0, scenario.Runtime.TlsState.InitialEgressCryptoBuffer.BufferedBytes);
+    }
+
     private static PostHrrServerFlightReplayScenario CreatePostHrrServerFlightReplayScenario(
-        int minimumClientInitialProtectedPacketLength)
+        int minimumClientInitialProtectedPacketLength, bool startWithoutCredit = false)
     {
         byte[] originalDestinationConnectionId = Convert.FromHexString("DFF75B130F1B4DCE");
         byte[] serverSourceConnectionId = Convert.FromHexString("BCCE37B011D2FCD8");
@@ -1192,7 +1198,7 @@ public sealed class REQ_QUIC_CRT_0147
         byte[][] clientInitialPackets = CreateClientInitialPacketsWithZeroSourceConnectionId(
             originalDestinationConnectionId,
             retryEligibleClientHello,
-            minimumClientInitialProtectedPacketLength);
+            minimumClientInitialProtectedPacketLength == 0 ? 400 : minimumClientInitialProtectedPacketLength);
 
         X509Certificate2 serverCertificate = QuicLoopbackEstablishmentTestSupport.CreateServerCertificate("server4");
         QuicServerConnectionSettings serverSettings = QuicServerConnectionOptionsValidator.Capture(
@@ -1227,6 +1233,19 @@ public sealed class REQ_QUIC_CRT_0147
             52745,
             443);
 
+        if (startWithoutCredit)
+        {
+            byte[] small = BuildProtectedClientInitialPacket(originalDestinationConnectionId,
+                originalDestinationConnectionId, retryEligibleClientHello, 0, packetNumber: 0);
+            Assert.True(small.Length * 3 < 1_200);
+            var blocked = serverRuntime.Transition(new QuicConnectionPacketReceivedEvent(1, pathIdentity, small), 1);
+            Assert.Empty(blocked.Effects.OfType<QuicConnectionSendDatagramEffect>());
+            Assert.True(serverRuntime.TlsState.InitialEgressCryptoBuffer.BufferedBytes > 0);
+            Assert.Equal(0UL, serverRuntime.ActivePath!.Value.AmplificationState.SentPayloadBytes);
+            clientInitialPackets = [BuildProtectedClientInitialPacket(originalDestinationConnectionId,
+                originalDestinationConnectionId, retryEligibleClientHello, 0, packetNumber: 1, minimumProtectedPacketLength: 1_200)];
+        }
+
         QuicConnectionTransitionResult secondInitialResult = default;
         for (int packetIndex = 0; packetIndex < clientInitialPackets.Length; packetIndex++)
         {
@@ -1252,7 +1271,7 @@ public sealed class REQ_QUIC_CRT_0147
             cryptoPayload: retriedClientHello,
             cryptoPayloadOffset: (ulong)retryEligibleClientHello.Length,
             packetNumber: 2,
-            minimumProtectedPacketLength: minimumClientInitialProtectedPacketLength);
+            minimumProtectedPacketLength: minimumClientInitialProtectedPacketLength == 0 ? 700 : minimumClientInitialProtectedPacketLength);
 
         QuicConnectionTransitionResult retriedInitialResult = serverRuntime.Transition(
             new QuicConnectionPacketReceivedEvent(
@@ -1272,6 +1291,11 @@ public sealed class REQ_QUIC_CRT_0147
             static effect => IsPacketNumberSpace(effect, QuicPacketNumberSpace.Handshake));
         Assert.True(serverRuntime.TlsState.HandshakeKeysAvailable, DescribeRuntimeResult(serverRuntime, retriedInitialResult));
         Assert.True(serverRuntime.TlsState.TryGetHandshakeProtectPacketProtectionMaterial(out QuicTlsPacketProtectionMaterial handshakeProtectMaterial));
+
+        var amplification = serverRuntime.ActivePath!.Value.AmplificationState;
+        Assert.Equal((ulong)(helloRetryRequestEffect.Datagram.Length + firstServerHelloEffect.Datagram.Length
+            + firstHandshakeEffect.Datagram.Length), amplification.SentPayloadBytes);
+        Assert.True(amplification.SentPayloadBytes <= amplification.ReceivedPayloadBytes * 3);
 
         QuicCryptoFrame firstServerHelloFrame = OpenInitialCryptoFrame(
             originalDestinationConnectionId,

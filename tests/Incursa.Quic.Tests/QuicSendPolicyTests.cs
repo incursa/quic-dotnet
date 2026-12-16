@@ -85,7 +85,7 @@ public sealed class QuicSendPolicyTests
                 maximumQueuedApplicationSendBurstDatagrams: QuicSendPolicy.EstablishedQueuedApplicationSendBurstDatagrams));
 
         Assert.True(budget.CanSendQueuedApplicationData);
-        Assert.Equal(QuicSendPolicy.EstablishedQueuedApplicationSendBurstDatagrams, budget.MaxDatagrams);
+        Assert.Equal(10, budget.MaxDatagrams);
     }
 
     [Fact]

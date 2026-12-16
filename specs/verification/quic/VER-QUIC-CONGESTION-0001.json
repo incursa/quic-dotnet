@@ -1,0 +1,54 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "VER-QUIC-CONGESTION-0001",
+  "artifact_type": "verification",
+  "title": "Path congestion accounting and send limits",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0324",
+    "REQ-QUIC-CRT-0325",
+    "REQ-QUIC-CRT-0326",
+    "REQ-QUIC-CRT-0327",
+    "REQ-QUIC-CRT-0328",
+    "REQ-QUIC-CRT-0329",
+    "REQ-QUIC-CRT-0330",
+    "REQ-QUIC-CRT-0331",
+    "REQ-QUIC-CRT-0332",
+    "REQ-QUIC-CRT-0333",
+    "REQ-QUIC-CRT-0334",
+    "REQ-QUIC-CRT-0335",
+    "REQ-QUIC-CRT-0336",
+    "REQ-QUIC-CRT-0337",
+    "REQ-QUIC-CRT-0338",
+    "REQ-QUIC-CRT-0339",
+    "REQ-QUIC-CRT-0340",
+    "REQ-QUIC-CRT-0341"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CONGESTION",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002",
+    "ARC-QUIC-CONGESTION-0001",
+    "WI-QUIC-CONGESTION-0001"
+  ],
+  "scope": "Path congestion accounting and send limits",
+  "verification_method": "Deterministic controller and transport tests, generated histories and benchmark smoke runs.",
+  "procedure": [
+    "Vary the path maximum, acknowledge a full flight in multiple ranges and replay an older event across recovery exit.",
+    "Compare generated loss histories with an independent interval oracle. Mix spaces, late receipts, restarts and RTT samples.",
+    "Exhaust congestion and amplification credit and verify a blocked send retains CRYPTO. Check burst bounds and probe accounting.",
+    "Exercise congestion processing with a BenchmarkDotNet Dry job."
+  ],
+  "expected_result": "Each flight byte is retired once. Eligible recovery events reduce the window once and path budgets constrain sends.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0324.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0333.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0338.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0147.cs",
+    "benchmarks/QuicCongestionControlBenchmarks.cs",
+    "benchmarks/QuicPathCongestionBenchmarks.cs"
+  ],
+  "status_summary": "Release controller, protected server flight and generated-history tests passed, including strict duration equality, late receipts and blocked Initial resumption. BenchmarkDotNet Dry exercised QuicPathCongestionBenchmarks and QuicCongestionControlBenchmarks. No throughput claim."
+}

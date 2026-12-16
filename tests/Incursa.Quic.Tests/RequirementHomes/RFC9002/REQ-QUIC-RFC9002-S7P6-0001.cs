@@ -31,7 +31,7 @@ public sealed class REQ_QUIC_RFC9002_S7P6_0001
         state.RegisterPacketSent(12_000);
 
         Assert.True(state.TryDetectPersistentCongestion(
-            CreatePersistentCongestionPackets(latestLostSentAtMicros: 8_000),
+            CreatePersistentCongestionPackets(latestLostSentAtMicros: 8_001),
             firstRttSampleMicros: 1_000,
             smoothedRttMicros: 1_000,
             rttVarMicros: 0,

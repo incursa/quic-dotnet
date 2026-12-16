@@ -37,7 +37,7 @@ public sealed class REQ_QUIC_RFC9002_S7P6P2_0005
     [Fact]
     [CoverageType(RequirementCoverageType.Edge)]
     [Trait("Category", "Edge")]
-    public void TryDetectPersistentCongestion_StillDetectsPersistentCongestionWhenOnlyApplicationDataStateIsTrackedAtTheBoundary()
+    public void TryDetectPersistentCongestion_StillDetectsPersistentCongestionWhenOnlyApplicationDataStateIsTrackedBeyondTheBoundary()
     {
         QuicCongestionControlState state = new();
         state.RegisterPacketSent(12_000);
@@ -45,7 +45,7 @@ public sealed class REQ_QUIC_RFC9002_S7P6P2_0005
         Assert.True(state.TryDetectPersistentCongestion(
             [
                 new(QuicPacketNumberSpace.ApplicationData, 2_000, 1_200, ackEliciting: true, inFlight: true, acknowledged: false, lost: true),
-                new(QuicPacketNumberSpace.ApplicationData, 8_000, 1_200, ackEliciting: true, inFlight: true, acknowledged: false, lost: true),
+                new(QuicPacketNumberSpace.ApplicationData, 8_001, 1_200, ackEliciting: true, inFlight: true, acknowledged: false, lost: true),
             ],
             firstRttSampleMicros: 1_000,
             smoothedRttMicros: 1_000,

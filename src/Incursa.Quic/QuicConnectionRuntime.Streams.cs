@@ -2940,7 +2940,8 @@ internal sealed partial class QuicConnectionRuntime
                 HandshakeConfirmed: HandshakeConfirmed,
                 HasOneRttProtection: tlsState.OneRttProtectPacketProtectionMaterial.HasValue,
                 QueuedApplicationSendCount: applicationSendQueue.Count,
-                MaximumQueuedApplicationSendBurstDatagrams: GetMaximumQueuedApplicationSendBurstDatagrams());
+                MaximumQueuedApplicationSendBurstDatagrams: GetMaximumQueuedApplicationSendBurstDatagrams(),
+                ReservedSendBytes: sendRuntime.FlowController.CongestionControlState.ReservedSendBytes);
         }
 
         return new QuicSendPolicySnapshot(
@@ -2958,7 +2959,8 @@ internal sealed partial class QuicConnectionRuntime
             HandshakeConfirmed: HandshakeConfirmed,
             HasOneRttProtection: tlsState.OneRttProtectPacketProtectionMaterial.HasValue,
             QueuedApplicationSendCount: applicationSendQueue.Count,
-            MaximumQueuedApplicationSendBurstDatagrams: GetMaximumQueuedApplicationSendBurstDatagrams());
+            MaximumQueuedApplicationSendBurstDatagrams: GetMaximumQueuedApplicationSendBurstDatagrams(),
+            ReservedSendBytes: sendRuntime.FlowController.CongestionControlState.ReservedSendBytes);
     }
 
     private int GetMaximumQueuedApplicationSendBurstDatagrams()
@@ -4940,19 +4942,38 @@ internal sealed partial class QuicConnectionRuntime
         foreach (QuicLostPacket lostPacket in lostPackets)
         {
             QuicMetrics.RecordRuntimeDetectedPacketLoss(tlsState.Role, lostPacket.PacketNumberSpace);
+            bool isMtuProbe = false;
             if (lostPacket.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData
                 && pathMtuProbePathsByPacketNumber.Remove(
                     lostPacket.PacketNumber,
                     out QuicConnectionPathIdentity pathIdentity))
             {
+                isMtuProbe = true;
                 _ = dplpmtudState.TryRegisterProbeLost(pathIdentity, lostPacket.PacketNumber);
                 _ = dplpmtudState.TryRemovePath(pathIdentity);
+            }
+
+            if (!isMtuProbe && sendRuntime.SentPackets.TryGetValue(
+                    new(lostPacket.PacketNumberSpace, lostPacket.PacketNumber), out QuicConnectionSentPacket packet)
+                && packet.AckEliciting)
+            {
+                recoveryController.RecordCongestionOutcome(lostPacket.PacketNumberSpace,
+                    lostPacket.PacketNumber, packet.SentAtMicros, acknowledged: false);
             }
 
             stateChanged |= sendRuntime.TryRegisterLoss(
                 lostPacket.PacketNumberSpace,
                 lostPacket.PacketNumber,
-                handshakeConfirmed: HandshakeConfirmed);
+                handshakeConfirmed: HandshakeConfirmed,
+                detectedAtMicros: nowMicros,
+                isMtuProbe: isMtuProbe);
+        }
+
+        if (lostPackets.Count > 0)
+        {
+            stateChanged |= recoveryController.TryApplyPersistentCongestion(
+                sendRuntime.FlowController.CongestionControlState, nowMicros,
+                QuicMaxAckDelayPolicy.ToMicroseconds(tlsState.PeerTransportParameters?.MaxAckDelay));
         }
 
         return stateChanged || lostPackets.Count != 0;

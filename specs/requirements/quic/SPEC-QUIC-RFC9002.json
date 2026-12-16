@@ -4214,7 +4214,7 @@
           "https://www.rfc-editor.org/rfc/rfc9002.html#section-7.6.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-S7P6P2-0001.cs::TryDetectPersistentCongestion_DetectsCongestionAtTheDurationBoundary",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-S7P6P2-0001.cs::TryDetectPersistentCongestion_DetectsCongestionBeyondTheDurationBoundary",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-S7P6P2-0001.cs::TryDetectPersistentCongestion_RequiresAckElicitingLossesAcrossTheWindow"
         ]
       }
@@ -4332,7 +4332,7 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-S7P6P2-0005.cs::TryDetectPersistentCongestion_DoesNotNeedCrossSpaceStateToRejectTooShortSingleSpaceWindows",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-S7P6P2-0005.cs::TryDetectPersistentCongestion_StillDetectsPersistentCongestionWhenOnlyApplicationDataStateIsTrackedAtTheBoundary"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-S7P6P2-0005.cs::TryDetectPersistentCongestion_StillDetectsPersistentCongestionWhenOnlyApplicationDataStateIsTrackedBeyondTheBoundary"
         ]
       }
     },
@@ -4363,7 +4363,7 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/RFC9002-S7-6-2-P6-R01.cs::TryDetectPersistentCongestion_CollapsesTheWindowWhenPersistentCongestionIsDetected",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/RFC9002-S7-6-2-P6-R01.cs::TryDetectPersistentCongestion_DoesNotCollapseTheWindowWhenTheDurationIsTooShort",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/RFC9002-S7-6-2-P6-R01.cs::TryDetectPersistentCongestion_CollapsesTheWindowAtTheDurationBoundary"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/RFC9002-S7-6-2-P6-R01.cs::TryDetectPersistentCongestion_CollapsesTheWindowBeyondTheDurationBoundary"
         ]
       }
     },
@@ -6071,7 +6071,7 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SAP11-0002.cs::TryDetectPersistentCongestion_RemovesDiscardedInitialAndHandshakePacketsFromCongestionAccounting",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SAP11-0002.cs::TryDetectPersistentCongestion_DoesNotChangeCongestionAccountingForPacketsThatWereNotInFlight",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SAP11-0002.cs::TryDetectPersistentCongestion_RemovesPacketsAtTheDiscardDurationBoundary"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SAP11-0002.cs::TryDetectPersistentCongestion_RemovesPacketsBeyondTheDiscardDurationBoundary"
         ]
       }
     },
@@ -6774,7 +6774,7 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SBP8-0002.cs::TryDetectPersistentCongestion_UsesTheLatestLostPacketSendTimeWhenItStartsRecovery",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SBP8-0002.cs::TryDetectPersistentCongestion_DoesNotEnterRecoveryWhenLossesAreNotInFlight",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SBP8-0002.cs::TryDetectPersistentCongestion_UsesTheLatestLossTimeAtTheCollapseBoundary"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SBP8-0002.cs::TryDetectPersistentCongestion_UsesTheLatestLossTimeBeyondTheCollapseBoundary"
         ]
       }
     },
@@ -6867,7 +6867,7 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SBP8-0005.cs::TryDetectPersistentCongestion_CollapsesTheWindowWhenPersistentCongestionIsDetected",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SBP8-0005.cs::TryDetectPersistentCongestion_DoesNotCollapseTheWindowWhenTheDurationIsTooShort",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SBP8-0005.cs::TryDetectPersistentCongestion_CollapsesTheWindowAtTheDurationBoundary"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SBP8-0005.cs::TryDetectPersistentCongestion_CollapsesTheWindowBeyondTheDurationBoundary"
         ]
       }
     },
@@ -6937,7 +6937,7 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SBP9-0002.cs::TryDetectPersistentCongestion_RemovesInitialAndHandshakePacketsFromCongestionAccounting",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SBP9-0002.cs::TryDetectPersistentCongestion_DoesNotChangeCongestionAccountingForPacketsThatWereNotInFlight",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SBP9-0002.cs::TryDetectPersistentCongestion_RemovesPacketsAtThePersistentCongestionDurationBoundary",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SBP9-0002.cs::TryDetectPersistentCongestion_RemovesPacketsBeyondThePersistentCongestionDurationBoundary",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SBP9-0002.cs::TryDiscardPacketNumberSpace_ClearsRuntimeSentPacketsAndPendingRetransmissionsForDiscardedSpaces",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SBP9-0002.cs::TryDiscardPacketNumberSpace_DoesNotClearApplicationDataRuntimeState",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9002/REQ-QUIC-RFC9002-SBP9-0002.cs::FuzzDiscardingEarlyPacketNumberSpacesClearsOnlyDiscardedRuntimeLedger"

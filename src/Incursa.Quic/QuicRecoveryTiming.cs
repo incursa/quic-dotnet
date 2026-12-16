@@ -532,6 +532,15 @@ internal sealed class QuicRecoveryController
 {
     private readonly Dictionary<QuicPacketNumberSpace, QuicRecoveryPacketNumberSpaceState> states;
     private readonly QuicRttEstimator pathRttEstimator;
+    private const int InitialOutcomeCapacity = 16;
+    private const int OutcomeGrowthFactor = 2;
+    private const int RequiredLossEndpoints = 2;
+    private const int OutcomeCapacity = 256;
+    private QuicPersistentCongestionPacket[]? outcomes;
+    private int outcomeCount;
+    private int nextOutcome;
+    private int retainedLosses;
+    private ulong historyFloorMicros;
     private ulong? validationDeadline;
     private QuicPacketNumberSpace validationSpace;
     private bool handshakeAcknowledged;
@@ -629,6 +638,7 @@ internal sealed class QuicRecoveryController
         bool isServer = false)
     {
         QuicRecoveryPacketNumberSpaceState state = StateFor(packetNumberSpace);
+        bool hadSample = pathRttEstimator.HasRttSample;
         bool acknowledgedNewPacket = state.RecordAcknowledgment(
             largestAcknowledgedPacketNumber,
             ackReceivedAtMicros,
@@ -642,6 +652,11 @@ internal sealed class QuicRecoveryController
             out bool hasNewlyAcknowledgedAckElicitingPacket,
             largestAckSentAtMicros);
 
+        if (!hadSample && pathRttEstimator.HasRttSample)
+        {
+            historyFloorMicros = ackReceivedAtMicros;
+        }
+
         if (hasNewlyAcknowledgedAckElicitingPacket)
         {
             handshakeAcknowledged |= packetNumberSpace == QuicPacketNumberSpace.Handshake;
@@ -653,6 +668,86 @@ internal sealed class QuicRecoveryController
         }
 
         return acknowledgedNewPacket;
+    }
+
+    internal void RecordCongestionOutcome(
+        QuicPacketNumberSpace space, ulong number, ulong sentAtMicros, bool acknowledged)
+    {
+        if (!pathRttEstimator.HasRttSample || sentAtMicros <= historyFloorMicros)
+        {
+            return;
+        }
+
+        outcomes ??= new QuicPersistentCongestionPacket[InitialOutcomeCapacity];
+        if (outcomeCount == outcomes.Length && outcomeCount < OutcomeCapacity)
+        {
+            Array.Resize(ref outcomes, outcomeCount * OutcomeGrowthFactor);
+        }
+
+        if (outcomeCount == OutcomeCapacity)
+        {
+            // Never bridge an evicted ACK with a later, out-of-order loss notification.
+            historyFloorMicros = Math.Max(historyFloorMicros, outcomes[nextOutcome].SentAtMicros);
+            if (outcomes[nextOutcome].Lost)
+            {
+                retainedLosses--;
+            }
+        }
+        else
+        {
+            outcomeCount++;
+        }
+
+        if (!acknowledged)
+        {
+            retainedLosses++;
+        }
+
+        outcomes[nextOutcome] = new(space, sentAtMicros, 0, ackEliciting: !acknowledged,
+            inFlight: false, acknowledged, lost: !acknowledged, packetNumber: number);
+        nextOutcome = (nextOutcome + 1) % OutcomeCapacity;
+    }
+
+    internal void RecordLateAcknowledgment(QuicPacketNumberSpace space, ulong number)
+    {
+        if (retainedLosses == 0)
+        {
+            return;
+        }
+
+        foreach (ref QuicPersistentCongestionPacket packet in outcomes.AsSpan(0, outcomeCount))
+        {
+            if (packet.Lost && packet.PacketNumberSpace == space && packet.PacketNumber == number)
+            {
+                retainedLosses--;
+                packet = new(space, packet.SentAtMicros, 0, ackEliciting: true,
+                    inFlight: false, acknowledged: true, lost: false, packetNumber: number);
+                return;
+            }
+        }
+    }
+
+    internal bool TryApplyPersistentCongestion(
+        QuicCongestionControlState controller, ulong nowMicros, ulong maxAckDelayMicros)
+    {
+        if (retainedLosses < RequiredLossEndpoints || !QuicCongestionControlState.TryComputePersistentCongestionDurationMicros(
+                pathRttEstimator.SmoothedRttMicros, pathRttEstimator.RttVarMicros, maxAckDelayMicros, out ulong duration))
+        {
+            return false;
+        }
+
+        // Sorting restores send order across packet number spaces and loss batches.
+        nextOutcome = outcomeCount % OutcomeCapacity;
+        if (!QuicCongestionControlState.HasPersistentLoss(outcomes.AsSpan(0, outcomeCount), historyFloorMicros, duration))
+        {
+            return false;
+        }
+
+        controller.CollapseCongestionWindow();
+        pathRttEstimator.RefreshMinRttFromLatestSample(pathRttEstimator.LatestRttMicros);
+        historyFloorMicros = nowMicros;
+        retainedLosses = outcomeCount = nextOutcome = 0;
+        return true;
     }
 
     /// <summary>
@@ -704,6 +799,8 @@ internal sealed class QuicRecoveryController
     {
         validationDeadline = null;
         handshakeAcknowledged = false;
+        historyFloorMicros = 0;
+        retainedLosses = outcomeCount = nextOutcome = 0;
         pathRttEstimator.Reset();
         states[QuicPacketNumberSpace.Initial] = CreatePacketNumberSpaceState(QuicPacketNumberSpace.Initial);
         states[QuicPacketNumberSpace.Handshake] = CreatePacketNumberSpaceState(QuicPacketNumberSpace.Handshake);

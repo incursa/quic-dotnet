@@ -1,0 +1,504 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "SPEC-QUIC-CRT-CONGESTION",
+  "artifact_type": "specification",
+  "title": "Path congestion accounting and send limits",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-CONGESTION-0001",
+    "WI-QUIC-CONGESTION-0001",
+    "VER-QUIC-CONGESTION-0001"
+  ],
+  "capability": "path-congestion",
+  "purpose": "Keep acknowledgment, congestion and admission decisions consistent within a path.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0324",
+      "title": "Controller selection",
+      "statement": "Each path MUST retain its construction-time controller across events and resets, defaulting to NewReno and allowing CUBIC only as an internal choice.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §7.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0324.cs::ControllerAndDatagramSize"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0324",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0325",
+      "title": "Datagram size changes",
+      "statement": "The controller MUST recompute the two-datagram minimum when the path maximum changes and honor it on subsequent reductions.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §7.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0324.cs::ControllerAndDatagramSize"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S7-N2-P4-S2-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0326",
+      "title": "ACK window snapshot",
+      "statement": "A sender MUST evaluate utilization once before retiring any packet in an ACK and credit each eligible newly acknowledged byte in slow start.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §7.8"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0324.cs::FullWindowAckRanges"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0326",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0327",
+      "title": "Limited growth",
+      "statement": "An application or flow-control limit MUST suppress growth even when an ACK drains a full window.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §7.8"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0324.cs::LimitedWindow"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S7-N8-P1-S3-R-0001",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0328",
+      "title": "NewReno recovery",
+      "statement": "On a new loss or validated CE event NewReno MUST immediately halve its window and threshold subject to the path minimum.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §7.3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0324.cs::RecoveryCutoff"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S7-N3-N2-P2-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0329",
+      "title": "Single flight reduction",
+      "statement": "The sender MUST use monotonic detection time as the recovery cutoff and suppress further reductions for packets sent through that instant, including after recovery exits.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §7.3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0324.cs::RecoveryCutoff"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S7-N3-N2-P4-S2-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0330",
+      "title": "Recovery exit",
+      "statement": "Acknowledging a packet sent after recovery began MUST end active recovery while preserving the cutoff for older receipts.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §7.3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0324.cs::RecoveryCutoff"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S7-N3-N2-P5-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0331",
+      "title": "Avoidance growth",
+      "statement": "NewReno MUST cap growth for a window of newly acknowledged data in avoidance at one maximum datagram.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §7.3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0324.cs::AvoidanceBound"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S7-N3-N3-P2-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0332",
+      "title": "Late acknowledgments",
+      "statement": "A late ACK for a lost original MUST cancel its pending repair without a second flight debit or window credit.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §7.3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0324.cs::LateOriginal"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0332",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0333",
+      "title": "Loss endpoints",
+      "statement": "A persistent loss interval MUST have two lost ACK-eliciting endpoints separated by strictly more than the duration with no intervening acknowledgment.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §7.6.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0333.cs::PersistentIntervals"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S7-N6-N2-P3-S1-R-0001",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0334",
+      "title": "First sample",
+      "statement": "The sender MUST exclude packets sent before or at its first path RTT sample from persistent loss endpoints.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §7.6.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0333.cs::PersistentIntervals"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S7-N6-N2-P4-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0335",
+      "title": "Shared path history",
+      "statement": "The connection MUST evaluate loss spans across ACK frames and packet number spaces on the same path, splitting spans at acknowledged packets including late receipts.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §7.6.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0333.cs::CrossSpaceLoss"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S7-N6-N2-P5-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0336",
+      "title": "Persistent collapse",
+      "statement": "On detecting persistent congestion the runtime MUST reduce the window to the path minimum once without a second flight debit.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §7.6.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0333.cs::CrossSpaceLoss"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S7-N6-N2-P6-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0337",
+      "title": "Minimum RTT refresh",
+      "statement": "The path estimator MUST refresh its minimum from the latest RTT on persistent congestion.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §5.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0333.cs::CrossSpaceLoss"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S5-N2-P5-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0338",
+      "title": "Reserved bytes",
+      "statement": "Ordinary queued sends MUST count reserved and committed wire bytes against the path congestion window without double charging either.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §7"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0338.cs::PendingSendBudget"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S7-P7-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0339",
+      "title": "Burst bound",
+      "statement": "A queued application send burst MUST stay within the initial congestion window and the active path budgets.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §7.7"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0338.cs::PendingSendBudget"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S7-N7-P2-S3-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0340",
+      "title": "Probe accounting",
+      "statement": "PTO probes MUST consume bytes in flight even when permitted past a full window and release them on loss.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §7.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0338.cs::ProbeFlight"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9002-S7-N5-P1-S2-R-0001",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0341",
+      "title": "Server amplification",
+      "statement": "Before address validation a server MUST charge protected Initial and Handshake CRYPTO datagrams against the same three-times-receive path limit before consuming queued CRYPTO data.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONGESTION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONGESTION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONGESTION-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §8.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0338.cs::ServerInitialBudget"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S8-N1-P4-R-0001",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

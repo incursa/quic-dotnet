@@ -1094,7 +1094,9 @@ internal sealed class QuicConnectionSendRuntime
         QuicPacketNumberSpace packetNumberSpace,
         ulong packetNumber,
         bool handshakeConfirmed = false,
-        bool scheduleRetransmission = true)
+        bool scheduleRetransmission = true,
+        ulong? detectedAtMicros = null,
+        bool isMtuProbe = false)
     {
         QuicConnectionSentPacketKey key = new(packetNumberSpace, packetNumber);
         if (!TryRemoveSentPacket(key, out QuicConnectionSentPacket packet))
@@ -1102,7 +1104,7 @@ internal sealed class QuicConnectionSendRuntime
             return false;
         }
 
-        _ = flowController.TryRegisterExternallyRetainedLoss(packet);
+        _ = flowController.TryRegisterExternallyRetainedLoss(packet, detectedAtMicros, isMtuProbe);
 
         if (scheduleRetransmission && packet.Retransmittable)
         {

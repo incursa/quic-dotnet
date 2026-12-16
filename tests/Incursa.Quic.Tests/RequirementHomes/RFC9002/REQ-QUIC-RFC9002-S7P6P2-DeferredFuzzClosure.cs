@@ -13,10 +13,10 @@ public sealed class REQ_QUIC_RFC9002_S7P6P2_DeferredFuzzClosure
     {
         foreach ((QuicPacketNumberSpace firstSpace, QuicPacketNumberSpace secondSpace, ulong firstLostAtMicros, ulong secondLostAtMicros) in new[]
         {
-            (QuicPacketNumberSpace.Initial, QuicPacketNumberSpace.ApplicationData, 2_000UL, 8_000UL),
-            (QuicPacketNumberSpace.Handshake, QuicPacketNumberSpace.ApplicationData, 3_000UL, 9_000UL),
-            (QuicPacketNumberSpace.ApplicationData, QuicPacketNumberSpace.Initial, 4_000UL, 10_000UL),
-            (QuicPacketNumberSpace.ApplicationData, QuicPacketNumberSpace.Handshake, 5_000UL, 11_000UL),
+            (QuicPacketNumberSpace.Initial, QuicPacketNumberSpace.ApplicationData, 2_000UL, 8_001UL),
+            (QuicPacketNumberSpace.Handshake, QuicPacketNumberSpace.ApplicationData, 3_000UL, 9_001UL),
+            (QuicPacketNumberSpace.ApplicationData, QuicPacketNumberSpace.Initial, 4_000UL, 10_001UL),
+            (QuicPacketNumberSpace.ApplicationData, QuicPacketNumberSpace.Handshake, 5_000UL, 11_001UL),
         })
         {
             QuicCongestionControlState state = new();
@@ -49,7 +49,8 @@ public sealed class REQ_QUIC_RFC9002_S7P6P2_DeferredFuzzClosure
         {
             (6_999UL, false),
             (7_000UL, false),
-            (8_000UL, true),
+            (8_000UL, false),
+            (8_001UL, true),
             (12_000UL, true),
         })
         {
@@ -75,8 +76,8 @@ public sealed class REQ_QUIC_RFC9002_S7P6P2_DeferredFuzzClosure
             }
             else
             {
-                Assert.Equal(12_000UL, state.CongestionWindowBytes);
-                Assert.False(state.HasRecoveryStartTime);
+                Assert.Equal(secondLostAtMicros - 2_000 == 6_000 ? 6_000UL : 12_000UL, state.CongestionWindowBytes);
+                Assert.Equal(secondLostAtMicros - 2_000 == 6_000, state.HasRecoveryStartTime);
             }
         }
     }

@@ -108,6 +108,11 @@ internal sealed partial class QuicConnectionRuntime
             return stateChanged;
         }
 
+        if (tlsState.Role == QuicTlsRole.Server && tlsState.InitialEgressCryptoBuffer.BufferedBytes > 0)
+        {
+            stateChanged |= TryFlushInitialPackets(ref effects);
+        }
+
         bool flushedHandshakePackets = TryFlushHandshakePackets(ref effects);
         stateChanged |= flushedHandshakePackets;
         if (!flushedHandshakePackets)
