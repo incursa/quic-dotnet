@@ -171,6 +171,9 @@ public sealed class REQ_QUIC_CRT_0629
                 values[(instrument.Name, role, direction)] = value;
                 Callbacks++;
             });
+            // The meter name is a constant. Register the instruments before the
+            // baseline even when this test is the first user of QUIC metrics.
+            System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(QuicMetrics).TypeHandle);
             listener.Start();
             Collect();
         }
