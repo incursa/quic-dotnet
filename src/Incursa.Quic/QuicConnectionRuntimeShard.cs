@@ -946,6 +946,7 @@ internal sealed class QuicConnectionRuntimeShard : IAsyncDisposable, IDisposable
                             runtime.DispatchCertificatePolicy(policy.Request, this, workItem.Handle);
                         }
 
+                        runtime.DispatchObserverEffect(effect);
                         deadlineScheduler.Apply(workItem.Handle, runtime, effect);
                         effectObserver?.Invoke(workItem.Handle, effect);
                     }

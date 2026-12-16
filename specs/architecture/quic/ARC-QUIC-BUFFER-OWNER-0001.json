@@ -1,0 +1,38 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-BUFFER-OWNER-0001",
+  "artifact_type": "architecture",
+  "title": "Caller-managed stream memory at the connection boundary",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0621",
+    "REQ-QUIC-CRT-0622",
+    "REQ-QUIC-CRT-0623",
+    "REQ-QUIC-CRT-0624",
+    "REQ-QUIC-CRT-0625",
+    "REQ-QUIC-CRT-0626",
+    "REQ-QUIC-CRT-0627",
+    "REQ-QUIC-CRT-0628"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-BUFFER-OWNER",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Keep caller-supplied memory manager access on the application side of stream notifications and queued writes.",
+  "design_summary": "Pending manager-backed reads wait asynchronously for a stream signal. An already available read can still copy on its caller. A producer detaches manager-backed segments before posting a write and uses bounded sequential admission for oversized managed storage. Array-backed operations retain the direct path.",
+  "key_components": [
+    "QuicStream",
+    "QuicConnectionRuntime",
+    "QuicStreamMemory"
+  ],
+  "edge_cases_and_constraints": [
+    "Pending and already available bytes",
+    "Cancellation before delivery",
+    "Mixed prefix and suffix slices",
+    "FIN after multiple chunks",
+    "Source access failure before admission"
+  ]
+}

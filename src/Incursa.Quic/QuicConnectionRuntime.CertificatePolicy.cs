@@ -79,7 +79,7 @@ internal sealed partial class QuicConnectionRuntime
 
     // The manually driven API has no effect consumer. Evaluate after reduction,
     // and combine the continuation effects into the caller's single result.
-    private QuicConnectionTransitionResult FinishManualTransition(QuicConnectionTransitionResult result)
+    private QuicConnectionTransitionResult CompleteManualHandshakeAndClose(QuicConnectionTransitionResult result)
     {
         if (result.PendingPeerClose is not null)
         {

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-CAPACITY-OWNER-0001",
+  "artifact_type": "verification",
+  "title": "Publication of QUIC peer stream capacity",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0614",
+    "REQ-QUIC-CRT-0615",
+    "REQ-QUIC-CRT-0616",
+    "REQ-QUIC-CRT-0617",
+    "REQ-QUIC-CRT-0618",
+    "REQ-QUIC-CRT-0619",
+    "REQ-QUIC-CRT-0620"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CAPACITY-OWNER",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-CAPACITY-OWNER-0001",
+    "WI-QUIC-CAPACITY-OWNER-0001"
+  ],
+  "scope": "Publication of QUIC peer stream capacity",
+  "verification_method": "Run REQ_QUIC_CRT_0614 with the stream opening and REQ_QUIC_API_0009 loopback suites. Exercise effect creation in QuicObserverBenchmarks.",
+  "procedure": [
+    "Commit peer limits and reduce protected MAX_STREAMS frames without running observers. Compare the effects with exact directional increases.",
+    "Hold a capacity observer, submit a second event and prove the reader still progresses. Throw on one delivery and observe the next.",
+    "Exercise publication after disposal, duplicate limits and permutations of both directions."
+  ],
+  "expected_result": "Only real increases produce capacity effects. Callbacks cannot hold a connection owner or resurrect a disposed connection.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0614.cs",
+    "benchmarks/QuicObserverBenchmarks.cs"
+  ],
+  "status_summary": "Peer transport parameters and protected MAX_STREAMS produced directional increments as explicit effects. Repeated limits were silent. A held observer did not prevent close and faults did not suppress later increases. Disposal and reordered limits preserved the public callback boundary."
+}

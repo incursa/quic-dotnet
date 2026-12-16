@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-DIAGNOSTIC-OWNER-0001",
+  "artifact_type": "verification",
+  "title": "Connection diagnostic effect delivery",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0605",
+    "REQ-QUIC-CRT-0606",
+    "REQ-QUIC-CRT-0607",
+    "REQ-QUIC-CRT-0608",
+    "REQ-QUIC-CRT-0609",
+    "REQ-QUIC-CRT-0610",
+    "REQ-QUIC-CRT-0611",
+    "REQ-QUIC-CRT-0612",
+    "REQ-QUIC-CRT-0613"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-DIAGNOSTIC-OWNER",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-DIAGNOSTIC-OWNER-0001",
+    "WI-QUIC-DIAGNOSTIC-OWNER-0001"
+  ],
+  "scope": "Connection diagnostic effect delivery",
+  "verification_method": "Run REQ_QUIC_CRT_0605, transport capture, qlog and diagnostic tests. Exercise enabled and disabled effect construction in QuicObserverBenchmarks.",
+  "procedure": [
+    "Compare raw event and packet reductions with completed manual transitions. Check that manual delivery matches final effects and a fault cannot escape.",
+    "Hold the sink during dedicated and shared service. Post a second event and confirm owner progress.",
+    "Drive ordered batches and exceed the bound with a held sink. Check retained order, dropped count and disposal independent of consumer progress."
+  ],
+  "expected_result": "No reducer invokes a diagnostic sink. Admitted observations retain order and do not block the reader or the shard. Overflow remains bounded and countable.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0605.cs",
+    "benchmarks/QuicObserverBenchmarks.cs"
+  ],
+  "status_summary": "Event and packet reduction returned diagnostics without entering the sink. Held sinks did not stall a dedicated reader or another connection on the shard. Manual delivery matched effect order. Exceptions, bounded overflow, concurrent release and disposal preserved accepted observations."
+}

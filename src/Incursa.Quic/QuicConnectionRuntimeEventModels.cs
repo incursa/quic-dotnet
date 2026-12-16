@@ -46,6 +46,7 @@ internal enum QuicConnectionEffectKind
     UpdateMaxUdpPayloadSize = 12,
     DeliverDatagram = 13,
     EvaluateCertificatePolicy = 14,
+    StreamCapacityIncreased = 15,
 }
 
 internal enum QuicConnectionStreamActionKind
@@ -400,6 +401,28 @@ internal sealed record QuicConnectionNotifyStreamsOfTerminalStateEffect(
 internal sealed record QuicConnectionDiscardConnectionStateEffect(
     QuicConnectionTerminalState? TerminalState = null)
     : QuicConnectionEffect(QuicConnectionEffectKind.DiscardConnectionState);
+
+internal sealed record QuicConnectionStreamCapacityEffect(
+    Action<int, int> Observer,
+    int BidirectionalIncrement,
+    int UnidirectionalIncrement)
+    : QuicConnectionEffect(QuicConnectionEffectKind.StreamCapacityIncreased)
+{
+    internal void Dispatch()
+    {
+        ThreadPool.UnsafeQueueUserWorkItem(static notification =>
+        {
+            try
+            {
+                notification.Observer(notification.BidirectionalIncrement, notification.UnidirectionalIncrement);
+            }
+            catch (Exception)
+            {
+                // Application observer failures cannot invalidate the peer's committed limits.
+            }
+        }, this, preferLocal: false);
+    }
+}
 
 internal sealed record QuicConnectionEmitDiagnosticEffect(QuicDiagnosticEvent Diagnostic)
     : QuicConnectionEffect(QuicConnectionEffectKind.EmitDiagnostic);

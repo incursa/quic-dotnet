@@ -1,0 +1,39 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-BUFFER-OWNER-0001",
+  "artifact_type": "verification",
+  "title": "Caller-managed stream memory at the connection boundary",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0621",
+    "REQ-QUIC-CRT-0622",
+    "REQ-QUIC-CRT-0623",
+    "REQ-QUIC-CRT-0624",
+    "REQ-QUIC-CRT-0625",
+    "REQ-QUIC-CRT-0626",
+    "REQ-QUIC-CRT-0627",
+    "REQ-QUIC-CRT-0628"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-BUFFER-OWNER",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-BUFFER-OWNER-0001",
+    "WI-QUIC-BUFFER-OWNER-0001"
+  ],
+  "scope": "Caller-managed stream memory at the connection boundary",
+  "verification_method": "Run REQ_QUIC_CRT_0621 with the stream lifecycle suites and exercise array and manager access using QuicStreamMemoryBenchmarks.",
+  "procedure": [
+    "Receive a protected stream frame while a custom manager records reducer access. Check an already readable stream and cancel a pending read.",
+    "Capture write events and check identity and byte ranges across repeated offsets, empty slices, segmented writes, oversized writes and FIN.",
+    "Make source access fail, prove that no chunk was posted and submit a second write through the same gate."
+  ],
+  "expected_result": "No stream reducer calls into a caller memory manager. Exact slices survive detachment and cancellation or access failure leaves the next operation usable.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0621.cs",
+    "benchmarks/QuicStreamMemoryBenchmarks.cs"
+  ],
+  "status_summary": "The caller supplied memory through a custom manager. Protected delivery completed a pending read outside the reducer. Cancellation preserved unread bytes. Write capture confirmed exact, detached segments with bounded chunks and final-only FIN. A failing accessor released the write gate."
+}

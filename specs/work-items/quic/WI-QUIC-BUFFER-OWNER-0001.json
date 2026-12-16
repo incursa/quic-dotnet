@@ -1,0 +1,38 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-BUFFER-OWNER-0001",
+  "artifact_type": "work_item",
+  "title": "Caller-managed stream memory at the connection boundary",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0621",
+    "REQ-QUIC-CRT-0622",
+    "REQ-QUIC-CRT-0623",
+    "REQ-QUIC-CRT-0624",
+    "REQ-QUIC-CRT-0625",
+    "REQ-QUIC-CRT-0626",
+    "REQ-QUIC-CRT-0627",
+    "REQ-QUIC-CRT-0628"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-BUFFER-OWNER",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-BUFFER-OWNER-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-BUFFER-OWNER-0001"
+  ],
+  "summary": "Caller-managed stream memory at the connection boundary",
+  "planned_changes": "Keep caller-supplied memory manager access on the application side of stream notifications and queued writes.",
+  "verification_plan": "Run REQ_QUIC_CRT_0621 with the stream lifecycle suites and exercise array and manager access using QuicStreamMemoryBenchmarks.",
+  "out_of_scope": [
+    "Datagram buffers",
+    "TLS material",
+    "Application modification of buffers while in use"
+  ]
+}

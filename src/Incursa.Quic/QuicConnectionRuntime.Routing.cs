@@ -612,19 +612,19 @@ internal sealed partial class QuicConnectionRuntime
         return true;
     }
 
-    internal bool ProjectLocalCloseRequested(
+    internal QuicConnectionEffectAccumulator ProjectLocalCloseRequested(
         QuicConnectionLocalCloseRequestedEvent localCloseRequestedEvent,
         long nowTicks)
     {
         if (phase is QuicConnectionPhase.Closing or QuicConnectionPhase.Draining or QuicConnectionPhase.Discarded)
         {
-            return false;
+            return default;
         }
 
         QuicConnectionEffectAccumulator effects = default;
         if (TryHandlePacketNumberExhaustion(QuicPacketNumberSpace.ApplicationData, ref effects))
         {
-            return true;
+            return effects;
         }
 
         EnterTerminalPhase(
@@ -642,7 +642,7 @@ internal sealed partial class QuicConnectionRuntime
         }
 
         localCloseEffectsPending = true;
-        return true;
+        return effects;
     }
 
     private bool HandleConnectionCloseFrameReceived(
@@ -979,6 +979,7 @@ internal sealed partial class QuicConnectionRuntime
 
         if (timerExpiredEvent.TimerKind is QuicConnectionTimerKind.Recovery or QuicConnectionTimerKind.AckDelay
             or QuicConnectionTimerKind.ApplicationSendDelay or QuicConnectionTimerKind.PathValidation
+            or QuicConnectionTimerKind.FlowControlBlocked
             && TimerState.GetDueTicks(timerExpiredEvent.TimerKind) is long dueTicks && nowTicks < dueTicks)
         {
             return false;
@@ -1009,6 +1010,15 @@ internal sealed partial class QuicConnectionRuntime
 
                 AppendLifecycleTimerEffects(ref effects);
                 return true;
+            case QuicConnectionTimerKind.FlowControlBlocked:
+                if (!CanSendOrdinaryPackets)
+                {
+                    return false;
+                }
+
+                bool retried = TryRetryPendingStreamWriteRequests(nowTicks, ref effects);
+                AppendLifecycleTimerEffects(ref effects);
+                return retried;
             case QuicConnectionTimerKind.AckDelay:
                 return HandleAckDelayTimerExpired(nowTicks, ref effects);
             case QuicConnectionTimerKind.Recovery:

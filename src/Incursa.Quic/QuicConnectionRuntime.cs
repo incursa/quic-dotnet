@@ -298,7 +298,7 @@ internal sealed partial class QuicConnectionRuntime :
     private Func<bool>? flowControlCreditUpdateDispatcher;
     private Func<long, QuicStreamType, bool>? streamOpenDispatcher;
     private Func<long, QuicConnectionStreamActionKind, ulong, ReadOnlyMemory<byte>, ReadOnlyMemory<byte>, bool>? streamWriteDispatcher;
-    private Action<int, int>? streamCapacityObserver;
+    private volatile Action<int, int>? streamCapacityObserver;
     private bool scheduledPeerStreamCapacityReleaseEventPending;
     private bool scheduledFlowControlCreditUpdatePending;
     private long? pendingApplicationSendDelayDueTicks;
@@ -378,6 +378,7 @@ internal sealed partial class QuicConnectionRuntime :
         private ulong oversizedWriteFirstContinuationSequence;
         private int completed;
         private bool queuedForWriteRetry;
+        internal long? StreamBlockedUntilTicks { get; set; }
         private bool adaptiveBackpressureAdmissionEvaluated;
         private bool hasOversizedWriteAdmissionResolution;
         private bool oversizedWrite;
@@ -420,6 +421,7 @@ internal sealed partial class QuicConnectionRuntime :
             oversizedWriteFirstContinuationSequence = 0;
             completed = 0;
             queuedForWriteRetry = false;
+            StreamBlockedUntilTicks = null;
             adaptiveBackpressureAdmissionEvaluated = false;
             hasOversizedWriteAdmissionResolution = false;
             oversizedWrite = false;
@@ -5857,7 +5859,7 @@ internal sealed partial class QuicConnectionRuntime :
         if (isOversizedWrite)
         {
             oversizedWriteAdmission =
-                ResolveOversizedWriteAdmission(buffer.Length);
+                QuicStreamMemory.ForAdmission(buffer, ResolveOversizedWriteAdmission(buffer.Length));
             useMultiplexedOversizedWritePath =
                 oversizedWriteAdmission.UseMultiplexedPath;
         }
@@ -5887,6 +5889,7 @@ internal sealed partial class QuicConnectionRuntime :
                 : AwaitWriteStreamResultAndCompleteAsync(chunkWriteTask, completionAction);
         }
 
+        buffer = QuicStreamMemory.ForSubmission(buffer);
         LogApplicationSend(
             $"app-tx api-write role={tlsState.Role} stream={streamId} length={buffer.Length} fin={finishWrites}.");
 
@@ -6040,7 +6043,7 @@ internal sealed partial class QuicConnectionRuntime :
             }
 
             oversizedWriteAdmission =
-                ResolveOversizedWriteAdmission(totalLength);
+                QuicStreamMemory.ForAdmission(buffer, ResolveOversizedWriteAdmission(totalLength));
             useMultiplexedOversizedWritePath =
                 oversizedWriteAdmission.UseMultiplexedPath;
             if (!useMultiplexedOversizedWritePath)
@@ -6069,6 +6072,8 @@ internal sealed partial class QuicConnectionRuntime :
                     allowInactiveEvidence: true);
         }
 
+        buffer = QuicStreamMemory.ForSubmission(buffer);
+        bufferSuffix = QuicStreamMemory.ForSubmission(bufferSuffix);
         LogApplicationSend(
             $"app-tx api-write role={tlsState.Role} stream={streamId} length={totalLength} fin={finishWrites}.");
 
@@ -6982,6 +6987,7 @@ internal sealed partial class QuicConnectionRuntime :
                                 DispatchCertificatePolicy(policy.Request);
                             }
 
+                            DispatchObserverEffect(effect);
                             effectObserver?.Invoke(effect);
                         }
 

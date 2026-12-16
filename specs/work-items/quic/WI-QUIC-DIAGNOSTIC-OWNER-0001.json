@@ -1,0 +1,38 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-DIAGNOSTIC-OWNER-0001",
+  "artifact_type": "work_item",
+  "title": "Connection diagnostic effect delivery",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0605",
+    "REQ-QUIC-CRT-0606",
+    "REQ-QUIC-CRT-0607",
+    "REQ-QUIC-CRT-0608",
+    "REQ-QUIC-CRT-0609",
+    "REQ-QUIC-CRT-0610",
+    "REQ-QUIC-CRT-0611",
+    "REQ-QUIC-CRT-0612",
+    "REQ-QUIC-CRT-0613"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-DIAGNOSTIC-OWNER",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-DIAGNOSTIC-OWNER-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-DIAGNOSTIC-OWNER-0001"
+  ],
+  "summary": "Connection diagnostic effect delivery",
+  "planned_changes": "Preserve ordered diagnostic observations while keeping connection state transitions independent of sink code.",
+  "verification_plan": "Run REQ_QUIC_CRT_0605, transport capture, qlog and diagnostic tests. Exercise enabled and disabled effect construction in QuicObserverBenchmarks.",
+  "out_of_scope": [
+    "Socket receive diagnostics outside connection reduction",
+    "Changing qlog serialization"
+  ]
+}

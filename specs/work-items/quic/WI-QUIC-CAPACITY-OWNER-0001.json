@@ -1,0 +1,36 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-CAPACITY-OWNER-0001",
+  "artifact_type": "work_item",
+  "title": "Publication of QUIC peer stream capacity",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0614",
+    "REQ-QUIC-CRT-0615",
+    "REQ-QUIC-CRT-0616",
+    "REQ-QUIC-CRT-0617",
+    "REQ-QUIC-CRT-0618",
+    "REQ-QUIC-CRT-0619",
+    "REQ-QUIC-CRT-0620"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CAPACITY-OWNER",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-CAPACITY-OWNER-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-CAPACITY-OWNER-0001"
+  ],
+  "summary": "Publication of QUIC peer stream capacity",
+  "planned_changes": "Expose peer limit increases outside the reducer without synthetic capacity or a wait on the callback.",
+  "verification_plan": "Run REQ_QUIC_CRT_0614 with the stream opening and REQ_QUIC_API_0009 loopback suites. Exercise effect creation in QuicObserverBenchmarks.",
+  "out_of_scope": [
+    "Application protocol limits",
+    "Changing MAX_STREAMS encoding"
+  ]
+}

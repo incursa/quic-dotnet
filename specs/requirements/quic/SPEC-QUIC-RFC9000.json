@@ -1375,7 +1375,7 @@
     {
       "id": "REQ-QUIC-RFC9000-0177",
       "title": "Periodically signal blocked flow control",
-      "statement": "A sender that is flow control limited SHOULD periodically send a STREAM_DATA_BLOCKED or DATA_BLOCKED frame when it has no ack-eliciting packets in flight.",
+      "statement": "To keep the connection from closing, a sender that is flow control limited SHOULD periodically send a STREAM_DATA_BLOCKED or DATA_BLOCKED frame when it has no ack-eliciting packets in flight.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -1386,29 +1386,40 @@
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
           "ARC-QUIC-RFC9000-0008",
-          "ARC-QUIC-RFC9000-0025"
+          "ARC-QUIC-RFC9000-0025",
+          "ARC-QUIC-BLOCKED-CADENCE-0001"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
           "WI-QUIC-RFC9000-0008",
-          "WI-QUIC-RFC9000-0025"
+          "WI-QUIC-RFC9000-0025",
+          "WI-QUIC-BLOCKED-CADENCE-0001"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
           "VER-QUIC-RFC9000-0008",
-          "VER-QUIC-RFC9000-0025"
+          "VER-QUIC-RFC9000-0025",
+          "VER-QUIC-BLOCKED-CADENCE-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0177.cs::WriteAsync_EmitsStreamDataBlockedWhenTheSenderIsFlowControlLimitedAndNothingAckElicitingIsInFlight",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0177.cs::WriteAsync_DoesNotEmitABlockedSignalWhileAnAckElicitingPacketIsStillInFlight",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0177.cs::WriteAsync_EmitsDataBlockedWhenConnectionFlowControlLimitedAndNothingAckElicitingIsInFlight",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0177.cs::WriteAsync_DoesNotEmitDataBlockedWhileAnAckElicitingPacketIsStillInFlight",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0177.cs::TryReserveSendCapacity_ReemitsBlockedFramesWhileTheLimitRemainsClosed"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0177.cs::TryReserveSendCapacity_ReemitsBlockedFramesWhileTheLimitRemainsClosed",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0595.cs::StreamAck",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0595.cs::ConnectionAck",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0595.cs::Reminder"
         ],
         "upstream_refs": [
           "RFC 9000 section 4.1 RFC9000-S4P1-B11-P11-S4",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-4.1"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S4-N1-P10-S4-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {

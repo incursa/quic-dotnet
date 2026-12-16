@@ -295,6 +295,9 @@ internal sealed partial class QuicConnectionRuntime
         return stateChanged;
     }
 
+    private long? connectionBlockedUntilTicks;
+    private ulong advertisedBlockedLimit;
+
     private bool TryRetryPendingStreamWriteRequests(
         long nowTicks,
         ref QuicConnectionEffectAccumulator effects)
@@ -309,9 +312,17 @@ internal sealed partial class QuicConnectionRuntime
                 return false;
             }
 
-            for (int index = 0;
-                index < pendingRetryCount && pendingStreamWriteRetryRequests.TryDequeue(out long requestId, out _);
-                index++)
+            // Snapshot the ordered batch before any blocked request can put itself
+            // back at the front and consume a different stream's turn.
+            Span<long> batch = pendingRetryCount <= 32
+                ? stackalloc long[pendingRetryCount]
+                : new long[pendingRetryCount];
+            for (int index = 0; index < batch.Length; index++)
+            {
+                batch[index] = pendingStreamWriteRetryRequests.Dequeue();
+            }
+
+            foreach (long requestId in batch)
             {
                 if (!pendingStreamActionRequests.TryGetValue(
                         requestId,
@@ -353,6 +364,11 @@ internal sealed partial class QuicConnectionRuntime
                     }
                 }
                 while (continueOversizedWrite);
+            }
+
+            if (pendingStreamWriteRetryRequests.Count == 0 && TimerState.FlowControlBlocked.DueTicks.HasValue)
+            {
+                AppendTimerDeadlineEffect(ref effects, QuicConnectionTimerKind.FlowControlBlocked, null);
             }
         }
 
@@ -832,7 +848,8 @@ internal sealed partial class QuicConnectionRuntime
                     }
                 }
                 QueuePendingStreamWriteRetry(requestId, completion);
-                _ = TryEmitFlowControlBlockedSignal(blockedByStream, dataBlockedFrame, streamDataBlockedFrame, ref effects);
+                TryEmitFlowControlBlockedSignal(
+                    completion, nowTicks, blockedByStream, dataBlockedFrame, streamDataBlockedFrame, ref effects);
                 return true;
             }
 
@@ -845,6 +862,7 @@ internal sealed partial class QuicConnectionRuntime
                 return false;
             }
 
+            completion.StreamBlockedUntilTicks = null;
             ulong writeOffset = preparation.WriteOffset;
             if (ApplicationSendDebugEnabled)
             {
@@ -3165,7 +3183,9 @@ internal sealed partial class QuicConnectionRuntime
             : Math.Max(ApplicationMinimumProtectedPayloadLength, (int)maximumPayloadBytes);
     }
 
-    private bool TryEmitFlowControlBlockedSignal(
+    private void TryEmitFlowControlBlockedSignal(
+        StreamActionRequestCompletionSource completion,
+        long nowTicks,
         bool blockedByStream,
         QuicDataBlockedFrame dataBlockedFrame,
         QuicStreamDataBlockedFrame streamDataBlockedFrame,
@@ -3173,26 +3193,56 @@ internal sealed partial class QuicConnectionRuntime
     {
         if (sendRuntime.HasAckElicitingPacketsInFlight || sendRuntime.PendingRetransmissionCount > 0)
         {
-            return false;
+            return;
+        }
+
+        // An ACK frees flight, not flow control credit. Share connection notices
+        // across writers and pace stream notices for the lifetime of this write.
+        long? earliest = completion.StreamBlockedUntilTicks;
+        if (!blockedByStream)
+        {
+            earliest = dataBlockedFrame.MaximumData == advertisedBlockedLimit ? connectionBlockedUntilTicks : null;
+        }
+
+        if (earliest is long due && due > nowTicks)
+        {
+            if (TimerState.FlowControlBlocked.DueTicks is not long armed || due < armed)
+            {
+                AppendTimerDeadlineEffect(ref effects, QuicConnectionTimerKind.FlowControlBlocked, due);
+            }
+
+            return;
         }
 
         QuicMetrics.RecordFlowControlBlocked(tlsState.Role);
-        if (!blockedByStream)
-        {
-            EmitDiagnostic(ref effects, QuicDiagnostics.FlowControlBlocked(dataBlockedFrame));
-            return TrySendFlowControlBlockedSignal(
+        bool sent = blockedByStream
+            ? TrySendFlowControlBlockedSignal(
+                streamDataBlockedFrame,
+                "The connection runtime could not protect the stream-data-blocked packet.",
+                "The connection cannot send the stream-data-blocked packet.",
+                ref effects)
+            : TrySendFlowControlBlockedSignal(
                 dataBlockedFrame,
                 "The connection runtime could not protect the data-blocked packet.",
                 "The connection cannot send the data-blocked packet.",
                 ref effects);
+        if (!sent)
+        {
+            return;
         }
 
-        EmitDiagnostic(ref effects, QuicDiagnostics.FlowControlBlocked(streamDataBlockedFrame));
-        return TrySendFlowControlBlockedSignal(
-            streamDataBlockedFrame,
-            "The connection runtime could not protect the stream-data-blocked packet.",
-            "The connection cannot send the stream-data-blocked packet.",
-            ref effects);
+        long next = SaturatingAdd(nowTicks, ConvertMicrosToTicks(Math.Max(1UL, currentProbeTimeoutMicros)));
+        if (blockedByStream)
+        {
+            completion.StreamBlockedUntilTicks = next;
+            EmitDiagnostic(ref effects, QuicDiagnostics.FlowControlBlocked(streamDataBlockedFrame));
+        }
+        else
+        {
+            advertisedBlockedLimit = dataBlockedFrame.MaximumData;
+            connectionBlockedUntilTicks = next;
+            EmitDiagnostic(ref effects, QuicDiagnostics.FlowControlBlocked(dataBlockedFrame));
+        }
     }
 
     private bool TryEmitStreamsBlockedSignal(

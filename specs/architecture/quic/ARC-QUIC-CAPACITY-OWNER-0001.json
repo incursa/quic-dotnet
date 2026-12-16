@@ -1,0 +1,37 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-CAPACITY-OWNER-0001",
+  "artifact_type": "architecture",
+  "title": "Publication of QUIC peer stream capacity",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0614",
+    "REQ-QUIC-CRT-0615",
+    "REQ-QUIC-CRT-0616",
+    "REQ-QUIC-CRT-0617",
+    "REQ-QUIC-CRT-0618",
+    "REQ-QUIC-CRT-0619",
+    "REQ-QUIC-CRT-0620"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CAPACITY-OWNER",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Expose peer limit increases outside the reducer without synthetic capacity or a wait on the callback.",
+  "design_summary": "Both initial commit and MAX_STREAMS processing capture the observer and directional deltas in an explicit effect. The driver schedules delivery on a worker after reduction. Disposal guards application delivery. Observer failures cannot change peer limits or suppress future increases.",
+  "key_components": [
+    "QuicConnectionRuntime",
+    "QuicConnectionRuntimeShard",
+    "QuicConnection",
+    "QuicConnectionStreamCapacityEffect"
+  ],
+  "edge_cases_and_constraints": [
+    "One direction unchanged",
+    "Repeated and out-of-order limits",
+    "Observer faults or holds",
+    "Disposal before delivery"
+  ]
+}

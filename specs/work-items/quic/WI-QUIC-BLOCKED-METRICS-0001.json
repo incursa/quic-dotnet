@@ -1,0 +1,36 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-BLOCKED-METRICS-0001",
+  "artifact_type": "work_item",
+  "title": "Observation of QUIC blocked counters outside reduction",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0629",
+    "REQ-QUIC-CRT-0630",
+    "REQ-QUIC-CRT-0631",
+    "REQ-QUIC-CRT-0632",
+    "REQ-QUIC-CRT-0633",
+    "REQ-QUIC-CRT-0634"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-BLOCKED-METRICS",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-BLOCKED-METRICS-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-BLOCKED-METRICS-0001"
+  ],
+  "summary": "Observation of QUIC blocked counters outside reduction",
+  "planned_changes": "Keep enabled blocked counters useful without invoking meter listeners under stream admission locks.",
+  "verification_plan": "Run REQ_QUIC_CRT_0629 in isolation from other meter producers, MetricsTests and QuicBlockedNoticeBenchmarks.",
+  "out_of_scope": [
+    "Other metric series",
+    "Exporter behavior",
+    "Changing when QUIC sends control frames"
+  ]
+}

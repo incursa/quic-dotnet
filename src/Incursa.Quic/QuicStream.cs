@@ -395,6 +395,13 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
             return ValueTask.FromResult(bytesRead);
         }
 
+        // A direct terminal completion copies on the packet reducer. Resume a caller
+        // memory manager through the asynchronous read signal instead.
+        if (QuicStreamMemory.HasManager(buffer))
+        {
+            return ReadCoreAsync(buffer, cancellationToken, suppressTerminalException: true);
+        }
+
         TerminalReadCompletionSource completion = GetOrCreateTerminalReadCompletionSource();
         if (completion.TryBegin(buffer, cancellationToken, out ValueTask<int> operation))
         {
