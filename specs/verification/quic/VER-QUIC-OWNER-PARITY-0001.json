@@ -1,0 +1,45 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-OWNER-PARITY-0001",
+  "artifact_type": "verification",
+  "title": "Execution profile parity for QUIC connections",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0433",
+    "REQ-QUIC-CRT-0434",
+    "REQ-QUIC-CRT-0435",
+    "REQ-QUIC-CRT-0436",
+    "REQ-QUIC-CRT-0437",
+    "REQ-QUIC-CRT-0438",
+    "REQ-QUIC-CRT-0439",
+    "REQ-QUIC-CRT-0440",
+    "REQ-QUIC-CRT-0441",
+    "REQ-QUIC-CRT-0442",
+    "REQ-QUIC-CRT-0443",
+    "REQ-QUIC-CRT-0008",
+    "REQ-QUIC-CRT-0044",
+    "REQ-QUIC-CRT-0099",
+    "REQ-QUIC-CRT-0100"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-OWNER-PARITY",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-OWNER-PARITY-0001",
+    "WI-QUIC-OWNER-PARITY-0001"
+  ],
+  "scope": "Execution profile parity for QUIC connections",
+  "verification_method": "Run REQ_QUIC_CRT_0433 and the owner event tests with monotonic time. Repeat the deterministic sequence under both schedulers.",
+  "procedure": [
+    "Compare protected stream and control outcomes after each input. Verify destination, echoed code, extent and readable bytes independently of the comparison.",
+    "Replay lifecycle, path, timer, retirement and accepted reset events. Compare every observed effect and assert its protocol outcome."
+  ],
+  "expected_result": "The owners expose matching transitions and effects, including reset, migration, deadline and terminal outcomes. Duplicates cannot re-deliver bytes.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/QuicOwnerReplay.cs"
+  ],
+  "status_summary": "Dedicated and sharded readers produced matching transition, effect and timer traces for the protected data, write cancellation, migration, retirement, idle restart and terminal scenarios. Each challenge was checked against the owning path before comparison."
+}

@@ -1,0 +1,234 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-IDLE-RECEIPT",
+  "artifact_type": "specification",
+  "title": "QUIC idle activity after packet processing",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-IDLE-RECEIPT-0001",
+    "WI-QUIC-IDLE-RECEIPT-0001",
+    "VER-QUIC-IDLE-RECEIPT-0001"
+  ],
+  "capability": "idle-receipt",
+  "purpose": "Restart peer idle time on successful processing of a fresh packet. Keep the first eligible local send independent of discarded or duplicate input.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0485",
+      "title": "Reject idle credit for unreadable input",
+      "statement": "Empty, malformed or unauthenticated input MUST NOT restart the idle deadline as peer activity.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 10.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0485.cs::Discarded"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0485",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0486",
+      "title": "Ignore duplicate activity",
+      "statement": "Discarding a repeated packet number MUST NOT restart the peer idle timer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 10.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0485.cs::Duplicates"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0486",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0487",
+      "title": "Account for accepted peer traffic",
+      "statement": "Successfully processed peer traffic MUST restart the idle deadline at the owner's processing time, including packets without ack-eliciting frames.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 10.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0485.cs::Accepted"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0487",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0488",
+      "title": "Credit deferred packets at replay",
+      "statement": "Retaining a protected packet for unavailable keys MUST NOT credit peer activity before successful replay.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0485.cs::Deferred"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0488",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0489",
+      "title": "Publish the replay deadline",
+      "statement": "Successful deferred processing on a TLS event MUST expose the resulting idle timer update to the scheduler.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0485.cs::Deferred"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0489",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0490",
+      "title": "Preserve the one-send allowance",
+      "statement": "A discarded peer packet MUST NOT restore the first-send idle restart allowance.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 10.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0485.cs::SendAllowance"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0490",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0491",
+      "title": "Keep the idle deadline effective despite discarded packets",
+      "statement": "When no eligible activity intervenes, discarded input MUST NOT prevent the original idle timeout from discarding the connection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 10.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0485.cs::Expires"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0491",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0492",
+      "title": "Track accepted datagram members independently",
+      "statement": "Idle receive credit in a coalesced datagram MUST follow successful processing of an individual packet even if another member is discarded.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-IDLE-RECEIPT-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0485.cs::Coalesced"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0492",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

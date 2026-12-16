@@ -6697,7 +6697,14 @@ internal sealed partial class QuicConnectionRuntime :
         if (connectionEvent is QuicConnectionTlsStateUpdatedEvent or QuicConnectionCryptoFrameReceivedEvent
             or QuicConnectionPeerHandshakeTranscriptCompletedEvent)
         {
-            stateChanged |= ReplayReadyPackets(nowTicks, ref effects);
+            if (HasDeferredPackets)
+            {
+                stateChanged |= ReplayReadyPackets(nowTicks, ref effects);
+                if (idleTimeoutState is not null && effects.PendingPeerClose is null)
+                {
+                    AppendLifecycleTimerEffects(ref effects);
+                }
+            }
         }
 
         QuicConnectionTransitionResult result = new(

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-PEER-CONTROL-0001",
+  "artifact_type": "architecture",
+  "title": "Peer control frames that open streams",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0444",
+    "REQ-QUIC-CRT-0445",
+    "REQ-QUIC-CRT-0446",
+    "REQ-QUIC-CRT-0447",
+    "REQ-QUIC-CRT-0448",
+    "REQ-QUIC-CRT-0449",
+    "REQ-QUIC-CRT-0450",
+    "REQ-QUIC-CRT-0451",
+    "REQ-QUIC-CRT-0452",
+    "REQ-QUIC-RFC9000-0098",
+    "REQ-RFC9000-S19-N13-P2-R-0001"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PEER-CONTROL",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Make every legal peer opening signal visible to the application exactly once, including streams reset before acceptance.",
+  "design_summary": "Queue inbound acceptance after stream-state validation succeeds and before reset completion can release stream capacity. Keep the peer reset error available to readers and the opposite direction independent. Stop frame dispatch on fatal reset errors.",
+  "key_components": [
+    "QuicConnectionRuntime",
+    "QuicConnectionStreamState",
+    "QuicStream",
+    "QuicStreamLifecycleTestSupport"
+  ],
+  "edge_cases_and_constraints": [
+    "First frame is RESET_STREAM or STREAM_DATA_BLOCKED",
+    "Previously queued peer stream",
+    "Invalid direction or limit",
+    "Repeated final size and illegal trailing frames"
+  ]
+}

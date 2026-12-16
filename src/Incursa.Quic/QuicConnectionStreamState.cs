@@ -49,15 +49,13 @@ internal sealed class QuicConnectionStreamState
     private ulong connectionAccountedBytesSent;
     private ulong connectionReceiveCreditUpdateThreshold;
     private ulong connectionConsumedBytesPendingCredit;
-    private ulong highestCreatedIncomingBidirectionalStreamIndex;
-    private ulong highestCreatedIncomingUnidirectionalStreamIndex;
+    private ulong openedPeerBidirectionalStreams;
+    private ulong openedPeerUnidirectionalStreams;
     private long retainedReceiveBufferCount;
     private long retainedReceiveBufferBytes;
     private long bufferedReadableBytes;
     private long bufferedReadableStreamCount;
     private IQuicBufferCopyOperationObserver? bufferCopyOperationObserver;
-    private bool hasCreatedIncomingBidirectionalStream;
-    private bool hasCreatedIncomingUnidirectionalStream;
 
     public QuicConnectionStreamState(QuicConnectionStreamStateOptions options)
     {
@@ -227,7 +225,7 @@ internal sealed class QuicConnectionStreamState
             frame = default;
 
             QuicStreamId streamId = new(streamIdValue);
-            closed = streams.TryGetValue(streamIdValue, out StreamState? state) && IsPeerStreamFullyClosed(state);
+            closed = TryGetCreatedStream(streamIdValue, out StreamState? state) && IsPeerStreamFullyClosed(state);
             if (!closed || !IsPeerInitiated(streamId) || state!.PeerCapacityReleaseReported)
             {
                 return false;
@@ -253,7 +251,7 @@ internal sealed class QuicConnectionStreamState
             QuicStreamId streamId = new(streamIdValue);
             if (!IsPeerInitiated(streamId)
                 || frame.IsBidirectional != streamId.IsBidirectional
-                || !streams.TryGetValue(streamIdValue, out StreamState? state)
+                || !TryGetCreatedStream(streamIdValue, out StreamState? state)
                 || state.PeerCapacityReleaseReported
                 || !IsPeerStreamFullyClosed(state))
             {
@@ -310,7 +308,7 @@ internal sealed class QuicConnectionStreamState
     {
         lock (syncRoot)
         {
-            if (!streams.TryGetValue(streamIdValue, out StreamState? state)
+            if (!TryGetCreatedStream(streamIdValue, out StreamState? state)
                 || !IsPeerInitiated(new QuicStreamId(streamIdValue))
                 || !state.HasReceivePart
                 || state.PeerAcceptQueued)
@@ -448,7 +446,7 @@ internal sealed class QuicConnectionStreamState
         {
             ValidateStreamCount(bidirectionalStreamLimit);
             ValidateStreamCount(unidirectionalStreamLimit);
-            if (hasCreatedIncomingBidirectionalStream || hasCreatedIncomingUnidirectionalStream)
+            if (openedPeerBidirectionalStreams != 0 || openedPeerUnidirectionalStreams != 0)
             {
                 throw new InvalidOperationException("Initial incoming stream limits cannot change after a peer stream is created.");
             }
@@ -528,7 +526,7 @@ internal sealed class QuicConnectionStreamState
             errorCode = default;
 
             QuicStreamId streamId = new(streamIdValue);
-            if (!streams.TryGetValue(streamIdValue, out StreamState? state))
+            if (!TryGetCreatedStream(streamIdValue, out StreamState? state))
             {
                 if (!IsLocalInitiated(streamId))
                 {
@@ -548,7 +546,7 @@ internal sealed class QuicConnectionStreamState
 
                 if (!TryOpenLocalStream(streamId.IsBidirectional, out QuicStreamId committedStreamId, out _)
                     || committedStreamId.Value != streamIdValue
-                    || !streams.TryGetValue(streamIdValue, out state))
+                    || !TryGetCreatedStream(streamIdValue, out state))
                 {
                     errorCode = QuicTransportErrorCode.StreamStateError;
                     return QuicConnectionStreamWritePreparationStatus.Unavailable;
@@ -957,7 +955,7 @@ internal sealed class QuicConnectionStreamState
         lock (syncRoot)
         {
             errorCode = default;
-            if (!streams.TryGetValue(streamIdValue, out StreamState? state) || !state.HasReceivePart)
+            if (!TryGetCreatedStream(streamIdValue, out StreamState? state) || !state.HasReceivePart)
             {
                 errorCode = QuicTransportErrorCode.StreamStateError;
                 return false;
@@ -1036,7 +1034,7 @@ internal sealed class QuicConnectionStreamState
             maxStreamDataFrame = default;
             errorCode = default;
 
-            if (!streams.TryGetValue(streamIdValue, out StreamState? state) || !state.HasReceivePart)
+            if (!TryGetCreatedStream(streamIdValue, out StreamState? state) || !state.HasReceivePart)
             {
                 return false;
             }
@@ -1156,7 +1154,7 @@ internal sealed class QuicConnectionStreamState
     {
         lock (syncRoot)
         {
-            if (!streams.TryGetValue(streamIdValue, out StreamState? state) || state.ReceiveState != QuicStreamReceiveState.ResetRecvd)
+            if (!TryGetCreatedStream(streamIdValue, out StreamState? state) || state.ReceiveState != QuicStreamReceiveState.ResetRecvd)
             {
                 return false;
             }
@@ -1170,7 +1168,7 @@ internal sealed class QuicConnectionStreamState
     {
         lock (syncRoot)
         {
-            if (!streams.TryGetValue(streamIdValue, out StreamState? state))
+            if (!TryGetCreatedStream(streamIdValue, out StreamState? state))
             {
                 return false;
             }
@@ -1194,7 +1192,7 @@ internal sealed class QuicConnectionStreamState
         lock (syncRoot)
         {
             applicationErrorCode = 0;
-            if (!streams.TryGetValue(streamIdValue, out StreamState? state)
+            if (!TryGetCreatedStream(streamIdValue, out StreamState? state)
                 || !state.HasReceiveAbortErrorCode)
             {
                 return false;
@@ -1210,7 +1208,7 @@ internal sealed class QuicConnectionStreamState
         lock (syncRoot)
         {
             applicationErrorCode = 0;
-            if (!streams.TryGetValue(streamIdValue, out StreamState? state)
+            if (!TryGetCreatedStream(streamIdValue, out StreamState? state)
                 || !state.HasSendAbortErrorCode)
             {
                 return false;
@@ -1226,7 +1224,7 @@ internal sealed class QuicConnectionStreamState
         lock (syncRoot)
         {
             priority = default;
-            if (!streams.TryGetValue(streamIdValue, out StreamState? state))
+            if (!TryGetCreatedStream(streamIdValue, out StreamState? state))
             {
                 return false;
             }
@@ -1240,7 +1238,7 @@ internal sealed class QuicConnectionStreamState
     {
         lock (syncRoot)
         {
-            if (!streams.TryGetValue(streamIdValue, out StreamState? state))
+            if (!TryGetCreatedStream(streamIdValue, out StreamState? state))
             {
                 return false;
             }
@@ -1255,7 +1253,7 @@ internal sealed class QuicConnectionStreamState
         lock (syncRoot)
         {
             snapshot = default;
-            if (!streams.TryGetValue(streamIdValue, out StreamState? state))
+            if (!TryGetCreatedStream(streamIdValue, out StreamState? state))
             {
                 return false;
             }
@@ -1303,8 +1301,8 @@ internal sealed class QuicConnectionStreamState
     {
         lock (syncRoot)
         {
-            int trackedBidirectional = 0;
-            int trackedUnidirectional = 0;
+            int materializedBidirectional = 0;
+            int materializedUnidirectional = 0;
             int releaseReportedBidirectional = 0;
             int releaseReportedUnidirectional = 0;
             int fullyClosedUnreleasedBidirectional = 0;
@@ -1324,8 +1322,8 @@ internal sealed class QuicConnectionStreamState
 
                 StreamState state = entry.Value;
                 ref int tracked = ref streamId.IsBidirectional
-                    ? ref trackedBidirectional
-                    : ref trackedUnidirectional;
+                    ? ref materializedBidirectional
+                    : ref materializedUnidirectional;
                 tracked++;
 
                 if (state.PeerCapacityReleaseReported)
@@ -1363,19 +1361,23 @@ internal sealed class QuicConnectionStreamState
                 }
             }
 
+            // An untouched stream has an open receive side and, if bidirectional, an open send side.
+            long implicitBidirectional = (long)openedPeerBidirectionalStreams - materializedBidirectional;
+            long implicitUnidirectional = (long)openedPeerUnidirectionalStreams - materializedUnidirectional;
             return new QuicPeerStreamCapacityStateSnapshot(
                 incomingBidirectionalStreamLimit,
                 incomingUnidirectionalStreamLimit,
-                trackedBidirectional,
-                trackedUnidirectional,
+                (long)openedPeerBidirectionalStreams,
+                (long)openedPeerUnidirectionalStreams,
                 releaseReportedBidirectional,
                 releaseReportedUnidirectional,
                 fullyClosedUnreleasedBidirectional,
                 fullyClosedUnreleasedUnidirectional,
-                receiveOpenUnreleasedBidirectional,
-                receiveOpenUnreleasedUnidirectional,
-                sendOpenUnreleasedBidirectional,
-                sendOpenUnreleasedUnidirectional);
+                receiveOpenUnreleasedBidirectional + implicitBidirectional,
+                receiveOpenUnreleasedUnidirectional + implicitUnidirectional,
+                sendOpenUnreleasedBidirectional + implicitBidirectional,
+                sendOpenUnreleasedUnidirectional,
+                materializedBidirectional + materializedUnidirectional);
         }
     }
 
@@ -1384,7 +1386,7 @@ internal sealed class QuicConnectionStreamState
         lock (syncRoot)
         {
             snapshot = default;
-            if (!streams.TryGetValue(streamIdValue, out StreamState? state))
+            if (!TryGetCreatedStream(streamIdValue, out StreamState? state))
             {
                 return false;
             }
@@ -1407,7 +1409,7 @@ internal sealed class QuicConnectionStreamState
     {
         lock (syncRoot)
         {
-            if (!streams.TryGetValue(snapshot.StreamId, out StreamState? state))
+            if (!TryGetCreatedStream(snapshot.StreamId, out StreamState? state))
             {
                 return false;
             }
@@ -1498,7 +1500,7 @@ internal sealed class QuicConnectionStreamState
     private bool TryResolveReceiveCapableStream(QuicStreamId streamId, [NotNullWhen(true)] out StreamState? state, out QuicTransportErrorCode errorCode)
     {
         errorCode = default;
-        if (streams.TryGetValue(streamId.Value, out state))
+        if (TryGetCreatedStream(streamId.Value, out state))
         {
             if (!state.HasReceivePart)
             {
@@ -1521,7 +1523,7 @@ internal sealed class QuicConnectionStreamState
     private bool TryResolveSendCapableStream(QuicStreamId streamId, bool allowImplicitPeerOpen, [NotNullWhen(true)] out StreamState? state, out QuicTransportErrorCode errorCode)
     {
         errorCode = default;
-        if (streams.TryGetValue(streamId.Value, out state))
+        if (TryGetCreatedStream(streamId.Value, out state))
         {
             if (!state.HasSendPart)
             {
@@ -1544,7 +1546,7 @@ internal sealed class QuicConnectionStreamState
     private bool TryResolveOrOpenLocalSendCapableStream(QuicStreamId streamId, [NotNullWhen(true)] out StreamState? state, out QuicTransportErrorCode errorCode)
     {
         errorCode = default;
-        if (streams.TryGetValue(streamId.Value, out state))
+        if (TryGetCreatedStream(streamId.Value, out state))
         {
             if (!state.HasSendPart)
             {
@@ -1582,7 +1584,7 @@ internal sealed class QuicConnectionStreamState
             return false;
         }
 
-        if (committedStreamId.Value != streamId.Value || !streams.TryGetValue(streamId.Value, out state))
+        if (committedStreamId.Value != streamId.Value || !TryGetCreatedStream(streamId.Value, out state))
         {
             errorCode = QuicTransportErrorCode.StreamStateError;
             return false;
@@ -1596,7 +1598,7 @@ internal sealed class QuicConnectionStreamState
         state = default;
         errorCode = default;
 
-        ulong streamIndex = streamId.Value >> 2;
+        ulong streamIndex = streamId.Value >> StreamIdTypeBitCount;
         ulong limit = streamId.IsBidirectional ? incomingBidirectionalStreamLimit : incomingUnidirectionalStreamLimit;
         if (streamIndex >= limit)
         {
@@ -1604,44 +1606,34 @@ internal sealed class QuicConnectionStreamState
             return false;
         }
 
-        ulong startIndex = TryGetHighestCreatedIncomingStreamIndex(streamId.StreamType, out ulong highestCreatedIndex)
-            ? highestCreatedIndex + 1
-            : 0;
-
-        for (ulong index = startIndex; index <= streamIndex; index++)
-        {
-            ulong value = BuildPeerStreamIdValue(streamId.IsBidirectional, index);
-            streams.TryAdd(value, CreatePeerStreamState(new QuicStreamId(value)));
-        }
-
-        SetHighestCreatedIncomingStreamIndex(streamId.StreamType, streamIndex);
-        state = streams[streamId.Value];
+        // The dictionary contains only streams that have actually been referenced.
+        // Lower IDs of this type are opened logically by advancing the count.
+        ref ulong opened = ref streamId.IsBidirectional
+            ? ref openedPeerBidirectionalStreams
+            : ref openedPeerUnidirectionalStreams;
+        opened = Math.Max(opened, streamIndex + 1);
+        state = CreatePeerStreamState(streamId);
+        streams.Add(streamId.Value, state);
         return true;
     }
 
-    private bool TryGetHighestCreatedIncomingStreamIndex(QuicStreamType streamType, out ulong highestCreatedIndex)
+    private bool TryGetCreatedStream(ulong value, [NotNullWhen(true)] out StreamState? state)
     {
-        if (streamType == QuicStreamType.Bidirectional)
+        if (streams.TryGetValue(value, out state))
         {
-            highestCreatedIndex = highestCreatedIncomingBidirectionalStreamIndex;
-            return hasCreatedIncomingBidirectionalStream;
+            return true;
         }
 
-        highestCreatedIndex = highestCreatedIncomingUnidirectionalStreamIndex;
-        return hasCreatedIncomingUnidirectionalStream;
-    }
-
-    private void SetHighestCreatedIncomingStreamIndex(QuicStreamType streamType, ulong streamIndex)
-    {
-        if (streamType == QuicStreamType.Bidirectional)
+        QuicStreamId id = new(value);
+        ulong opened = id.IsBidirectional ? openedPeerBidirectionalStreams : openedPeerUnidirectionalStreams;
+        if (!IsPeerInitiated(id) || (value >> StreamIdTypeBitCount) >= opened)
         {
-            highestCreatedIncomingBidirectionalStreamIndex = streamIndex;
-            hasCreatedIncomingBidirectionalStream = true;
-            return;
+            return false;
         }
 
-        highestCreatedIncomingUnidirectionalStreamIndex = streamIndex;
-        hasCreatedIncomingUnidirectionalStream = true;
+        state = CreatePeerStreamState(id);
+        streams.Add(value, state);
+        return true;
     }
 
     private StreamState CreateLocalStreamState(QuicStreamId streamId)
@@ -1835,13 +1827,6 @@ internal sealed class QuicConnectionStreamState
     private ulong BuildLocalStreamIdValue(bool bidirectional, ulong streamIndex)
     {
         ulong initiatorBit = isServer ? 1UL : 0UL;
-        ulong directionBit = bidirectional ? 0UL : UnidirectionalBit;
-        return (streamIndex << StreamIdTypeBitCount) | initiatorBit | directionBit;
-    }
-
-    private ulong BuildPeerStreamIdValue(bool bidirectional, ulong streamIndex)
-    {
-        ulong initiatorBit = isServer ? 0UL : 1UL;
         ulong directionBit = bidirectional ? 0UL : UnidirectionalBit;
         return (streamIndex << StreamIdTypeBitCount) | initiatorBit | directionBit;
     }
@@ -2628,16 +2613,17 @@ internal readonly record struct QuicConnectionStreamSendStateSnapshot(
 internal readonly record struct QuicPeerStreamCapacityStateSnapshot(
     ulong IncomingBidirectionalLimit,
     ulong IncomingUnidirectionalLimit,
-    int TrackedBidirectional,
-    int TrackedUnidirectional,
+    long TrackedBidirectional,
+    long TrackedUnidirectional,
     int ReleaseReportedBidirectional,
     int ReleaseReportedUnidirectional,
     int FullyClosedUnreleasedBidirectional,
     int FullyClosedUnreleasedUnidirectional,
-    int ReceiveOpenUnreleasedBidirectional,
-    int ReceiveOpenUnreleasedUnidirectional,
-    int SendOpenUnreleasedBidirectional,
-    int SendOpenUnreleasedUnidirectional);
+    long ReceiveOpenUnreleasedBidirectional,
+    long ReceiveOpenUnreleasedUnidirectional,
+    long SendOpenUnreleasedBidirectional,
+    long SendOpenUnreleasedUnidirectional,
+    int MaterializedPeerStreams);
 
 internal readonly record struct QuicConnectionStreamWritePreparation(
     ulong WriteOffset,

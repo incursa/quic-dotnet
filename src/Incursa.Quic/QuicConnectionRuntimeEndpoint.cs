@@ -19,7 +19,7 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
     private readonly ConcurrentDictionary<QuicConnectionHandle, ConcurrentDictionary<QuicConnectionIdKey, ulong>> statelessResetConnectionIdsByRouteIdByHandle = new();
     private readonly ConcurrentDictionary<QuicConnectionHandle, ConcurrentDictionary<ulong, byte>> statelessResetTokenIdsByHandle = new();
     private readonly ConcurrentDictionary<QuicConnectionStatelessResetMatchKey, QuicConnectionStatelessResetBinding> statelessResetBindingsByMatchKey = new();
-    private readonly ConcurrentDictionary<ulong, QuicConnectionStatelessResetBinding> statelessResetBindingsByConnectionId = new();
+    private readonly ConcurrentDictionary<(QuicConnectionHandle Handle, ulong ConnectionId), QuicConnectionStatelessResetBinding> statelessResetBindingsByConnectionId = new();
     private readonly ConcurrentDictionary<byte, ConcurrentDictionary<QuicConnectionIdKey, QuicConnectionStatelessResetBinding>> retainedStatelessResetBindingsByRouteLength = new();
     private readonly ConcurrentDictionary<QuicConnectionHandle, QuicConnectionVersionProfile> versionProfilesByHandle = new();
     private readonly ConcurrentDictionary<QuicConnectionHandle, ulong> maxUdpPayloadSizeByHandle = new();
@@ -77,7 +77,7 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
 
     internal ConcurrentDictionary<QuicConnectionStatelessResetMatchKey, QuicConnectionStatelessResetBinding> StatelessResetBindingsByMatchKey => statelessResetBindingsByMatchKey;
 
-    internal ConcurrentDictionary<ulong, QuicConnectionStatelessResetBinding> StatelessResetBindingsByConnectionId => statelessResetBindingsByConnectionId;
+    internal ConcurrentDictionary<(QuicConnectionHandle Handle, ulong ConnectionId), QuicConnectionStatelessResetBinding> StatelessResetBindingsByConnectionId => statelessResetBindingsByConnectionId;
 
     internal ConcurrentDictionary<byte, ConcurrentDictionary<QuicConnectionIdKey, QuicConnectionStatelessResetBinding>> RetainedStatelessResetBindingsByRouteLength => retainedStatelessResetBindingsByRouteLength;
 
@@ -151,7 +151,7 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
         {
             foreach (ulong connectionId in tokenIds.Keys)
             {
-                TryRemoveStatelessResetBinding(connectionId, preserveStatelessResetEmissionState);
+                TryRemoveStatelessResetBinding(handle, connectionId, preserveStatelessResetEmissionState);
             }
         }
 
@@ -163,7 +163,7 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
         if (routeId.Length == 0
             || !statelessResetConnectionIdsByRouteIdByHandle.TryGetValue(handle, out ConcurrentDictionary<QuicConnectionIdKey, ulong>? connectionIdsByRoute)
             || !connectionIdsByRoute.TryGetValue(routeId, out ulong connectionId)
-            || !statelessResetBindingsByConnectionId.TryGetValue(connectionId, out QuicConnectionStatelessResetBinding? binding)
+            || !statelessResetBindingsByConnectionId.TryGetValue((handle, connectionId), out QuicConnectionStatelessResetBinding? binding)
             || binding.Handle != handle)
         {
             return;
@@ -276,21 +276,65 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
             return false;
         }
 
-        if (statelessResetTokenIdsByHandle.TryGetValue(handle, out ConcurrentDictionary<ulong, byte>? tokenIds))
+        if (!statelessResetTokenIdsByHandle.TryGetValue(handle, out var tokenIds))
         {
-            foreach (ulong connectionId in tokenIds.Keys)
+            pathByHandle[handle] = pathIdentity;
+            return true;
+        }
+
+        // The owner serializes updates for this handle. Other owners can still claim
+        // a target address, so reserve every new match before publishing the path.
+        List<(QuicConnectionStatelessResetMatchKey Source, QuicConnectionStatelessResetMatchKey Target,
+            QuicConnectionStatelessResetBinding Updated)> moves = new(tokenIds.Count);
+        foreach (ulong connectionId in tokenIds.Keys)
+        {
+            if (!statelessResetBindingsByConnectionId.TryGetValue((handle, connectionId), out var binding)
+                || !QuicConnectionStatelessResetTokenKey.TryCreate(binding.Token, out var tokenKey))
             {
-                if (statelessResetBindingsByConnectionId.TryGetValue(connectionId, out QuicConnectionStatelessResetBinding? binding))
-                {
-                    if (!TryMoveStatelessResetBinding(connectionId, binding, pathIdentity))
-                    {
-                        return false;
-                    }
-                }
+                return false;
+            }
+
+            if (binding.PathIdentity != pathIdentity)
+            {
+                moves.Add((new(binding.PathIdentity.RemoteAddress, tokenKey),
+                    new(pathIdentity.RemoteAddress, tokenKey), binding with { PathIdentity = pathIdentity }));
             }
         }
 
+        for (int i = 0; i < moves.Count; i++)
+        {
+            var move = moves[i];
+            if (move.Source == move.Target || statelessResetBindingsByMatchKey.TryAdd(move.Target, move.Updated))
+            {
+                continue;
+            }
+
+            for (int j = 0; j < i; j++)
+            {
+                if (moves[j].Source != moves[j].Target)
+                {
+                    statelessResetBindingsByMatchKey.TryRemove(moves[j].Target, out _);
+                }
+            }
+
+            return false;
+        }
+
         pathByHandle[handle] = pathIdentity;
+        foreach (var move in moves)
+        {
+            if (move.Source == move.Target)
+            {
+                statelessResetBindingsByMatchKey[move.Target] = move.Updated;
+            }
+            else
+            {
+                statelessResetBindingsByMatchKey.TryRemove(move.Source, out _);
+            }
+
+            statelessResetBindingsByConnectionId[(handle, move.Updated.ConnectionId)] = move.Updated;
+        }
+
         return true;
     }
 
@@ -350,7 +394,7 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
             return false;
         }
 
-        if (!statelessResetBindingsByConnectionId.TryAdd(connectionId, binding))
+        if (!statelessResetBindingsByConnectionId.TryAdd((handle, connectionId), binding))
         {
             statelessResetBindingsByMatchKey.TryRemove(matchKey, out _);
             tokenIds.TryRemove(connectionId, out _);
@@ -374,7 +418,7 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
             return false;
         }
 
-        TryRemoveStatelessResetBinding(connectionId);
+        TryRemoveStatelessResetBinding(handle, connectionId);
 
         if (tokenIds.IsEmpty)
         {
@@ -390,7 +434,7 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
         int triggeringPacketLength,
         bool hasLoopPreventionState)
     {
-        if (!statelessResetBindingsByConnectionId.TryGetValue(connectionId, out QuicConnectionStatelessResetBinding? binding)
+        if (!statelessResetBindingsByConnectionId.TryGetValue((handle, connectionId), out QuicConnectionStatelessResetBinding? binding)
             || binding.Handle != handle)
         {
             return new QuicConnectionStatelessResetEmissionResult(
@@ -974,20 +1018,10 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
 
     private bool TryRemoveRoute(QuicConnectionHandle handle, QuicConnectionIdKey routeId)
     {
-        if (!routesByLength.TryGetValue(routeId.Length, out ConcurrentDictionary<QuicConnectionIdKey, QuicConnectionHandle>? bucket)
-            || !bucket.TryGetValue(routeId, out QuicConnectionHandle routeHandle)
-            || routeHandle != handle
-            || !bucket.TryRemove(routeId, out _))
-        {
-            return false;
-        }
-
-        if (bucket.IsEmpty)
-        {
-            routesByLength.TryRemove(routeId.Length, out _);
-        }
-
-        return true;
+        // A bucket is shared by all owners of this CID length. Keep the bounded
+        // set of buckets so a concurrent insertion cannot disappear with an empty bucket.
+        return routesByLength.TryGetValue(routeId.Length, out var bucket)
+            && bucket.TryRemove(new KeyValuePair<QuicConnectionIdKey, QuicConnectionHandle>(routeId, handle));
     }
 
     private bool TryPostPacketReceived(
@@ -1015,7 +1049,9 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
         out QuicConnectionIngressResult result)
     {
         if (!TryCreateStatelessResetMatchKey(pathIdentity.RemoteAddress, datagram.Span, out QuicConnectionStatelessResetMatchKey matchKey)
-            || !statelessResetBindingsByMatchKey.TryGetValue(matchKey, out QuicConnectionStatelessResetBinding? binding))
+            || !statelessResetBindingsByMatchKey.TryGetValue(matchKey, out QuicConnectionStatelessResetBinding? binding)
+            || !pathByHandle.TryGetValue(binding.Handle, out var currentPath)
+            || !string.Equals(currentPath.RemoteAddress, pathIdentity.RemoteAddress, StringComparison.Ordinal))
         {
             result = default;
             return false;
@@ -1059,43 +1095,9 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
             && QuicStatelessReset.MatchesAnyStatelessResetToken(datagram, token);
     }
 
-    private bool TryMoveStatelessResetBinding(
-        ulong connectionId,
-        QuicConnectionStatelessResetBinding binding,
-        QuicConnectionPathIdentity pathIdentity)
+    private void TryRemoveStatelessResetBinding(QuicConnectionHandle handle, ulong connectionId, bool preserveEmissionState = false)
     {
-        if (string.Equals(binding.PathIdentity.RemoteAddress, pathIdentity.RemoteAddress, StringComparison.Ordinal))
-        {
-            if (!EqualityComparer<QuicConnectionPathIdentity>.Default.Equals(binding.PathIdentity, pathIdentity))
-            {
-                statelessResetBindingsByConnectionId[connectionId] = binding with { PathIdentity = pathIdentity };
-            }
-
-            return true;
-        }
-
-        if (!QuicConnectionStatelessResetTokenKey.TryCreate(binding.Token, out QuicConnectionStatelessResetTokenKey tokenKey))
-        {
-            return false;
-        }
-
-        QuicConnectionStatelessResetMatchKey oldKey = new(binding.PathIdentity.RemoteAddress, tokenKey);
-        QuicConnectionStatelessResetBinding updatedBinding = binding with { PathIdentity = pathIdentity };
-        QuicConnectionStatelessResetMatchKey newKey = new(pathIdentity.RemoteAddress, tokenKey);
-
-        if (!statelessResetBindingsByMatchKey.TryAdd(newKey, updatedBinding))
-        {
-            return false;
-        }
-
-        statelessResetBindingsByMatchKey.TryRemove(oldKey, out _);
-        statelessResetBindingsByConnectionId[connectionId] = updatedBinding;
-        return true;
-    }
-
-    private void TryRemoveStatelessResetBinding(ulong connectionId, bool preserveEmissionState = false)
-    {
-        if (!statelessResetBindingsByConnectionId.TryGetValue(connectionId, out QuicConnectionStatelessResetBinding? binding)
+        if (!statelessResetBindingsByConnectionId.TryGetValue((handle, connectionId), out QuicConnectionStatelessResetBinding? binding)
             || !QuicConnectionStatelessResetTokenKey.TryCreate(binding.Token, out QuicConnectionStatelessResetTokenKey tokenKey))
         {
             return;
@@ -1107,26 +1109,21 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
 
         if (!preserveEmissionState)
         {
-            statelessResetBindingsByConnectionId.TryRemove(connectionId, out _);
-            TryRemoveRetainedStatelessResetBindings(connectionId);
+            statelessResetBindingsByConnectionId.TryRemove((handle, connectionId), out _);
+            TryRemoveRetainedStatelessResetBindings(handle, connectionId);
         }
     }
 
-    private void TryRemoveRetainedStatelessResetBindings(ulong connectionId)
+    private void TryRemoveRetainedStatelessResetBindings(QuicConnectionHandle handle, ulong connectionId)
     {
-        foreach ((byte routeLength, ConcurrentDictionary<QuicConnectionIdKey, QuicConnectionStatelessResetBinding> retainedRoutes) in retainedStatelessResetBindingsByRouteLength)
+        foreach (var retainedRoutes in retainedStatelessResetBindingsByRouteLength.Values)
         {
-            foreach ((QuicConnectionIdKey routeId, QuicConnectionStatelessResetBinding binding) in retainedRoutes)
+            foreach (var entry in retainedRoutes)
             {
-                if (binding.ConnectionId == connectionId)
+                if (entry.Value.Handle == handle && entry.Value.ConnectionId == connectionId)
                 {
-                    retainedRoutes.TryRemove(routeId, out _);
+                    retainedRoutes.TryRemove(entry);
                 }
-            }
-
-            if (retainedRoutes.IsEmpty)
-            {
-                retainedStatelessResetBindingsByRouteLength.TryRemove(routeLength, out _);
             }
         }
     }

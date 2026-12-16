@@ -1,0 +1,48 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-ENDPOINT-SCOPE-0001",
+  "artifact_type": "architecture",
+  "title": "Connection-owned effects on shared endpoints",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0474",
+    "REQ-QUIC-CRT-0475",
+    "REQ-QUIC-CRT-0476",
+    "REQ-QUIC-CRT-0477",
+    "REQ-QUIC-CRT-0478",
+    "REQ-QUIC-CRT-0479",
+    "REQ-QUIC-CRT-0480",
+    "REQ-QUIC-CRT-0481",
+    "REQ-QUIC-CRT-0482",
+    "REQ-QUIC-CRT-0483",
+    "REQ-QUIC-CRT-0484",
+    "REQ-QUIC-CRT-0016",
+    "REQ-QUIC-CRT-0036",
+    "REQ-QUIC-CRT-0086",
+    "REQ-QUIC-CRT-0003",
+    "REQ-QUIC-CRT-0038"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-ENDPOINT-SCOPE",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Apply endpoint changes to the intended connection even when multiple owners use the same sequence number, and preserve fixed processing and effect order.",
+  "design_summary": "Index numeric sequences by connection handle and sequence. Keep the independent address and token match index. Reserve target entries for every affected binding before removing original address matches. The owner serializes changes to its own bindings while other handles use the shared concurrent registries. Apply route, timer, promotion, notification and discard effects after the corresponding owner decision.",
+  "key_components": [
+    "QuicConnectionRuntimeEndpoint",
+    "QuicConnectionRuntime",
+    "QuicConnectionRuntimeDeadlineScheduler",
+    "QuicConnectionStatelessResetBinding"
+  ],
+  "edge_cases_and_constraints": [
+    "Same numeric sequence across handles",
+    "Duplicate address and token",
+    "Multiple bindings on a rejected migration",
+    "Simultaneous registration and retirement",
+    "Retained route next to active owner",
+    "Application traffic during Draining"
+  ]
+}

@@ -1,0 +1,315 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-OWNER-PARITY",
+  "artifact_type": "specification",
+  "title": "Execution profile parity for QUIC connections",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-OWNER-PARITY-0001",
+    "WI-QUIC-OWNER-PARITY-0001",
+    "VER-QUIC-OWNER-PARITY-0001"
+  ],
+  "capability": "owner-parity",
+  "purpose": "Compare observable connection behavior under a dedicated reader and a shared shard with independent keys and a controlled clock.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0433",
+      "title": "Peer stream outcomes across owners",
+      "statement": "For the same authenticated stream sequence, each owner MUST expose the same stream identity, received bytes and terminal state to the application.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OWNER-PARITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OWNER-PARITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OWNER-PARITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs::ProtectedData"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0433",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0434",
+      "title": "Duplicate packet effects",
+      "statement": "Replaying the same protected packet MUST NOT publish a second stream or deliver its bytes twice in either execution profile.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OWNER-PARITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OWNER-PARITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OWNER-PARITY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §12.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs::ProtectedData"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0434",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0435",
+      "title": "Cancellation across execution profiles",
+      "statement": "When an accepted STOP_SENDING interrupts a credit-blocked write, each owner MUST complete that writer with the same peer error.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OWNER-PARITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OWNER-PARITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OWNER-PARITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs::BlockedWrite"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0435",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0436",
+      "title": "Reset response across owners",
+      "statement": "Equivalent peer stops MUST produce matching RESET_STREAM fields and destination paths regardless of the execution profile.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OWNER-PARITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OWNER-PARITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OWNER-PARITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntimeShard.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs::BlockedWrite"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0436",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0437",
+      "title": "Frame error across owners",
+      "statement": "When a protected frame violates stream direction, both owners MUST expose the same close code and triggering frame type.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OWNER-PARITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OWNER-PARITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OWNER-PARITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntimeShard.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs::DirectionError"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0437",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0438",
+      "title": "Validation and routing across owners",
+      "statement": "When a peer proves a new path, both owners MUST emit equivalent promotion and binding updates for that path.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OWNER-PARITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OWNER-PARITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OWNER-PARITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs::Migration"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0438",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0439",
+      "title": "Rejected path timer",
+      "statement": "An obsolete path timer MUST leave the active path and validation generation unchanged under either owner.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OWNER-PARITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OWNER-PARITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OWNER-PARITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs::Migration"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0439",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0440",
+      "title": "Terminal effects across owners",
+      "statement": "The dedicated reader and shared shard MUST preserve the order and values of terminal notifications, route changes and state discard for equivalent closing input.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OWNER-PARITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OWNER-PARITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OWNER-PARITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/src/Incursa.Quic/QuicConnectionRuntimeShard.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs::Lifecycle"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0440",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0441",
+      "title": "Idle deadline across owners",
+      "statement": "A newly received and processed protected packet MUST restart the idle timer from the same monotonic time in both profiles.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OWNER-PARITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OWNER-PARITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OWNER-PARITY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §10.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs::Idle"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0441",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0442",
+      "title": "Route retirement across owners",
+      "statement": "Retiring an issued connection ID MUST remove the same route and token associations under both owners.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OWNER-PARITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OWNER-PARITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OWNER-PARITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e4a39bd0c29b7a791035571cff172686c01e0e50/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs::Retirement"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0442",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0443",
+      "title": "Accepted reset across owners",
+      "statement": "Given an accepted stateless reset, both owners MUST enter Draining without generating a reply.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OWNER-PARITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OWNER-PARITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OWNER-PARITY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §10.3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0433.cs::SilentReset"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0443",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

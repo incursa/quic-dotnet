@@ -1446,11 +1446,22 @@ internal sealed partial class QuicConnectionRuntime
             phaseStartedTimestamp);
         phaseStartedTimestamp = QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp();
 
-        while (offset < payloadEnd)
+        while (offset < payloadEnd && terminalState is null)
         {
             long frameStartedTimestamp = QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp();
             ReadOnlySpan<byte> remaining = openedPacket.Span.Slice(offset, payloadEnd - offset);
             ReadOnlyMemory<byte> remainingMemory = openedPacket.Memory.Slice(offset, payloadEnd - offset);
+            var typeError = QuicPacketFrameLegality.ValidateOneRttFrameType(remaining, out ulong frameType);
+            if (typeError != QuicTransportErrorCode.NoError)
+            {
+                return TryHandleApplicationDataFrameError(
+                    nowTicks,
+                    frameType,
+                    typeError,
+                    "The peer sent an invalid or unsupported frame type.",
+                    ref effects);
+            }
+
             if (QuicFrameCodec.TryParsePaddingFrame(remaining, out int paddingBytesConsumed))
             {
                 if (paddingBytesConsumed <= 0)
@@ -1517,11 +1528,6 @@ internal sealed partial class QuicConnectionRuntime
                         stopError,
                         "The peer sent STOP_SENDING for an invalid stream.",
                         ref effects);
-                }
-
-                if (terminalState is not null)
-                {
-                    return true;
                 }
 
                 stateChanged = true;
@@ -1594,17 +1600,6 @@ internal sealed partial class QuicConnectionRuntime
                 continue;
             }
 
-            if (QuicPacketFrameLegality.TryReadApplicationFrameType(remaining, out ulong malformedMaxStreamsFrameType)
-                && QuicPacketFrameLegality.IsMaxStreamsFrameType(malformedMaxStreamsFrameType))
-            {
-                return TryHandleApplicationDataFrameError(
-                    nowTicks,
-                    malformedMaxStreamsFrameType,
-                    QuicTransportErrorCode.FrameEncodingError,
-                    "The peer sent an invalid MAX_STREAMS frame.",
-                    ref effects);
-            }
-
             if (QuicFrameCodec.TryParseDataBlockedFrame(
                 remaining,
                 out QuicDataBlockedFrame dataBlockedFrame,
@@ -1629,17 +1624,6 @@ internal sealed partial class QuicConnectionRuntime
                 continue;
             }
 
-            if (QuicPacketFrameLegality.TryReadApplicationFrameType(remaining, out ulong malformedDataBlockedFrameType)
-                && malformedDataBlockedFrameType == QuicPacketFrameLegality.HandshakePacketDataBlockedFrameType)
-            {
-                return TryHandleApplicationDataFrameError(
-                    nowTicks,
-                    malformedDataBlockedFrameType,
-                    QuicTransportErrorCode.FrameEncodingError,
-                    "The peer sent an invalid DATA_BLOCKED frame.",
-                    ref effects);
-            }
-
             if (QuicFrameCodec.TryParseStreamDataBlockedFrame(
                 remaining,
                 out QuicStreamDataBlockedFrame streamDataBlockedFrame,
@@ -1662,6 +1646,8 @@ internal sealed partial class QuicConnectionRuntime
                         ref effects);
                 }
 
+                QueuePeerStreamOnce(streamDataBlockedFrame.StreamId);
+                stateChanged = true;
                 offset += streamDataBlockedBytesConsumed;
                 packetAckEliciting = true;
                 continue;
@@ -1681,17 +1667,6 @@ internal sealed partial class QuicConnectionRuntime
                 offset += streamsBlockedBytesConsumed;
                 packetAckEliciting = true;
                 continue;
-            }
-
-            if (QuicPacketFrameLegality.TryReadApplicationFrameType(remaining, out ulong malformedStreamsBlockedFrameType)
-                && QuicPacketFrameLegality.IsStreamsBlockedFrameType(malformedStreamsBlockedFrameType))
-            {
-                return TryHandleApplicationDataFrameError(
-                    nowTicks,
-                    malformedStreamsBlockedFrameType,
-                    QuicTransportErrorCode.FrameEncodingError,
-                    "The peer sent an invalid STREAMS_BLOCKED frame.",
-                    ref effects);
             }
 
             if (QuicFrameCodec.TryParseCryptoFrame(remaining, out QuicCryptoFrame cryptoFrame, out int cryptoBytesConsumed))
@@ -1745,8 +1720,7 @@ internal sealed partial class QuicConnectionRuntime
                 continue;
             }
 
-            if (QuicPacketFrameLegality.TryReadApplicationFrameType(remaining, out ulong frameType)
-                && frameType == QuicPacketFrameLegality.HandshakePacketNewTokenFrameType)
+            if (frameType == QuicPacketFrameLegality.HandshakePacketNewTokenFrameType)
             {
                 QuicTransportErrorCode newTokenErrorCode = tlsState.Role == QuicTlsRole.Server
                     ? QuicTransportErrorCode.ProtocolViolation
@@ -1930,26 +1904,14 @@ internal sealed partial class QuicConnectionRuntime
                 continue;
             }
 
-            if (QuicPacketFrameLegality.TryReadApplicationFrameType(remaining, out ulong malformedDatagramFrameType)
-                && QuicPacketFrameLegality.IsDatagramFrameType(malformedDatagramFrameType))
+            if (!QuicStreamParser.TryParseStreamFrame(remaining, out QuicStreamFrame streamFrame))
             {
                 return TryHandleApplicationDataFrameError(
                     nowTicks,
-                    malformedDatagramFrameType,
+                    frameType,
                     QuicTransportErrorCode.FrameEncodingError,
-                    "The peer sent an invalid DATAGRAM frame.",
+                    "The peer sent a malformed frame.",
                     ref effects);
-            }
-
-            if (!QuicStreamParser.TryParseStreamFrame(remaining, out QuicStreamFrame streamFrame))
-            {
-                if (ApplicationReceiveDebugEnabled)
-                {
-                    Console.Error.WriteLine(
-                        $"app-rx stream-parse-failed role={tlsState.Role} packet={packetNumber} remaining={remaining.Length}.");
-                }
-
-                return false;
             }
 
             if (streamFrame.ConsumedLength <= 0)
@@ -2027,6 +1989,11 @@ internal sealed partial class QuicConnectionRuntime
                 tlsState.Role,
                 "frame_stream",
                 frameStartedTimestamp);
+        }
+
+        if (terminalState is not null)
+        {
+            return true;
         }
 
         QuicMetrics.RecordApplicationPacketReceivePhaseTime(
@@ -2442,11 +2409,14 @@ internal sealed partial class QuicConnectionRuntime
         QuicEcnCounts? ecnCounts = null)
     {
         hasSuccessfullyProcessedAnotherPacket = true;
+        // Only a fresh, successfully processed packet counts as peer activity.
+        ulong receivedAtMicros = GetElapsedMicros(nowTicks);
+        idleTimeoutState?.RecordPeerPacketProcessed(receivedAtMicros);
         QuicImmediateAckTrigger immediateAckTrigger = sendRuntime.FlowController.RecordIncomingPacket(
             packetNumberSpace,
             packetNumber,
             ackEliciting,
-            GetElapsedMicros(nowTicks),
+            receivedAtMicros,
             ecnCounts: ecnCounts);
 
         if (packetNumberSpace == QuicPacketNumberSpace.ApplicationData

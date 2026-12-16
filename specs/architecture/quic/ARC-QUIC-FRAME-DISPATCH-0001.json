@@ -1,0 +1,45 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-FRAME-DISPATCH-0001",
+  "artifact_type": "architecture",
+  "title": "Authenticated 1-RTT frame boundaries and errors",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0463",
+    "REQ-QUIC-CRT-0464",
+    "REQ-QUIC-CRT-0465",
+    "REQ-QUIC-CRT-0466",
+    "REQ-QUIC-CRT-0467",
+    "REQ-QUIC-CRT-0468",
+    "REQ-QUIC-CRT-0469",
+    "REQ-QUIC-CRT-0470",
+    "REQ-QUIC-CRT-0471",
+    "REQ-QUIC-CRT-0472",
+    "REQ-QUIC-CRT-0473",
+    "REQ-QUIC-RFC9000-S12P4-0017",
+    "REQ-QUIC-RFC9000-S12P4-0021"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-FRAME-DISPATCH",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Give the connection owner a complete transport-error outcome for invalid frame prefixes and bodies after packet authentication and duplicate filtering.",
+  "design_summary": "Classify the type at the start of each 1-RTT frame, preserving any complete decoded type for the close. All supported types have single-byte encodings. Validate field lengths inside each frame codec. Stop dispatch on a terminal decision before processing later frames or recording the packet as accepted.",
+  "key_components": [
+    "QuicPacketFrameLegality",
+    "QuicConnectionRuntime",
+    "QuicFrameCodec",
+    "QuicStreamParser"
+  ],
+  "edge_cases_and_constraints": [
+    "Truncated or overlong type",
+    "Unknown type up to 62 bits",
+    "Ordinary wide fields",
+    "Truncated control, STREAM and fixed-size bodies",
+    "Fatal first frame and valid suffix",
+    "Duplicate and unauthenticated packets"
+  ]
+}

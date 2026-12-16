@@ -14,13 +14,13 @@ public sealed class REQ_QUIC_CRT_0056
     public void IdleTimeoutExpiresAfterTheRuntimeArmsAndRestartsTheIdleTimer()
     {
         FakeMonotonicClock clock = new(0);
-        QuicConnectionRuntime runtime = CreateRuntime(clock);
+        using var runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath(clock);
 
         runtime.Transition(
             new QuicConnectionPacketReceivedEvent(
                 ObservedAtTicks: 0,
-                new QuicConnectionPathIdentity("203.0.113.10", RemotePort: 443),
-                ReadOnlyMemory<byte>.Empty),
+                runtime.ActivePath!.Value.Identity,
+                BuildProtectedPeerPingPacket(runtime)),
             nowTicks: MicrosecondsToTicks(50));
 
         long idleDueTicks = runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.IdleTimeout)!.Value;
@@ -64,8 +64,7 @@ public sealed class REQ_QUIC_CRT_0056
                 ReadOnlyMemory<byte>.Empty),
             nowTicks: MicrosecondsToTicks(50));
 
-        long restartedDueTicks = runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.IdleTimeout)!.Value;
-        Assert.True(restartedDueTicks > initialDueTicks);
+        Assert.Equal(initialDueTicks, runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.IdleTimeout));
     }
 
     [Fact]
@@ -90,7 +89,7 @@ public sealed class REQ_QUIC_CRT_0056
             new QuicConnectionPacketReceivedEvent(
                 ObservedAtTicks: 10,
                 activePathIdentity,
-                new byte[QuicVersionNegotiation.Version1MinimumDatagramPayloadSize]),
+                BuildProtectedPeerPingPacket(runtime)),
             nowTicks: 10);
 
         long idleDueTicksBeforeSend = runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.IdleTimeout)!.Value;
@@ -172,6 +171,7 @@ public sealed class REQ_QUIC_CRT_0056
         Assert.True(QuicFrameCodec.TryFormatPingFrame(pingPayload, out int pingBytesWritten));
 
         QuicHandshakeFlowCoordinator coordinator = new(new byte[] { 0x0A, 0x0B, 0x0C });
+        coordinator.ContinueApplicationSequence(runtime);
         Assert.True(coordinator.TryBuildProtectedApplicationDataPacket(
             pingPayload[..pingBytesWritten],
             runtime.TlsState.OneRttOpenPacketProtectionMaterial!.Value,

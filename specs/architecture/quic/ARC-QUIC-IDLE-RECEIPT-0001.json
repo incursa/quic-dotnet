@@ -1,0 +1,41 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-IDLE-RECEIPT-0001",
+  "artifact_type": "architecture",
+  "title": "QUIC idle activity after packet processing",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0485",
+    "REQ-QUIC-CRT-0486",
+    "REQ-QUIC-CRT-0487",
+    "REQ-QUIC-CRT-0488",
+    "REQ-QUIC-CRT-0489",
+    "REQ-QUIC-CRT-0490",
+    "REQ-QUIC-CRT-0491",
+    "REQ-QUIC-CRT-0492",
+    "REQ-QUIC-CRT-0056",
+    "RFC9000-S10-1-P3-S1-R01",
+    "RFC9000-S10-1-P3-S2-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-IDLE-RECEIPT",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Restart peer idle time on successful processing of a fresh packet. Keep the first eligible local send independent of discarded or duplicate input.",
+  "design_summary": "Use the existing shared packet-receipt point for all protection levels. Keep byte accounting and path classification independent of the peer activity deadline. A queued packet contributes activity only if processing succeeds when its keys become usable. Refresh timer effects on successful replay.",
+  "key_components": [
+    "QuicConnectionRuntime",
+    "QuicIdleTimeoutState",
+    "QuicConnectionLifecycleTimerState"
+  ],
+  "edge_cases_and_constraints": [
+    "No packet or failed authentication",
+    "Repeated packet numbers",
+    "Non-ack-eliciting payload",
+    "Deferred processing and coalesced packets",
+    "First eligible local send and silent discard"
+  ]
+}
