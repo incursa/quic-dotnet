@@ -1,0 +1,41 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "WI-QUIC-DELIVERY-0001",
+  "artifact_type": "work_item",
+  "title": "Delivery across retransmitted QUIC packets",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0342",
+    "REQ-QUIC-CRT-0343",
+    "REQ-QUIC-CRT-0344",
+    "REQ-QUIC-CRT-0345",
+    "REQ-QUIC-CRT-0346",
+    "REQ-QUIC-CRT-0347",
+    "REQ-QUIC-CRT-0348",
+    "REQ-QUIC-CRT-0349",
+    "REQ-QUIC-CRT-0350",
+    "REQ-QUIC-CRT-0351",
+    "REQ-QUIC-CRT-0352",
+    "REQ-QUIC-CRT-0353"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-DELIVERY",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "design_links": [
+    "ARC-QUIC-DELIVERY-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-DELIVERY-0001"
+  ],
+  "summary": "Delivery across retransmitted QUIC packets",
+  "planned_changes": "Associate ordinary, timeout and coalesced rebuilds with the original. Deduplicate queueing, cancel matching repairs on delivery and preserve flight accounting.",
+  "verification_plan": "Exercise protected STREAM and CRYPTO packets, both acknowledgment orders, generated loss histories, blocked repairs, cancellation and migration. Benchmark delivery and queue operations.",
+  "out_of_scope": [
+    "Repacketizing a payload into different byte ranges",
+    "Changing the loss timer or congestion algorithm"
+  ]
+}

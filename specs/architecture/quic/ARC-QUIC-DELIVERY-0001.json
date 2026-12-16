@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "ARC-QUIC-DELIVERY-0001",
+  "artifact_type": "architecture",
+  "title": "Delivery across retransmitted QUIC packets",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0342",
+    "REQ-QUIC-CRT-0343",
+    "REQ-QUIC-CRT-0344",
+    "REQ-QUIC-CRT-0345",
+    "REQ-QUIC-CRT-0346",
+    "REQ-QUIC-CRT-0347",
+    "REQ-QUIC-CRT-0348",
+    "REQ-QUIC-CRT-0349",
+    "REQ-QUIC-CRT-0350",
+    "REQ-QUIC-CRT-0351",
+    "REQ-QUIC-CRT-0352",
+    "REQ-QUIC-CRT-0353"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-DELIVERY",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "purpose": "Separate delivery of payload bytes from retirement of individual packet numbers.",
+  "design_summary": "The sender rebuilds the complete application plaintext or one CRYPTO range at its original level. Associate the packet number assigned by each successful rebuild with the source. Carry no payload buffers in that association. An ACK retires queued copies and disables future repair for siblings. Recovery retains the individual packets. Bound retired aliases, preserve active work and forget discarded spaces. Collapse duplicate repairs during path migration.",
+  "key_components": [
+    "QuicPacketDeliveryHistory.cs",
+    "QuicConnectionSendRuntime.cs",
+    "QuicConnectionRuntime.Streams.cs",
+    "QuicRetransmissionQueue.cs"
+  ],
+  "edge_cases_and_constraints": [
+    "Retain up to 256 retired keys in addition to live and pending packets. An older ACK can miss a delivery optimization but cannot acknowledge unrelated data.",
+    "Do not infer identity from stream ID or identical bytes. Independently packetized overlapping ranges need separate interval tracking."
+  ]
+}

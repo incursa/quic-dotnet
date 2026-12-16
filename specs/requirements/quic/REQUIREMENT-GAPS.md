@@ -13,6 +13,9 @@ This ledger tracks open questions, ambiguities, and follow-up decisions for QUIC
 
 ## Open Gaps
 
+- `delivery-across-copies` — `SPEC-QUIC-CRT-DELIVERY` (REQ-QUIC-CRT-0342 through REQ-QUIC-CRT-0353) connects REQ-QUIC-RFC9000-0816, REQ-QUIC-RFC9000-0789 and REQ-QUIC-RFC9000-S13P3-0008 for complete rebuilt payloads.
+- `delivery-overlapping-ranges` — Define how a sender that splits or recombines STREAM and CRYPTO ranges tracks partial delivery, STREAM FIN and canceled streams in a mixed payload. Matching by payload bytes or stream ID alone cannot establish common delivery.
+
 - `immediate-close-source-review` — Use the [RFC 9000 §10.2 source
   map](../../../docs/testing/immediate-close-source-map.md) to review the
   cumulative limit after dropping keys and the no-state exception. Check

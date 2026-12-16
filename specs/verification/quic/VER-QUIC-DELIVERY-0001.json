@@ -1,0 +1,46 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "VER-QUIC-DELIVERY-0001",
+  "artifact_type": "verification",
+  "title": "Delivery across retransmitted QUIC packets",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0342",
+    "REQ-QUIC-CRT-0343",
+    "REQ-QUIC-CRT-0344",
+    "REQ-QUIC-CRT-0345",
+    "REQ-QUIC-CRT-0346",
+    "REQ-QUIC-CRT-0347",
+    "REQ-QUIC-CRT-0348",
+    "REQ-QUIC-CRT-0349",
+    "REQ-QUIC-CRT-0350",
+    "REQ-QUIC-CRT-0351",
+    "REQ-QUIC-CRT-0352",
+    "REQ-QUIC-CRT-0353"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-DELIVERY",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002",
+    "ARC-QUIC-DELIVERY-0001",
+    "WI-QUIC-DELIVERY-0001"
+  ],
+  "scope": "Delivery across retransmitted QUIC packets",
+  "verification_method": "Deterministic sender and runtime scenarios, generated event sequences and BenchmarkDotNet.",
+  "procedure": [
+    "Send STREAM and CRYPTO data, rebuild packets with new numbers and acknowledge either the source or its copy. Verify exactly which flight bytes remain.",
+    "Reorder loss and duplicate notifications across generations and spaces. Compare queue membership with an independent model.",
+    "Exercise alias eviction, discard, migration, canceled streams and queued owner release. Check protected probe sends and benchmark the delivery paths."
+  ],
+  "expected_result": "Once delivered, the same payload cannot reenter the repair queue through a retained copy. Each outstanding packet has independent recovery state.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0342.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0346.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0351.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0147.cs",
+    "benchmarks/QuicPacketDeliveryBenchmarks.cs"
+  ],
+  "status_summary": "Release transport tests passed for either acknowledgment order, late delivery across generations, protected Initial and Handshake replay, stream ownership, cancellation, alias eviction and migration. Generated copy histories preserved the repair invariant. BenchmarkDotNet Dry exercised packet delivery and recovery dispatch without a performance claim."
+}

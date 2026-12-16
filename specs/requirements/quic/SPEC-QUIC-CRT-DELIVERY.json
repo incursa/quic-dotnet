@@ -1,0 +1,342 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "SPEC-QUIC-CRT-DELIVERY",
+  "artifact_type": "specification",
+  "title": "Delivery across retransmitted QUIC packets",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-DELIVERY-0001",
+    "WI-QUIC-DELIVERY-0001",
+    "VER-QUIC-DELIVERY-0001"
+  ],
+  "capability": "retransmission-delivery",
+  "purpose": "Retire retransmission work for successfully delivered information independently of packet recovery.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0342",
+      "title": "STREAM copy identity",
+      "statement": "The sender MUST link each successfully rebuilt application payload to its source packet, preserving the complete STREAM data and FIN across successive copies.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0342.cs::StreamCopies"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0342",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0343",
+      "title": "CRYPTO copy identity",
+      "statement": "The sender MUST associate each rebuilt CRYPTO range with its source at the same encryption level, including independently protected packets in a coalesced probe.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0342.cs::CryptoCopies"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0343",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0344",
+      "title": "Acknowledged delivery",
+      "statement": "Acknowledgment of any tracked copy MUST prevent any further repair of that information, including after the acknowledged packet was declared lost.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0342.cs::LateDelivery"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S13-N3-P6-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0345",
+      "title": "Flight independence",
+      "statement": "Acknowledging one copy MUST leave sibling packets independently in flight until each is acknowledged, lost or discarded.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §6.2.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0342.cs::StreamCopies"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0345",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0346",
+      "title": "Idempotent delivery",
+      "statement": "Repeated or unknown acknowledgments MUST NOT retire a different payload or cause repeated release of a queued copy.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0346.cs::DeliveryOrder"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0346",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0347",
+      "title": "Single pending repair",
+      "statement": "Loss of several copies of one payload MUST leave at most one pending repair while preserving eligibility for other undelivered payloads.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0346.cs::DeliveryOrder"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0347",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0348",
+      "title": "Delivery isolation",
+      "statement": "The sender MUST keep unrelated data independent across packet number spaces, stream offsets and separately sent payloads even when bytes match.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0346.cs::IndependentPayloads"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0348",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0349",
+      "title": "Retired copy history",
+      "statement": "The sender MUST bound historical delivery aliases to 256 retired packet numbers beyond outstanding packets and pending repairs, without letting eviction suppress undelivered information.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0346.cs::HistoryBound"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0349",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0350",
+      "title": "Key discard",
+      "statement": "Discarding a packet number space MUST invalidate its delivery associations before any reuse of its packet numbers.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0346.cs::DiscardAndReuse"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0350",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0351",
+      "title": "Migration",
+      "statement": "When a path changes, the sender MUST retain at most one buildable repair per undelivered application payload and preserve the link to still-tracked copies.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §9.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0351.cs::Migration"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0351",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0352",
+      "title": "Owner release",
+      "statement": "The sender MUST release canceled queued repair buffers once while retaining ownership of independently outstanding packets through their terminal event.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0351.cs::OwnerRelease"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0352",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0353",
+      "title": "Reset handling",
+      "statement": "Canceling retransmission for a stream MUST keep its single-stream copies ineligible for subsequent loss or probe repair.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0351.cs::CanceledStream"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0353",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

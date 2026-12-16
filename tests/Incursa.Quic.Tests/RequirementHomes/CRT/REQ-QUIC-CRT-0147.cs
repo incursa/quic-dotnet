@@ -519,6 +519,7 @@ public sealed class REQ_QUIC_CRT_0147
     [Requirement("RFC9002-S6-2-3-P2-S1-R01")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
+    [Requirement("REQ-QUIC-CRT-0343")]
     public void DuplicateRetriedClientHelloAfterServerFlightReplaysServerHelloAndHandshakeProbes()
     {
         // Provenance:
@@ -668,6 +669,17 @@ public sealed class REQ_QUIC_CRT_0147
         Assert.True(firstServerHelloFrame.CryptoData.SequenceEqual(replayedServerHelloFrame.CryptoData));
         Assert.Equal(firstHandshakeFrame.Offset, replayedHandshakeFrame.Offset);
         Assert.True(firstHandshakeFrame.CryptoData.SequenceEqual(replayedHandshakeFrame.CryptoData));
+
+        var sender = serverRuntime.SendRuntime;
+        var initial = QuicS13AckPiggybackTestSupport.FindTrackedPacket(serverRuntime, firstServerHelloEffect.Datagram).Key;
+        var handshake = QuicS13AckPiggybackTestSupport.FindTrackedPacket(serverRuntime, firstHandshakeEffect.Datagram).Key;
+        var initialCopy = QuicS13AckPiggybackTestSupport.FindTrackedPacket(serverRuntime, replayedInitialPacket).Key;
+        var handshakeCopy = QuicS13AckPiggybackTestSupport.FindTrackedPacket(serverRuntime, replayedHandshakePacket).Key;
+        Assert.True(sender.TryAcknowledgePacket(initial.PacketNumberSpace, initial.PacketNumber));
+        Assert.False(sender.SentPackets[initialCopy].Retransmittable);
+        Assert.True(sender.SentPackets[handshakeCopy].Retransmittable);
+        Assert.True(sender.TryAcknowledgePacket(handshakeCopy.PacketNumberSpace, handshakeCopy.PacketNumber));
+        Assert.False(sender.SentPackets[handshake].Retransmittable);
     }
 
     [Fact]
