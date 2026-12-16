@@ -237,7 +237,47 @@ internal readonly record struct QuicConnectionPathValidationState(
     long? ChallengeSentAtTicks,
     long? ValidationDeadlineTicks,
     ReadOnlyMemory<byte> ChallengePayload,
-    ReadOnlyMemory<byte> PreviousChallengePayload);
+    ReadOnlyMemory<byte> PreviousChallengePayload)
+{
+    internal QuicPathProbeSchedule? Schedule { get; init; }
+    internal ReadOnlyMemory<byte> OldestChallengePayload { get; init; }
+
+    // Bit zero describes the most recent challenge. Each admitted retry shifts
+    // the earlier size evidence along with the corresponding payload.
+    internal byte ExpandedProbes { get; init; }
+
+    private const byte LatestProbe = 1;
+    private const byte PreviousProbe = 2;
+    private const byte OldestProbe = 4;
+
+    internal bool TryMatch(ReadOnlySpan<byte> response, out bool expanded)
+    {
+        expanded = false;
+        if (IsAbandoned || IsValidated || response.Length != QuicPathValidation.PathChallengeDataLength)
+        {
+            return false;
+        }
+
+        if (response.SequenceEqual(ChallengePayload.Span))
+        {
+            expanded = (ExpandedProbes & LatestProbe) != 0;
+        }
+        else if (response.SequenceEqual(PreviousChallengePayload.Span))
+        {
+            expanded = (ExpandedProbes & PreviousProbe) != 0;
+        }
+        else if (response.SequenceEqual(OldestChallengePayload.Span))
+        {
+            expanded = (ExpandedProbes & OldestProbe) != 0;
+        }
+        else
+        {
+            return false;
+        }
+
+        return true;
+    }
+}
 
 internal readonly record struct QuicConnectionPathSpinBitState(
     bool StoredValue,

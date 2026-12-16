@@ -1,0 +1,41 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-STREAM-OWNER-0001",
+  "artifact_type": "work_item",
+  "title": "Connection ownership and reset delivery for QUIC streams",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0428",
+    "REQ-QUIC-CRT-0429",
+    "REQ-QUIC-CRT-0430",
+    "REQ-QUIC-CRT-0431",
+    "REQ-QUIC-CRT-0432",
+    "REQ-QUIC-CRT-0087",
+    "REQ-QUIC-CRT-0088",
+    "REQ-QUIC-CRT-0089",
+    "REQ-QUIC-CRT-0090",
+    "REQ-QUIC-CRT-0091",
+    "REQ-QUIC-CRT-0092",
+    "REQ-QUIC-RFC9000-S3P1-0017"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-STREAM-OWNER",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-STREAM-OWNER-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-STREAM-OWNER-0001"
+  ],
+  "summary": "Connection ownership and reset delivery for QUIC streams",
+  "planned_changes": "Maintain live stream records under reducer ownership. Propagate terminal errors to pending operations and reconcile reset acknowledgments before releasing recovery payloads.",
+  "verification_plan": "Run REQ_QUIC_CRT_0428, the stream lifecycle and repair suites, and the stream control benchmark.",
+  "out_of_scope": [
+    "Upper-layer application dispatch"
+  ]
+}

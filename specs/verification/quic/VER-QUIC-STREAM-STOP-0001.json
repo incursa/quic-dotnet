@@ -1,0 +1,44 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-STREAM-STOP-0001",
+  "artifact_type": "verification",
+  "title": "Peer cancellation of QUIC stream writes",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0404",
+    "REQ-QUIC-CRT-0405",
+    "REQ-QUIC-CRT-0406",
+    "REQ-QUIC-CRT-0407",
+    "REQ-QUIC-CRT-0408",
+    "REQ-QUIC-CRT-0409",
+    "REQ-QUIC-CRT-0410",
+    "REQ-QUIC-CRT-0411",
+    "REQ-QUIC-CRT-0412",
+    "RFC9000-S19-5-P2-R01",
+    "RFC9000-S19-5-P2-R02",
+    "REQ-QUIC-RFC9000-S3P5-0005",
+    "RFC9000-S3-5-P5-S1-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-STREAM-STOP",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002",
+    "ARC-QUIC-STREAM-STOP-0001",
+    "WI-QUIC-STREAM-STOP-0001"
+  ],
+  "scope": "Peer cancellation of QUIC stream writes",
+  "verification_method": "Run REQ_QUIC_CRT_0404 and the RFC 9000 stream state suites. Exercise the stream control benchmark cases.",
+  "procedure": [
+    "Deliver protected STOP_SENDING to idle, active, finished and invalid streams. Inspect close metadata or decrypted resets.",
+    "Replay stops across varied final extents with receive halves reset or open. Verify only the target writer and repairs are cancelled."
+  ],
+  "expected_result": "The first applicable stop produces the peer code and committed extent. Stale input is harmless and invalid streams terminate with the applicable transport code.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0404.cs",
+    "benchmarks/QuicStreamControlRuntimeBenchmarks.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/QuicStreamLifecycleTestSupport.cs"
+  ],
+  "status_summary": "Protected stop, duplicate delivery, invalid direction, zero error, sibling progress and repair suppression are exercised with independent stream states."
+}

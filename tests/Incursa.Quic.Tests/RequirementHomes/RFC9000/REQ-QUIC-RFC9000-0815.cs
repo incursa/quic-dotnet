@@ -66,6 +66,7 @@ public sealed class REQ_QUIC_RFC9000_0815
             .SequenceEqual(new byte[payloadLength - challengeBytesConsumed]));
         Assert.True(challengeData.AsSpan().SequenceEqual(parsedChallenge.Data));
 
+        ulong chargedBefore = runtime.CandidatePaths[ChallengePath].AmplificationState.SentPayloadBytes;
         QuicConnectionTransitionResult result = runtime.Transition(
             new QuicConnectionPacketReceivedEvent(
                 ObservedAtTicks: 1,
@@ -80,7 +81,8 @@ public sealed class REQ_QUIC_RFC9000_0815
             result,
             ChallengePath,
             challengeData);
-        Assert.Equal(sentPacketCountBefore + 1, runtime.SendRuntime.SentPackets.Count);
+        Assert.Equal(chargedBefore + 1200, runtime.CandidatePaths[ChallengePath].AmplificationState.SentPayloadBytes);
+        Assert.Equal(sentPacketCountBefore, runtime.SendRuntime.SentPackets.Count);
         Assert.Equal(pendingRetransmissionsBefore, runtime.SendRuntime.PendingRetransmissionCount);
     }
 

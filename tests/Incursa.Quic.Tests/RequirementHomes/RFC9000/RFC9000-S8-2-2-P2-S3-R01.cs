@@ -111,15 +111,9 @@ public sealed class REQ_QUIC_RFC9000_S8P2P2_0004
 
         Assert.Equal(QuicConnectionPhase.Active, runtime.Phase);
         Assert.True(runtime.ActivePath.HasValue);
-        Assert.Equal(activePath, runtime.ActivePath!.Value.Identity);
-        Assert.True(runtime.CandidatePaths.TryGetValue(
-            candidatePath,
-            out QuicConnectionCandidatePathRecord stillPendingCandidate));
-        Assert.False(stillPendingCandidate.Validation.IsValidated);
-        Assert.False(stillPendingCandidate.Validation.IsAbandoned);
-        Assert.DoesNotContain(
-            responseOnOldPath.Effects,
-            effect => effect is QuicConnectionPromoteActivePathEffect promote
-                && promote.PathIdentity == candidatePath);
+        Assert.Equal(candidatePath, runtime.ActivePath!.Value.Identity);
+        Assert.DoesNotContain(runtime.CandidatePaths, entry => entry.Key == candidatePath);
+        Assert.Contains(responseOnOldPath.Effects,
+            effect => effect is QuicConnectionPromoteActivePathEffect promote && promote.PathIdentity == candidatePath);
     }
 }

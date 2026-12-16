@@ -29,6 +29,16 @@ internal sealed class QuicConnectionStreamRegistry
 
     public int Count => streams.Count;
 
+    internal void Publish(ulong streamId, QuicConnectionStreamOwnership ownership, long nowTicks)
+    {
+        var direction = new QuicStreamId(streamId).IsBidirectional
+            ? QuicConnectionStreamDirection.Bidirectional
+            : QuicConnectionStreamDirection.Unidirectional;
+        TryTrackStream(streamId, ownership, direction, nowTicks);
+    }
+
+    internal void Clear() => streams.Clear();
+
     public bool TryTrackStream(QuicConnectionStreamRecord stream)
     {
         if (streams.ContainsKey(stream.StreamId))

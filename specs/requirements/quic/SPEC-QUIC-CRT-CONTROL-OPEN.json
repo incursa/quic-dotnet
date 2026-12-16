@@ -1,0 +1,180 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-CONTROL-OPEN",
+  "artifact_type": "specification",
+  "title": "Inbound QUIC streams opened by control frames",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-CONTROL-OPEN-0001",
+    "WI-QUIC-CONTROL-OPEN-0001",
+    "VER-QUIC-CONTROL-OPEN-0001"
+  ],
+  "capability": "control-open",
+  "purpose": "Make peer bidirectional streams observable when a control frame arrives first and preserve direction-specific protocol errors.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0422",
+      "title": "Peer acceptance after stop",
+      "statement": "A valid STOP_SENDING on a new peer bidirectional stream MUST expose its readable direction through inbound acceptance.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONTROL-OPEN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONTROL-OPEN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONTROL-OPEN-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0422.cs::StopOpens"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0422",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0423",
+      "title": "Peer acceptance after credit",
+      "statement": "A valid MAX_STREAM_DATA on a new peer bidirectional stream MUST expose that stream even if the frame raises no credit.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONTROL-OPEN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONTROL-OPEN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONTROL-OPEN-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0422.cs::CreditOpens"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0423",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0424",
+      "title": "Peer acceptance replay",
+      "statement": "Control and data frames for the same peer stream MUST publish at most one inbound acceptance.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONTROL-OPEN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONTROL-OPEN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONTROL-OPEN-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0422.cs::OnceOnly"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0424",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0425",
+      "title": "Local stream exclusion",
+      "statement": "A control frame referencing an existing locally initiated sender MUST NOT publish it as a peer stream.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONTROL-OPEN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONTROL-OPEN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONTROL-OPEN-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0422.cs::LocalStream"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0425",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0426",
+      "title": "Read cancellation independence",
+      "statement": "Aborting reads on a bidirectional stream MUST preserve loss recovery of its outgoing data.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONTROL-OPEN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONTROL-OPEN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONTROL-OPEN-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §3.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0422.cs::ReadAbort"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0426",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0427",
+      "title": "Credit stream limit",
+      "statement": "A MAX_STREAM_DATA opening a peer stream beyond the advertised limit MUST cause STREAM_LIMIT_ERROR.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONTROL-OPEN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONTROL-OPEN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONTROL-OPEN-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §4.6"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0422.cs::InvalidCredit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0427",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

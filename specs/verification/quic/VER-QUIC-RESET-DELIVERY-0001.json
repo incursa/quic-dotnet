@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-RESET-DELIVERY-0001",
+  "artifact_type": "verification",
+  "title": "Admission and recovery of committed stream resets",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0413",
+    "REQ-QUIC-CRT-0414",
+    "REQ-QUIC-CRT-0415",
+    "REQ-QUIC-CRT-0416",
+    "REQ-QUIC-CRT-0417",
+    "REQ-QUIC-CRT-0418",
+    "REQ-QUIC-CRT-0419",
+    "REQ-QUIC-CRT-0420",
+    "REQ-QUIC-CRT-0421"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RESET-DELIVERY",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002",
+    "ARC-QUIC-RESET-DELIVERY-0001",
+    "WI-QUIC-RESET-DELIVERY-0001"
+  ],
+  "scope": "Admission and recovery of committed stream resets",
+  "verification_method": "Run REQ_QUIC_CRT_0413 with the stream control benchmark and packet recovery suites.",
+  "procedure": [
+    "Constrain packet admission and commit peer and local resets. Check completion, restored progress, protected frame identity and sent packet recovery.",
+    "Exercise independent streams and repeated requests, an out-of-range local code and terminal cleanup."
+  ],
+  "expected_result": "Each admitted reset has its original fields and enters packet recovery once. Invalid local input leaves the sender open. Terminal cleanup releases waiting resets.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0413.cs",
+    "benchmarks/QuicStreamControlRuntimeBenchmarks.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/QuicStreamLifecycleTestSupport.cs"
+  ],
+  "status_summary": "Congestion-gated resets resume on a protected ACK. Loss, duplicate requests, local errors, multiple pending streams and terminal cleanup are checked."
+}

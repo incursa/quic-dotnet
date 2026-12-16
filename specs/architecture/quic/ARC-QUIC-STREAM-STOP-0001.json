@@ -1,0 +1,43 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-STREAM-STOP-0001",
+  "artifact_type": "architecture",
+  "title": "Peer cancellation of QUIC stream writes",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0404",
+    "REQ-QUIC-CRT-0405",
+    "REQ-QUIC-CRT-0406",
+    "REQ-QUIC-CRT-0407",
+    "REQ-QUIC-CRT-0408",
+    "REQ-QUIC-CRT-0409",
+    "REQ-QUIC-CRT-0410",
+    "REQ-QUIC-CRT-0411",
+    "REQ-QUIC-CRT-0412",
+    "RFC9000-S19-5-P2-R01",
+    "RFC9000-S19-5-P2-R02",
+    "REQ-QUIC-RFC9000-S3P5-0005",
+    "RFC9000-S3-5-P5-S1-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-STREAM-STOP",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "purpose": "Apply STOP_SENDING to the sending direction with exact error propagation, immutable final size and bounded cancellation of outstanding work.",
+  "design_summary": "Resolve direction and stream limits in bookkeeping. Distinguish invalid input from a terminal replay. On first commitment remove the matching writes and repair work, notify observers and schedule the corresponding reset under the connection owner.",
+  "key_components": [
+    "QuicConnectionStreamState",
+    "QuicConnectionRuntime.Streams",
+    "QuicConnectionRuntime.Protocol",
+    "QuicConnectionSendRuntime"
+  ],
+  "edge_cases_and_constraints": [
+    "Receive reset before peer stop",
+    "Stale stop followed by credit in the same packet",
+    "Explicit zero error and blocked sibling writes",
+    "Illegal local or receive-only ID"
+  ]
+}

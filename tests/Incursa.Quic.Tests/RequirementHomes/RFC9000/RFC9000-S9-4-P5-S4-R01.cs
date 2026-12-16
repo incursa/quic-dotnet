@@ -17,7 +17,9 @@ public sealed class RFC9000_S9_4_P5_S4_R01
         QuicConnectionPathIdentity candidatePath = new("203.0.113.31", RemotePort: 443);
         QuicConnectionRuntime runtime = QuicPathMigrationRecoveryTestSupport.CreateRuntimeWithConfirmedHandshakeAndActivePath(activePath);
         byte[] datagram = new byte[QuicVersionNegotiation.Version1MinimumDatagramPayloadSize];
-        ulong expectedProbeTimeoutMicros = runtime.CurrentProbeTimeoutMicros;
+        ulong initialPtoMicros = 3 * QuicRttEstimator.DefaultInitialRttMicros
+            + QuicMaxAckDelayPolicy.ToMicroseconds(runtime.TlsState.PeerTransportParameters?.MaxAckDelay);
+        ulong expectedProbeTimeoutMicros = Math.Max(runtime.CurrentProbeTimeoutMicros, initialPtoMicros);
 
         Assert.True(runtime.Transition(
             new QuicConnectionPacketReceivedEvent(

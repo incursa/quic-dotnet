@@ -13,7 +13,6 @@ internal sealed partial class QuicConnectionRuntime
 {
     private const int LocallyIssuedConnectionIdLength = 8;
     private const int MaximumConnectionIdGenerationAttempts = 8;
-    private const ulong PathValidationMaxChallengeSendCountBeforeAbandonment = 3UL;
 
     private bool HandlePacketReceived(
         QuicConnectionPacketReceivedContext packetReceivedEvent,
@@ -354,6 +353,7 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
+        RememberPathResponses(candidatePath.Validation);
         QuicConnectionPathIdentity? originalPathIdentity = activePath?.Identity;
         bool preferredAddressPathValidated = IsPreferredAddressPath(pathValidationSucceededEvent.PathIdentity);
 
@@ -366,6 +366,8 @@ internal sealed partial class QuicConnectionRuntime
                 ValidationDeadlineTicks = null,
                 ChallengeSentAtTicks = candidatePath.Validation.ChallengeSentAtTicks ?? nowTicks,
                 PreviousChallengePayload = ReadOnlyMemory<byte>.Empty,
+                OldestChallengePayload = ReadOnlyMemory<byte>.Empty,
+                Schedule = null,
             },
             AmplificationState = candidatePath.AmplificationState.MarkAddressValidated(),
             LastActivityTicks = nowTicks,
@@ -443,11 +445,13 @@ internal sealed partial class QuicConnectionRuntime
             return DiscardConnection(nowTicks, QuicConnectionCloseOrigin.Remote, CreateNoViablePathCloseMetadata(), ref effects);
         }
 
+        RememberPathResponses(candidatePath.Validation);
         candidatePath = candidatePath with
         {
             Validation = candidatePath.Validation with
             {
                 IsAbandoned = true,
+                Schedule = null,
                 ValidationDeadlineTicks = null,
             },
             LastActivityTicks = nowTicks,
@@ -527,59 +531,33 @@ internal sealed partial class QuicConnectionRuntime
         ref QuicConnectionEffectAccumulator effects)
     {
         bool stateChanged = false;
-        foreach (KeyValuePair<QuicConnectionPathIdentity, QuicConnectionCandidatePathRecord> entry in candidatePaths.ToArray())
+        foreach (var identity in candidatePaths.Keys.ToArray())
         {
-            QuicConnectionCandidatePathRecord candidatePath = entry.Value;
-            if (candidatePath.Validation.IsValidated
-                || candidatePath.Validation.IsAbandoned
-                || !candidatePath.Validation.ValidationDeadlineTicks.HasValue
-                || candidatePath.Validation.ValidationDeadlineTicks.Value > nowTicks)
+            if (!TryGetCandidatePath(identity, out var candidate)
+                || candidate.Validation.IsValidated || candidate.Validation.IsAbandoned
+                || candidate.Validation.ValidationDeadlineTicks is not long due || nowTicks < due)
             {
                 continue;
             }
 
-            if (candidatePath.Validation.ChallengeSendCount >= PathValidationMaxChallengeSendCountBeforeAbandonment)
+            if (candidate.Validation.Schedule is { } schedule && nowTicks >= schedule.ExpiresAt)
             {
-                candidatePath = candidatePath with
-                {
-                    Validation = candidatePath.Validation with
-                    {
-                        IsAbandoned = true,
-                        ValidationDeadlineTicks = null,
-                    },
-                    LastActivityTicks = nowTicks,
-                };
-
-                candidatePaths[entry.Key] = candidatePath;
                 if (diagnosticsEnabled)
                 {
-                    EmitDiagnostic(ref effects, QuicDiagnostics.PathValidationTimedOut(entry.Key));
+                    EmitDiagnostic(ref effects, QuicDiagnostics.PathValidationTimedOut(identity));
                 }
 
-                stateChanged = true;
-                continue;
-            }
-
-            candidatePath = candidatePath with
-            {
-                LastActivityTicks = nowTicks,
-            };
-
-            if (!TrySendPathValidationChallenge(entry.Key, nowTicks, ref candidatePath, ref effects))
-            {
-                candidatePath = candidatePath with
+                stateChanged |= HandlePathValidationFailed(new(nowTicks, identity, IsAbandoned: true), nowTicks, ref effects);
+                if (phase == QuicConnectionPhase.Discarded)
                 {
-                    Validation = candidatePath.Validation with
-                    {
-                        ValidationDeadlineTicks = SaturatingAdd(
-                            nowTicks,
-                            ConvertMicrosToTicks(currentProbeTimeoutMicros)),
-                    },
-                };
-                candidatePaths[entry.Key] = candidatePath;
+                    return true;
+                }
             }
-
-            stateChanged = true;
+            else
+            {
+                TrySendPathValidationChallenge(identity, nowTicks, ref candidate, ref effects);
+                stateChanged = true;
+            }
         }
 
         if (stateChanged)
@@ -1006,7 +984,7 @@ internal sealed partial class QuicConnectionRuntime
         }
 
         if (timerExpiredEvent.TimerKind is QuicConnectionTimerKind.Recovery or QuicConnectionTimerKind.AckDelay
-            or QuicConnectionTimerKind.ApplicationSendDelay
+            or QuicConnectionTimerKind.ApplicationSendDelay or QuicConnectionTimerKind.PathValidation
             && TimerState.GetDueTicks(timerExpiredEvent.TimerKind) is long dueTicks && nowTicks < dueTicks)
         {
             return false;

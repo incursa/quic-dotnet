@@ -1,0 +1,44 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-STREAM-OWNER-0001",
+  "artifact_type": "architecture",
+  "title": "Connection ownership and reset delivery for QUIC streams",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0428",
+    "REQ-QUIC-CRT-0429",
+    "REQ-QUIC-CRT-0430",
+    "REQ-QUIC-CRT-0431",
+    "REQ-QUIC-CRT-0432",
+    "REQ-QUIC-CRT-0087",
+    "REQ-QUIC-CRT-0088",
+    "REQ-QUIC-CRT-0089",
+    "REQ-QUIC-CRT-0090",
+    "REQ-QUIC-CRT-0091",
+    "REQ-QUIC-CRT-0092",
+    "REQ-QUIC-RFC9000-S3P1-0017"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-STREAM-OWNER",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Maintain live stream records under reducer ownership. Propagate terminal errors to pending operations and reconcile reset acknowledgments before releasing recovery payloads.",
+  "design_summary": "Track streams on publication. Retire closed records while retaining final-size bookkeeping. Extract reset identity from the tracked packet, a live copy or a queued repair before releasing its buffer, and complete only the matching Reset Sent direction.",
+  "key_components": [
+    "QuicConnectionStreamRegistry",
+    "QuicConnectionRuntime.Streams",
+    "QuicConnectionRuntime.Protocol",
+    "QuicConnectionSendRuntime",
+    "QuicRetransmissionQueue"
+  ],
+  "edge_cases_and_constraints": [
+    "ACK of unrelated control",
+    "Late acknowledgment before retransmission",
+    "Close during a blocked operation",
+    "Local and remote initiators"
+  ]
+}

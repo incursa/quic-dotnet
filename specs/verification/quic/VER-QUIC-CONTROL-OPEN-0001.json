@@ -1,0 +1,41 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-CONTROL-OPEN-0001",
+  "artifact_type": "verification",
+  "title": "Inbound QUIC streams opened by control frames",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0422",
+    "REQ-QUIC-CRT-0423",
+    "REQ-QUIC-CRT-0424",
+    "REQ-QUIC-CRT-0425",
+    "REQ-QUIC-CRT-0426",
+    "REQ-QUIC-CRT-0427",
+    "REQ-QUIC-RFC9000-0097",
+    "REQ-QUIC-RFC9000-S3P2-0007",
+    "REQ-RFC9000-S19-N10-P2-S1-R-0001",
+    "REQ-RFC9000-S19-N10-P2-S2-R-0001"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CONTROL-OPEN",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002",
+    "ARC-QUIC-CONTROL-OPEN-0001",
+    "WI-QUIC-CONTROL-OPEN-0001"
+  ],
+  "scope": "Inbound QUIC streams opened by control frames",
+  "verification_method": "Run REQ_QUIC_CRT_0422 and RFC 9000 stream direction tests with the stream control benchmark.",
+  "procedure": [
+    "Deliver protected controls before data and check inbound acceptance and subsequent reads across frame permutations.",
+    "Exercise invalid credit, local stream exclusion and outgoing loss after read cancellation."
+  ],
+  "expected_result": "Each eligible peer stream is exposed once with an independent receiving half. Invalid directions close with frame-specific metadata. Read cancellation preserves outgoing repair.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0422.cs",
+    "benchmarks/QuicStreamControlRuntimeBenchmarks.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/QuicStreamLifecycleTestSupport.cs"
+  ],
+  "status_summary": "Control-before-data permutations exercise single publication, direction errors, subsequent reads and outgoing repair after read cancellation."
+}

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-RESET-DELIVERY-0001",
+  "artifact_type": "work_item",
+  "title": "Admission and recovery of committed stream resets",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0413",
+    "REQ-QUIC-CRT-0414",
+    "REQ-QUIC-CRT-0415",
+    "REQ-QUIC-CRT-0416",
+    "REQ-QUIC-CRT-0417",
+    "REQ-QUIC-CRT-0418",
+    "REQ-QUIC-CRT-0419",
+    "REQ-QUIC-CRT-0420",
+    "REQ-QUIC-CRT-0421"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RESET-DELIVERY",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "design_links": [
+    "ARC-QUIC-RESET-DELIVERY-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-RESET-DELIVERY-0001"
+  ],
+  "summary": "Admission and recovery of committed stream resets",
+  "planned_changes": "Preserve peer and local cancellation when congestion or amplification budget delays the first reset transmission.",
+  "verification_plan": "Run REQ_QUIC_CRT_0413 with the stream control benchmark and packet recovery suites.",
+  "out_of_scope": [
+    "Application-specific interpretation of reset codes"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-PATH-VALIDATION-0001",
+  "artifact_type": "architecture",
+  "title": "Candidate path timing and response ownership",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0386",
+    "REQ-QUIC-CRT-0387",
+    "REQ-QUIC-CRT-0388",
+    "REQ-QUIC-CRT-0389",
+    "REQ-QUIC-CRT-0390",
+    "REQ-QUIC-CRT-0391",
+    "REQ-QUIC-CRT-0392",
+    "REQ-QUIC-CRT-0393",
+    "REQ-QUIC-CRT-0394",
+    "REQ-QUIC-CRT-0395",
+    "REQ-QUIC-CRT-0071",
+    "REQ-QUIC-CRT-0072",
+    "REQ-QUIC-CRT-0073",
+    "REQ-QUIC-CRT-0102",
+    "RFC9000-S8-2-4-P2-R01",
+    "REQ-QUIC-RFC9000-S8P2P4-0003"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PATH-VALIDATION",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Bound candidate validation retries while allowing a slower path to answer any outstanding challenge. Route expiry through the connection owner.",
+  "design_summary": "Capture an absolute expiration time and a separate next retry for each validation attempt. Use the larger of the current PTO and the fresh path PTO. Derive the latter from the initial RTT, its initial variance and the peer acknowledgement delay. Keep a bounded set of three admitted challenges per candidate. A matching response selects the sender of the challenge independently of its return address. Serialize success and failure, then rearm the earliest remaining timer.",
+  "key_components": [
+    "QuicConnectionRuntime.Paths.cs",
+    "QuicConnectionRuntime.Protocol.cs",
+    "QuicConnectionRuntime.Routing.cs",
+    "QuicConnectionRuntimeStateModels.cs"
+  ],
+  "edge_cases_and_constraints": [
+    "Never extend the abandonment window to compensate for a refused send or a late timer callback.",
+    "Keep the validated fallback until promotion. Ignore an obsolete timer generation after promotion.",
+    "The three-probe cap is a runtime policy. The larger timeout estimate follows RFC 9000 section 8.2.4."
+  ]
+}

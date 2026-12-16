@@ -218,16 +218,17 @@ internal sealed class QuicConnectionStreamState
     // SEE: code:src/Incursa.Quic/QuicConnectionStreamState.cs#TryPeekPeerStreamCapacityRelease
     // SEE: code:src/Incursa.Quic/QuicConnectionStreamState.cs#TryCommitPeerStreamCapacityRelease
     public bool TryPeekPeerStreamCapacityRelease(ulong streamIdValue, out QuicMaxStreamsFrame frame)
+        => TryPeekPeerStreamCapacityRelease(streamIdValue, out frame, out _);
+
+    internal bool TryPeekPeerStreamCapacityRelease(ulong streamIdValue, out QuicMaxStreamsFrame frame, out bool closed)
     {
         lock (syncRoot)
         {
             frame = default;
 
             QuicStreamId streamId = new(streamIdValue);
-            if (!IsPeerInitiated(streamId)
-                || !streams.TryGetValue(streamIdValue, out StreamState? state)
-                || state.PeerCapacityReleaseReported
-                || !IsPeerStreamFullyClosed(state))
+            closed = streams.TryGetValue(streamIdValue, out StreamState? state) && IsPeerStreamFullyClosed(state);
+            if (!closed || !IsPeerInitiated(streamId) || state!.PeerCapacityReleaseReported)
             {
                 return false;
             }
@@ -936,14 +937,6 @@ internal sealed class QuicConnectionStreamState
                 or QuicStreamSendState.ResetSent
                 or QuicStreamSendState.ResetRecvd)
             {
-                errorCode = QuicTransportErrorCode.StreamStateError;
-                return false;
-            }
-
-            if (state.HasReceivePart
-                && state.ReceiveState is QuicStreamReceiveState.ResetRecvd or QuicStreamReceiveState.ResetRead)
-            {
-                errorCode = QuicTransportErrorCode.StreamStateError;
                 return false;
             }
 
@@ -1173,7 +1166,7 @@ internal sealed class QuicConnectionStreamState
         }
     }
 
-    public bool TryAcknowledgeSendCompletion(ulong streamIdValue)
+    public bool TryAcknowledgeSendCompletion(ulong streamIdValue, bool resetOnly = false)
     {
         lock (syncRoot)
         {
@@ -1184,7 +1177,7 @@ internal sealed class QuicConnectionStreamState
 
             switch (state.SendState)
             {
-                case QuicStreamSendState.DataSent:
+                case QuicStreamSendState.DataSent when !resetOnly:
                     state.SendState = QuicStreamSendState.DataRecvd;
                     return true;
                 case QuicStreamSendState.ResetSent:

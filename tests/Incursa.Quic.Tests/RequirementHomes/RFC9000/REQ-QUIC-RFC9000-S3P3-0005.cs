@@ -97,7 +97,7 @@ public sealed class REQ_QUIC_RFC9000_S3P3_0005
     [Requirement("REQ-QUIC-RFC9000-S3P3-0005")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
-    public void TryReceiveStopSendingFrame_RejectsStopSendingAfterResetReception()
+    public void TryReceiveStopSendingFrame_KeepsSenderIndependentAfterResetReception()
     {
         QuicConnectionStreamState state = QuicConnectionStreamStateTestHelpers.CreateState(
             localBidirectionalSendLimit: 8,
@@ -119,12 +119,12 @@ public sealed class REQ_QUIC_RFC9000_S3P3_0005
         Assert.True(state.TryGetStreamSnapshot(streamId.Value, out QuicConnectionStreamSnapshot snapshot));
         Assert.Equal(QuicStreamReceiveState.ResetRecvd, snapshot.ReceiveState);
 
-        Assert.False(state.TryReceiveStopSendingFrame(
+        Assert.True(state.TryReceiveStopSendingFrame(
             new QuicStopSendingFrame(streamId.Value, 0x44),
             out QuicResetStreamFrame resetStreamFrame,
             out errorCode));
-        Assert.Equal(default, resetStreamFrame);
-        Assert.Equal(QuicTransportErrorCode.StreamStateError, errorCode);
+        Assert.Equal(new QuicResetStreamFrame(streamId.Value, 0x44, 0), resetStreamFrame);
+        Assert.Equal(default, errorCode);
     }
 
     [Fact]

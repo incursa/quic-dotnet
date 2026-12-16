@@ -196,6 +196,7 @@ internal sealed partial class QuicConnectionRuntime :
     private QuicApplicationSendPressureClassifier applicationSendPressureClassifier = default;
     private bool pendingPeerBidirectionalStreamCapacityReplay;
     private bool pendingPeerUnidirectionalStreamCapacityReplay;
+    private Queue<QuicResetStreamFrame>? pendingStreamResets;
     private readonly HashSet<ulong> pendingPeerStreamCapacityReleaseStreamIds = new(capacity: 16);
     private readonly HashSet<ulong> scheduledPeerStreamCapacityReleaseStreamIds = new(capacity: 16);
     private readonly Dictionary<ulong, QuicMaxStreamDataFrame> pendingFlowControlStreamCreditFrames = [];
@@ -3725,6 +3726,8 @@ internal sealed partial class QuicConnectionRuntime :
     internal bool IsDisposed => Volatile.Read(ref disposed) != 0;
 
     internal bool HasTerminalStreamOperation => IsDisposed || terminalState is not null;
+
+    internal int PendingStreamResetCount => pendingStreamResets?.Count ?? 0;
 
     internal int DelayedApplicationSendCount => applicationSendQueue.Count;
 

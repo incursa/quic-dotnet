@@ -729,22 +729,31 @@
       ],
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-CONTROL-OPEN-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-CONTROL-OPEN-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-CONTROL-OPEN-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0097.cs::TryReceiveStopSendingFrame_CreatesPeerInitiatedReceivingPartOnFirstFrame",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0097.cs::TryReceiveStopSendingFrame_DoesNotCreateReceivingPartForPeerUnidirectionalStream"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0097.cs::TryReceiveStopSendingFrame_DoesNotCreateReceivingPartForPeerUnidirectionalStream",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0422.cs::OnceOnly"
         ],
         "upstream_refs": [
           "RFC9000 3.2 RFC9000-S3P2-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.2"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S3-N2-P3-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -958,7 +967,7 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P6-S1-R01.cs::TryReceiveStopSendingFrame_AllowsStreamsThatHaveNotBeenResetByThePeer",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P6-S1-R01.cs::TryReceiveStopSendingFrame_RejectsStreamsThatHaveAlreadyBeenResetByThePeer",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P6-S1-R01.cs::TryReceiveStopSendingFrame_ResetsOnlyTheRemainingSendingDirection",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P6-S1-R01.cs::AbortStreamReadsAsync_DoesNotSendStopSendingAfterPeerResetStream"
         ],
         "upstream_refs": [
@@ -4383,25 +4392,34 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RFC9000-0029"
+          "ARC-QUIC-RFC9000-0029",
+          "ARC-QUIC-PATH-MTU-0001"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RFC9000-0029"
+          "WI-QUIC-RFC9000-0029",
+          "WI-QUIC-PATH-MTU-0001"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
-          "VER-QUIC-RFC9000-0029"
+          "VER-QUIC-RFC9000-0029",
+          "VER-QUIC-PATH-MTU-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-1-P3-S1-R01.cs::PathValidationTimerExpirySendsTheNextProbeAtTheArmedCadence",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-1-P3-S1-R01.cs::RepeatedPacketsBeforeTheValidationDeadlineDoNotSendAnotherProbe",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-1-P3-S1-R01.cs::TimerAtTheExactValidationDeadlineSendsOneProbeAndRearmsLater"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-1-P3-S1-R01.cs::TimerAtTheExactValidationDeadlineSendsOneProbeAndRearmsLater",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0396.cs::ProbeInterval"
         ],
         "upstream_refs": [
           "RFC 9000 section 8.2.1 RFC9000-S8P2P1-B3-P3-S1",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-8.2.1"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S8-N2-N1-P3-S1-R-0001",
+          "requirement_version": 2
+        }
       }
     },
     {
@@ -4485,23 +4503,32 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-PATH-VALIDATION-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-PATH-VALIDATION-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-PATH-VALIDATION-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-4-P2-R01.cs::PathValidationTimerEventuallyAbandonsAnExpiredCandidate",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-4-P2-R01.cs::FirstTimerExpiryStillRetriesInsteadOfAbandoningTheCandidate",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-4-P2-R01.cs::Fuzz_PathValidationTimerRetriesThenAbandonsExpiredCandidates"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-4-P2-R01.cs::Fuzz_PathValidationTimerRetriesThenAbandonsExpiredCandidates",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0386.cs::Cadence"
         ],
         "upstream_refs": [
           "RFC 9000 8.2.4 RFC9000-S8P2P4-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-8.2.4"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S8-N2-N4-P2-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -10662,24 +10689,33 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RFC9000-0041"
+          "ARC-QUIC-RFC9000-0041",
+          "ARC-QUIC-STREAM-STOP-0001"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RFC9000-0041"
+          "WI-QUIC-RFC9000-0041",
+          "WI-QUIC-STREAM-STOP-0001"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
-          "VER-QUIC-RFC9000-0041"
+          "VER-QUIC-RFC9000-0041",
+          "VER-QUIC-STREAM-STOP-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S19-5-P2-R01.cs::TryReceiveStopSendingFrame_RejectsUncreatedLocalStream",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S19-5-P2-R01.cs::TryReceiveStopSendingFrame_AcceptsCreatedLocalStream"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S19-5-P2-R01.cs::TryReceiveStopSendingFrame_AcceptsCreatedLocalStream",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0404.cs::InvalidStop"
         ],
         "upstream_refs": [
           "RFC 9000 section 19.5 source unit RFC9000-S19P5-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-19.5"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S19-N5-P2-R-0001",
+          "requirement_version": 1
+        }
       },
       "notes": [
         "Error-handling rule separated from the allowed-state rule."
@@ -10698,25 +10734,34 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RFC9000-0041"
+          "ARC-QUIC-RFC9000-0041",
+          "ARC-QUIC-STREAM-STOP-0001"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RFC9000-0041"
+          "WI-QUIC-RFC9000-0041",
+          "WI-QUIC-STREAM-STOP-0001"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
-          "VER-QUIC-RFC9000-0041"
+          "VER-QUIC-RFC9000-0041",
+          "VER-QUIC-STREAM-STOP-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S19-5-P2-R02.cs::TryReceiveStopSendingFrame_RejectsReceiveOnlyStream",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S19-5-P2-R02.cs::TryReceiveStopSendingFrame_AcceptsSendCapableUnidirectionalStream",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S19-5-P2-R02.cs::TryReceiveStopSendingFrame_RejectsServerRolePeerUnidirectionalStream"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S19-5-P2-R02.cs::TryReceiveStopSendingFrame_RejectsServerRolePeerUnidirectionalStream",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0404.cs::InvalidStop"
         ],
         "upstream_refs": [
           "RFC 9000 section 19.5 source unit RFC9000-S19P5-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-19.5"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S19-N5-P2-R-0002",
+          "requirement_version": 1
+        }
       },
       "notes": [
         "Wording retained as a single connection-error invariant."
@@ -11081,24 +11126,33 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RFC9000-0049"
+          "ARC-QUIC-RFC9000-0049",
+          "ARC-QUIC-CONTROL-OPEN-0001"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RFC9000-0049"
+          "WI-QUIC-RFC9000-0049",
+          "WI-QUIC-CONTROL-OPEN-0001"
         ],
         "verified_by": [
-          "VER-QUIC-MIGRATION-0001"
+          "VER-QUIC-MIGRATION-0001",
+          "VER-QUIC-CONTROL-OPEN-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-RFC9000-S19-N10-P2-S1-R-0001.cs::TryApplyMaxStreamDataFrame_AcceptsCreatedLocallyInitiatedStreams",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-RFC9000-S19-N10-P2-S1-R-0001.cs::TryApplyMaxStreamDataFrame_RejectsUncreatedLocallyInitiatedStreams",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-RFC9000-S19-N10-P2-S1-R-0001.cs::TryApplyMaxStreamDataFrame_RejectsSkippedLocallyInitiatedStreamIds"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-RFC9000-S19-N10-P2-S1-R-0001.cs::TryApplyMaxStreamDataFrame_RejectsSkippedLocallyInitiatedStreamIds",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0422.cs::InvalidCredit"
         ],
         "upstream_refs": [
           "RFC 9000 19.10 RFC9000-S19P10-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-19.10"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S19-N10-P2-S1-R-0001",
+          "requirement_version": 1
+        }
       },
       "x_spec_trace_manager": {
         "authority": "https://spectrace.incursa.com",
@@ -11129,24 +11183,33 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RFC9000-0049"
+          "ARC-QUIC-RFC9000-0049",
+          "ARC-QUIC-CONTROL-OPEN-0001"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RFC9000-0049"
+          "WI-QUIC-RFC9000-0049",
+          "WI-QUIC-CONTROL-OPEN-0001"
         ],
         "verified_by": [
-          "VER-QUIC-MIGRATION-0001"
+          "VER-QUIC-MIGRATION-0001",
+          "VER-QUIC-CONTROL-OPEN-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-RFC9000-S19-N10-P2-S2-R-0001.cs::TryApplyMaxStreamDataFrame_AcceptsBidirectionalSendCapableStreams",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-RFC9000-S19-N10-P2-S2-R-0001.cs::TryApplyMaxStreamDataFrame_RejectsReceiveOnlyStreams",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-RFC9000-S19-N10-P2-S2-R-0001.cs::TryApplyMaxStreamDataFrame_RejectsReceiveOnlyStreamsAfterTheyWereOpened"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-RFC9000-S19-N10-P2-S2-R-0001.cs::TryApplyMaxStreamDataFrame_RejectsReceiveOnlyStreamsAfterTheyWereOpened",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0422.cs::InvalidCredit"
         ],
         "upstream_refs": [
           "RFC 9000 19.10 RFC9000-S19P10-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-19.10"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S19-N10-P2-S2-R-0001",
+          "requirement_version": 1
+        }
       },
       "x_spec_trace_manager": {
         "authority": "https://spectrace.incursa.com",
@@ -16250,8 +16313,8 @@
     },
     {
       "id": "REQ-QUIC-RFC9000-S11P2-0004",
-      "title": "A local instance of the application protocol uses a direct API call, and a remote instance uses the STOP_SENDING frame, which triggers an automatic RESET_STREAM",
-      "statement": "A local instance of MUST the application protocol uses a direct API call, and a remote instance uses the STOP_SENDING frame, which triggers an automatic RESET_STREAM.",
+      "title": "Local and remote cancellation of stream transmission",
+      "statement": "The transport MUST accept application cancellation of an active sender through a local API request or a peer STOP_SENDING and generate the corresponding RESET_STREAM.",
       "coverage": {
         "positive": "required",
         "negative": "optional",
@@ -16274,7 +16337,7 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S11P2-0004.cs::TryReceiveStopSendingFrame_ProducesResetStreamForTheLocalApplicationProtocolPath",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S11P2-0004.cs::TryReceiveStopSendingFrame_RejectsStreamsAlreadyResetByThePeer"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S11P2-0004.cs::TryReceiveStopSendingFrame_ResetsSenderAfterReceiveReset"
         ]
       }
     },
@@ -37903,13 +37966,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-STREAM-OWNER-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-STREAM-OWNER-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-STREAM-OWNER-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §3.1 RFC9000-S3.1-B13-P10-S1",
@@ -37918,8 +37984,14 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P1-0017.cs::TryAcknowledgeSendCompletion_EntersResetRecvdAfterResetStreamIsAcknowledged",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P1-0017.cs::TryAcknowledgeSendCompletion_RejectsRedundantAcksAfterResetIsRecvd",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P1-0017.cs::TryAcknowledgeSendCompletion_EntersResetRecvdOnTheFirstLocalUnidirectionalStream"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P1-0017.cs::TryAcknowledgeSendCompletion_EntersResetRecvdOnTheFirstLocalUnidirectionalStream",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0428.cs::ResetAck"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S3-N1-P11-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -38053,13 +38125,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-CONTROL-OPEN-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-CONTROL-OPEN-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-CONTROL-OPEN-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §3.2 RFC9000-S3.2-B7-P4-S1",
@@ -38067,8 +38142,14 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0007.cs::TryApplyMaxStreamDataFrame_OpensBidirectionalStreamWhenPeerCreditArrives",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0007.cs::TryReceiveStopSendingFrame_OpensBidirectionalStreamWhenPeerStopsReceiving"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P2-0007.cs::TryReceiveStopSendingFrame_OpensBidirectionalStreamWhenPeerStopsReceiving",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0422.cs::OnceOnly"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S3-N2-P5-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -38583,7 +38664,7 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P3-0005.cs::TryReceiveStopSendingFrame_AllowsStopSendingBeforeResetReception",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P3-0005.cs::TryReceiveStopSendingFrame_RejectsStopSendingAfterResetReception",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P3-0005.cs::TryReceiveStopSendingFrame_KeepsSenderIndependentAfterResetReception",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P3-0005.cs::TryReceiveStopSendingFrame_AllowsStopSendingAfterReceiveSideDataRead"
         ]
       }
@@ -38840,13 +38921,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-STREAM-STOP-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-STREAM-STOP-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-STREAM-STOP-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §3.5 RFC9000-S3.5-B5-P4-S2",
@@ -38855,8 +38939,14 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0005.cs::TryReceiveStopSendingFrame_SendsResetStreamFromReadyAndSendStates",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0005.cs::TryReceiveStopSendingFrame_OnBidirectionalStreamTerminatesOnlyTheSendDirection",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0005.cs::TryReceiveStopSendingFrame_RejectsPeerInitiatedUnidirectionalStreams"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P5-0005.cs::TryReceiveStopSendingFrame_RejectsPeerInitiatedUnidirectionalStreams",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0404.cs::ReadyAndSending"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S3-N5-P4-S2-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -38885,7 +38975,7 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P4-S3-R01.cs::TryReceiveStopSendingFrame_AllowsDataSentAndProducesResetStreamFrame",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P4-S3-R01.cs::TryReceiveStopSendingFrame_RejectsAfterDataSentHasBeenAcknowledged",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P4-S3-R01.cs::TryReceiveStopSendingFrame_IgnoresAfterDataSentHasBeenAcknowledged",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P4-S3-R01.cs::TryReceiveStopSendingFrame_DataSentBidirectionalStreamTerminatesOnlyTheSendDirection"
         ]
       }
@@ -38933,13 +39023,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-STREAM-STOP-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-STREAM-STOP-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-STREAM-STOP-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §3.5 RFC9000-S3.5-B6-P5-S1",
@@ -38947,9 +39040,15 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P5-S1-R01.cs::TryReceiveStopSendingFrame_CopiesTheApplicationProtocolErrorCodeIntoTheResetStreamFrame",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P5-S1-R01.cs::TryReceiveStopSendingFrame_DoesNotCopyRejectedStopSendingErrorCode",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P5-S1-R01.cs::TryReceiveStopSendingFrame_CopiesMaximumApplicationProtocolErrorCode"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P5-S1-R01.cs::TryReceiveStopSendingFrame_DoesNotCopyDelayedStopSendingErrorCode",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S3-5-P5-S1-R01.cs::TryReceiveStopSendingFrame_CopiesMaximumApplicationProtocolErrorCode",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0404.cs::ReadyAndSending"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S3-N5-P5-S1-R-0001",
+          "requirement_version": 1
+        }
       },
       "notes": [
         "The source also permits using any application error code."
@@ -44283,15 +44382,18 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RFC9000-0029"
+          "ARC-QUIC-RFC9000-0029",
+          "ARC-QUIC-PATH-MTU-0001"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RFC9000-0029"
+          "WI-QUIC-RFC9000-0029",
+          "WI-QUIC-PATH-MTU-0001"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
-          "VER-QUIC-RFC9000-0029"
+          "VER-QUIC-RFC9000-0029",
+          "VER-QUIC-PATH-MTU-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §8.2.1 RFC9000-S8.2.1-B6-P5-S1",
@@ -44300,8 +44402,14 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-1-P5-S1-R01.cs::TryFormatPathValidationDatagramPadding_WritesRepeatedPaddingFramesWhenAmplificationBudgetAllows",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-1-P5-S1-R01.cs::RuntimePathChallengeDatagramIsExactlyTheRfcMinimumWhenBudgetAllows",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-2-P3-S3-R01.cs::TryFormatPathValidationDatagramPadding_RejectsWhenAmplificationBudgetWouldBeExceeded"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-2-P3-S3-R01.cs::TryFormatPathValidationDatagramPadding_RejectsWhenAmplificationBudgetWouldBeExceeded",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0396.cs::ProtectedChallenge"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S8-N2-N1-P5-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -44316,13 +44424,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-PATH-MTU-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-PATH-MTU-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-PATH-MTU-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §8.2.1 RFC9000-S8.2.1-B7-P6-S2",
@@ -44332,8 +44443,14 @@
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-1-P6-S1-R01.cs::TryFormatPathValidationDatagramPadding_ExpandsAPathChallengeDatagramToTheRfcMinimum",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-1-P6-S1-R01.cs::TryFormatPathValidationDatagramPadding_RejectsExpansionWhenAmplificationBudgetIsTooSmall",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-1-P6-S1-R01.cs::TryFormatPathValidationDatagramPadding_AllowsAnAlreadyExpandedDatagram",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-1-P6-S1-R01.cs::TryFormatPathValidationDatagramPaddingFuzz_ExpandsPathValidationDatagramsToTheRfcMinimum"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-1-P6-S1-R01.cs::TryFormatPathValidationDatagramPaddingFuzz_ExpandsPathValidationDatagramsToTheRfcMinimum",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0396.cs::SmallProbe"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S8-N2-N1-P6-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -44349,15 +44466,18 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RFC9000-0029"
+          "ARC-QUIC-RFC9000-0029",
+          "ARC-QUIC-PATH-MTU-0001"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RFC9000-0029"
+          "WI-QUIC-RFC9000-0029",
+          "WI-QUIC-PATH-MTU-0001"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
-          "VER-QUIC-RFC9000-0029"
+          "VER-QUIC-RFC9000-0029",
+          "VER-QUIC-PATH-MTU-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §8.2.1 RFC9000-S8.2.1-B8-P7-S1",
@@ -44365,8 +44485,14 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-1-P7-S1-R01.cs::TooSmallPacketContainingPathChallengeIsProcessed",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-1-P7-S1-R01.cs::TooSmallPacketContainingPathResponseIsNotDiscarded"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-1-P7-S1-R01.cs::TooSmallPacketContainingPathResponseIsNotDiscarded",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0396.cs::Echo"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S8-N2-N1-P7-S1-R-0001",
+          "requirement_version": 2
+        }
       }
     },
     {
@@ -44473,15 +44599,18 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RFC9000-0029"
+          "ARC-QUIC-RFC9000-0029",
+          "ARC-QUIC-PATH-MTU-0001"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RFC9000-0029"
+          "WI-QUIC-RFC9000-0029",
+          "WI-QUIC-PATH-MTU-0001"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
-          "VER-QUIC-RFC9000-0029"
+          "VER-QUIC-RFC9000-0029",
+          "VER-QUIC-PATH-MTU-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §8.2.2 RFC9000-S8.2.2-B3-P2-S3",
@@ -44489,8 +44618,14 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-2-P2-S3-R01.cs::InitiatorAcceptsMatchingPathResponseOnTheCandidatePath",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-2-P2-S3-R01.cs::InitiatorDoesNotTreatSamePathResponseRuleAsAnEnforcedPeerViolation"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-2-P2-S3-R01.cs::InitiatorDoesNotTreatSamePathResponseRuleAsAnEnforcedPeerViolation",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0396.cs::ViaActive"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S8-N2-N2-P2-S3-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -44603,13 +44738,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-PATH-MTU-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-PATH-MTU-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-PATH-MTU-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §8.2.3 RFC9000-S8.2.3-B3-P2-S3",
@@ -44617,8 +44755,14 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-3-P2-S3-R01.cs::TryFormatPathValidationDatagramPadding_ProducesTheExpandedFollowUpDatagramNeededForMtuValidation",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-3-P2-S3-R01.cs::TryFormatPathValidationDatagramPaddingFuzz_ProducesExpandedFollowUpDatagramsForMtuValidation"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S8-2-3-P2-S3-R01.cs::TryFormatPathValidationDatagramPaddingFuzz_ProducesExpandedFollowUpDatagramsForMtuValidation",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0396.cs::SmallProbe"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S8-N2-N3-P2-S3-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -44663,13 +44807,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-PATH-VALIDATION-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-PATH-VALIDATION-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-PATH-VALIDATION-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §8.2.4 RFC9000-S8.2.4-B6-P5-S4",
@@ -44677,8 +44824,14 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S8P2P4-0003.cs::NoViablePathIsSignaledWhenTheLastCandidatePathFails",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S8P2P4-0003.cs::NoViablePathIsNotSignaledWhenAnAlternateValidatedPathRemains"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S8P2P4-0003.cs::NoViablePathIsNotSignaledWhenAnAlternateValidatedPathRemains",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0386.cs::LastPath"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S8-N2-N4-P5-S4-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {

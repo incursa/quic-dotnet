@@ -11,6 +11,8 @@ sender-adjacent stream state, and send-priority ordering:
 - `QuicCongestionControlBenchmarks`
 - `QuicPathCongestionBenchmarks` exercises full-window ACKs, bounded loss history and queued burst admission.
 - `QuicRttEstimatorBenchmarks`
+- `QuicStreamControlRuntimeBenchmarks` measures peer credit before data, first reset serialization and delayed stop replay.
+- `QuicPathValidationRuntimeBenchmarks` covers protected datagram sizing, retry deadlines and outstanding challenge lookup.
 - `QuicTransportSchedulingBenchmarks` exercises repair partitioning, mixed-stream cancellation, pacing delays and sparse credit accounting.
 - `QuicPacketDeliveryBenchmarks` exercises late acknowledgment, repair cancellation and outstanding copies.
 - `QuicRecoveryDispatchBenchmarks` exercises ACK encoding and loss and probe deadline selection.

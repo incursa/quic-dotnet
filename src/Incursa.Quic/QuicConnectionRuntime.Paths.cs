@@ -613,247 +613,232 @@ internal sealed partial class QuicConnectionRuntime
         return stateChanged;
     }
 
+    // Retain only the most recent terminal attempts. A duplicate response
+    // arriving on a different pending path is not a mismatch on that path.
+    private Queue<ulong>? retiredPathResponses;
+
+    private void RememberPathResponses(in QuicConnectionPathValidationState validation)
+    {
+        Remember(validation.OldestChallengePayload);
+        Remember(validation.PreviousChallengePayload);
+        Remember(validation.ChallengePayload);
+
+        void Remember(ReadOnlyMemory<byte> payload)
+        {
+            if (payload.Length != QuicPathValidation.PathChallengeDataLength)
+            {
+                return;
+            }
+
+            const int capacity = 4 * QuicPathProbeSchedule.ProbeLimit;
+            retiredPathResponses ??= new Queue<ulong>(capacity);
+            if (retiredPathResponses.Count == capacity)
+            {
+                retiredPathResponses.Dequeue();
+            }
+
+            retiredPathResponses.Enqueue(System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(payload.Span));
+        }
+    }
+
+    private bool IsRetiredPathResponse(ReadOnlySpan<byte> response)
+        => response.Length == QuicPathValidation.PathChallengeDataLength
+            && retiredPathResponses?.Contains(System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(response)) == true;
+
+    private ulong PathMaxAckDelayMicros => HandshakeConfirmed
+        ? QuicMaxAckDelayPolicy.ToMicroseconds(tlsState.PeerTransportParameters?.MaxAckDelay)
+        : 0;
+
     private bool TrySendPathValidationChallenge(
         QuicConnectionPathIdentity pathIdentity,
         long nowTicks,
         ref QuicConnectionCandidatePathRecord candidatePath,
         ref QuicConnectionEffectAccumulator effects)
     {
-        if (candidatePath.Validation.IsValidated || candidatePath.Validation.IsAbandoned)
+        var validation = candidatePath.Validation;
+        if (validation.IsValidated || validation.IsAbandoned
+            || validation.ChallengeSendCount >= QuicPathProbeSchedule.ProbeLimit
+            || (validation.ChallengeSendCount > 0 && validation.ValidationDeadlineTicks > nowTicks)
+            || (tlsState.Role == QuicTlsRole.Client && peerHandshakeTranscriptCompleted
+                && !tlsState.OneRttProtectPacketProtectionMaterial.HasValue))
         {
             return false;
         }
 
-        if (tlsState.Role == QuicTlsRole.Client
-            && peerHandshakeTranscriptCompleted
-            && !tlsState.OneRttProtectPacketProtectionMaterial.HasValue)
+        var schedule = validation.Schedule
+            ?? QuicPathProbeSchedule.Start(nowTicks, currentProbeTimeoutMicros, PathMaxAckDelayMicros);
+        if (nowTicks >= schedule.ExpiresAt && validation.Schedule.HasValue)
         {
             return false;
         }
 
-        Span<byte> challengePayload = stackalloc byte[QuicPathValidation.PathChallengeDataLength];
-        if (!QuicPathValidation.TryGeneratePathChallengeData(challengePayload, out int challengePayloadBytesWritten))
+        // A failed send still needs a bounded retry, even when no bytes have
+        // been admitted yet. Only a successful send adds to the response set.
+        validation = validation with
+        {
+            Schedule = schedule,
+            ValidationDeadlineTicks = schedule.Next(nowTicks, validation.ChallengeSendCount, currentProbeTimeoutMicros),
+        };
+        candidatePath = candidatePath with { Validation = validation };
+        candidatePaths[pathIdentity] = candidatePath;
+        Span<byte> data = stackalloc byte[QuicPathValidation.PathChallengeDataLength];
+        Span<byte> frame = stackalloc byte[16];
+        if (!QuicPathValidation.TryGeneratePathChallengeData(data, out _)
+            || !QuicFrameCodec.TryFormatPathChallengeFrame(new(data), frame, out int written)
+            || !TrySendValidationFrame(pathIdentity, frame[..written], candidatePath.AmplificationState,
+                nowTicks, ref effects, out bool expanded)
+            || !TryGetCandidatePath(pathIdentity, out candidatePath))
         {
             return false;
         }
 
-        Span<byte> challengePayloadBuffer = challengePayload[..challengePayloadBytesWritten];
-        Span<byte> challengeFrameBuffer = stackalloc byte[16];
-        if (!QuicFrameCodec.TryFormatPathChallengeFrame(
-            new QuicPathChallengeFrame(challengePayloadBuffer),
-            challengeFrameBuffer,
-            out int challengeFrameBytesWritten))
-        {
-            return false;
-        }
-
-        if (!TryBuildPathValidationDatagram(
-            challengeFrameBuffer[..challengeFrameBytesWritten],
-            candidatePath.AmplificationState,
-            out byte[] challengeDatagramPayload))
-        {
-            QuicMetrics.RecordAntiAmplificationBlocked(tlsState.Role);
-            if (diagnosticsEnabled)
-            {
-                EmitDiagnostic(ref effects, QuicDiagnostics.AntiAmplificationBlocked(
-                    pathIdentity,
-                    (ulong)challengeFrameBytesWritten,
-                    candidatePath.AmplificationState.RemainingSendBudget));
-            }
-
-            return false;
-        }
-
-        if (!TrySendRawPathValidationDatagram(
-                pathIdentity,
-                challengeDatagramPayload,
-                nowTicks,
-                ref effects))
-        {
-            return false;
-        }
-
-        if (!TryGetCandidatePath(pathIdentity, out candidatePath))
-        {
-            return false;
-        }
-
+        ulong sent = validation.ChallengeSendCount + 1;
         candidatePath = candidatePath with
         {
             LastActivityTicks = nowTicks,
-            Validation = candidatePath.Validation with
+            Validation = validation with
             {
-                Generation = QuicConnectionTimerDeadlineState.IncrementCounter(candidatePath.Validation.Generation),
-                ChallengeSendCount = candidatePath.Validation.ChallengeSendCount + 1,
+                Generation = QuicConnectionTimerDeadlineState.IncrementCounter(validation.Generation),
+                ChallengeSendCount = sent,
                 ChallengeSentAtTicks = nowTicks,
-                ValidationDeadlineTicks = SaturatingAdd(nowTicks, ConvertMicrosToTicks(currentProbeTimeoutMicros)),
-                ChallengePayload = challengePayload[..challengePayloadBytesWritten].ToArray(),
-                PreviousChallengePayload = candidatePath.Validation.ChallengePayload.Length == QuicPathValidation.PathChallengeDataLength
-                    ? candidatePath.Validation.ChallengePayload.ToArray()
-                    : ReadOnlyMemory<byte>.Empty,
+                ValidationDeadlineTicks = schedule.Next(nowTicks, sent, currentProbeTimeoutMicros),
+                ChallengePayload = data.ToArray(),
+                PreviousChallengePayload = validation.ChallengePayload,
+                OldestChallengePayload = validation.PreviousChallengePayload,
+                ExpandedProbes = (byte)((validation.ExpandedProbes << 1) | (expanded ? 1 : 0)),
             },
         };
-
         candidatePaths[pathIdentity] = candidatePath;
         if (diagnosticsEnabled)
         {
-            EmitDiagnostic(ref effects, QuicDiagnostics.PathValidationChallengeSent(
-                pathIdentity,
-                candidatePath.Validation.ChallengeSendCount));
+            EmitDiagnostic(ref effects, QuicDiagnostics.PathValidationChallengeSent(pathIdentity, sent));
         }
 
         return true;
     }
 
-    private bool TrySendRawPathValidationDatagram(
-        QuicConnectionPathIdentity pathIdentity,
-        ReadOnlySpan<byte> pathValidationDatagram,
+    private bool TrySendValidationFrame(
+        QuicConnectionPathIdentity path,
+        ReadOnlySpan<byte> frame,
+        QuicConnectionPathAmplificationState budget,
         long nowTicks,
-        ref QuicConnectionEffectAccumulator effects)
+        ref QuicConnectionEffectAccumulator effects,
+        out bool expanded)
     {
-        if (pathValidationDatagram.IsEmpty)
+        expanded = false;
+        bool protect = tlsState.OneRttProtectPacketProtectionMaterial.HasValue;
+        if (!TryUsePeerDestinationConnectionIdOnPath(path, false, ref effects, out _))
         {
             return false;
         }
 
-        if (!TryUsePeerDestinationConnectionIdOnPath(
-                pathIdentity,
-                retireInactivePathConnectionIds: false,
-                ref effects,
-                out Exception? exception))
+        int overhead = protect ? (int)EstimateProtectedApplicationDataPacketLength(0) : 0;
+        int length = GetValidationPayloadLength(budget, frame.Length, overhead);
+        if (length == 0)
         {
-            _ = exception;
+            QuicMetrics.RecordAntiAmplificationBlocked(tlsState.Role);
+            if (diagnosticsEnabled)
+            {
+                EmitDiagnostic(ref effects, QuicDiagnostics.AntiAmplificationBlocked(
+                    path, (ulong)(frame.Length + overhead), budget.RemainingSendBudget));
+            }
+
             return false;
         }
 
+        // Zero initialization encodes PADDING frames up to the wire target.
+        byte[] payload = new byte[length];
+        frame.CopyTo(payload);
+        if (!protect || activePath?.Identity != path)
+        {
+            return TrySendIsolatedValidation(path, payload, nowTicks, ref effects, out expanded);
+        }
+
+        if (!TryProtectAndAccountApplicationPayloadOnPath(
+                path, payload, "Could not protect path validation.", "Cannot send path validation.",
+                ref effects, out var actualPath, out var packet, out _,
+                retransmittable: false, probePacket: true, pathProbe: true, includeAckFrame: false))
+        {
+            return false;
+        }
+
+        expanded = packet.Length >= QuicVersionNegotiation.Version1MinimumDatagramPayloadSize;
+        AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(actualPath, packet));
+        return true;
+    }
+
+    internal static int GetValidationPayloadLength(QuicConnectionPathAmplificationState budget, int frameLength, int overhead)
+    {
+        const int minimum = QuicVersionNegotiation.Version1MinimumDatagramPayloadSize;
+        if (frameLength <= 0 || overhead < 0 || frameLength > int.MaxValue - overhead
+            || !budget.CanSend(frameLength + overhead))
+        {
+            return 0;
+        }
+
+        return budget.CanSend(minimum) ? Math.Max(frameLength, minimum - overhead) : frameLength;
+    }
+
+    private bool TrySendIsolatedValidation(
+        QuicConnectionPathIdentity path,
+        byte[] payload,
+        long nowTicks,
+        ref QuicConnectionEffectAccumulator effects,
+        out bool expanded)
+    {
+        expanded = false;
         if (TryHandlePacketNumberExhaustion(QuicPacketNumberSpace.ApplicationData, ref effects))
         {
             return false;
         }
 
-        if (!sendRuntime.FlowController.CanSend(
-                QuicPacketNumberSpace.ApplicationData,
-                (ulong)pathValidationDatagram.Length,
-                isAckOnlyPacket: false,
-                isProbePacket: true))
+        // The candidate shares packet numbers and key usage with the connection.
+        // It does not own the active path's recovery or congestion controller.
+        byte[] datagram;
+        if (tlsState.OneRttProtectPacketProtectionMaterial.HasValue)
         {
-            return false;
-        }
-
-        if (activePath is not null
-            && EqualityComparer<QuicConnectionPathIdentity>.Default.Equals(activePath.Value.Identity, pathIdentity))
-        {
-            QuicConnectionActivePathRecord currentPath = activePath.Value;
-            if (!currentPath.AmplificationState.TryConsumeSendBudget(
-                    pathValidationDatagram.Length,
-                    out QuicConnectionPathAmplificationState updatedAmplificationState))
+            if (!TryPrepareOneRttProtectionForAeadLimit("Could not protect path validation.", ref effects, out _)
+                || !TryGetStoredSpinBitForPath(path, out bool spin)
+                || !handshakeFlowCoordinator.TryBuildProtectedApplicationDataPacket(
+                    payload, tlsState.OneRttProtectPacketProtectionMaterial!.Value,
+                    tlsState.CurrentOneRttKeyPhaseBit, spin, PeerSupportsGreasedQuicBit, out _, out datagram)
+                || !tlsState.TryRecordCurrentOneRttProtectionUse())
             {
-                QuicMetrics.RecordAntiAmplificationBlocked(tlsState.Role);
-                if (diagnosticsEnabled)
-                {
-                    EmitDiagnostic(ref effects, QuicDiagnostics.AntiAmplificationBlocked(
-                        pathIdentity,
-                        (ulong)pathValidationDatagram.Length,
-                        currentPath.AmplificationState.RemainingSendBudget));
-                }
-
+                return false;
+            }
+        }
+        else
+        {
+            if (!handshakeFlowCoordinator.TryReserveApplicationPacketNumber(out _))
+            {
                 return false;
             }
 
-            activePath = currentPath with
-            {
-                LastActivityTicks = nowTicks,
-                AmplificationState = updatedAmplificationState,
-            };
+            datagram = payload;
         }
-        else if (TryGetCandidatePath(pathIdentity, out QuicConnectionCandidatePathRecord candidatePath))
-        {
-            if (!candidatePath.AmplificationState.TryConsumeSendBudget(
-                    pathValidationDatagram.Length,
-                    out QuicConnectionPathAmplificationState updatedAmplificationState))
-            {
-                QuicMetrics.RecordAntiAmplificationBlocked(tlsState.Role);
-                if (diagnosticsEnabled)
-                {
-                    EmitDiagnostic(ref effects, QuicDiagnostics.AntiAmplificationBlocked(
-                        pathIdentity,
-                        (ulong)pathValidationDatagram.Length,
-                        candidatePath.AmplificationState.RemainingSendBudget));
-                }
 
+        if (activePath is { } active && active.Identity == path)
+        {
+            if (!active.AmplificationState.TryConsumeSendBudget(datagram.Length, out var charged))
+            {
                 return false;
             }
 
-            candidatePath = candidatePath with
-            {
-                LastActivityTicks = nowTicks,
-                AmplificationState = updatedAmplificationState,
-            };
-            candidatePaths[pathIdentity] = candidatePath;
+            activePath = active with { LastActivityTicks = nowTicks, AmplificationState = charged };
+        }
+        else if (TryGetCandidatePath(path, out var candidate)
+            && candidate.AmplificationState.TryConsumeSendBudget(datagram.Length, out var candidateBudget))
+        {
+            candidatePaths[path] = candidate with { LastActivityTicks = nowTicks, AmplificationState = candidateBudget };
         }
         else
         {
             return false;
         }
 
-        // Path validation probes consume packet numbers and path-local amplification budget,
-        // but they intentionally bypass the connection recovery controller so the current
-        // path's congestion state remains stable while validation is in flight.
-        byte[] rawDatagram = pathValidationDatagram.ToArray();
-        if (!handshakeFlowCoordinator.TryReserveApplicationPacketNumber(out _))
-        {
-            return false;
-        }
-
-        ulong sentAtMicros = GetElapsedMicros(lastTransitionTicks);
-        if (idleTimeoutState is not null)
-        {
-            idleTimeoutState.RecordAckElicitingPacketSent(sentAtMicros);
-        }
-
-        AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(pathIdentity, rawDatagram));
-        return true;
-    }
-
-    private static bool TryBuildPathValidationDatagram(
-        ReadOnlySpan<byte> pathValidationFrame,
-        QuicConnectionPathAmplificationState amplificationState,
-        out byte[] datagram)
-    {
-        datagram = [];
-
-        if (pathValidationFrame.IsEmpty
-            || !QuicPathValidation.TryGetPathValidationDatagramPaddingLength(pathValidationFrame.Length, out int paddingLength))
-        {
-            return false;
-        }
-
-        int expandedLength = pathValidationFrame.Length + paddingLength;
-        int datagramLength = paddingLength > 0 && amplificationState.CanSend(expandedLength)
-            ? expandedLength
-            : pathValidationFrame.Length;
-
-        if (!amplificationState.CanSend(datagramLength))
-        {
-            return false;
-        }
-
-        datagram = new byte[datagramLength];
-        pathValidationFrame.CopyTo(datagram);
-
-        if (datagramLength == expandedLength && paddingLength > 0)
-        {
-            if (!QuicPathValidation.TryFormatPathValidationDatagramPadding(
-                pathValidationFrame.Length,
-                datagram.AsSpan(pathValidationFrame.Length),
-                out int paddingBytesWritten)
-                || paddingBytesWritten != paddingLength)
-            {
-                datagram = [];
-                return false;
-            }
-        }
-
+        expanded = datagram.Length >= QuicVersionNegotiation.Version1MinimumDatagramPayloadSize;
+        idleTimeoutState?.RecordAckElicitingPacketSent(GetElapsedMicros(lastTransitionTicks));
+        AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(path, datagram));
         return true;
     }
 
@@ -1460,11 +1445,13 @@ internal sealed partial class QuicConnectionRuntime
                 continue;
             }
 
+            RememberPathResponses(candidatePath.Validation);
             candidatePath = candidatePath with
             {
                 Validation = candidatePath.Validation with
                 {
                     IsAbandoned = true,
+                    Schedule = null,
                     ValidationDeadlineTicks = null,
                 },
                 LastActivityTicks = nowTicks,

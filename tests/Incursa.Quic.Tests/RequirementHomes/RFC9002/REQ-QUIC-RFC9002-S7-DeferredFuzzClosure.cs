@@ -90,7 +90,7 @@ public sealed class REQ_QUIC_RFC9002_S7_DeferredFuzzClosure
             Assert.Contains(result.Effects, effect =>
                 effect is QuicConnectionSendDatagramEffect send
                 && send.PathIdentity == candidatePath
-                && QuicFrameCodec.TryParsePathChallengeFrame(send.Datagram.Span, out _, out _));
+                && QuicS8P2PathValidationTestSupport.TryOpenPathChallengePayload(runtime, send.Datagram.Span, out _, out _, out _));
         }
     }
 

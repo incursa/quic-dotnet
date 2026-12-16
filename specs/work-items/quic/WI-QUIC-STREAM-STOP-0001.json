@@ -1,0 +1,41 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-STREAM-STOP-0001",
+  "artifact_type": "work_item",
+  "title": "Peer cancellation of QUIC stream writes",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0404",
+    "REQ-QUIC-CRT-0405",
+    "REQ-QUIC-CRT-0406",
+    "REQ-QUIC-CRT-0407",
+    "REQ-QUIC-CRT-0408",
+    "REQ-QUIC-CRT-0409",
+    "REQ-QUIC-CRT-0410",
+    "REQ-QUIC-CRT-0411",
+    "REQ-QUIC-CRT-0412",
+    "RFC9000-S19-5-P2-R01",
+    "RFC9000-S19-5-P2-R02",
+    "REQ-QUIC-RFC9000-S3P5-0005",
+    "RFC9000-S3-5-P5-S1-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-STREAM-STOP",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "design_links": [
+    "ARC-QUIC-STREAM-STOP-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-STREAM-STOP-0001"
+  ],
+  "summary": "Peer cancellation of QUIC stream writes",
+  "planned_changes": "Apply STOP_SENDING to the sending direction with exact error propagation, immutable final size and bounded cancellation of outstanding work.",
+  "verification_plan": "Run REQ_QUIC_CRT_0404 and the RFC 9000 stream state suites. Exercise the stream control benchmark cases.",
+  "out_of_scope": [
+    "Application protocol error interpretation"
+  ]
+}
