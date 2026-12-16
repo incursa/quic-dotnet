@@ -30,6 +30,7 @@ internal sealed class QuicConnectionStreamState
     private readonly bool isServer;
     private readonly object syncRoot = new();
     private readonly Dictionary<ulong, StreamState> streams;
+    private QuicRetiredStreamHistory? retired;
 
     private ulong initialLocalBidirectionalReceiveLimit;
     private ulong initialPeerBidirectionalReceiveLimit;
@@ -153,6 +154,64 @@ internal sealed class QuicConnectionStreamState
         }
     }
 
+    internal (int Live, int RetiredRuns, int FinalSizes) CaptureStreamStorage()
+    {
+        lock (syncRoot)
+        {
+            return (streams.Count, retired?.RunCount ?? 0, retired?.FinalSizeCount ?? 0);
+        }
+    }
+
+    internal void ReleaseApplicationStream(ulong streamId)
+    {
+        lock (syncRoot)
+        {
+            if (streams.TryGetValue(streamId, out StreamState? state))
+            {
+                state.ApplicationReleased = true;
+                TryRetire(streamId, state);
+            }
+        }
+    }
+
+    private void TryRetire(ulong value, StreamState state)
+    {
+        if (!state.ApplicationReleased
+            || (state.HasReceivePart && !IsStreamReceiveClosed(state))
+            || (state.HasSendPart && state.SendState is not (QuicStreamSendState.DataRecvd or QuicStreamSendState.ResetRecvd)))
+        {
+            return;
+        }
+
+        QuicStreamId id = new(value);
+        if (IsPeerInitiated(id) && !state.PeerCapacityReleaseReported
+            && (id.IsBidirectional ? incomingBidirectionalStreamLimit : incomingUnidirectionalStreamLimit) < MaximumStreamCount)
+        {
+            return;
+        }
+
+        (retired ??= new()).Add(value, state.ReceiveFinalSize, state.PeerCapacityReleaseReported);
+        streams.Remove(value);
+    }
+
+    private bool ValidateRetiredReceive(QuicStreamId id, ulong end, bool final, out QuicTransportErrorCode errorCode)
+    {
+        errorCode = default;
+        if (!id.IsBidirectional && IsLocalInitiated(id))
+        {
+            errorCode = QuicTransportErrorCode.StreamStateError;
+            return false;
+        }
+
+        if (retired!.TryGetFinalSize(id.Value, out ulong size) && (end > size || (final && end != size)))
+        {
+            errorCode = QuicTransportErrorCode.FinalSizeError;
+            return false;
+        }
+
+        return true;
+    }
+
     public bool TryApplyMaxDataFrame(QuicMaxDataFrame frame)
     {
         lock (syncRoot)
@@ -225,6 +284,12 @@ internal sealed class QuicConnectionStreamState
             frame = default;
 
             QuicStreamId streamId = new(streamIdValue);
+            if (retired?.Contains(streamIdValue) == true)
+            {
+                closed = true;
+                return false;
+            }
+
             closed = TryGetCreatedStream(streamIdValue, out StreamState? state) && IsPeerStreamFullyClosed(state);
             if (!closed || !IsPeerInitiated(streamId) || state!.PeerCapacityReleaseReported)
             {
@@ -278,6 +343,7 @@ internal sealed class QuicConnectionStreamState
             }
 
             state.PeerCapacityReleaseReported = true;
+            TryRetire(streamIdValue, state);
             return true;
         }
     }
@@ -692,6 +758,11 @@ internal sealed class QuicConnectionStreamState
         lock (syncRoot)
         {
             errorCode = default;
+            if (retired?.Contains(frame.StreamId.Value) == true)
+            {
+                return ValidateRetiredReceive(frame.StreamId, frame.Offset + (ulong)frame.StreamDataLength, frame.IsFin, out errorCode);
+            }
+
             if (!TryResolveReceiveCapableStream(frame.StreamId, out StreamState? state, out errorCode))
             {
                 return false;
@@ -759,7 +830,7 @@ internal sealed class QuicConnectionStreamState
                 state.ReceiveFinalSize = proposedFinalSize.Value;
             }
 
-            if (frame.StreamDataLength > 0 && additionalBytes > 0)
+            if (frame.StreamDataLength > 0 && additionalBytes > 0 && !state.ReadAbandoned)
             {
                 InsertReadableBytes(
                     state,
@@ -781,6 +852,10 @@ internal sealed class QuicConnectionStreamState
             }
 
             UpdateReceiveState(state);
+            if (!state.ReadAbandoned)
+            {
+                TryRetire(frame.StreamId.Value, state);
+            }
             return true;
         }
     }
@@ -792,7 +867,9 @@ internal sealed class QuicConnectionStreamState
         lock (syncRoot)
         {
             QuicStreamId streamId = new(frame.StreamId);
-            return TryResolveReceiveCapableStream(streamId, out _, out errorCode);
+            return retired?.Contains(streamId.Value) == true
+                ? ValidateRetiredReceive(streamId, 0, false, out errorCode)
+                : TryResolveReceiveCapableStream(streamId, out _, out errorCode);
         }
     }
 
@@ -819,6 +896,11 @@ internal sealed class QuicConnectionStreamState
             errorCode = default;
 
             QuicStreamId streamId = new(frame.StreamId);
+            if (retired?.Contains(streamId.Value) == true)
+            {
+                return ValidateRetiredReceive(streamId, frame.FinalSize, true, out errorCode);
+            }
+
             if (!TryResolveReceiveCapableStream(streamId, out StreamState? state, out errorCode))
             {
                 return false;
@@ -862,12 +944,10 @@ internal sealed class QuicConnectionStreamState
 
             // Bytes below ReadOffset were credited on read. The unread final extent,
             // including gaps, can never become readable after this reset.
-            connectionConsumedBytesPendingCredit = IncreaseLimit(
-                connectionConsumedBytesPendingCredit,
-                frame.FinalSize - state.ReadOffset);
-
-            TryPublishConnectionReceiveCredit(force: true, out maxDataFrame);
-            state.ConsumedBytesPendingCredit = 0;
+            if (!state.AbandonedReadSettled)
+            {
+                CreditUnreadExtent(state, frame.FinalSize, out maxDataFrame);
+            }
 
             ReleaseBufferedSegments(state);
             DecreaseBufferedReadableBytes(state, state.BufferedReadableBytes);
@@ -919,9 +999,17 @@ internal sealed class QuicConnectionStreamState
         QuicStopSendingFrame frame,
         out QuicResetStreamFrame resetStreamFrame,
         out QuicTransportErrorCode errorCode)
+        => TryReceiveStopSendingFrame(frame, out resetStreamFrame, out errorCode, out _);
+
+    internal bool TryReceiveStopSendingFrame(
+        QuicStopSendingFrame frame,
+        out QuicResetStreamFrame resetStreamFrame,
+        out QuicTransportErrorCode errorCode,
+        out bool notifyDeliveredStream)
     {
         lock (syncRoot)
         {
+            notifyDeliveredStream = false;
             resetStreamFrame = default;
             errorCode = default;
 
@@ -931,9 +1019,15 @@ internal sealed class QuicConnectionStreamState
                 return false;
             }
 
-            if (state.SendState is QuicStreamSendState.DataRecvd
-                or QuicStreamSendState.ResetSent
-                or QuicStreamSendState.ResetRecvd)
+            // A protocol can still be waiting for a response after the request was delivered.
+            if (state.SendState == QuicStreamSendState.DataRecvd)
+            {
+                notifyDeliveredStream = !state.DeliveredStopReported;
+                state.DeliveredStopReported = true;
+                return false;
+            }
+
+            if (state.SendState is QuicStreamSendState.ResetSent or QuicStreamSendState.ResetRecvd)
             {
                 return false;
             }
@@ -946,6 +1040,46 @@ internal sealed class QuicConnectionStreamState
             resetStreamFrame = new QuicResetStreamFrame(frame.StreamId, frame.ApplicationProtocolErrorCode, finalSize);
             return true;
         }
+    }
+
+    // Preserve the coverage map and flow control checks when there is no reader.
+    // A reset can settle a gap, so credit the unread extent only at a terminal event.
+    internal bool TrySettleAbandonedRead(ulong id, bool abandon, out QuicMaxDataFrame connectionCredit)
+    {
+        lock (syncRoot)
+        {
+            connectionCredit = default;
+            if (!streams.TryGetValue(id, out StreamState? state) || !state.HasReceivePart
+                || state.ReceiveState is QuicStreamReceiveState.ResetRecvd or QuicStreamReceiveState.ResetRead)
+            {
+                return false;
+            }
+
+            if (abandon && !state.ReadAbandoned)
+            {
+                state.ReadAbandoned = true;
+                ReleaseBufferedSegments(state);
+                DecreaseBufferedReadableBytes(state, state.BufferedReadableBytes);
+            }
+
+            if (!state.ReadAbandoned || state.AbandonedReadSettled
+                || state.ReceiveState is not (QuicStreamReceiveState.DataRecvd or QuicStreamReceiveState.DataRead))
+            {
+                return false;
+            }
+
+            state.AbandonedReadSettled = true;
+            CreditUnreadExtent(state, state.ReceiveFinalSize!.Value, out connectionCredit);
+            TryRetire(id, state);
+            return true;
+        }
+    }
+
+    private void CreditUnreadExtent(StreamState state, ulong finalSize, out QuicMaxDataFrame connectionCredit)
+    {
+        connectionConsumedBytesPendingCredit = IncreaseLimit(connectionConsumedBytesPendingCredit, finalSize - state.ReadOffset);
+        TryPublishConnectionReceiveCredit(force: true, out connectionCredit);
+        state.ConsumedBytesPendingCredit = 0;
     }
 
     public bool TryMarkLocalStopSendingFrameSent(
@@ -1104,6 +1238,10 @@ internal sealed class QuicConnectionStreamState
             bytesWritten = destinationIndex;
             UpdateReceiveState(state);
             completed = state.ReceiveState == QuicStreamReceiveState.DataRead;
+            if (completed)
+            {
+                TryRetire(streamIdValue, state);
+            }
 
             ulong consumedBytes = (ulong)destinationIndex;
             if (!useBatchedReceiveCredit
@@ -1160,7 +1298,60 @@ internal sealed class QuicConnectionStreamState
             }
 
             state.ReceiveState = QuicStreamReceiveState.ResetRead;
+            TryRetire(streamIdValue, state);
             return true;
+        }
+    }
+
+    // Consume the retained plaintext while its packet or repair still owns the buffer.
+    // Neither removing a packet from flight nor acknowledging FIN proves prefix delivery.
+    internal void AcknowledgeStreamFrames(ReadOnlySpan<byte> payload)
+    {
+        while (!payload.IsEmpty)
+        {
+            if (QuicStreamParser.TryParseStreamFrame(payload, out var frame))
+            {
+                AcknowledgeStreamFrame(frame);
+                payload = payload[frame.ConsumedLength..];
+            }
+            else if (QuicFramePayloadInspector.TryConsumeNonStreamDataFrame(payload, out int consumed))
+            {
+                payload = payload[consumed..];
+            }
+            else
+            {
+                break;
+            }
+        }
+    }
+
+    private void AcknowledgeStreamFrame(QuicStreamFrame frame)
+    {
+        lock (syncRoot)
+        {
+            if (!streams.TryGetValue(frame.StreamId.Value, out StreamState? state)
+                || state.SendState is not (QuicStreamSendState.Send or QuicStreamSendState.DataSent))
+            {
+                return;
+            }
+
+            ulong end = frame.Offset + (ulong)frame.StreamDataLength;
+            if (end > state.HighestSentOffset
+                || (frame.IsFin && state.SendFinalSize != end)
+                || state.SentRanges.MeasureAdditionalCoverage(frame.Offset, end) != 0)
+            {
+                return;
+            }
+
+            state.AcknowledgedRanges.Add(frame.Offset, end);
+            state.FinAcknowledged |= frame.IsFin;
+            if (state.FinAcknowledged && state.SendFinalSize is ulong size
+                && state.AcknowledgedRanges.CoversPrefix(size))
+            {
+                state.SendState = QuicStreamSendState.DataRecvd;
+                state.AcknowledgedRanges = default;
+                TryRetire(frame.StreamId.Value, state);
+            }
         }
     }
 
@@ -1177,9 +1368,11 @@ internal sealed class QuicConnectionStreamState
             {
                 case QuicStreamSendState.DataSent when !resetOnly:
                     state.SendState = QuicStreamSendState.DataRecvd;
+                    TryRetire(streamIdValue, state);
                     return true;
                 case QuicStreamSendState.ResetSent:
                     state.SendState = QuicStreamSendState.ResetRecvd;
+                    TryRetire(streamIdValue, state);
                     return true;
                 default:
                     return false;
@@ -1344,7 +1537,7 @@ internal sealed class QuicConnectionStreamState
                     continue;
                 }
 
-                if (state.HasReceivePart && !IsStreamReceiveClosed(state.ReceiveState))
+                if (state.HasReceivePart && !IsStreamReceiveClosed(state))
                 {
                     ref int receiveOpenUnreleased = ref streamId.IsBidirectional
                         ? ref receiveOpenUnreleasedBidirectional
@@ -1362,17 +1555,22 @@ internal sealed class QuicConnectionStreamState
             }
 
             // An untouched stream has an open receive side and, if bidirectional, an open send side.
-            long implicitBidirectional = (long)openedPeerBidirectionalStreams - materializedBidirectional;
-            long implicitUnidirectional = (long)openedPeerUnidirectionalStreams - materializedUnidirectional;
+            ulong peer = isServer ? 0UL : 1UL;
+            long retiredBidirectional = retired?.Count(peer) ?? 0;
+            long retiredUnidirectional = retired?.Count(peer | UnidirectionalBit) ?? 0;
+            long reportedBidirectional = retired?.Reported(peer) ?? 0;
+            long reportedUnidirectional = retired?.Reported(peer | UnidirectionalBit) ?? 0;
+            long implicitBidirectional = (long)openedPeerBidirectionalStreams - materializedBidirectional - retiredBidirectional;
+            long implicitUnidirectional = (long)openedPeerUnidirectionalStreams - materializedUnidirectional - retiredUnidirectional;
             return new QuicPeerStreamCapacityStateSnapshot(
                 incomingBidirectionalStreamLimit,
                 incomingUnidirectionalStreamLimit,
                 (long)openedPeerBidirectionalStreams,
                 (long)openedPeerUnidirectionalStreams,
-                releaseReportedBidirectional,
-                releaseReportedUnidirectional,
-                fullyClosedUnreleasedBidirectional,
-                fullyClosedUnreleasedUnidirectional,
+                releaseReportedBidirectional + reportedBidirectional,
+                releaseReportedUnidirectional + reportedUnidirectional,
+                fullyClosedUnreleasedBidirectional + retiredBidirectional - reportedBidirectional,
+                fullyClosedUnreleasedUnidirectional + retiredUnidirectional - reportedUnidirectional,
                 receiveOpenUnreleasedBidirectional + implicitBidirectional,
                 receiveOpenUnreleasedUnidirectional + implicitUnidirectional,
                 sendOpenUnreleasedBidirectional + implicitBidirectional,
@@ -1534,6 +1732,12 @@ internal sealed class QuicConnectionStreamState
             return true;
         }
 
+        if (allowImplicitPeerOpen && retired?.Contains(streamId.Value) == true
+            && (streamId.IsBidirectional || IsLocalInitiated(streamId)))
+        {
+            return false;
+        }
+
         if (allowImplicitPeerOpen && IsPeerInitiated(streamId) && streamId.IsBidirectional)
         {
             return TryOpenIncomingStreamSequence(streamId, out state, out errorCode);
@@ -1626,7 +1830,7 @@ internal sealed class QuicConnectionStreamState
 
         QuicStreamId id = new(value);
         ulong opened = id.IsBidirectional ? openedPeerBidirectionalStreams : openedPeerUnidirectionalStreams;
-        if (!IsPeerInitiated(id) || (value >> StreamIdTypeBitCount) >= opened)
+        if (!IsPeerInitiated(id) || (value >> StreamIdTypeBitCount) >= opened || retired?.Contains(value) == true)
         {
             return false;
         }
@@ -1791,8 +1995,8 @@ internal sealed class QuicConnectionStreamState
         return isServer ? streamId.IsServerInitiated : streamId.IsClientInitiated;
     }
 
-    private static bool IsStreamReceiveClosed(QuicStreamReceiveState receiveState)
-        => receiveState is QuicStreamReceiveState.DataRead or QuicStreamReceiveState.ResetRead;
+    private static bool IsStreamReceiveClosed(StreamState state)
+        => state.AbandonedReadSettled || state.ReceiveState is QuicStreamReceiveState.DataRead or QuicStreamReceiveState.ResetRead;
 
     private static bool IsStreamSendClosed(QuicStreamSendState sendState)
     {
@@ -1811,7 +2015,7 @@ internal sealed class QuicConnectionStreamState
 
     private static bool IsPeerStreamFullyClosed(StreamState state)
     {
-        if (state.HasReceivePart && !IsStreamReceiveClosed(state.ReceiveState))
+        if (state.HasReceivePart && !IsStreamReceiveClosed(state))
         {
             return false;
         }
@@ -2525,8 +2729,14 @@ internal sealed class QuicConnectionStreamState
         public ulong SendAbortErrorCode { get; set; }
         public bool HasSendAbortErrorCode { get; set; }
         public bool LocalStopSendingFrameSent { get; set; }
+        public bool DeliveredStopReported { get; set; }
+        public bool ReadAbandoned { get; set; }
+        public bool AbandonedReadSettled { get; set; }
         public bool PeerCapacityReleaseReported { get; set; }
         public bool PeerAcceptQueued { get; set; }
+        public bool ApplicationReleased { get; set; }
+        public QuicByteRangeSet AcknowledgedRanges;
+        public bool FinAcknowledged { get; set; }
         public QuicByteRangeSet SentRanges = new();
         public QuicByteRangeSet ReceivedRanges = new();
         public BufferedSegment InlineBufferedSegment { get; set; }
@@ -2615,10 +2825,10 @@ internal readonly record struct QuicPeerStreamCapacityStateSnapshot(
     ulong IncomingUnidirectionalLimit,
     long TrackedBidirectional,
     long TrackedUnidirectional,
-    int ReleaseReportedBidirectional,
-    int ReleaseReportedUnidirectional,
-    int FullyClosedUnreleasedBidirectional,
-    int FullyClosedUnreleasedUnidirectional,
+    long ReleaseReportedBidirectional,
+    long ReleaseReportedUnidirectional,
+    long FullyClosedUnreleasedBidirectional,
+    long FullyClosedUnreleasedUnidirectional,
     long ReceiveOpenUnreleasedBidirectional,
     long ReceiveOpenUnreleasedUnidirectional,
     long SendOpenUnreleasedBidirectional,

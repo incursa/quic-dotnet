@@ -1,0 +1,288 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-RESET-MATCH",
+  "artifact_type": "specification",
+  "title": "Stateless reset comparison and endpoint lookup",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-RESET-MATCH-0001",
+    "WI-QUIC-RESET-MATCH-0001",
+    "VER-QUIC-RESET-MATCH-0001"
+  ],
+  "capability": "reset-match",
+  "purpose": "Use a keyed digest for the address-scoped endpoint index and compare full reset tokens with fixed-time operations.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0529",
+      "title": "Transform reset tokens before indexing",
+      "statement": "The endpoint MUST derive its reset lookup key from the entire 16-byte token with HMAC-SHA-256 under a private endpoint key.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-MATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-MATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-MATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 10.3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0529.cs::Transform"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0529",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0530",
+      "title": "Isolate reset indexes across endpoints",
+      "statement": "Each endpoint MUST use independent random lookup material for its stateless reset index.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-MATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-MATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-MATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 10.3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0529.cs::Separate"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0530",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0531",
+      "title": "Confirm an indexed reset against the registered token",
+      "statement": "The endpoint MUST confirm a candidate index hit using a fixed-time equality check of the complete token before reporting a reset.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-MATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-MATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-MATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 10.3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0529.cs::Confirm"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0531",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0532",
+      "title": "Compare all explicit reset candidates",
+      "statement": "A scan of a valid flat reset token list MUST use fixed-time equality for every candidate regardless of the first matching position.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-MATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-MATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-MATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 10.3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0529.cs::AllPositions"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0532",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0533",
+      "title": "Reject malformed reset candidate lists",
+      "statement": "A truncated or empty reset token list MUST fail as a whole even if a complete prefix token would match.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-MATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-MATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-MATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 10.3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0529.cs::Invalid"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0533",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0534",
+      "title": "Retain the keyed association during path promotion",
+      "statement": "After successful promotion the live reset association MUST match only at the promoted remote address.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-MATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-MATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-MATCH-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-CRT-0082"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0529.cs::Move"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0534",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0535",
+      "title": "Remove retired reset lookup keys",
+      "statement": "Retiring a connection ID MUST remove its transformed reset entry without affecting live entries of another connection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-MATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-MATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-MATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 10.3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0529.cs::Retire"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0535",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0536",
+      "title": "Own the bytes used to confirm a reset",
+      "statement": "After registration the endpoint MUST verify reset candidates against its own copy even when the caller reuses the source buffer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-MATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-MATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-MATCH-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-CRT-0015"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0529.cs::Ownership"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0536",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0537",
+      "title": "End the reset index lifetime at endpoint disposal",
+      "statement": "Endpoint disposal MUST clear the active reset index and erase its private lookup key.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-MATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-MATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-MATCH-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-CRT-0081"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0529.cs::Release"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0537",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0538",
+      "title": "Reject differences in every reset token byte",
+      "statement": "Changing any one bit in the trailing token MUST prevent a match against the original token.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RESET-MATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-MATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-MATCH-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 10.3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0529.cs::Variants"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0538",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

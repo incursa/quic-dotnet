@@ -1,0 +1,44 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-ABANDONED-READ-0001",
+  "artifact_type": "verification",
+  "title": "Abandoned stream reads and connection credit",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0518",
+    "REQ-QUIC-CRT-0519",
+    "REQ-QUIC-CRT-0520",
+    "REQ-QUIC-CRT-0521",
+    "REQ-QUIC-CRT-0522",
+    "REQ-QUIC-CRT-0523",
+    "REQ-QUIC-CRT-0524",
+    "REQ-QUIC-CRT-0525",
+    "REQ-QUIC-CRT-0526",
+    "REQ-QUIC-CRT-0527",
+    "REQ-QUIC-CRT-0528",
+    "RFC9000-S3-5-P3-S1-R01",
+    "REQ-QUIC-RFC9000-S13P3-0013",
+    "RFC9000-S3-5-P2-S1-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-ABANDONED-READ",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-ABANDONED-READ-0001",
+    "WI-QUIC-ABANDONED-READ-0001"
+  ],
+  "scope": "Abandoned stream reads and connection credit",
+  "verification_method": "Run REQ_QUIC_CRT_0518, the existing RFC 9000 Section 3.5 and Section 13.3 tests and the abandoned read benchmark.",
+  "procedure": [
+    "Use protected input with a stopped or disposed reader. Inspect the retained byte count, coverage, capacity, error and repair outcome.",
+    "Shuffle overlapping intervals and FIN, compare credit and received sizes, then deliver a reset with the same extent."
+  ],
+  "expected_result": "Payload retention ends when the reader abandons its input. The receiver enforces limits and returns the unread final extent once. Recovery no longer retransmits a satisfied stop request.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0518.cs",
+    "benchmarks/QuicStreamDeliveryBenchmarks.cs"
+  ],
+  "status_summary": "Canceling a read released buffered bytes. Delayed data still underwent offset and flow checks. Permuted delivery and a trailing reset returned the unread extent once, stopped unnecessary repair and left the opposite write direction usable."
+}

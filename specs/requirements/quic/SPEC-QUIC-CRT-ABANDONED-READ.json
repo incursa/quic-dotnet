@@ -1,0 +1,315 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-ABANDONED-READ",
+  "artifact_type": "specification",
+  "title": "Abandoned stream reads and connection credit",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-ABANDONED-READ-0001",
+    "WI-QUIC-ABANDONED-READ-0001",
+    "VER-QUIC-ABANDONED-READ-0001"
+  ],
+  "capability": "abandoned-read",
+  "purpose": "Discard input for a canceled or disposed reader while continuing receive accounting and enforcing stream and connection limits.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0518",
+      "title": "Release buffered data when reading stops",
+      "statement": "Once a local STOP_SENDING is committed the runtime MUST release buffered receive payloads for that direction.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ABANDONED-READ-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ABANDONED-READ-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ABANDONED-READ-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 3.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0518.cs::ReleaseBuffer"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0518",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0519",
+      "title": "Avoid buffering canceled reads",
+      "statement": "After the local reader abandons a stream the receiver MUST track subsequent byte coverage without retaining those payload bytes for application reads.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ABANDONED-READ-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ABANDONED-READ-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ABANDONED-READ-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 3.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0518.cs::LateOverlap"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0519",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0520",
+      "title": "Wait for the missing receive range",
+      "statement": "A FIN above a missing interval on an abandoned read MUST NOT by itself release peer stream capacity.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ABANDONED-READ-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ABANDONED-READ-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ABANDONED-READ-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0518.cs::Gap"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0520",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0521",
+      "title": "Release the unread extent on complete delivery",
+      "statement": "On full receipt after a read abort the receiver MUST return connection credit for the previously unconsumed extent exactly once.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ABANDONED-READ-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ABANDONED-READ-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ABANDONED-READ-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 4.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0518.cs::ReturnCredit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0521",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0522",
+      "title": "Prevent duplicate credit on a trailing reset",
+      "statement": "A matching RESET_STREAM after the abandoned extent was credited MUST NOT add the same connection credit again.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ABANDONED-READ-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ABANDONED-READ-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ABANDONED-READ-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 4.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0518.cs::LateReset"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0522",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0523",
+      "title": "Dispose an already buffered receive side",
+      "statement": "Disposal of a peer stream with all bytes received and none read MUST make the unread buffers and peer stream capacity releasable without a subsequent read.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ABANDONED-READ-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ABANDONED-READ-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ABANDONED-READ-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-CRT-0097"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0518.cs::DisposeBuffered"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0523",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0524",
+      "title": "Finish an abandoned receive half without an observer",
+      "statement": "When the last missing bytes arrive after disposal, the runtime MUST settle the abandoned receive extent without requiring a live stream observer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ABANDONED-READ-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ABANDONED-READ-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ABANDONED-READ-0001"
+        ],
+        "upstream_refs": [
+          "REQ-QUIC-CRT-0097"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0518.cs::DisposeFirst"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0524",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0525",
+      "title": "Preserve the opposite write direction",
+      "statement": "Stopping local reads on a bidirectional stream MUST leave its send half available until that direction is independently closed.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ABANDONED-READ-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ABANDONED-READ-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ABANDONED-READ-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 3.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0518.cs::Opposite"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0525",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0526",
+      "title": "Reject invalid input after read cancellation",
+      "statement": "A STREAM frame exceeding the receive limit after local read cancellation MUST cause FLOW_CONTROL_ERROR without crediting the invalid extent.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ABANDONED-READ-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ABANDONED-READ-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ABANDONED-READ-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0518.cs::Excess"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0526",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0527",
+      "title": "Stop repairing a delivered cancellation",
+      "statement": "Once a zero-length FIN completes an abandoned receive direction the sender MUST stop retransmitting the corresponding STOP_SENDING.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ABANDONED-READ-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ABANDONED-READ-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ABANDONED-READ-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0518.cs::EmptyFin"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0527",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0528",
+      "title": "Return credit independently of receive ordering",
+      "statement": "Reordering and duplicating valid STREAM ranges after read abandonment MUST preserve both unique byte accounting and the final amount of returned connection credit.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ABANDONED-READ-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ABANDONED-READ-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ABANDONED-READ-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 Section 3.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0518.cs::Permutation"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0528",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

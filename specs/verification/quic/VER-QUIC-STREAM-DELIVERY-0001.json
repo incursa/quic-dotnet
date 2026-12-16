@@ -1,0 +1,48 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-STREAM-DELIVERY-0001",
+  "artifact_type": "verification",
+  "title": "Delivery of acknowledged STREAM data and FIN",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0493",
+    "REQ-QUIC-CRT-0494",
+    "REQ-QUIC-CRT-0495",
+    "REQ-QUIC-CRT-0496",
+    "REQ-QUIC-CRT-0497",
+    "REQ-QUIC-CRT-0498",
+    "REQ-QUIC-CRT-0499",
+    "REQ-QUIC-CRT-0500",
+    "REQ-QUIC-CRT-0501",
+    "REQ-QUIC-CRT-0502",
+    "REQ-QUIC-CRT-0503",
+    "REQ-QUIC-CRT-0504",
+    "REQ-QUIC-RFC9000-S3P1-0013",
+    "REQ-QUIC-RFC9000-S3P4-0003",
+    "REQ-QUIC-RFC9000-S3P1-0017"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-STREAM-DELIVERY",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-STREAM-DELIVERY-0001",
+    "WI-QUIC-STREAM-DELIVERY-0001"
+  ],
+  "scope": "Delivery of acknowledged STREAM data and FIN",
+  "verification_method": "Run REQ_QUIC_CRT_0493 and the RFC 9000 acknowledgment and repair suites. Exercise acknowledgment in QuicStreamDeliveryBenchmarks.",
+  "procedure": [
+    "Feed protected application ACKs through the runtime, including independent stream ranges, a separately sent FIN and reset.",
+    "Reorder overlapping intervals with a fixed seed. Compare the send state against independent byte and FIN coverage after every ACK.",
+    "Exercise a late original, individual split fragments and loss while a repair is queued. Check for duplicate effects on credit and final size.",
+    "Transfer 1 MiB over loopback with a smaller initial stream window. Verify every byte, EOF, final size and the eventual sender acknowledgment state."
+  ],
+  "expected_result": "Data Recvd follows delivery of all STREAM bytes and FIN on the same send half. Unrelated ACKs, holes and canceled writes cannot complete the send.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0493.cs",
+    "benchmarks/QuicStreamDeliveryBenchmarks.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S3P1-0007.cs"
+  ],
+  "status_summary": "Protected ACKs advanced only the covered send halves. Acknowledging FIN with a hole or data without FIN kept the sender open. Reordered ranges, queued and split repairs, late originals and resets preserved completion and send credit."
+}

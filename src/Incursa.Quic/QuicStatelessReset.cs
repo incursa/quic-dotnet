@@ -210,16 +210,14 @@ internal static class QuicStatelessReset
             return false;
         }
 
+        bool matched = false;
         for (int offset = 0; offset < candidateTokens.Length; offset += StatelessResetTokenLength)
         {
-            if (CryptographicOperations.FixedTimeEquals(
+            matched |= CryptographicOperations.FixedTimeEquals(
                 trailingToken,
-                candidateTokens.Slice(offset, StatelessResetTokenLength)))
-            {
-                return true;
-            }
+                candidateTokens.Slice(offset, StatelessResetTokenLength));
         }
 
-        return false;
+        return matched;
     }
 }

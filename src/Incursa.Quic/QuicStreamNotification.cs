@@ -12,6 +12,7 @@ internal enum QuicStreamNotificationKind
     WriteAborted = 1,
     ConnectionTerminated = 2,
     DataAvailable = 3,
+    PeerStoppedReading = 4,
 }
 
 internal readonly record struct QuicStreamNotification(

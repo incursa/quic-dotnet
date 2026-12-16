@@ -1957,30 +1957,7 @@ internal sealed partial class QuicConnectionRuntime
                     "The peer sent a STREAM frame that violated receive-side stream or flow-control state.",
                     ref effects);
             }
-            if (streamRegistry.Bookkeeping.TryGetStreamSnapshot(
-                    streamFrame.StreamId.Value,
-                    out QuicConnectionStreamSnapshot updatedStreamSnapshot)
-                && updatedStreamSnapshot.ReceiveState == QuicStreamReceiveState.DataRecvd)
-            {
-                _ = sendRuntime.TrySuppressStopSendingRetransmissionForStream(streamFrame.StreamId.Value);
-            }
-
-                if (streamRegistry.Bookkeeping.TryGetStreamSnapshot(
-                        streamFrame.StreamId.Value,
-                        out QuicConnectionStreamSnapshot updatedReadableSnapshot)
-                    && (updatedReadableSnapshot.HasContiguousReadableBytes
-                        || updatedReadableSnapshot.ReceiveState == QuicStreamReceiveState.DataRecvd
-                        || updatedReadableSnapshot.ReceiveState == QuicStreamReceiveState.DataRead))
-                {
-                    NotifyStreamObservers(
-                        streamFrame.StreamId.Value,
-                        new QuicStreamNotification(QuicStreamNotificationKind.DataAvailable, null));
-                }
-
-            if (streamRegistry.Bookkeeping.TryMarkPeerAcceptQueued(streamFrame.StreamId.Value))
-            {
-                TryQueueInboundStreamId(streamFrame.StreamId.Value);
-            }
+            OnStreamDataReceived(streamFrame.StreamId.Value, ref effects);
 
             stateChanged = true;
             offset += streamFrame.ConsumedLength;
@@ -2328,30 +2305,7 @@ internal sealed partial class QuicConnectionRuntime
                         ref effects);
                 }
 
-                if (streamRegistry.Bookkeeping.TryGetStreamSnapshot(
-                        streamFrame.StreamId.Value,
-                        out QuicConnectionStreamSnapshot updatedStreamSnapshot)
-                    && updatedStreamSnapshot.ReceiveState == QuicStreamReceiveState.DataRecvd)
-                {
-                    _ = sendRuntime.TrySuppressStopSendingRetransmissionForStream(streamFrame.StreamId.Value);
-                }
-
-                if (streamRegistry.Bookkeeping.TryGetStreamSnapshot(
-                        streamFrame.StreamId.Value,
-                        out QuicConnectionStreamSnapshot updatedReadableSnapshot)
-                    && (updatedReadableSnapshot.HasContiguousReadableBytes
-                        || updatedReadableSnapshot.ReceiveState == QuicStreamReceiveState.DataRecvd
-                        || updatedReadableSnapshot.ReceiveState == QuicStreamReceiveState.DataRead))
-                {
-                    NotifyStreamObservers(
-                        streamFrame.StreamId.Value,
-                        new QuicStreamNotification(QuicStreamNotificationKind.DataAvailable, null));
-                }
-
-                if (streamRegistry.Bookkeeping.TryMarkPeerAcceptQueued(streamFrame.StreamId.Value))
-                {
-                    TryQueueInboundStreamId(streamFrame.StreamId.Value);
-                }
+                OnStreamDataReceived(streamFrame.StreamId.Value, ref effects);
 
                 stateChanged = true;
                 processedStreamFrame = true;
@@ -2713,7 +2667,8 @@ internal sealed partial class QuicConnectionRuntime
                     packetNumberSpace,
                     packetNumber,
                     out ulong? resetStreamId,
-                    handshakeConfirmed: HandshakeConfirmed);
+                    handshakeConfirmed: HandshakeConfirmed,
+                    streams: streamRegistry.Bookkeeping);
 
                 if (resetStreamId.HasValue)
                 {

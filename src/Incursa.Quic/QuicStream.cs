@@ -46,6 +46,7 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
     private readonly long? runtimeObserverId;
     private Exception? readTerminalException;
     private Exception? writeTerminalException;
+    private Exception? peerStopException;
     private int disposed;
 
     private sealed class TerminalReadCompletionSource : IValueTaskSource<int>
@@ -258,7 +259,14 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
             return Task.FromException(runtimeException);
         }
 
-        return GetOrCreateWriteAbortedCompletion().Task.WaitAsync(cancellationToken);
+        // Publish the waiter before checking for a stop received during registration.
+        var completion = GetOrCreateWriteAbortedCompletion();
+        if ((Volatile.Read(ref peerStopException) ?? Volatile.Read(ref writeTerminalException)) is Exception error)
+        {
+            completion.TrySetException(error);
+        }
+
+        return completion.Task.WaitAsync(cancellationToken);
     }
 
     /// <summary>
@@ -711,6 +719,17 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
         {
             if (runtime is not null)
             {
+                if (canRead && bookkeeping.TrySettleAbandonedRead(streamId, abandon: true, out var credit))
+                {
+                    if (credit.MaximumData != 0)
+                    {
+                        runtime.TryQueueFlowControlCreditUpdate(credit, null);
+                    }
+
+                    runtime.TryQueueStreamCapacityRelease(streamId);
+                }
+
+                bookkeeping.ReleaseApplicationStream(streamId);
                 QuicMetrics.RecordStreamClosed(runtime.TlsState.Role, streamId, type);
             }
 
@@ -1296,9 +1315,13 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
                 ReleaseAllReadGateWaiters();
                 runtime?.TryQueueStreamCapacityRelease(streamId);
                 break;
+            case QuicStreamNotificationKind.PeerStoppedReading:
+                Interlocked.CompareExchange(ref peerStopException, notification.Exception, null);
+                Volatile.Read(ref writeAborted)?.TrySetException(peerStopException!);
+                break;
             case QuicStreamNotificationKind.WriteAborted:
-                writeAborted?.TrySetException(notification.Exception!);
                 CompleteWritesClosed(notification.Exception!);
+                Volatile.Read(ref writeAborted)?.TrySetException(notification.Exception!);
                 runtime?.TryQueueStreamCapacityRelease(streamId);
                 break;
             case QuicStreamNotificationKind.ConnectionTerminated:

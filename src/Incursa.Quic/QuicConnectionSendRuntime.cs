@@ -858,13 +858,20 @@ internal sealed class QuicConnectionSendRuntime
         QuicPacketNumberSpace packetNumberSpace,
         ulong packetNumber,
         out ulong? resetStreamId,
-        bool handshakeConfirmed = false)
+        bool handshakeConfirmed = false,
+        QuicConnectionStreamState? streams = null)
     {
         QuicConnectionSentPacketKey key = new(packetNumberSpace, packetNumber);
         bool removedSentPacket = TryRemoveSentPacket(key, out QuicConnectionSentPacket acknowledgedPacket);
         var copies = deliveryHistory?.TakeDelivery(key);
-        bool delivered = retransmissionQueue.TryRemovePendingRetransmission(key, copies, out resetStreamId);
+        if (packetNumberSpace != QuicPacketNumberSpace.ApplicationData)
+        {
+            streams = null;
+        }
+
+        bool delivered = retransmissionQueue.TryRemovePendingRetransmission(key, copies, out resetStreamId, streams);
         ReadOnlyMemory<byte> payload = acknowledgedPacket.PlaintextPayload;
+        streams?.AcknowledgeStreamFrames(payload.Span);
         if (copies is not null)
         {
             foreach (var sibling in copies)
@@ -878,6 +885,8 @@ internal sealed class QuicConnectionSendRuntime
                 {
                     // Retire the data, but keep the packet, its owners and its flight debit.
                     outstandingSentStreamPacketIndex.Remove(packet);
+                    // A split original can own several disjoint surviving fragments.
+                    streams?.AcknowledgeStreamFrames(packet.PlaintextPayload.Span);
                     if (payload.IsEmpty)
                     {
                         payload = packet.PlaintextPayload;

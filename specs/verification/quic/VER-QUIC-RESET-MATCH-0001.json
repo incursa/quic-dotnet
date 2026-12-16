@@ -1,0 +1,46 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-RESET-MATCH-0001",
+  "artifact_type": "verification",
+  "title": "Stateless reset comparison and endpoint lookup",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0529",
+    "REQ-QUIC-CRT-0530",
+    "REQ-QUIC-CRT-0531",
+    "REQ-QUIC-CRT-0532",
+    "REQ-QUIC-CRT-0533",
+    "REQ-QUIC-CRT-0534",
+    "REQ-QUIC-CRT-0535",
+    "REQ-QUIC-CRT-0536",
+    "REQ-QUIC-CRT-0537",
+    "REQ-QUIC-CRT-0538",
+    "REQ-QUIC-CRT-0081",
+    "REQ-QUIC-CRT-0082",
+    "REQ-QUIC-CRT-0015",
+    "RFC9000-S10-3-1-P1-S1-R01",
+    "RFC9000-S10-3-1-P1-S4-R01",
+    "RFC9000-S10-3-1-P4-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RESET-MATCH",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-RESET-MATCH-0001",
+    "WI-QUIC-RESET-MATCH-0001"
+  ],
+  "scope": "Stateless reset comparison and endpoint lookup",
+  "verification_method": "Run REQ_QUIC_CRT_0529, membership and endpoint routing tests. Inspect the HMAC and full-list comparison paths. Exercise candidate lists and indexed lookup with QuicResetMatchingBenchmarks.",
+  "procedure": [
+    "Check keyed output against an independent HMAC invocation over fixed test bytes. Register, promote, retire and dispose endpoints.",
+    "Exercise first, middle, last, absent and partial candidates. Vary each bit of the trailing field. Confirm that the wrong binding cannot cause a match."
+  ],
+  "expected_result": "The lookup index uses transformed values. Only the current owner at the matching address can receive a reset. Each raw token comparison covers the entire token.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0529.cs",
+    "benchmarks/QuicResetMatchingBenchmarks.cs"
+  ],
+  "status_summary": "Independent endpoint indexes used keyed digests. Full token confirmation and comparison across the explicit candidate list rejected changed tokens. Path promotion, caller buffer reuse, retirement and disposal preserved the association lifetime. This verifies the comparison mechanism without a quantitative timing claim."
+}

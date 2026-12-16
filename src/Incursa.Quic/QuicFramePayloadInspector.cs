@@ -162,7 +162,7 @@ internal static class QuicFramePayloadInspector
         return false;
     }
 
-    private static bool TryConsumeNonStreamDataFrame(ReadOnlySpan<byte> remaining, out int bytesConsumed)
+    internal static bool TryConsumeNonStreamDataFrame(ReadOnlySpan<byte> remaining, out int bytesConsumed)
     {
         if (QuicFrameCodec.TryParsePaddingFrame(remaining, out bytesConsumed)
             || QuicFrameCodec.TryConsumeAckFrame(remaining, out bytesConsumed)

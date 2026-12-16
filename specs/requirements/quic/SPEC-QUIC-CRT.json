@@ -403,18 +403,27 @@
           "RFC 9000 Section 10.3.1"
         ],
         "satisfied_by": [
-          "ARC-QUIC-CRT-0003"
+          "ARC-QUIC-CRT-0003",
+          "ARC-QUIC-RESET-MATCH-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-CRT-0003"
+          "WI-QUIC-CRT-0003",
+          "WI-QUIC-RESET-MATCH-0001"
         ],
         "verified_by": [
-          "VER-QUIC-CRT-0003"
+          "VER-QUIC-CRT-0003",
+          "VER-QUIC-RESET-MATCH-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0015.cs::EndpointMatchesStatelessResetOnlyForTheOwningRemoteAddress",
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0015.cs::EndpointRejectsStatelessResetDatagramsFromDifferentRemoteAddresses"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0015.cs::EndpointRejectsStatelessResetDatagramsFromDifferentRemoteAddresses",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0529.cs::Ownership"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0015",
+          "requirement_version": 1
+        }
       },
       "notes": [
         "The connection runtime produces registration and retirement effects.",
@@ -1828,7 +1837,24 @@
       "trace": {
         "upstream_refs": [
           "RFC 9000 Section 10.3.1"
-        ]
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-RESET-MATCH-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RESET-MATCH-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RESET-MATCH-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0529.cs::Transform"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0081",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -1837,17 +1863,28 @@
       "statement": "Stateless-reset matching MUST be scoped to the remote address and to tokens for connection IDs that are currently live for that route.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-CRT-0003"
+          "ARC-QUIC-CRT-0003",
+          "ARC-QUIC-RESET-MATCH-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-CRT-0003"
+          "WI-QUIC-CRT-0003",
+          "WI-QUIC-RESET-MATCH-0001"
         ],
         "verified_by": [
-          "VER-QUIC-CRT-0003"
+          "VER-QUIC-CRT-0003",
+          "VER-QUIC-RESET-MATCH-0001"
         ],
         "upstream_refs": [
           "RFC 9000 Section 10.3.1"
-        ]
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0529.cs::Move"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0082",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -2162,7 +2199,26 @@
       "statement": "The implementation MUST bound per-connection memory growth for candidate paths, recent-path cache entries, timer metadata, and live-stream bookkeeping.",
       "notes": [
         "The goal is predictable memory behavior under migration churn and stream churn."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-LIFETIME-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0505.cs::Churn"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0097",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0098",

@@ -22,6 +22,8 @@ internal struct QuicByteRangeSet
     /// </summary>
     public ulong TotalLength { get; private set; }
 
+    internal readonly int RangeCount => ranges?.Count ?? (hasSingleRange ? 1 : 0);
+
     /// <summary>
     /// Measures how many additional unique bytes would be covered by adding <paramref name="start" />
     /// through <paramref name="endExclusive" />.
