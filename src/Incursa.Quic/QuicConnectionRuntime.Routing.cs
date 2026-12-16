@@ -1949,7 +1949,7 @@ internal sealed partial class QuicConnectionRuntime
             MaximumDatagramSizeState = currentPath.MaximumDatagramSizeState.WithDiscoveryProbeSent(),
         };
 
-        TrackApplicationPacket(packetNumber, protectedPacket, retransmittable: false, probePacket: true);
+        TrackApplicationPacket(packetNumber, protectedPacket, retransmittable: false, probePacket: true, pathProbe: true);
         AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
             currentPath.Identity,
             protectedPacket));

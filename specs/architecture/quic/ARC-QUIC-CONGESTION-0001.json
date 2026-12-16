@@ -43,6 +43,7 @@
     "QuicSendPolicy.cs"
   ],
   "edge_cases_and_constraints": [
+    "Preserve the purpose of a probe at send time. Under RFC9000-S9-4-P5-S1-R01, path validation and MTU probes release flight bytes without contributing to loss intervals or window reductions. PTO probes retain ordinary loss semantics.",
     "Never join intervals across missing history or a reset path.",
     "Differentiate a pending repair from an outstanding original. Count reservations exactly once."
   ]

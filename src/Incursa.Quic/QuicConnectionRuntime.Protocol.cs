@@ -3083,6 +3083,7 @@ internal sealed partial class QuicConnectionRuntime
             AckEliciting: true,
             AckOnlyPacket: false,
             ProbePacket: probePacket,
+            RecoveryProbe: probePacket,
             Retransmittable: false,
             PacketBytes: protectedPacket,
             PacketProtectionLevel: encryptionLevel));
@@ -3266,6 +3267,7 @@ internal sealed partial class QuicConnectionRuntime
                     out Exception? exception,
                     retransmittable: false,
                     probePacket: true,
+                    pathProbe: true,
                     includeAckFrame: false))
                 {
                     _ = exception;
@@ -3359,6 +3361,7 @@ internal sealed partial class QuicConnectionRuntime
                     out Exception? exception,
                     retransmittable: false,
                     probePacket: true,
+                    pathProbe: true,
                     includeAckFrame: false))
                 {
                     _ = exception;

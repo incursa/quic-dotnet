@@ -47,13 +47,13 @@ public sealed class REQ_QUIC_CRT_0338
         Assert.True(controller.TryCommitReservedPacketSend(12_000));
         Assert.Equal(0UL, controller.ReservedSendBytes);
         Assert.True(controller.CanSend(1_200, isProbePacket: true));
-        sender.TrackSentPacket(new(space, 3, 1_200, 5, ProbePacket: true, Retransmittable: false));
+        sender.TrackSentPacket(new(space, 3, 1_200, 5, ProbePacket: true, Retransmittable: false, RecoveryProbe: true));
         Assert.Equal(13_200UL, controller.BytesInFlightBytes);
         Assert.True(sender.TryRegisterLoss(space, 3, detectedAtMicros: 100));
         Assert.Equal(12_000UL, controller.BytesInFlightBytes);
         Assert.Equal(6_000UL, controller.CongestionWindowBytes);
         sender.TrackSentPacket(new(space, 4, 1_400, 105, ProbePacket: true, Retransmittable: false));
-        Assert.True(sender.TryRegisterLoss(space, 4, detectedAtMicros: 120, isMtuProbe: true));
+        Assert.True(sender.TryRegisterLoss(space, 4, detectedAtMicros: 120));
         Assert.Equal(6_000UL, controller.CongestionWindowBytes);
         Assert.Equal(12_000UL, controller.BytesInFlightBytes);
     }

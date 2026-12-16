@@ -38,7 +38,7 @@
   "procedure": [
     "Vary the path maximum, acknowledge a full flight in multiple ranges and replay an older event across recovery exit.",
     "Compare generated loss histories with an independent interval oracle. Mix spaces, late receipts, restarts and RTT samples.",
-    "Exhaust congestion and amplification credit and verify a blocked send retains CRYPTO. Check burst bounds and probe accounting.",
+    "Exhaust congestion and amplification credit and verify a blocked send retains CRYPTO. Check burst bounds and probe accounting. Compare PTO losses with isolated path validation and MTU losses.",
     "Exercise congestion processing with a BenchmarkDotNet Dry job."
   ],
   "expected_result": "Each flight byte is retired once. Eligible recovery events reduce the window once and path budgets constrain sends.",
@@ -47,6 +47,7 @@
     "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0333.cs",
     "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0338.cs",
     "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0147.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S9-4-P5-S1-R01.cs",
     "benchmarks/QuicCongestionControlBenchmarks.cs",
     "benchmarks/QuicPathCongestionBenchmarks.cs"
   ],

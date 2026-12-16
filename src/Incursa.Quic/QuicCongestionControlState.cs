@@ -1291,7 +1291,7 @@ internal sealed class QuicSenderFlowController
     }
 
     internal bool TryRegisterExternallyRetainedLoss(
-        QuicConnectionSentPacket packet, ulong? detectedAtMicros, bool isMtuProbe)
+        QuicConnectionSentPacket packet, ulong? detectedAtMicros)
     {
         return CongestionControlState.TryRegisterLoss(
             packet.PayloadBytes,
@@ -1300,7 +1300,7 @@ internal sealed class QuicSenderFlowController
             packetCanBeDecrypted: true,
             keysAvailable: true,
             sentAfterEarliestAcknowledgedPacket: true,
-            isProbePacket: isMtuProbe,
+            isProbePacket: packet.IsPathProbe,
             allowAckOnlyLossSignal: packet.AckOnlyPacket,
             detectedAtMicros: detectedAtMicros);
     }
