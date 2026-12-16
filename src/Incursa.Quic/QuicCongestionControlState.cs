@@ -146,7 +146,7 @@ internal sealed class QuicCongestionControlState
     /// <summary>
     /// Gets the minimum congestion window in bytes.
     /// </summary>
-    internal ulong MinimumCongestionWindowBytes { get; }
+    internal ulong MinimumCongestionWindowBytes { get; private set; }
 
     /// <summary>
     /// Gets the current congestion window in bytes.
@@ -316,11 +316,14 @@ internal sealed class QuicCongestionControlState
         }
 
         MaxDatagramSizeBytes = maxDatagramSizeBytes;
+        MinimumCongestionWindowBytes = ComputeMinimumCongestionWindowBytes(maxDatagramSizeBytes);
+        CongestionWindowBytes = Math.Max(CongestionWindowBytes, MinimumCongestionWindowBytes);
         if (resetToInitialWindow)
         {
             CongestionWindowBytes = ComputeInitialCongestionWindowBytes(maxDatagramSizeBytes);
             SlowStartThresholdBytes = ulong.MaxValue;
             RecoveryStartTimeMicros = null;
+            recoveryCutoffMicros = null;
             ResetCongestionControlAlgorithmState();
         }
     }
@@ -439,6 +442,11 @@ internal sealed class QuicCongestionControlState
     /// <summary>
     /// Records an acknowledged packet and applies the RFC 9002 cwnd growth rules.
     /// </summary>
+    // Exiting active recovery must not make older ACKs and losses eligible again.
+    private ulong? recoveryCutoffMicros;
+
+    internal bool IsWindowFullyUsed => BytesInFlightBytes >= CongestionWindowBytes;
+
     internal bool TryRegisterAcknowledgedPacket(
         ulong sentBytes,
         ulong sentAtMicros,
@@ -454,23 +462,16 @@ internal sealed class QuicCongestionControlState
         }
 
         ulong effectiveAckReceivedAtMicros = ackReceivedAtMicros ?? sentAtMicros;
+        bool congestionWindowGrowthLimited = applicationLimited
+            || flowControlLimited
+            || (!pacingLimited && !IsWindowFullyUsed);
         BytesInFlightBytes = SubtractSaturating(BytesInFlightBytes, sentBytes);
-        bool packetWasSentDuringRecovery = RecoveryStartTimeMicros.HasValue
-            && sentAtMicros > RecoveryStartTimeMicros.Value;
-
-        if (RecoveryStartTimeMicros.HasValue && !packetWasSentDuringRecovery)
+        if (IsInRecovery(sentAtMicros))
         {
             return true;
         }
 
-        if (packetWasSentDuringRecovery)
-        {
-            RecoveryStartTimeMicros = null;
-        }
-
-        bool congestionWindowGrowthLimited = applicationLimited
-            || flowControlLimited
-            || (!pacingLimited && BytesInFlightBytes < CongestionWindowBytes);
+        RecoveryStartTimeMicros = null;
         UpdateCubicEpochPause(effectiveAckReceivedAtMicros, congestionWindowGrowthLimited);
         if (congestionWindowGrowthLimited)
         {
@@ -508,7 +509,8 @@ internal sealed class QuicCongestionControlState
         bool keysAvailable = true,
         bool sentAfterEarliestAcknowledgedPacket = true,
         bool isProbePacket = false,
-        bool allowAckOnlyLossSignal = false)
+        bool allowAckOnlyLossSignal = false,
+        ulong? detectedAtMicros = null)
     {
         if (!packetInFlight && !allowAckOnlyLossSignal)
         {
@@ -531,7 +533,7 @@ internal sealed class QuicCongestionControlState
             return true;
         }
 
-        EnterRecovery(sentAtMicros, congestionEventFlightSizeBytes, ecnCongestionEvent: false);
+        EnterRecovery(sentAtMicros, congestionEventFlightSizeBytes, ecnCongestionEvent: false, detectedAtMicros);
         return true;
     }
 
@@ -556,7 +558,8 @@ internal sealed class QuicCongestionControlState
         QuicPacketNumberSpace packetNumberSpace,
         ulong reportedEcnCeCount,
         ulong largestAcknowledgedPacketSentAtMicros,
-        bool pathValidated)
+        bool pathValidated,
+        ulong? detectedAtMicros = null)
     {
         int index = GetPacketNumberSpaceIndex(packetNumberSpace);
         if (reportedEcnCeCount <= ecnCeCounters[index])
@@ -578,7 +581,8 @@ internal sealed class QuicCongestionControlState
         EnterRecovery(
             largestAcknowledgedPacketSentAtMicros,
             BytesInFlightBytes,
-            ecnCongestionEvent: true);
+            ecnCongestionEvent: true,
+            detectedAtMicros);
         return true;
     }
 
@@ -653,98 +657,87 @@ internal sealed class QuicCongestionControlState
             return false;
         }
 
-        ulong earliestLostSentAtMicros = ulong.MaxValue;
-        ulong latestLostSentAtMicros = 0;
-        bool foundAckElicitingLoss = false;
-        bool foundAnyPacketAfterRttSample = false;
-
-        foreach (QuicPersistentCongestionPacket packet in packets)
+        Span<QuicPersistentCongestionPacket> ordered = packets.Length <= 32
+            ? stackalloc QuicPersistentCongestionPacket[packets.Length]
+            : new QuicPersistentCongestionPacket[packets.Length];
+        packets.CopyTo(ordered);
+        persistentCongestionDetected = HasPersistentLoss(ordered, firstRttSampleMicros, persistentCongestionDurationMicros);
+        // A receipt can split a long loss episode without undoing ordinary recovery.
+        if (latestLossSentAtMicros != 0)
         {
-            if (packet.SentAtMicros <= firstRttSampleMicros)
+            foreach (ref readonly QuicPersistentCongestionPacket packet in ordered)
             {
-                continue;
-            }
-
-            foundAnyPacketAfterRttSample = true;
-
-            if (!packet.Lost)
-            {
-                continue;
-            }
-
-            if (!packet.AckEliciting)
-            {
-                continue;
-            }
-
-            if (!packet.Acknowledged)
-            {
-                foundAckElicitingLoss = true;
-                earliestLostSentAtMicros = Math.Min(earliestLostSentAtMicros, packet.SentAtMicros);
-                latestLostSentAtMicros = Math.Max(latestLostSentAtMicros, packet.SentAtMicros);
+                if (packet.Lost && packet.AckEliciting && packet.SentAtMicros > firstRttSampleMicros
+                    && latestLossSentAtMicros >= packet.SentAtMicros
+                    && latestLossSentAtMicros - packet.SentAtMicros >= persistentCongestionDurationMicros)
+                {
+                    EnterRecovery(latestLossSentAtMicros, congestionEventFlightSizeBytes, ecnCongestionEvent: false);
+                    break;
+                }
             }
         }
 
-        if (!foundAnyPacketAfterRttSample || !foundAckElicitingLoss)
+        if (persistentCongestionDetected && applyReset)
         {
-            return true;
-        }
-
-        if (latestLostSentAtMicros - earliestLostSentAtMicros < persistentCongestionDurationMicros)
-        {
-            return true;
-        }
-
-        if (latestLossSentAtMicros != 0 && !IsInRecovery(latestLossSentAtMicros))
-        {
-            EnterRecovery(
-                latestLossSentAtMicros,
-                congestionEventFlightSizeBytes,
-                ecnCongestionEvent: false);
-        }
-
-        foreach (QuicPersistentCongestionPacket packet in packets)
-        {
-            if (packet.SentAtMicros <= firstRttSampleMicros)
-            {
-                continue;
-            }
-
-            if (packet.SentAtMicros > earliestLostSentAtMicros
-                && packet.SentAtMicros < latestLostSentAtMicros
-                && packet.Acknowledged)
-            {
-                return true;
-            }
-        }
-
-        persistentCongestionDetected = true;
-        if (applyReset)
-        {
-            CongestionWindowBytes = MinimumCongestionWindowBytes;
-            SlowStartThresholdBytes = ulong.MaxValue;
-            RecoveryStartTimeMicros = null;
-            ResetCongestionControlAlgorithmState();
+            CollapseCongestionWindow();
         }
 
         return true;
     }
 
-    private bool IsInRecovery(ulong sentAtMicros)
+    internal static bool HasPersistentLoss(
+        Span<QuicPersistentCongestionPacket> outcomes,
+        ulong afterMicros,
+        ulong durationMicros)
     {
-        return RecoveryStartTimeMicros.HasValue && sentAtMicros <= RecoveryStartTimeMicros.Value;
+        outcomes.Sort(static (left, right) => left.SentAtMicros.CompareTo(right.SentAtMicros));
+        ulong? start = null;
+        foreach (ref readonly QuicPersistentCongestionPacket packet in outcomes)
+        {
+            if (packet.SentAtMicros <= afterMicros)
+            {
+                continue;
+            }
+
+            if (packet.Acknowledged)
+            {
+                start = null;
+            }
+            else if (packet.Lost && packet.AckEliciting)
+            {
+                start ??= packet.SentAtMicros;
+                if (packet.SentAtMicros - start.Value > durationMicros)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
+
+    internal void CollapseCongestionWindow()
+    {
+        CongestionWindowBytes = MinimumCongestionWindowBytes;
+        SlowStartThresholdBytes = ulong.MaxValue;
+        RecoveryStartTimeMicros = null;
+        ResetCongestionControlAlgorithmState();
+    }
+
+    private bool IsInRecovery(ulong sentAtMicros) => sentAtMicros <= recoveryCutoffMicros;
 
     private void EnterRecovery(
         ulong sentAtMicros,
         ulong congestionEventFlightSizeBytes,
-        bool ecnCongestionEvent)
+        bool ecnCongestionEvent,
+        ulong? detectedAtMicros = null)
     {
         if (IsInRecovery(sentAtMicros))
         {
             return;
         }
 
+        ulong eventTime = Math.Max(sentAtMicros, detectedAtMicros ?? sentAtMicros);
         if (congestionControlAlgorithm == QuicCongestionControlAlgorithm.Cubic)
         {
             if (cubicWindowMaxBytes > 0 && CongestionWindowBytes < cubicWindowMaxBytes)
@@ -759,13 +752,13 @@ internal sealed class QuicCongestionControlState
             {
                 cubicWindowMaxBytes = CongestionWindowBytes;
             }
-            cubicEpochStartMicros = sentAtMicros;
+            cubicEpochStartMicros = eventTime;
             cubicHasEpochStart = true;
             cubicPauseStartedMicros = 0;
             cubicEpochPaused = false;
         }
 
-        RecoveryStartTimeMicros = sentAtMicros;
+        RecoveryStartTimeMicros = recoveryCutoffMicros = eventTime;
         if (congestionControlAlgorithm == QuicCongestionControlAlgorithm.Cubic)
         {
             ulong reducedFlightSizeBytes = ComputeReducedCongestionWindowBytes(
@@ -1179,6 +1172,7 @@ internal sealed class QuicSenderFlowController
         bool pathValidated = false)
     {
         bool updated = false;
+        pacingLimited |= CongestionControlState.IsWindowFullyUsed;
         ulong largestAcknowledgedPacketSentAtMicros = 0;
 
         if (TryGetSentPackets(packetNumberSpace, out SortedList<ulong, SentPacketState>? sentPackets))
@@ -1220,7 +1214,7 @@ internal sealed class QuicSenderFlowController
                 packetNumberSpace,
                 ackFrame.EcnCounts.Value.EcnCeCount,
                 largestSentAtMicros,
-                pathValidated: pathValidated) || updated;
+                pathValidated: pathValidated, detectedAtMicros: ackReceivedAtMicros) || updated;
         }
 
         return updated;
@@ -1263,7 +1257,7 @@ internal sealed class QuicSenderFlowController
             packetNumberSpace,
             ackFrame.EcnCounts.Value.EcnCeCount,
             largestSentAtMicros,
-            pathValidated: pathValidated) || updated;
+            pathValidated: pathValidated, detectedAtMicros: ackReceivedAtMicros) || updated;
     }
 
     /// <summary>
@@ -1296,7 +1290,8 @@ internal sealed class QuicSenderFlowController
             allowAckOnlyLossSignal: allowAckOnlyLossSignal);
     }
 
-    internal bool TryRegisterExternallyRetainedLoss(QuicConnectionSentPacket packet)
+    internal bool TryRegisterExternallyRetainedLoss(
+        QuicConnectionSentPacket packet, ulong? detectedAtMicros)
     {
         return CongestionControlState.TryRegisterLoss(
             packet.PayloadBytes,
@@ -1305,8 +1300,9 @@ internal sealed class QuicSenderFlowController
             packetCanBeDecrypted: true,
             keysAvailable: true,
             sentAfterEarliestAcknowledgedPacket: true,
-            isProbePacket: packet.ProbePacket,
-            allowAckOnlyLossSignal: packet.AckOnlyPacket);
+            isProbePacket: packet.IsPathProbe,
+            allowAckOnlyLossSignal: packet.AckOnlyPacket,
+            detectedAtMicros: detectedAtMicros);
     }
 
     internal bool TryDiscardExternallyRetainedPacket(QuicConnectionSentPacket packet)

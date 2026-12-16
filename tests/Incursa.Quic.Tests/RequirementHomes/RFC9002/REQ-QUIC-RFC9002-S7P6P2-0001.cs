@@ -8,14 +8,14 @@ public sealed class REQ_QUIC_RFC9002_S7P6P2_0001
 {
     [Fact]
     [CoverageType(RequirementCoverageType.Edge)]
-    public void TryDetectPersistentCongestion_DetectsCongestionAtTheDurationBoundary()
+    public void TryDetectPersistentCongestion_DetectsCongestionBeyondTheDurationBoundary()
     {
         QuicCongestionControlState state = new();
         state.RegisterPacketSent(12_000);
         QuicPersistentCongestionPacket[] packets =
         [
             new(QuicPacketNumberSpace.Initial, 2_000, 1_200, true, true, acknowledged: false, lost: true),
-            new(QuicPacketNumberSpace.ApplicationData, 8_000, 1_200, true, true, acknowledged: false, lost: true),
+            new(QuicPacketNumberSpace.ApplicationData, 8_001, 1_200, true, true, acknowledged: false, lost: true),
         ];
 
         Assert.True(state.TryDetectPersistentCongestion(

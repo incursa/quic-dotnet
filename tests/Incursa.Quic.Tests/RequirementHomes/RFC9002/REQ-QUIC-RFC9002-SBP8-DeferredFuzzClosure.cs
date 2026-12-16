@@ -66,8 +66,8 @@ public sealed class REQ_QUIC_RFC9002_SBP8_DeferredFuzzClosure
         foreach ((ulong earliestLostSentAtMicros, ulong latestLostSentAtMicros, ulong smoothedRttMicros, ulong rttVarMicros, ulong maxAckDelayMicros, bool expectedPersistentCongestion) in new[]
         {
             (2_000UL, 7_999UL, 1_000UL, 0UL, 0UL, false),
-            (2_000UL, 8_000UL, 1_000UL, 0UL, 0UL, true),
-            (2_000UL, 8_600UL, 1_200UL, 50UL, 0UL, true),
+            (2_000UL, 8_001UL, 1_000UL, 0UL, 0UL, true),
+            (2_000UL, 8_601UL, 1_200UL, 50UL, 0UL, true),
             (2_000UL, 8_599UL, 1_200UL, 50UL, 0UL, false),
         })
         {

@@ -97,8 +97,10 @@ internal record struct QuicConnectionSentPacket
         byte[]? PlaintextPayloadOwner = null,
         byte[]? PacketBytesOwner = null,
         QuicBufferCopyLifetimeToken PlaintextPayloadLifetimeToken = default,
-        QuicBufferCopyLifetimeToken PacketBytesLifetimeToken = default)
+        QuicBufferCopyLifetimeToken PacketBytesLifetimeToken = default,
+        bool RecoveryProbe = false)
     {
+        IsPathProbe = ProbePacket && !RecoveryProbe;
         this.PacketNumberSpace = PacketNumberSpace;
         this.PacketNumber = PacketNumber;
         this.PayloadBytes = PayloadBytes;
@@ -152,6 +154,9 @@ internal record struct QuicConnectionSentPacket
         readonly get => HasFlag(ProbePacketFlag);
         init => SetFlag(ProbePacketFlag, value);
     }
+
+    // Validation and MTU probes have independent loss semantics (RFC 9000 sections 9.4 and 14.4).
+    internal bool IsPathProbe { readonly get; private init; }
 
     public bool Retransmittable
     {
@@ -1094,7 +1099,8 @@ internal sealed class QuicConnectionSendRuntime
         QuicPacketNumberSpace packetNumberSpace,
         ulong packetNumber,
         bool handshakeConfirmed = false,
-        bool scheduleRetransmission = true)
+        bool scheduleRetransmission = true,
+        ulong? detectedAtMicros = null)
     {
         QuicConnectionSentPacketKey key = new(packetNumberSpace, packetNumber);
         if (!TryRemoveSentPacket(key, out QuicConnectionSentPacket packet))
@@ -1102,7 +1108,7 @@ internal sealed class QuicConnectionSendRuntime
             return false;
         }
 
-        _ = flowController.TryRegisterExternallyRetainedLoss(packet);
+        _ = flowController.TryRegisterExternallyRetainedLoss(packet, detectedAtMicros);
 
         if (scheduleRetransmission && packet.Retransmittable)
         {

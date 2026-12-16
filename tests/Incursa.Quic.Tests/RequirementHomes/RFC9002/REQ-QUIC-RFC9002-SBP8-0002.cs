@@ -61,7 +61,7 @@ public sealed class REQ_QUIC_RFC9002_SBP8_0002
     [Fact]
     [CoverageType(RequirementCoverageType.Edge)]
     [Trait("Category", "Edge")]
-    public void TryDetectPersistentCongestion_UsesTheLatestLossTimeAtTheCollapseBoundary()
+    public void TryDetectPersistentCongestion_UsesTheLatestLossTimeBeyondTheCollapseBoundary()
     {
         QuicCongestionControlState state = new();
         state.RegisterPacketSent(12_000);
@@ -69,7 +69,7 @@ public sealed class REQ_QUIC_RFC9002_SBP8_0002
         Assert.True(state.TryDetectPersistentCongestion(
             [
                 new(QuicPacketNumberSpace.Initial, 2_000, 1_200, ackEliciting: true, inFlight: true, acknowledged: false, lost: true),
-                new(QuicPacketNumberSpace.ApplicationData, 8_000, 1_200, ackEliciting: true, inFlight: true, acknowledged: false, lost: true),
+                new(QuicPacketNumberSpace.ApplicationData, 8_001, 1_200, ackEliciting: true, inFlight: true, acknowledged: false, lost: true),
             ],
             firstRttSampleMicros: 1_000,
             smoothedRttMicros: 1_000,
@@ -79,7 +79,7 @@ public sealed class REQ_QUIC_RFC9002_SBP8_0002
             applyReset: false));
 
         Assert.True(persistentCongestionDetected);
-        Assert.Equal(8_000UL, state.RecoveryStartTimeMicros);
+        Assert.Equal(8_001UL, state.RecoveryStartTimeMicros);
         Assert.Equal(6_000UL, state.CongestionWindowBytes);
         Assert.Equal(9_600UL, state.BytesInFlightBytes);
     }

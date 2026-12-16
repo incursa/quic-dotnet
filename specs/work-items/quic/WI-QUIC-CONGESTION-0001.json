@@ -1,0 +1,47 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "WI-QUIC-CONGESTION-0001",
+  "artifact_type": "work_item",
+  "title": "Path congestion accounting and send limits",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0324",
+    "REQ-QUIC-CRT-0325",
+    "REQ-QUIC-CRT-0326",
+    "REQ-QUIC-CRT-0327",
+    "REQ-QUIC-CRT-0328",
+    "REQ-QUIC-CRT-0329",
+    "REQ-QUIC-CRT-0330",
+    "REQ-QUIC-CRT-0331",
+    "REQ-QUIC-CRT-0332",
+    "REQ-QUIC-CRT-0333",
+    "REQ-QUIC-CRT-0334",
+    "REQ-QUIC-CRT-0335",
+    "REQ-QUIC-CRT-0336",
+    "REQ-QUIC-CRT-0337",
+    "REQ-QUIC-CRT-0338",
+    "REQ-QUIC-CRT-0339",
+    "REQ-QUIC-CRT-0340",
+    "REQ-QUIC-CRT-0341"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CONGESTION",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "design_links": [
+    "ARC-QUIC-CONGESTION-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-CONGESTION-0001"
+  ],
+  "summary": "Path congestion accounting and send limits",
+  "planned_changes": "Anchor congestion events to detection time and evaluate persistent loss across spaces. Bound application bursts and charge server Initial bytes.",
+  "verification_plan": "Check full and limited flights, reordered receipts, threshold boundaries, path resets and constrained sends. Exercise the processing paths with permanent benchmarks.",
+  "out_of_scope": [
+    "A public controller option",
+    "Clock-based packet spacing"
+  ]
+}

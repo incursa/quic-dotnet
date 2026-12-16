@@ -31,7 +31,8 @@ internal readonly record struct QuicSendPolicySnapshot(
     bool HandshakeConfirmed,
     bool HasOneRttProtection,
     int QueuedApplicationSendCount,
-    int MaximumQueuedApplicationSendBurstDatagrams = QuicSendPolicy.MeasuredQueuedApplicationSendBurstDatagrams);
+    int MaximumQueuedApplicationSendBurstDatagrams = QuicSendPolicy.MeasuredQueuedApplicationSendBurstDatagrams,
+    ulong ReservedSendBytes = 0);
 
 internal readonly record struct QuicQueuedApplicationSendBudget(
     bool CanSendQueuedApplicationData,
@@ -116,6 +117,7 @@ internal static class QuicSendPolicy
         ulong congestionAvailableBytes = snapshot.CongestionWindowBytes > snapshot.BytesInFlightBytes
             ? snapshot.CongestionWindowBytes - snapshot.BytesInFlightBytes
             : 0;
+        congestionAvailableBytes -= Math.Min(congestionAvailableBytes, snapshot.ReservedSendBytes);
         if (congestionAvailableBytes == 0)
         {
             return QuicQueuedApplicationSendBudget.Blocked(QuicSendPolicyBlockedReason.CongestionLimited);
@@ -143,8 +145,10 @@ internal static class QuicSendPolicy
                     : QuicSendPolicyBlockedReason.AntiAmplificationLimited);
         }
 
+        ulong initialWindow = QuicCongestionControlState.ComputeInitialCongestionWindowBytes(snapshot.MaximumDatagramSizeBytes);
+        ulong burstLimit = Math.Max(1UL, initialWindow / snapshot.MaximumDatagramSizeBytes);
         ulong maxDatagrams = Math.Min(
-            (ulong)snapshot.MaximumQueuedApplicationSendBurstDatagrams,
+            Math.Min(burstLimit, (ulong)snapshot.MaximumQueuedApplicationSendBurstDatagrams),
             datagramsBySendBudget);
         int maxPayloadBytes = (int)Math.Min(
             (ulong)snapshot.MaximumApplicationPayloadBytes,

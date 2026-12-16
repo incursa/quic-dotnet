@@ -9,6 +9,7 @@ set of hot paths that most directly affect congestion control, RTT estimation,
 sender-adjacent stream state, and send-priority ordering:
 
 - `QuicCongestionControlBenchmarks`
+- `QuicPathCongestionBenchmarks` exercises full-window ACKs, bounded loss history and queued burst admission.
 - `QuicRttEstimatorBenchmarks`
 - `QuicRecoveryDispatchBenchmarks` exercises ACK encoding and loss and probe deadline selection.
 - `QuicConnectionStreamStateBenchmarks`

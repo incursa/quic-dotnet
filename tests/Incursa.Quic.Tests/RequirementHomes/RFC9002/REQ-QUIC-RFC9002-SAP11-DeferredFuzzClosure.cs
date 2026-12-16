@@ -15,7 +15,8 @@ public sealed class REQ_QUIC_RFC9002_SAP11_DeferredFuzzClosure
         {
             (1_000UL, 2_000UL, false),
             (2_000UL, 7_999UL, false),
-            (2_000UL, 8_000UL, true),
+            (2_000UL, 8_000UL, false),
+            (2_000UL, 8_001UL, true),
             (3_000UL, 10_000UL, true),
         })
         {
@@ -42,7 +43,7 @@ public sealed class REQ_QUIC_RFC9002_SAP11_DeferredFuzzClosure
             }
             else
             {
-                Assert.Equal(12_000UL, state.CongestionWindowBytes);
+                Assert.Equal(handshakeSentAtMicros - initialSentAtMicros == 6_000 ? 6_000UL : 12_000UL, state.CongestionWindowBytes);
             }
         }
     }

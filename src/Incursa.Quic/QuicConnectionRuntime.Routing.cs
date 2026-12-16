@@ -108,6 +108,11 @@ internal sealed partial class QuicConnectionRuntime
             return stateChanged;
         }
 
+        if (tlsState.Role == QuicTlsRole.Server && tlsState.InitialEgressCryptoBuffer.BufferedBytes > 0)
+        {
+            stateChanged |= TryFlushInitialPackets(ref effects);
+        }
+
         bool flushedHandshakePackets = TryFlushHandshakePackets(ref effects);
         stateChanged |= flushedHandshakePackets;
         if (!flushedHandshakePackets)
@@ -1944,7 +1949,7 @@ internal sealed partial class QuicConnectionRuntime
             MaximumDatagramSizeState = currentPath.MaximumDatagramSizeState.WithDiscoveryProbeSent(),
         };
 
-        TrackApplicationPacket(packetNumber, protectedPacket, retransmittable: false, probePacket: true);
+        TrackApplicationPacket(packetNumber, protectedPacket, retransmittable: false, probePacket: true, pathProbe: true);
         AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
             currentPath.Identity,
             protectedPacket));

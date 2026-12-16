@@ -2940,7 +2940,8 @@ internal sealed partial class QuicConnectionRuntime
                 HandshakeConfirmed: HandshakeConfirmed,
                 HasOneRttProtection: tlsState.OneRttProtectPacketProtectionMaterial.HasValue,
                 QueuedApplicationSendCount: applicationSendQueue.Count,
-                MaximumQueuedApplicationSendBurstDatagrams: GetMaximumQueuedApplicationSendBurstDatagrams());
+                MaximumQueuedApplicationSendBurstDatagrams: GetMaximumQueuedApplicationSendBurstDatagrams(),
+                ReservedSendBytes: sendRuntime.FlowController.CongestionControlState.ReservedSendBytes);
         }
 
         return new QuicSendPolicySnapshot(
@@ -2958,7 +2959,8 @@ internal sealed partial class QuicConnectionRuntime
             HandshakeConfirmed: HandshakeConfirmed,
             HasOneRttProtection: tlsState.OneRttProtectPacketProtectionMaterial.HasValue,
             QueuedApplicationSendCount: applicationSendQueue.Count,
-            MaximumQueuedApplicationSendBurstDatagrams: GetMaximumQueuedApplicationSendBurstDatagrams());
+            MaximumQueuedApplicationSendBurstDatagrams: GetMaximumQueuedApplicationSendBurstDatagrams(),
+            ReservedSendBytes: sendRuntime.FlowController.CongestionControlState.ReservedSendBytes);
     }
 
     private int GetMaximumQueuedApplicationSendBurstDatagrams()
@@ -4456,6 +4458,7 @@ internal sealed partial class QuicConnectionRuntime
         out Exception? exception,
         bool retransmittable = true,
         bool probePacket = false,
+        bool pathProbe = false,
         bool includeAckFrame = true,
         ulong? streamId = null,
         ulong[]? streamIds = null,
@@ -4766,6 +4769,7 @@ internal sealed partial class QuicConnectionRuntime
                 protectedPacket,
                 retransmittable: retransmittable,
                 probePacket: probePacket,
+                pathProbe: pathProbe,
                 streamId: streamId,
                 streamIds: streamIds,
                 plaintextPayload: payload,
@@ -4949,10 +4953,26 @@ internal sealed partial class QuicConnectionRuntime
                 _ = dplpmtudState.TryRemovePath(pathIdentity);
             }
 
+            if (sendRuntime.SentPackets.TryGetValue(
+                    new(lostPacket.PacketNumberSpace, lostPacket.PacketNumber), out QuicConnectionSentPacket packet)
+                && packet.AckEliciting && !packet.IsPathProbe)
+            {
+                recoveryController.RecordCongestionOutcome(lostPacket.PacketNumberSpace,
+                    lostPacket.PacketNumber, packet.SentAtMicros, acknowledged: false);
+            }
+
             stateChanged |= sendRuntime.TryRegisterLoss(
                 lostPacket.PacketNumberSpace,
                 lostPacket.PacketNumber,
-                handshakeConfirmed: HandshakeConfirmed);
+                handshakeConfirmed: HandshakeConfirmed,
+                detectedAtMicros: nowMicros);
+        }
+
+        if (lostPackets.Count > 0)
+        {
+            stateChanged |= recoveryController.TryApplyPersistentCongestion(
+                sendRuntime.FlowController.CongestionControlState, nowMicros,
+                QuicMaxAckDelayPolicy.ToMicroseconds(tlsState.PeerTransportParameters?.MaxAckDelay));
         }
 
         return stateChanged || lostPackets.Count != 0;
@@ -6658,6 +6678,7 @@ internal sealed partial class QuicConnectionRuntime
                 AckEliciting: true,
                 AckOnlyPacket: false,
                 ProbePacket: probePacket,
+                RecoveryProbe: probePacket,
                 Retransmittable: true,
                 PacketBytes: protectedPacket,
                 PacketProtectionLevel: QuicTlsEncryptionLevel.OneRtt,
@@ -6716,6 +6737,7 @@ internal sealed partial class QuicConnectionRuntime
             AckEliciting: true,
             AckOnlyPacket: false,
             ProbePacket: probePacket,
+            RecoveryProbe: probePacket,
             Retransmittable: true,
             CryptoMetadata: retransmission.CryptoMetadata,
             PacketBytes: retransmission.PacketBytes,
@@ -6878,7 +6900,8 @@ internal sealed partial class QuicConnectionRuntime
         QuicBufferCopyLifetimeToken
             plaintextPayloadLifetimeToken = default,
         QuicBufferCopyLifetimeToken
-            packetBytesLifetimeToken = default)
+            packetBytesLifetimeToken = default,
+        bool pathProbe = false)
     {
         long sentStateStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
         sendRuntime.TrackSentPacket(new QuicConnectionSentPacket(
@@ -6889,6 +6912,7 @@ internal sealed partial class QuicConnectionRuntime
             AckEliciting: ackEliciting,
             AckOnlyPacket: ackOnlyPacket,
             ProbePacket: probePacket,
+            RecoveryProbe: probePacket && !pathProbe,
             Retransmittable: retransmittable,
             PacketBytes: protectedPacket,
             PacketProtectionLevel: packetProtectionLevel,
@@ -6969,6 +6993,7 @@ internal sealed partial class QuicConnectionRuntime
             (ulong)protectedPacket.Length,
             GetElapsedMicros(lastTransitionTicks),
             ProbePacket: probePacket,
+            RecoveryProbe: probePacket,
             CryptoMetadata: new QuicConnectionCryptoSendMetadata(encryptionLevel),
             PacketBytes: protectedPacket,
             PacketProtectionLevel: encryptionLevel));

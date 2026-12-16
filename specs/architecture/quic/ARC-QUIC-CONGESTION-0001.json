@@ -1,0 +1,50 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "ARC-QUIC-CONGESTION-0001",
+  "artifact_type": "architecture",
+  "title": "Path congestion accounting and send limits",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0324",
+    "REQ-QUIC-CRT-0325",
+    "REQ-QUIC-CRT-0326",
+    "REQ-QUIC-CRT-0327",
+    "REQ-QUIC-CRT-0328",
+    "REQ-QUIC-CRT-0329",
+    "REQ-QUIC-CRT-0330",
+    "REQ-QUIC-CRT-0331",
+    "REQ-QUIC-CRT-0332",
+    "REQ-QUIC-CRT-0333",
+    "REQ-QUIC-CRT-0334",
+    "REQ-QUIC-CRT-0335",
+    "REQ-QUIC-CRT-0336",
+    "REQ-QUIC-CRT-0337",
+    "REQ-QUIC-CRT-0338",
+    "REQ-QUIC-CRT-0339",
+    "REQ-QUIC-CRT-0340",
+    "REQ-QUIC-CRT-0341"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CONGESTION",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "purpose": "Keep admission, flight accounting and recovery local to a path across packet number spaces.",
+  "design_summary": "Use one utilization decision per ACK. Retain the detection cutoff independently of active recovery. Retain up to 256 path outcomes and sort by send time on loss. Treat acknowledged packets and evicted history as barriers. An interval beyond retained history may be missed. Compare only post-sample losses, using the shared estimator and peer delay. Charge the protected datagram before draining CRYPTO.",
+  "key_components": [
+    "QuicCongestionControlState.cs",
+    "QuicRecoveryTiming.cs",
+    "QuicConnectionRuntime.Protocol.cs",
+    "QuicConnectionRuntime.Routing.cs",
+    "QuicConnectionRuntime.Streams.cs",
+    "QuicConnectionSendRuntime.cs",
+    "QuicSendPolicy.cs"
+  ],
+  "edge_cases_and_constraints": [
+    "Preserve the purpose of a probe at send time. Under RFC9000-S9-4-P5-S1-R01, path validation and MTU probes release flight bytes without contributing to loss intervals or window reductions. PTO probes retain ordinary loss semantics.",
+    "Never join intervals across missing history or a reset path.",
+    "Differentiate a pending repair from an outstanding original. Count reservations exactly once."
+  ]
+}

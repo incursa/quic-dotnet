@@ -62,7 +62,7 @@ public sealed class RFC9002_S7_6_2_P6_R01
     [Fact]
     [CoverageType(RequirementCoverageType.Edge)]
     [Trait("Category", "Edge")]
-    public void TryDetectPersistentCongestion_CollapsesTheWindowAtTheDurationBoundary()
+    public void TryDetectPersistentCongestion_CollapsesTheWindowBeyondTheDurationBoundary()
     {
         QuicCongestionControlState state = new();
         state.RegisterPacketSent(12_000);
@@ -70,7 +70,7 @@ public sealed class RFC9002_S7_6_2_P6_R01
         Assert.True(state.TryDetectPersistentCongestion(
             [
                 new(QuicPacketNumberSpace.Initial, 2_000, 1_200, ackEliciting: true, inFlight: true, acknowledged: false, lost: true),
-                new(QuicPacketNumberSpace.ApplicationData, 8_000, 1_200, ackEliciting: true, inFlight: true, acknowledged: false, lost: true),
+                new(QuicPacketNumberSpace.ApplicationData, 8_001, 1_200, ackEliciting: true, inFlight: true, acknowledged: false, lost: true),
             ],
             firstRttSampleMicros: 1_000,
             smoothedRttMicros: 1_000,

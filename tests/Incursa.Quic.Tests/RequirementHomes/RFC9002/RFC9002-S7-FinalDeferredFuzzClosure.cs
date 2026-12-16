@@ -22,7 +22,7 @@ public sealed class RFC9002_S7_FinalDeferredFuzzClosure
             state.RegisterPacketSent(12_000);
 
             Assert.Equal(expectedCallSucceeded, state.TryDetectPersistentCongestion(
-                CreatePersistentCongestionPackets(2_000, 8_000),
+                CreatePersistentCongestionPackets(2_000, 8_001),
                 firstRttSampleMicros,
                 smoothedRttMicros: 1_000,
                 rttVarMicros: 0,
@@ -41,9 +41,9 @@ public sealed class RFC9002_S7_FinalDeferredFuzzClosure
     {
         foreach ((ulong maxDatagramSizeBytes, ulong earliestLostSentAtMicros, ulong latestLostSentAtMicros) in new[]
         {
-            (1_200UL, 2_000UL, 8_000UL),
-            (1_472UL, 2_000UL, 8_000UL),
-            (3_000UL, 10_000UL, 16_000UL),
+            (1_200UL, 2_000UL, 8_001UL),
+            (1_472UL, 2_000UL, 8_001UL),
+            (3_000UL, 10_000UL, 16_001UL),
         })
         {
             QuicCongestionControlState state = new(maxDatagramSizeBytes);
@@ -98,7 +98,7 @@ public sealed class RFC9002_S7_FinalDeferredFuzzClosure
         {
             QuicCongestionControlState state = new();
             ulong congestionWindowBeforeAck = state.CongestionWindowBytes;
-            state.RegisterPacketSent(congestionWindowBeforeAck);
+            state.RegisterPacketSent(congestionWindowBeforeAck - 1);
 
             Assert.True(state.TryRegisterAcknowledgedPacket(
                 acknowledgedBytes,

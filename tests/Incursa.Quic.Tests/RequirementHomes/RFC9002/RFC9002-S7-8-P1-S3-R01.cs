@@ -15,7 +15,7 @@ public sealed class RFC9002_S7_8_P1_S3_R01
     public void TryRegisterAcknowledgedPacket_LeavesTheWindowUnchangedWhenTheSenderIsNotPacingLimited()
     {
         QuicCongestionControlState state = new();
-        state.RegisterPacketSent(12_000);
+        state.RegisterPacketSent(11_999);
 
         Assert.True(state.TryRegisterAcknowledgedPacket(
             sentBytes: 1_200,
@@ -23,7 +23,7 @@ public sealed class RFC9002_S7_8_P1_S3_R01
             packetInFlight: true,
             pacingLimited: false));
 
-        Assert.Equal(10_800UL, state.BytesInFlightBytes);
+        Assert.Equal(10_799UL, state.BytesInFlightBytes);
         Assert.Equal(12_000UL, state.CongestionWindowBytes);
         Assert.False(state.HasRecoveryStartTime);
     }
