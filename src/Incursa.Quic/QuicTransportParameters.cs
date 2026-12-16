@@ -88,7 +88,12 @@ internal sealed class QuicTransportParameters
     internal ulong? InitialMaxStreamsUni { get; set; }
 
     /// <summary>
-    /// Gets or sets the max_ack_delay transport parameter value.
+    /// Gets or sets the ACK Delay scaling exponent on the wire.
+    /// </summary>
+    internal ulong? AckDelayExponent { get; set; }
+
+    /// <summary>
+    /// Gets or sets max_ack_delay in milliseconds.
     /// </summary>
     internal ulong? MaxAckDelay { get; set; }
 

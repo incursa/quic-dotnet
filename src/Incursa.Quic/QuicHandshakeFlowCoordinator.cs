@@ -2132,6 +2132,16 @@ internal sealed class QuicHandshakeFlowCoordinator
 
             if (protectedPacketLength >= minimumProtectedPacketLength)
             {
+                // Padding may widen the Length varint. Reclaim only padding,
+                // and only when the adjusted value still uses that width.
+                int excess = protectedPacketLength - minimumProtectedPacketLength;
+                if (excess > 0 && excess <= paddedPayloadLength - Math.Max(framePayload.Length, HandshakeMinimumProtectedPayloadLength)
+                    && QuicVariableLengthInteger.TryGetEncodedLength(lengthFieldValue - (ulong)excess, out int width)
+                    && width == lengthFieldBytesWritten)
+                {
+                    paddedPayloadLength -= excess;
+                }
+
                 break;
             }
 

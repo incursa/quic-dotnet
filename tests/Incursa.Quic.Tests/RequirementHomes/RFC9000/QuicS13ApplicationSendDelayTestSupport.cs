@@ -40,7 +40,7 @@ internal static class QuicS13ApplicationSendDelayTestSupport
     {
         byte[] localHandshakePrivateKey = CreateScalar(0x11);
         QuicTransportParameters localTransportParameters = QuicPostHandshakeTicketTestSupport.CreateBootstrapLocalTransportParameters();
-        localTransportParameters.MaxAckDelay = localMaxAckDelayMicros;
+        localTransportParameters.MaxAckDelay = (localMaxAckDelayMicros + 999) / 1_000;
         localTransportParameters.MaxDatagramFrameSize = localMaxDatagramFrameSize;
         QuicTransportParameters peerTransportParameters = new()
         {

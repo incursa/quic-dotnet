@@ -2606,6 +2606,8 @@ internal sealed partial class QuicConnectionRuntime
                 }
             }
 
+            ulong? largestAckSentAtMicros = sendRuntime.FlowController.AckGenerationState
+                .GetAckSentAtMicros(packetNumberSpace, ackFrame.LargestAcknowledged);
             stateChanged |= sendRuntime.FlowController.TryFinalizeExternallyRetainedAckFrame(
                 packetNumberSpace,
                 ackFrame,
@@ -2620,9 +2622,13 @@ internal sealed partial class QuicConnectionRuntime
                 rentedNewlyAcknowledgedAckElicitingPacketNumbers is null
                     ? ReadOnlySpan<ulong>.Empty
                     : rentedNewlyAcknowledgedAckElicitingPacketNumbers.AsSpan(0, newlyAcknowledgedAckElicitingPacketNumberCount),
-                ackDelayMicros: ackFrame.AckDelay,
+                ackDelayMicros: packetNumberSpace == QuicPacketNumberSpace.Initial
+                    ? 0
+                    : QuicMaxAckDelayPolicy.DecodeDelay(ackFrame.AckDelay, tlsState.PeerTransportParameters?.AckDelayExponent),
                 handshakeConfirmed: HandshakeConfirmed,
-                peerMaxAckDelayMicros: tlsState.PeerTransportParameters?.MaxAckDelay ?? 0);
+                peerMaxAckDelayMicros: QuicMaxAckDelayPolicy.ToMicroseconds(tlsState.PeerTransportParameters?.MaxAckDelay),
+                largestAckSentAtMicros: largestAckSentAtMicros,
+                isServer: tlsState.Role == QuicTlsRole.Server);
             stateChanged |= rttSampleUpdated;
             if (rttSampleUpdated)
             {
@@ -2630,7 +2636,7 @@ internal sealed partial class QuicConnectionRuntime
                 QuicMetrics.RecordRtt(tlsState.Role, rttEstimator.LatestRttMicros);
             }
 
-            stateChanged |= TryRegisterDetectedLosses(nowTicks);
+            stateChanged |= TryRegisterDetectedLosses(nowTicks, packetNumberSpace);
             if (acknowledgedCurrentOneRttKeyPhasePacket && TryRecordConfirmedCurrentOneRttKeyPhase(nowTicks))
             {
                 stateChanged = true;
@@ -2788,7 +2794,7 @@ internal sealed partial class QuicConnectionRuntime
                 QuicPacketNumberSpace.ApplicationData,
                 nowMicros,
                 localMaxAckDelayMicros)
-            || !sendRuntime.FlowController.TryBuildAckFrame(
+            || !sendRuntime.FlowController.TryBuildWireAckFrame(
                 QuicPacketNumberSpace.ApplicationData,
                 nowMicros,
                 out QuicAckFrame ackFrame))
@@ -2816,7 +2822,8 @@ internal sealed partial class QuicConnectionRuntime
                 out QuicConnectionActivePathRecord currentPath,
                 out QuicConnectionPathAmplificationState updatedAmplificationState,
                 out ReadOnlyMemory<byte> protectedPacket,
-                out _))
+                out _,
+                standaloneAck: ackFrame))
             {
                 return false;
             }
@@ -2825,12 +2832,6 @@ internal sealed partial class QuicConnectionRuntime
             {
                 AmplificationState = updatedAmplificationState,
             };
-
-            MarkApplicationAckFrameSent(
-                ackFrame,
-                packetNumber: null,
-                sentAtMicros: nowMicros,
-                ackOnlyPacket: true);
 
             AppendSendDatagramEffect(ref effects,
                 currentPath.Identity,
@@ -2888,8 +2889,7 @@ internal sealed partial class QuicConnectionRuntime
         bool requireAckFrame,
         ref QuicConnectionEffectAccumulator effects)
     {
-        if (activePath is null
-            || packetNumberSpace is not (QuicPacketNumberSpace.Initial or QuicPacketNumberSpace.Handshake)
+        if (packetNumberSpace is not (QuicPacketNumberSpace.Initial or QuicPacketNumberSpace.Handshake)
             || TryHandlePacketNumberExhaustion(packetNumberSpace, ref effects))
         {
             return false;
@@ -2916,26 +2916,26 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        QuicConnectionActivePathRecord currentPath = activePath.Value;
-        if (!currentPath.MaximumDatagramSizeState.CanSendOrdinaryPackets
-            || !currentPath.MaximumDatagramSizeState.CanSend((ulong)protectedPacket.Length)
-            || !sendRuntime.FlowController.CanSend(
-                packetNumberSpace,
-                (ulong)protectedPacket.Length,
-                isAckOnlyPacket: false,
-                isProbePacket: probePacket)
-            || !currentPath.AmplificationState.TryConsumeSendBudget(
-                protectedPacket.Length,
-                out QuicConnectionPathAmplificationState updatedAmplificationState))
+        QuicConnectionPathIdentity path;
+        if (activePath is null)
+        {
+            // A client can have its whole Initial flight acknowledged before
+            // a path is committed. Send the validation PING on the original route.
+            if (!probePacket || tlsState.Role != QuicTlsRole.Client
+                || !TryGetInitialOutboundPath(out path)
+                || protectedPacket.Length > QuicVersionNegotiation.Version1MinimumDatagramPayloadSize
+                || !sendRuntime.FlowController.CanSend(packetNumberSpace, (ulong)protectedPacket.Length,
+                    isAckOnlyPacket: false, isProbePacket: true))
+            {
+                ackFrame?.Dispose();
+                return false;
+            }
+        }
+        else if (!TryConsumeRetransmissionSendBudget(packetNumberSpace, protectedPacket.Length, probePacket, out path))
         {
             ackFrame?.Dispose();
             return false;
         }
-
-        activePath = currentPath with
-        {
-            AmplificationState = updatedAmplificationState,
-        };
 
         TrackLongHeaderAckProbePacket(packetNumberSpace, packetNumber, protectedPacket, probePacket, nowMicros);
         if (ackFrame is not null)
@@ -2952,16 +2952,16 @@ internal sealed partial class QuicConnectionRuntime
         {
             if (packetNumberSpace == QuicPacketNumberSpace.Initial)
             {
-                EmitDiagnostic(ref effects, QuicDiagnostics.InitialPacketSent(currentPath.Identity, protectedPacket));
+                EmitDiagnostic(ref effects, QuicDiagnostics.InitialPacketSent(path, protectedPacket));
             }
             else
             {
-                EmitDiagnostic(ref effects, QuicDiagnostics.HandshakePacketSent(currentPath.Identity, protectedPacket));
+                EmitDiagnostic(ref effects, QuicDiagnostics.HandshakePacketSent(path, protectedPacket));
             }
         }
 
         AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
-            currentPath.Identity,
+            path,
             protectedPacket));
         ackFrame?.Dispose();
         if (packetNumberSpace == QuicPacketNumberSpace.Handshake)
@@ -2983,7 +2983,7 @@ internal sealed partial class QuicConnectionRuntime
         ackFrame = null;
 
         byte[] ackPayload = [];
-        if (sendRuntime.FlowController.TryBuildAckFrame(packetNumberSpace, nowMicros, out QuicAckFrame builtAckFrame))
+        if (sendRuntime.FlowController.TryBuildWireAckFrame(packetNumberSpace, nowMicros, out QuicAckFrame builtAckFrame))
         {
             if (TryBuildOutboundAckFramePayload(builtAckFrame, out ackPayload))
             {
@@ -3149,7 +3149,7 @@ internal sealed partial class QuicConnectionRuntime
 
     private ulong GetLocalMaxAckDelayMicros()
     {
-        return tlsState.LocalTransportParameters?.MaxAckDelay ?? DefaultMaxAckDelayMicros;
+        return QuicMaxAckDelayPolicy.ToMicroseconds(tlsState.LocalTransportParameters?.MaxAckDelay);
     }
 
     private void MarkApplicationAckFrameSent(
@@ -4608,6 +4608,8 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
+        sendRuntime.FlowController.LocalAckDelayExponent =
+            (int)(localTransportParameters.AckDelayExponent ?? QuicMaxAckDelayPolicy.DefaultExponent);
         _ = ApplyTransportParameters(
             QuicTransportParameterCommitHelper.CreateLocalTransportParametersCommittedEvent(
                 nowTicks,

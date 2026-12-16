@@ -21,9 +21,12 @@ public sealed class REQ_QUIC_RFC9002_SAP5_0003
         state.RegisterPacketSent(1_200);
 
         Assert.Equal(1_200UL, state.BytesInFlightBytes);
-        Assert.Equal(0, QuicRecoveryTiming.ResetProbeTimeoutBackoffCount(
-            ptoCount: 3,
-            ackElicitingPacketSent: true));
+        var recovery = new QuicRecoveryController(1_000);
+        recovery.RecordProbeTimeoutExpired();
+        recovery.RecordPacketSent(QuicPacketNumberSpace.Initial, 1, 100);
+        Assert.True(recovery.TrySelectPtoTimeAndSpace(100, 0, false, false, out ulong deadline, out _));
+        Assert.Equal(6_100UL, deadline);
+        Assert.Equal(1, recovery.ProbeTimeoutBackoffCount);
     }
 
     [Fact]

@@ -57,7 +57,8 @@ public sealed class RFC9002_S6_2_1_P8_S1_R01
             SentAtMicros: 0,
             AckEliciting: true));
 
-        Assert.Equal(0, runtime.ProbeTimeoutCount);
+        // Restarting the deadline does not establish ACK progress.
+        Assert.Equal(2, runtime.ProbeTimeoutCount);
         Assert.True(runtime.TryArmProbeTimeout(
             QuicPacketNumberSpace.ApplicationData,
             nowMicros: 0,
@@ -66,8 +67,8 @@ public sealed class RFC9002_S6_2_1_P8_S1_R01
             maxAckDelayMicros: 0,
             handshakeConfirmed: true));
 
-        Assert.Equal(1, runtime.ProbeTimeoutCount);
-        Assert.Equal(7_500UL, runtime.LossDetectionDeadlineMicros);
+        Assert.Equal(3, runtime.ProbeTimeoutCount);
+        Assert.Equal(30_000UL, runtime.LossDetectionDeadlineMicros);
     }
 
     [Fact]
@@ -264,7 +265,7 @@ public sealed class RFC9002_S6_2_1_P8_S1_R01
                     break;
             }
 
-            Assert.Equal(0, runtime.ProbeTimeoutCount);
+            Assert.Equal(trigger == "send" ? 2 : 0, runtime.ProbeTimeoutCount);
             Assert.Null(runtime.LossDetectionDeadlineMicros);
         }
     }

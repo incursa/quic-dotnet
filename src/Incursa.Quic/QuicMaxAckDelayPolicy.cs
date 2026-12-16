@@ -13,6 +13,20 @@ internal static class QuicMaxAckDelayPolicy
     internal const ulong DefaultMaxAckDelayMicros =
         DefaultIntentionalAckDelayMicros + DefaultExpectedAlarmFiringDelayMicros;
 
+    private const ulong MicrosecondsPerMillisecond = 1_000;
+    internal const ulong MaximumMilliseconds = (1UL << 14) - 1;
+    internal const int MaximumExponent = 20;
+    internal const int DefaultExponent = 3;
+
+    internal static ulong ToMicroseconds(ulong? milliseconds) =>
+        milliseconds.HasValue ? checked(milliseconds.Value * MicrosecondsPerMillisecond) : DefaultMaxAckDelayMicros;
+
+    internal static ulong DecodeDelay(ulong encoded, ulong? exponent)
+    {
+        int shift = (int)(exponent ?? DefaultExponent);
+        return encoded > (ulong.MaxValue >> shift) ? ulong.MaxValue : encoded << shift;
+    }
+
     internal static ulong IncludeExpectedAlarmFiringDelay(
         ulong intentionalAckDelayMicros,
         ulong expectedAlarmFiringDelayMicros)

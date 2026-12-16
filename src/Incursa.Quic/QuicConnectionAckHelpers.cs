@@ -213,7 +213,7 @@ internal static class QuicConnectionAckHelpers
                 QuicPacketNumberSpace.ApplicationData,
                 nowMicros,
                 maxAckDelayMicros: 0)
-            || !flowController.TryBuildAckFrame(
+            || !flowController.TryBuildWireAckFrame(
                 QuicPacketNumberSpace.ApplicationData,
                 nowMicros,
                 out ackFrame))
@@ -248,7 +248,7 @@ internal static class QuicConnectionAckHelpers
                 packetNumberSpace,
                 nowMicros,
                 maxAckDelayMicros: 0)
-            || !flowController.TryBuildAckFrame(
+            || !flowController.TryBuildWireAckFrame(
                 packetNumberSpace,
                 nowMicros,
                 out ackFrame))

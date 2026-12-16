@@ -194,12 +194,11 @@ internal static class QuicRecoveryTiming
     /// Resets the PTO backoff counter after an event that restarts PTO.
     /// </summary>
     /// <remarks>
-    /// A validated acknowledgment, ack-eliciting send, or Initial/Handshake key discard restarts PTO.
+    /// Validated progress or Initial/Handshake key discard resets the backoff.
     /// Unvalidated Initial acknowledgments keep the current backoff in place.
     /// </remarks>
     internal static int ResetProbeTimeoutBackoffCount(
         int ptoCount,
-        bool ackElicitingPacketSent = false,
         bool acknowledgmentReceived = false,
         QuicPacketNumberSpace acknowledgmentPacketNumberSpace = QuicPacketNumberSpace.ApplicationData,
         bool handshakeConfirmed = false,
@@ -210,7 +209,7 @@ internal static class QuicRecoveryTiming
             throw new ArgumentOutOfRangeException(nameof(ptoCount));
         }
 
-        if (ackElicitingPacketSent || initialOrHandshakeKeysDiscarded)
+        if (initialOrHandshakeKeysDiscarded)
         {
             return 0;
         }
@@ -533,6 +532,9 @@ internal sealed class QuicRecoveryController
 {
     private readonly Dictionary<QuicPacketNumberSpace, QuicRecoveryPacketNumberSpaceState> states;
     private readonly QuicRttEstimator pathRttEstimator;
+    private ulong? validationDeadline;
+    private QuicPacketNumberSpace validationSpace;
+    private bool handshakeAcknowledged;
 
     /// <summary>
     /// Initializes a new RFC 9002 recovery controller with one shared path RTT estimator and
@@ -602,11 +604,10 @@ internal sealed class QuicRecoveryController
             packetProtectionLevel,
             oneRttKeyPhase);
 
-        if (isAckElicitingPacket && !isProbePacket)
+        if (isAckElicitingPacket)
         {
-            ProbeTimeoutBackoffCount = QuicRecoveryTiming.ResetProbeTimeoutBackoffCount(
-                ProbeTimeoutBackoffCount,
-                ackElicitingPacketSent: true);
+            // A new send moves the deadline, but does not demonstrate peer progress.
+            validationDeadline = null;
         }
     }
 
@@ -623,7 +624,9 @@ internal sealed class QuicRecoveryController
         ulong peerMaxAckDelayMicros = 0,
         ulong localProcessingDelayMicros = 0,
         bool isInitialPacket = false,
-        bool ignoreAckDelayForInitialPacket = false)
+        bool ignoreAckDelayForInitialPacket = false,
+        ulong? largestAckSentAtMicros = null,
+        bool isServer = false)
     {
         QuicRecoveryPacketNumberSpaceState state = StateFor(packetNumberSpace);
         bool acknowledgedNewPacket = state.RecordAcknowledgment(
@@ -636,16 +639,17 @@ internal sealed class QuicRecoveryController
             localProcessingDelayMicros,
             isInitialPacket,
             ignoreAckDelayForInitialPacket,
-            out bool hasNewlyAcknowledgedAckElicitingPacket);
+            out bool hasNewlyAcknowledgedAckElicitingPacket,
+            largestAckSentAtMicros);
 
         if (hasNewlyAcknowledgedAckElicitingPacket)
         {
+            handshakeAcknowledged |= packetNumberSpace == QuicPacketNumberSpace.Handshake;
             ProbeTimeoutBackoffCount = QuicRecoveryTiming.ResetProbeTimeoutBackoffCount(
                 ProbeTimeoutBackoffCount,
-                ackElicitingPacketSent: false,
                 acknowledgmentReceived: true,
                 acknowledgmentPacketNumberSpace: packetNumberSpace,
-                handshakeConfirmed: handshakeConfirmed);
+                handshakeConfirmed: handshakeConfirmed || isServer);
         }
 
         return acknowledgedNewPacket;
@@ -658,7 +662,8 @@ internal sealed class QuicRecoveryController
     internal IReadOnlyList<QuicLostPacket> DetectLostPackets(
         ulong nowMicros,
         out ulong? earliestLossDetectionTimeMicros,
-        out QuicPacketNumberSpace earliestLossPacketNumberSpace)
+        out QuicPacketNumberSpace earliestLossPacketNumberSpace,
+        QuicPacketNumberSpace? onlySpace = null)
     {
         List<QuicLostPacket>? lostPackets = null;
         earliestLossDetectionTimeMicros = null;
@@ -666,6 +671,11 @@ internal sealed class QuicRecoveryController
 
         foreach (QuicRecoveryPacketNumberSpaceState state in states.Values)
         {
+            if (onlySpace.HasValue && onlySpace != state.PacketNumberSpace)
+            {
+                continue;
+            }
+
             IReadOnlyList<ulong> spaceLostPacketNumbers = state.DetectLostPackets(nowMicros, out ulong? spaceLossTimeMicros);
             foreach (ulong lostPacketNumber in spaceLostPacketNumbers)
             {
@@ -692,6 +702,8 @@ internal sealed class QuicRecoveryController
     /// </summary>
     internal void Reset()
     {
+        validationDeadline = null;
+        handshakeAcknowledged = false;
         pathRttEstimator.Reset();
         states[QuicPacketNumberSpace.Initial] = CreatePacketNumberSpaceState(QuicPacketNumberSpace.Initial);
         states[QuicPacketNumberSpace.Handshake] = CreatePacketNumberSpaceState(QuicPacketNumberSpace.Handshake);
@@ -711,6 +723,7 @@ internal sealed class QuicRecoveryController
             return false;
         }
 
+        validationDeadline = null;
         states[packetNumberSpace] = CreatePacketNumberSpaceState(packetNumberSpace);
         if (resetProbeTimeoutBackoff)
         {
@@ -832,8 +845,31 @@ internal sealed class QuicRecoveryController
         bool peerAddressValidationComplete,
         bool handshakeKeysAvailable,
         out ulong selectedRecoveryTimerMicros,
-        out QuicPacketNumberSpace selectedPacketNumberSpace)
+        out QuicPacketNumberSpace selectedPacketNumberSpace,
+        bool armClientValidation = false)
     {
+        if (armClientValidation && !handshakeConfirmed && !handshakeAcknowledged
+            && !HasAnyAckElicitingPacketsInFlight && !serverAtAntiAmplificationLimit)
+        {
+            selectedPacketNumberSpace = handshakeKeysAvailable
+                ? QuicPacketNumberSpace.Handshake
+                : QuicPacketNumberSpace.Initial;
+            if (!validationDeadline.HasValue || validationSpace != selectedPacketNumberSpace)
+            {
+                // Recomputing from "now" on every poll would postpone this PTO indefinitely.
+                validationSpace = selectedPacketNumberSpace;
+                _ = QuicRecoveryTiming.TryComputeProbeTimeoutMicros(
+                    validationSpace, pathRttEstimator.SmoothedRttMicros, pathRttEstimator.RttVarMicros,
+                    0, handshakeConfirmed, out ulong duration);
+                ulong delay = QuicRecoveryTiming.ComputeProbeTimeoutWithBackoffMicros(duration, ProbeTimeoutBackoffCount);
+                validationDeadline = delay > ulong.MaxValue - nowMicros ? ulong.MaxValue : nowMicros + delay;
+            }
+
+            selectedRecoveryTimerMicros = validationDeadline.Value;
+            return true;
+        }
+
+        validationDeadline = null;
         ulong? lossDetectionTimeMicros = null;
         QuicPacketNumberSpace lossPacketNumberSpace = default;
         foreach (QuicRecoveryPacketNumberSpaceState state in states.Values)
@@ -886,6 +922,7 @@ internal sealed class QuicRecoveryController
     /// </summary>
     internal void RecordProbeTimeoutExpired()
     {
+        validationDeadline = null;
         if (ProbeTimeoutBackoffCount < int.MaxValue)
         {
             ProbeTimeoutBackoffCount++;
@@ -938,6 +975,8 @@ internal sealed class QuicRecoveryPacketNumberSpaceState
     /// Gets the largest packet number known acknowledged in this space.
     /// </summary>
     internal ulong LargestAcknowledgedPacketNumber { get; private set; }
+
+    private bool hasLargestAcknowledged;
 
     /// <summary>
     /// Gets whether this space has ack-eliciting packets still in flight.
@@ -993,11 +1032,12 @@ internal sealed class QuicRecoveryPacketNumberSpaceState
         ulong localProcessingDelayMicros,
         bool isInitialPacket,
         bool ignoreAckDelayForInitialPacket,
-        out bool hasNewlyAcknowledgedAckElicitingPacket)
+        out bool hasNewlyAcknowledgedAckElicitingPacket,
+        ulong? largestAckSentAtMicros = null)
     {
-        bool largestAcknowledgedPacketNewlyAcknowledged = largestAcknowledgedPacketNumber > LargestAcknowledgedPacketNumber;
+        bool largestAcknowledgedPacketNewlyAcknowledged = !hasLargestAcknowledged || largestAcknowledgedPacketNumber > LargestAcknowledgedPacketNumber;
         hasNewlyAcknowledgedAckElicitingPacket = false;
-        ulong? largestAcknowledgedPacketSentAtMicros = null;
+        ulong? largestAcknowledgedPacketSentAtMicros = largestAckSentAtMicros;
 
         for (int index = 0; index < newlyAcknowledgedAckElicitingPacketNumbers.Length; index++)
         {
@@ -1013,11 +1053,11 @@ internal sealed class QuicRecoveryPacketNumberSpaceState
         }
 
         bool rttSampleUpdated = false;
-        if (largestAcknowledgedPacketNewlyAcknowledged && hasNewlyAcknowledgedAckElicitingPacket)
+        if (largestAcknowledgedPacketNewlyAcknowledged && hasNewlyAcknowledgedAckElicitingPacket
+            && largestAcknowledgedPacketSentAtMicros is ulong sampleSentAtMicros)
         {
-            bool hasLargestTimestamp = largestAcknowledgedPacketSentAtMicros is not null;
             rttSampleUpdated = RttEstimator.TryUpdateFromAck(
-                hasLargestTimestamp ? largestAcknowledgedPacketSentAtMicros!.Value : 0,
+                sampleSentAtMicros,
                 ackReceivedAtMicros,
                 largestAcknowledgedPacketNewlyAcknowledged,
                 hasNewlyAcknowledgedAckElicitingPacket,
@@ -1031,6 +1071,7 @@ internal sealed class QuicRecoveryPacketNumberSpaceState
 
         if (largestAcknowledgedPacketNewlyAcknowledged)
         {
+            hasLargestAcknowledged = true;
             LargestAcknowledgedPacketNumber = largestAcknowledgedPacketNumber;
         }
 

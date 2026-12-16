@@ -3067,7 +3067,7 @@ internal sealed partial class QuicConnectionRuntime
                     QuicPacketNumberSpace.ApplicationData,
                     nowMicros,
                     maxAckDelayMicros: 0)
-                && sendRuntime.FlowController.TryBuildAckFrame(
+                && sendRuntime.FlowController.TryBuildWireAckFrame(
                     QuicPacketNumberSpace.ApplicationData,
                     nowMicros,
                     out ackFrame)
@@ -4214,7 +4214,8 @@ internal sealed partial class QuicConnectionRuntime
         out QuicConnectionPathAmplificationState updatedAmplificationState,
         out ReadOnlyMemory<byte> protectedPacket,
         out Exception? exception,
-        byte[]? plaintextPayloadOwner = null)
+        byte[]? plaintextPayloadOwner = null,
+        QuicAckFrame? standaloneAck = null)
     {
         currentPath = default;
         updatedAmplificationState = default;
@@ -4410,7 +4411,11 @@ internal sealed partial class QuicConnectionRuntime
                     protectedPacketLifetimeToken);
             protectedPacketOwner = null;
             protectedPacketLifetimeToken = default;
-            if (piggybackedAckFrame is not null)
+            if (standaloneAck is not null)
+            {
+                MarkApplicationAckFrameSent(standaloneAck, packetNumber, nowMicros, ackOnlyPacket: true);
+            }
+            else if (piggybackedAckFrame is not null)
             {
                 MarkApplicationAckFrameSent(
                     piggybackedAckFrame,
@@ -4922,13 +4927,14 @@ internal sealed partial class QuicConnectionRuntime
         return true;
     }
 
-    private bool TryRegisterDetectedLosses(long nowTicks)
+    private bool TryRegisterDetectedLosses(long nowTicks, QuicPacketNumberSpace space)
     {
         ulong nowMicros = GetElapsedMicros(nowTicks);
         IReadOnlyList<QuicLostPacket> lostPackets = recoveryController.DetectLostPackets(
             nowMicros,
             out _,
-            out _);
+            out _,
+            space);
 
         bool stateChanged = false;
         foreach (QuicLostPacket lostPacket in lostPackets)
@@ -4949,7 +4955,7 @@ internal sealed partial class QuicConnectionRuntime
                 handshakeConfirmed: HandshakeConfirmed);
         }
 
-        return stateChanged;
+        return stateChanged || lostPackets.Count != 0;
     }
 
     internal bool TryFlushPendingRetransmissions(

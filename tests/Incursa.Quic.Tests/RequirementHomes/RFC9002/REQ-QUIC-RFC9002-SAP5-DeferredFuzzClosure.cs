@@ -123,7 +123,7 @@ public sealed class REQ_QUIC_RFC9002_SAP5_DeferredFuzzClosure
                 AckEliciting: true));
 
             Assert.Equal((sentBytes * 2) + 1, runtime.FlowController.CongestionControlState.BytesInFlightBytes);
-            Assert.Equal(0, runtime.ProbeTimeoutCount);
+            Assert.Equal(2, runtime.ProbeTimeoutCount);
             Assert.Null(runtime.LossDetectionDeadlineMicros);
             Assert.True(runtime.TryArmProbeTimeout(
                 packetNumberSpace,
@@ -132,7 +132,7 @@ public sealed class REQ_QUIC_RFC9002_SAP5_DeferredFuzzClosure
                 rttVarMicros: 1_250,
                 maxAckDelayMicros: 25,
                 handshakeConfirmed: true));
-            Assert.Equal(1, runtime.ProbeTimeoutCount);
+            Assert.Equal(3, runtime.ProbeTimeoutCount);
             Assert.NotNull(runtime.LossDetectionDeadlineMicros);
         }
     }

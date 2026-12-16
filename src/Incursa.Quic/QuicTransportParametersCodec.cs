@@ -48,6 +48,7 @@ internal static class QuicTransportParametersCodec
     private const ulong InitialMaxStreamDataUniId = 0x07;
     private const ulong InitialMaxStreamsBidiId = 0x08;
     private const ulong InitialMaxStreamsUniId = 0x09;
+    private const ulong AckDelayExponentId = 0x0A;
     private const ulong MaxAckDelayId = 0x0B;
     private const ulong DisableActiveMigrationId = 0x0C;
     private const ulong PreferredAddressId = 0x0D;
@@ -230,8 +231,16 @@ internal static class QuicTransportParametersCodec
             }
         }
 
+        if (parameters.AckDelayExponent is ulong exponent
+            && (exponent > QuicMaxAckDelayPolicy.MaximumExponent
+                || !TryWriteVarintParameter(AckDelayExponentId, exponent, destination, ref index)))
+        {
+            return false;
+        }
+
         if (parameters.MaxAckDelay is ulong maxAckDelay
-            && !TryWriteVarintParameter(MaxAckDelayId, maxAckDelay, destination, ref index))
+            && (maxAckDelay > QuicMaxAckDelayPolicy.MaximumMilliseconds
+                || !TryWriteVarintParameter(MaxAckDelayId, maxAckDelay, destination, ref index)))
         {
             return false;
         }
@@ -528,8 +537,17 @@ internal static class QuicTransportParametersCodec
                 parameters.InitialMaxStreamsUni = initialMaxStreamsUni;
                 return true;
 
+            case AckDelayExponentId:
+                if (!TryParseVarintValue(value, out ulong exponent) || exponent > QuicMaxAckDelayPolicy.MaximumExponent)
+                {
+                    return false;
+                }
+
+                parameters.AckDelayExponent = exponent;
+                return true;
+
             case MaxAckDelayId:
-                if (!TryParseVarintValue(value, out ulong maxAckDelay))
+                if (!TryParseVarintValue(value, out ulong maxAckDelay) || maxAckDelay > QuicMaxAckDelayPolicy.MaximumMilliseconds)
                 {
                     return false;
                 }

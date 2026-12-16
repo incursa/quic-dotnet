@@ -54,7 +54,8 @@ public sealed class REQ_QUIC_RFC9000_S18P2_0015
 
         Assert.Empty(result.Effects.OfType<QuicConnectionSendDatagramEffect>());
         Assert.Equal(
-            10 + StopwatchTicksFromMicros(advertisedMaxAckDelayMicros),
+            // The transport parameter advertises a whole number of milliseconds.
+            10 + StopwatchTicksFromMicros(13_000),
             runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.AckDelay));
     }
 

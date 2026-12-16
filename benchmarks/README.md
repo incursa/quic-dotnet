@@ -10,6 +10,7 @@ sender-adjacent stream state, and send-priority ordering:
 
 - `QuicCongestionControlBenchmarks`
 - `QuicRttEstimatorBenchmarks`
+- `QuicRecoveryDispatchBenchmarks` exercises ACK encoding and loss and probe deadline selection.
 - `QuicConnectionStreamStateBenchmarks`
 - `QuicStreamWritePreparationBenchmarks`
 - `QuicApplicationSendPriorityBenchmarks`

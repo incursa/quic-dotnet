@@ -64,11 +64,13 @@ public sealed class REQ_QUIC_RFC9002_S3_0010
             .OfType<QuicConnectionSendDatagramEffect>()
             .ToArray();
         Assert.NotEmpty(probeEffects);
-        KeyValuePair<QuicConnectionSentPacketKey, QuicConnectionSentPacket> probeTrackedPacket = Assert.Single(
-            runtime.SendRuntime.SentPackets,
-            entry => entry.Key.PacketNumberSpace == QuicPacketNumberSpace.Handshake
-                && entry.Value.ProbePacket);
-        ReadOnlyMemory<byte> probeDatagram = probeTrackedPacket.Value.PacketBytes;
+        Assert.True(runtime.SendRuntime.SentPackets.ContainsKey(originalTrackedPacket.Key));
+        Assert.All(probeEffects, effect => Assert.Single(runtime.SendRuntime.SentPackets.Values,
+            packet => packet.PacketNumberSpace == QuicPacketNumberSpace.Handshake && packet.ProbePacket
+                && packet.PacketBytes.Span.SequenceEqual(effect.Datagram.Span)));
+        ReadOnlyMemory<byte> probeDatagram = probeEffects[0].Datagram;
+        var probeTrackedPacket = Assert.Single(runtime.SendRuntime.SentPackets,
+            entry => entry.Value.ProbePacket && entry.Value.PacketBytes.Span.SequenceEqual(probeDatagram.Span));
         Assert.Contains(
             probeEffects,
             sendEffect => sendEffect.Datagram.Span.SequenceEqual(probeDatagram.Span));

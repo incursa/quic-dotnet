@@ -140,11 +140,9 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
                 out _,
                 out _)));
 
-        QuicConnectionSendDatagramEffect sendEffect = Assert.Single(
-            sendEffects,
-            sendEffect => runtime.SendRuntime.SentPackets.Values.Any(
-                packet => packet.ProbePacket
-                    && packet.PacketBytes.Span.SequenceEqual(sendEffect.Datagram.Span)));
+        Assert.All(sendEffects, probe => Assert.Single(runtime.SendRuntime.SentPackets.Values,
+            packet => packet.ProbePacket && packet.PacketBytes.Span.SequenceEqual(probe.Datagram.Span)));
+        QuicConnectionSendDatagramEffect sendEffect = sendEffects[0];
         Assert.True(coordinator.TryOpenHandshakePacket(
             sendEffect.Datagram.Span,
             handshakeMaterial,
@@ -257,9 +255,9 @@ public sealed class REQ_QUIC_RFC9002_S6P2P4_0004
             Assert.True(frame.CryptoData.SequenceEqual(handshakeCrypto));
         }
 
-        // The second probe supersedes the first for the same CRYPTO range.
-        Assert.Contains(runtime.SendRuntime.SentPackets.Values,
-            packet => packet.ProbePacket && packet.PacketBytes.Span.SequenceEqual(sendEffects[1].Datagram.Span));
+        // Either fresh packet can be acknowledged, even for the same CRYPTO range.
+        Assert.All(sendEffects, probe => Assert.Single(runtime.SendRuntime.SentPackets.Values,
+            packet => packet.ProbePacket && packet.PacketBytes.Span.SequenceEqual(probe.Datagram.Span)));
     }
 
     [Fact]
