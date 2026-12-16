@@ -36,7 +36,8 @@ internal static class QuicS13ApplicationSendDelayTestSupport
         ulong? localMaxDatagramFrameSize = null,
         ulong? peerMaxDatagramFrameSize = null,
         int maximumInboundDatagramQueueSize = 1024,
-        bool enableInitialPeerUsableConnectionId = false)
+        bool enableInitialPeerUsableConnectionId = false,
+        ulong? peerMaxStreamDataBidiRemote = null)
     {
         byte[] localHandshakePrivateKey = CreateScalar(0x11);
         QuicTransportParameters localTransportParameters = QuicPostHandshakeTicketTestSupport.CreateBootstrapLocalTransportParameters();
@@ -49,7 +50,7 @@ internal static class QuicS13ApplicationSendDelayTestSupport
             InitialSourceConnectionId = [0x0A, 0x0B, 0x0C],
             InitialMaxData = peerInitialMaxData ?? connectionSendLimit,
             InitialMaxStreamDataBidiLocal = Math.Max(localBidirectionalSendLimit, 64UL),
-            InitialMaxStreamDataBidiRemote = Math.Max(localBidirectionalSendLimit, 64UL),
+            InitialMaxStreamDataBidiRemote = peerMaxStreamDataBidiRemote ?? Math.Max(localBidirectionalSendLimit, 64UL),
             InitialMaxStreamDataUni = Math.Max(localBidirectionalSendLimit, 64UL),
             ActiveConnectionIdLimit = peerActiveConnectionIdLimit,
             MaxDatagramFrameSize = peerMaxDatagramFrameSize,

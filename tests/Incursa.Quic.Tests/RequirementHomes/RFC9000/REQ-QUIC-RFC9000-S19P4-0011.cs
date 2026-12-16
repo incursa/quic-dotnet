@@ -18,7 +18,8 @@ public sealed class REQ_QUIC_RFC9000_S19P4_0011
             new QuicResetStreamFrame(streamId: 1, applicationProtocolErrorCode: 0x55, finalSize: 4),
             out QuicMaxDataFrame maxDataFrame,
             out QuicTransportErrorCode errorCode));
-        Assert.Equal(default, maxDataFrame);
+        Assert.Equal(64UL + 4UL, maxDataFrame.MaximumData);
+        Assert.Equal(maxDataFrame.MaximumData, state.ConnectionReceiveLimit);
         Assert.Equal(default, errorCode);
 
         Assert.True(state.TryGetStreamSnapshot(1, out QuicConnectionStreamSnapshot snapshot));

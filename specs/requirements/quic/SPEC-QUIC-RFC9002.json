@@ -1869,13 +1869,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §6.2 RFC9002-S6.2-B2-P1-S1",
@@ -2642,13 +2645,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §6.2.3 RFC9002-S6.2.3-B3-P2-S1",
@@ -2675,13 +2681,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §6.2.4 RFC9002-S6.2.4-B2-P1-S1",
@@ -2706,13 +2715,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §6.2.4 RFC9002-S6.2.4-B2-P1-S2",
@@ -2735,13 +2747,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §6.2.4 RFC9002-S6.2.4-B2-P1-S3",
@@ -2766,13 +2781,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §6.2.4 RFC9002-S6.2.4-B3-P2-S1",
@@ -2803,13 +2821,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §6.2.4 RFC9002-S6.2.4-B5-P4-S1",
@@ -2832,13 +2853,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §6.2.4 RFC9002-S6.2.4-B5-P4-S2",
@@ -2861,13 +2885,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §6.2.4 RFC9002-S6.2.4-B5-P4-S3",
@@ -2890,13 +2917,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §6.2.4 RFC9002-S6.2.4-B6-P5-S3",
@@ -2921,13 +2951,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §6.2.4 RFC9002-S6.2.4-B7-P6-S1",
@@ -4379,13 +4412,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §7.7 RFC9002-S7.7-B2-P1-S1",
@@ -4408,13 +4444,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §7.7 RFC9002-S7.7-B3-P2-S2",
@@ -4437,13 +4476,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §7.7 RFC9002-S7.7-B3-P2-S3",
@@ -4468,13 +4510,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §7.7 RFC9002-S7.7-B3-P2-S4",
@@ -4497,13 +4542,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §7.7 RFC9002-S7.7-B5-P4-S2",
@@ -4556,13 +4604,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0005"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0005"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0005"
         ],
         "upstream_refs": [
           "RFC 9002 §7.8 RFC9002-S7.8-B3-P2-S2",
@@ -4942,13 +4993,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.2 RFC9002-SA.2-B3-P0-S2",
@@ -4973,13 +5027,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.2 RFC9002-SA.2-B4-P0-S3",
@@ -5002,13 +5059,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.2 RFC9002-SA.2-B5-P0-S2",
@@ -5031,13 +5091,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.2 RFC9002-SA.2-B6-P0-S2",
@@ -5062,13 +5125,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.2 RFC9002-SA.2-B7-P0-S1",
@@ -5277,13 +5343,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.7 RFC9002-SA.7-B2-P1-S1",
@@ -5309,13 +5378,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.7 RFC9002-SA.7-B4-P0-S1",
@@ -5340,13 +5412,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.7 RFC9002-SA.7-B4-P0-S1",
@@ -5371,13 +5446,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.7 RFC9002-SA.7-B4-P0-S1",
@@ -5402,13 +5480,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.7 RFC9002-SA.7-B4-P0-S1",
@@ -5433,13 +5514,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.7 RFC9002-SA.7-B4-P0-S1",
@@ -5464,13 +5548,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.7 RFC9002-SA.7-B4-P0-S1",
@@ -5495,13 +5582,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.7 RFC9002-SA.7-B4-P0-S1",
@@ -5526,13 +5616,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.7 RFC9002-SA.7-B4-P0-S1",
@@ -5558,13 +5651,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.8 RFC9002-SA.8-B5-P0-S1",
@@ -5589,13 +5685,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.8 RFC9002-SA.8-B5-P0-S1",
@@ -5620,13 +5719,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.8 RFC9002-SA.8-B5-P0-S1",
@@ -5651,13 +5753,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.8 RFC9002-SA.8-B5-P0-S1",
@@ -5710,13 +5815,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.8 RFC9002-SA.8-B5-P0-S1",
@@ -5898,13 +6006,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.10 RFC9002-SA.10-B2-P1-S1",
@@ -5930,13 +6041,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.10 RFC9002-SA.10-B4-P0-S1",
@@ -5962,13 +6076,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.10 RFC9002-SA.10-B4-P0-S1",
@@ -5993,13 +6110,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9002-0001"
+          "ARC-QUIC-RFC9002-0001",
+          "ARC-QUIC-RFC9002-0006"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9002-0001"
+          "WI-QUIC-RFC9002-0001",
+          "WI-QUIC-RFC9002-0006"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9002-0001"
+          "VER-QUIC-RFC9002-0001",
+          "VER-QUIC-RFC9002-0006"
         ],
         "upstream_refs": [
           "RFC 9002 §A.10 RFC9002-SA.10-B4-P0-S1",

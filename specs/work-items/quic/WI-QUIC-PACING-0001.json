@@ -1,0 +1,37 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "WI-QUIC-PACING-0001",
+  "artifact_type": "work_item",
+  "title": "Clock-based pacing of queued QUIC sends",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0366",
+    "REQ-QUIC-CRT-0367",
+    "REQ-QUIC-CRT-0368",
+    "REQ-QUIC-CRT-0369",
+    "REQ-QUIC-CRT-0370",
+    "REQ-QUIC-CRT-0371",
+    "REQ-QUIC-CRT-0372",
+    "REQ-QUIC-CRT-0373"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PACING",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "design_links": [
+    "ARC-QUIC-PACING-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-PACING-0001"
+  ],
+  "summary": "Clock-based pacing of queued QUIC sends",
+  "planned_changes": "Enforce a shared clock-based budget on queued application writes and arm or retire the application timer with the remaining work.",
+  "verification_plan": "Fake clock runtime tests, generated time and credit boundaries, and a permanent pacing benchmark.",
+  "out_of_scope": [
+    "Pacing individual immediate writes that bypass the application queue",
+    "Changing the selected congestion controller"
+  ]
+}

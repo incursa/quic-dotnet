@@ -299,6 +299,7 @@ internal sealed partial class QuicConnectionRuntime :
     private bool scheduledPeerStreamCapacityReleaseEventPending;
     private bool scheduledFlowControlCreditUpdatePending;
     private long? pendingApplicationSendDelayDueTicks;
+    private QuicApplicationPacer applicationPacer = new();
     private bool hasObservedCurrentOneRttKeyPhasePacketNumber;
     private bool pendingClientHandshakeAckProbeOnPto;
     private long? pendingPathMtuProbeDueTicks;

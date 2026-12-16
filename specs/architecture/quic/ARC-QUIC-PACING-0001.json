@@ -1,0 +1,35 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "ARC-QUIC-PACING-0001",
+  "artifact_type": "architecture",
+  "title": "Clock-based pacing of queued QUIC sends",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0366",
+    "REQ-QUIC-CRT-0367",
+    "REQ-QUIC-CRT-0368",
+    "REQ-QUIC-CRT-0369",
+    "REQ-QUIC-CRT-0370",
+    "REQ-QUIC-CRT-0371",
+    "REQ-QUIC-CRT-0372",
+    "REQ-QUIC-CRT-0373"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PACING",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "purpose": "Limit bursts across repeated application scheduler invocations and give deferred data a deterministic wake-up.",
+  "design_summary": "Use a per-path token bucket capped at the initial congestion window in bytes. Reserve room for one path datagram before an ordinary queue flush and debit its actual protected length on successful admission. Refill using the congestion window, smoothed RTT and pacing gain. Reuse the application send delay timer. Do not gate ACK-only sends or timeout probes.",
+  "key_components": [
+    "QuicApplicationPacer.cs",
+    "QuicConnectionRuntime.Streams.cs",
+    "QuicConnectionRuntime.Routing.cs"
+  ],
+  "edge_cases_and_constraints": [
+    "Do not grant credit on a backward clock or during a second flush at the same timestamp.",
+    "Do not replace flow, congestion or amplification admission with pacing."
+  ]
+}

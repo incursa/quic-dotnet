@@ -159,7 +159,8 @@ public sealed class REQ_QUIC_RFC9000_0736
         Assert.True(runtime.StreamRegistry.Bookkeeping.TryGetStreamSnapshot(0, out QuicConnectionStreamSnapshot snapshot));
         Assert.Equal(QuicStreamReceiveState.Recv, snapshot.ReceiveState);
         Assert.Equal(325UL, snapshot.UniqueBytesReceived);
-        Assert.Equal(325UL, snapshot.AccountedBytesReceived);
+        Assert.Equal(82_693UL + 325UL, snapshot.AccountedBytesReceived);
+        Assert.Equal(snapshot.AccountedBytesReceived, runtime.StreamRegistry.Bookkeeping.ConnectionAccountedBytesReceived);
         Assert.Equal(0UL, snapshot.ReadOffset);
         Assert.Equal(325, snapshot.BufferedReadableBytes);
     }

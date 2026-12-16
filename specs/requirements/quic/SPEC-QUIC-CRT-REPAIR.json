@@ -1,0 +1,342 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "SPEC-QUIC-CRT-REPAIR",
+  "artifact_type": "specification",
+  "title": "Partial QUIC repairs and stream cancellation",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-REPAIR-0001",
+    "WI-QUIC-REPAIR-0001",
+    "VER-QUIC-REPAIR-0001"
+  ],
+  "capability": "repair",
+  "purpose": "Make progress after the send path shrinks while preserving delivery and flight accounting.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0354",
+      "title": "Datagram limit",
+      "statement": "When a retained STREAM payload no longer fits the selected path, the sender MUST rebuild it in packets that fit that path including protection overhead.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-REPAIR-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-REPAIR-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-REPAIR-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §14"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0354.cs::SmallerPath"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0354",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0355",
+      "title": "Stream offset continuity",
+      "statement": "Splitting a STREAM frame MUST preserve its stream ID, starting offset and every data byte in order without any gap or duplication.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-REPAIR-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-REPAIR-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-REPAIR-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §19.8"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0354.cs::StreamBoundaries"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0355",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0356",
+      "title": "Stream finality",
+      "statement": "The sender MUST preserve the original FIN only on the last fragment, including a FIN with no data at its original final offset.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-REPAIR-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-REPAIR-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-REPAIR-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §19.8"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0354.cs::StreamBoundaries"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0356",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0357",
+      "title": "Handshake data continuity",
+      "statement": "A split CRYPTO repair MUST preserve each byte at its original offset and encryption level, independently of piggybacked acknowledgments.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-REPAIR-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-REPAIR-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-REPAIR-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0354.cs::CryptoBoundaries"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0357",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0358",
+      "title": "Partial delivery",
+      "statement": "Acknowledging a repair fragment MUST retire only the information it carries while leaving undelivered sibling fragments eligible for repair.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-REPAIR-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-REPAIR-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-REPAIR-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0354.cs::FragmentLoss"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0358",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0359",
+      "title": "Late full delivery",
+      "statement": "Acknowledgment of a tracked source packet MUST cancel every queued remainder and prevent further repair of its fragments without removing their flight charges.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-REPAIR-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-REPAIR-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-REPAIR-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0354.cs::LateSource"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0359",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0360",
+      "title": "Mixed stream cancellation",
+      "statement": "After a stream reset, the sender MUST exclude that stream from pending and future repairs of a mixed payload and retain the other streams and their final offsets.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-REPAIR-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-REPAIR-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-REPAIR-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0354.cs::MixedReset"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0360",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0361",
+      "title": "Blocked repair",
+      "statement": "A path or congestion refusal MUST leave the original repair pending in its entirety with no portion reported as sent.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-REPAIR-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-REPAIR-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-REPAIR-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §14"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0354.cs::BlockedRepair"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0361",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0362",
+      "title": "Split probe",
+      "statement": "After a split probe, the sender MUST retain only the unsent remainder as pending work for the original packet, even on later loss of that packet.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-REPAIR-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-REPAIR-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-REPAIR-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9002 §6.2.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0354.cs::ProbeRemainder"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0362",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0363",
+      "title": "Migration of fragments",
+      "statement": "On migration the sender MUST preserve independently outstanding repair fragments and any queued remainder while dropping duplicate full-payload work.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-REPAIR-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-REPAIR-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-REPAIR-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §9.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0354.cs::MigrateParts"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0363",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0364",
+      "title": "Continuation ownership",
+      "statement": "The valid lifetime of a queued remainder MUST be tied to its packet number space, independent of the lifetime of the original packet buffers.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-REPAIR-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-REPAIR-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-REPAIR-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0354.cs::MigrateParts"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0364",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0365",
+      "title": "Invalid repair layout",
+      "statement": "The sender MUST leave the original plan intact if it cannot partition retained frames without losing or misclassifying information.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-REPAIR-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-REPAIR-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-REPAIR-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §13.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0354.cs::NoPartialOutput"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0365",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

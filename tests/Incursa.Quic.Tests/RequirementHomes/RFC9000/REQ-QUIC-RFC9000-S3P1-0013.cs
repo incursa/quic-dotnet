@@ -83,6 +83,7 @@ public sealed class REQ_QUIC_RFC9000_S3P1_0013
     public void TryAcknowledgeSendCompletion_EntersDataRecvdAtTheMaximumFinalSize()
     {
         QuicConnectionStreamState state = QuicConnectionStreamStateTestHelpers.CreateState(
+            connectionSendLimit: QuicVariableLengthInteger.MaxValue,
             localUnidirectionalSendLimit: QuicVariableLengthInteger.MaxValue,
             peerUnidirectionalStreamLimit: 8);
 

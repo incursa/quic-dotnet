@@ -31,7 +31,7 @@ public sealed class REQ_QUIC_RFC9000_0186
             out errorCode));
 
         Assert.Equal(default, errorCode);
-        Assert.Equal(34UL, maxDataFrame.MaximumData);
+        Assert.Equal(36UL, maxDataFrame.MaximumData);
 
         Assert.True(QuicStreamParser.TryParseStreamFrame(
             QuicStreamTestData.BuildStreamFrame(0x0E, 1, [0x44], offset: 4),

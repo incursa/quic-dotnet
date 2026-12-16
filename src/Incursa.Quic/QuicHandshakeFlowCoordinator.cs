@@ -2241,6 +2241,10 @@ internal sealed class QuicHandshakeFlowCoordinator
             int packetNumberLength = HandshakePacketNumberLength;
             int lengthFieldBytesWritten;
             Span<byte> lengthFieldBuffer = stackalloc byte[QuicVariableLengthInteger.MaxEncodedLength];
+            if (!QuicVariableLengthInteger.TryGetEncodedLength((ulong)token.Length, out int tokenLengthBytes))
+            {
+                return false;
+            }
 
             while (true)
             {
@@ -2254,7 +2258,7 @@ internal sealed class QuicHandshakeFlowCoordinator
                     + LongHeaderVersionLength
                     + 1 + destinationConnectionId.Length
                     + 1 + sourceConnectionId.Length
-                    + 1
+                    + tokenLengthBytes + token.Length
                     + lengthFieldBytesWritten
                     + packetNumberLength
                     + paddedPayloadLength

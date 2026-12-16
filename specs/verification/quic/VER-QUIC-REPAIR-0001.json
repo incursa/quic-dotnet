@@ -1,0 +1,44 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "VER-QUIC-REPAIR-0001",
+  "artifact_type": "verification",
+  "title": "Partial QUIC repairs and stream cancellation",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0354",
+    "REQ-QUIC-CRT-0355",
+    "REQ-QUIC-CRT-0356",
+    "REQ-QUIC-CRT-0357",
+    "REQ-QUIC-CRT-0358",
+    "REQ-QUIC-CRT-0359",
+    "REQ-QUIC-CRT-0360",
+    "REQ-QUIC-CRT-0361",
+    "REQ-QUIC-CRT-0362",
+    "REQ-QUIC-CRT-0363",
+    "REQ-QUIC-CRT-0364",
+    "REQ-QUIC-CRT-0365"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-REPAIR",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002",
+    "ARC-QUIC-REPAIR-0001",
+    "WI-QUIC-REPAIR-0001"
+  ],
+  "scope": "Delivery across retransmitted QUIC packets",
+  "verification_method": "Protected packet and sender tests, generated split and malformed layouts, and BenchmarkDotNet.",
+  "procedure": [
+    "Check Initial padding under RFC9000-S14-1-P1-S1-R01 with a token using a multi-byte encoded length. Account for the token in the 1200-byte datagram.",
+    "Shrink the path and inspect emitted data, final offsets and retained tails. Block and retry admission.",
+    "Exercise reordered source and fragment acknowledgment, probe, loss and migration. Reset one stream before and after queueing.",
+    "Vary offsets, lengths and available bytes. Reject invalid layouts without sending a prefix."
+  ],
+  "expected_result": "Only missing data remains repairable and each emitted packet fits the selected path.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0354.cs",
+    "benchmarks/QuicTransportSchedulingBenchmarks.cs"
+  ],
+  "status_summary": "The protected send, split, loss, late acknowledgment, cancellation and generated layout tests pass. SplitStreamRepair and RemoveResetStream exercise the corresponding paths in a benchmark smoke run."
+}

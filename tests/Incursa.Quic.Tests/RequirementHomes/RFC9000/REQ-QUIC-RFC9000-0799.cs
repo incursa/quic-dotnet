@@ -90,8 +90,8 @@ public sealed class REQ_QUIC_RFC9000_0799
             out errorCode));
 
         Assert.Equal(default, errorCode);
-        Assert.Equal(18UL, maxDataFrame.MaximumData);
-        Assert.Equal(18UL, state.ConnectionReceiveLimit);
+        Assert.Equal(21UL, maxDataFrame.MaximumData);
+        Assert.Equal(21UL, state.ConnectionReceiveLimit);
         Assert.True(state.TryGetStreamSnapshot(1, out QuicConnectionStreamSnapshot snapshot));
         Assert.True(snapshot.HasFinalSize);
         Assert.Equal(5UL, snapshot.FinalSize);
