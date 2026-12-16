@@ -80,6 +80,15 @@
           "connection-runtime-state-machine.md",
           "RFC 9000 Section 9",
           "RFC 9000 Section 10"
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0001.cs::RuntimeRejectsASecondDedicatedOwnerConsumer"
         ]
       },
       "notes": [
@@ -129,7 +138,18 @@
       "statement": "The implementation MUST preserve one serialized protocol state ownership and ordering model per connection, even when packet opening, frame dispatch, send planning, stream bookkeeping, recovery, path validation, TLS transcript processing, and effect emission are delegated to internal components.",
       "notes": [
         "Internal helpers may own specialized work, but they must feed one ordered connection-state owner."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0004.cs::RuntimePreservesOneSerializedProtocolStateOwnerAcrossDelegatedComponents"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0005",
@@ -137,7 +157,18 @@
       "statement": "Connection transitions MUST return explicit effects instead of performing socket I/O, shared-registry mutation, or timer registration inline.",
       "notes": [
         "Effect-returning transitions are the primary test seam for the runtime."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0005.cs::ConnectionTransitionsReturnExplicitEndpointAndTimerEffects"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0006",
@@ -146,7 +177,20 @@
       "notes": [
         "This is the recommended production profile for high connection density.",
         "The purpose is to avoid one background task and one timer object per live connection."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0006.cs::HostRoutesTheSameHandleToTheSameShardEveryTime",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0006.cs::HostRejectsNonPositiveShardCounts",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0006.cs::HostRejectsDuplicateHandleOwnership"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0007",
@@ -159,7 +203,18 @@
     {
       "id": "REQ-QUIC-CRT-0008",
       "title": "Preserve one semantics across execution profiles",
-      "statement": "All execution profiles MUST preserve the same single-owner ordering semantics, state transitions, and externally visible protocol behavior."
+      "statement": "All execution profiles MUST preserve the same single-owner ordering semantics, state transitions, and externally visible protocol behavior.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0008.cs::DedicatedAndShardedOwnersApplyTheSameConnectionTransition"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0009",
@@ -168,12 +223,34 @@
       "notes": [
         "Connection IDs can be issued, retired, and replaced during the life of a connection.",
         "A stable connection handle prevents route-table churn from becoming state migration inside the runtime."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0009.cs::EndpointRouteKeyChurnDoesNotChangeTheStableConnectionHandle"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0010",
       "title": "Restrict concurrency to endpoint boundaries",
-      "statement": "Concurrent access MUST be confined to endpoint-shared registries and queues rather than to connection-owned path, lifecycle, timer, or stream state."
+      "statement": "Concurrent access MUST be confined to endpoint-shared registries and queues rather than to connection-owned path, lifecycle, timer, or stream state.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0010.cs::PathLifecycleTimerAndStreamStateFieldsDoNotUseConcurrentCollections"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0011",
@@ -252,13 +329,15 @@
       ],
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-CRT-0003"
+          "ARC-QUIC-CRT-0003",
+          "ARC-QUIC-CRT-0001"
         ],
         "implemented_by": [
           "WI-QUIC-CRT-0003"
         ],
         "verified_by": [
-          "VER-QUIC-CRT-0003"
+          "VER-QUIC-CRT-0003",
+          "VER-QUIC-CRT-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0014.cs::EndpointSharedRouteAndTokenRegistriesUseConcurrentDictionaries",
@@ -322,12 +401,34 @@
       "notes": [
         "In .NET terms this maps to `SingleReader = true` and `SingleWriter = false`.",
         "Use `AllowSynchronousContinuations = false` unless a narrower choice is explicitly proven safe."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0017.cs::RunAsyncProcessesInboxEventsInPostedOrder"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0018",
       "title": "Serialize all connection-affecting inputs through queues",
-      "statement": "Network input, timer input, and local API input MUST all become queued events before they affect connection-owned state."
+      "statement": "Network input, timer input, and local API input MUST all become queued events before they affect connection-owned state.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0018.cs::MultipleProducersCanEnqueueWithoutMutatingConnectionStateInline"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0019",
@@ -340,7 +441,18 @@
       "statement": "The high-density profile MUST assign each stable connection handle to one shard for its entire lifetime.",
       "notes": [
         "Route-table changes and connection-ID changes should update the handle-to-route mapping, not the owner."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0020.cs::ASingleConnectionStaysOnTheSameShardAcrossConcurrentPosts"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0021",
@@ -1605,7 +1717,18 @@
     {
       "id": "REQ-QUIC-CRT-0093",
       "title": "Avoid per-connection background tasks in production",
-      "statement": "The production high-density profile MUST NOT require one background task per live connection."
+      "statement": "The production high-density profile MUST NOT require one background task per live connection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0093.cs::HighDensityHostDoesNotStartPerConnectionRuntimeConsumers"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0094",
@@ -1613,17 +1736,50 @@
       "statement": "The number of high-density execution shards SHOULD be configurable independently of the live-connection count.",
       "notes": [
         "This allows tuning for CPU count and expected traffic mix."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0094.cs::HostShardCountIsConfiguredIndependentlyOfConnectionCount"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0095",
       "title": "Post events without per-connection locks",
-      "statement": "Routine network, timer, and API event posting MUST avoid acquiring a per-connection lock in the hot path."
+      "statement": "Routine network, timer, and API event posting MUST avoid acquiring a per-connection lock in the hot path.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0095.cs::ConcurrentEventPostingUsesShardQueueWithoutConnectionLockFields"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0096",
       "title": "Keep concurrent collections out of connection-owned state",
-      "statement": "Connection-owned hot-path state MUST use plain fields and ordinary collections rather than concurrent collections."
+      "statement": "Connection-owned hot-path state MUST use plain fields and ordinary collections rather than concurrent collections.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0096.cs::RuntimeConcurrentCollectionsAreLimitedToCrossThreadApiRequestState"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0097",
