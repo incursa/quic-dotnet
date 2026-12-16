@@ -290,7 +290,9 @@ internal readonly record struct QuicConnectionRetransmissionPlan(
     byte[]? PlaintextPayloadOwner = null,
     byte[]? PacketBytesOwner = null,
     QuicBufferCopyLifetimeToken PlaintextPayloadLifetimeToken = default,
-    QuicBufferCopyLifetimeToken PacketBytesLifetimeToken = default);
+    QuicBufferCopyLifetimeToken PacketBytesLifetimeToken = default,
+    bool IsFragment = false,
+    int CryptoBytesSent = 0);
 
 internal readonly record struct QuicConnectionPendingSendReservation(ulong Sequence);
 
@@ -825,6 +827,18 @@ internal sealed class QuicConnectionSendRuntime
         QuicConnectionSentPacketKey rebuilt = new(source.PacketNumberSpace, packetNumber);
         var history = deliveryHistory ??= new QuicPacketDeliveryHistory();
         history.Link(source, sentPackets[rebuilt], sentPackets.ContainsKey(original), retransmissionQueue);
+        if (source.IsFragment && history.Copies(original) is { } originals)
+        {
+            // The fragments and queued remainder now own repair. The original still owns its flight debit.
+            foreach (var key in originals)
+            {
+                if (sentPackets.TryGetValue(key, out var packet) && packet.Retransmittable)
+                {
+                    outstandingSentStreamPacketIndex.Remove(packet);
+                    sentPackets[key] = packet with { Retransmittable = false, PlaintextPayload = default };
+                }
+            }
+        }
     }
 
     public bool TryAcknowledgePacket(
@@ -1219,11 +1233,8 @@ internal sealed class QuicConnectionSendRuntime
 
         foreach (KeyValuePair<QuicConnectionSentPacketKey, QuicConnectionSentPacket> entry in sentPackets)
         {
-            if (entry.Value.StreamId != streamId
-                && (entry.Value.StreamIds is null
-                    || entry.Value.StreamIds.Length != 1
-                    || entry.Value.StreamIds[0] != streamId)
-                || !entry.Value.Retransmittable)
+            if (!entry.Value.Retransmittable
+                || (entry.Value.StreamId != streamId && entry.Value.StreamIds?.Contains(streamId) != true))
             {
                 continue;
             }
@@ -1235,7 +1246,29 @@ internal sealed class QuicConnectionSendRuntime
         {
             foreach (QuicConnectionSentPacketKey key in updatedPacketKeys)
             {
-                sentPackets[key] = sentPackets[key] with { Retransmittable = false };
+                var packet = sentPackets[key];
+                if (packet.StreamIds is { Length: > 1 })
+                {
+                    if (!QuicRepairPayload.TryFilter(packet.PlaintextPayload.Span, streamId, out var bytes, out var ids))
+                    {
+                        continue;
+                    }
+
+                    outstandingSentStreamPacketIndex.Remove(packet);
+                    packet = packet with
+                    {
+                        PlaintextPayload = bytes,
+                        StreamId = ids.Length == 1 ? ids[0] : null,
+                        StreamIds = ids.Length == 1 ? null : ids,
+                    };
+                    outstandingSentStreamPacketIndex.Add(packet);
+                    sentPackets[key] = packet;
+                }
+                else
+                {
+                    sentPackets[key] = packet with { Retransmittable = false };
+                }
+
                 updated = true;
             }
         }

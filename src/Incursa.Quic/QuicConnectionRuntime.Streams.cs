@@ -742,7 +742,8 @@ internal sealed partial class QuicConnectionRuntime
                 out QuicConnectionStreamWritePreparation preparation,
                 out QuicDataBlockedFrame dataBlockedFrame,
                 out QuicStreamDataBlockedFrame streamDataBlockedFrame,
-                out QuicTransportErrorCode errorCode);
+                out QuicTransportErrorCode errorCode,
+                out bool blockedByStream);
             if (preparationStatus == QuicConnectionStreamWritePreparationStatus.Unavailable)
             {
                 CompleteStreamWriteRequestException(requestId, completion, errorCode != default
@@ -798,48 +799,39 @@ internal sealed partial class QuicConnectionRuntime
 
             if (preparationStatus == QuicConnectionStreamWritePreparationStatus.Blocked)
             {
-                if (dataBlockedFrame.MaximumData != 0 || streamDataBlockedFrame.MaximumStreamData != 0)
+                if (!completion.IsOversizedWrite)
                 {
-                    if (!completion.IsOversizedWrite)
+                    bool reusedCapacity =
+                        completion.EnsureOwnedStreamData(
+                            streamData.Span,
+                            streamDataSuffix.Span);
+                    int copiedBytes = checked(
+                        streamData.Length
+                        + streamDataSuffix.Length);
+                    QuicBufferCopyLifetimeToken lifetimeToken =
+                        TryPublishBufferCopyObservation(
+                        QuicBufferCopyPath.ApplicationWriteRequest,
+                        reusedCapacity
+                            ? QuicBufferCopyOperation.ReuseAndCopy
+                            : QuicBufferCopyOperation.Copy,
+                        QuicBufferCopyDecisionBoundary.StreamWriteRetry,
+                        requestId,
+                        copiedBytes,
+                        copiedBytes,
+                        (streamData.IsEmpty ? 0 : 1)
+                            + (streamDataSuffix.IsEmpty ? 0 : 1),
+                        copiedBytes,
+                        completion.OwnedStreamDataCapacity,
+                        trackTerminalRelease: !reusedCapacity);
+                    if (!reusedCapacity)
                     {
-                        bool reusedCapacity =
-                            completion.EnsureOwnedStreamData(
-                                streamData.Span,
-                                streamDataSuffix.Span);
-                        int copiedBytes = checked(
-                            streamData.Length
-                            + streamDataSuffix.Length);
-                        QuicBufferCopyLifetimeToken lifetimeToken =
-                            TryPublishBufferCopyObservation(
-                            QuicBufferCopyPath.ApplicationWriteRequest,
-                            reusedCapacity
-                                ? QuicBufferCopyOperation.ReuseAndCopy
-                                : QuicBufferCopyOperation.Copy,
-                            QuicBufferCopyDecisionBoundary.StreamWriteRetry,
-                            requestId,
-                            copiedBytes,
-                            copiedBytes,
-                            (streamData.IsEmpty ? 0 : 1)
-                                + (streamDataSuffix.IsEmpty ? 0 : 1),
-                            copiedBytes,
-                            completion.OwnedStreamDataCapacity,
-                            trackTerminalRelease: !reusedCapacity);
-                        if (!reusedCapacity)
-                        {
-                            completion.SetOwnedStreamDataLifetimeToken(
-                                in lifetimeToken);
-                        }
+                        completion.SetOwnedStreamDataLifetimeToken(
+                            in lifetimeToken);
                     }
-                    QueuePendingStreamWriteRetry(requestId, completion);
-                    _ = TryEmitFlowControlBlockedSignal(dataBlockedFrame, streamDataBlockedFrame, ref effects);
-                    return true;
                 }
-
-                CompleteStreamWriteRequestException(
-                    requestId,
-                    completion,
-                    new InvalidOperationException("The stream write could not be committed."));
-                return false;
+                QueuePendingStreamWriteRetry(requestId, completion);
+                _ = TryEmitFlowControlBlockedSignal(blockedByStream, dataBlockedFrame, streamDataBlockedFrame, ref effects);
+                return true;
             }
 
             if (preparationStatus != QuicConnectionStreamWritePreparationStatus.Reserved)
@@ -1228,11 +1220,41 @@ internal sealed partial class QuicConnectionRuntime
         return true;
     }
 
+    private long? GetApplicationPacingDeadline(long nowTicks)
+    {
+        if (activePath is not { } path)
+        {
+            return null;
+        }
+
+        var identity = path.Identity;
+        ulong maximum = path.MaximumDatagramSizeState.MaximumDatagramSizeBytes;
+        if (TryGetPermittedPeerMigrationSendPath(out var migrating)
+            && TryGetCandidatePath(migrating, out var candidate))
+        {
+            identity = migrating;
+            maximum = candidate.MaximumDatagramSizeState.MaximumDatagramSizeBytes;
+        }
+
+        ulong delay = applicationPacer.GetDelayMicros(
+            identity,
+            GetElapsedMicros(nowTicks),
+            maximum,
+            sendRuntime.FlowController.CongestionControlState.CongestionWindowBytes,
+            sendRuntime.RttEstimator.SmoothedRttMicros);
+        return delay == 0 ? null : SaturatingAdd(nowTicks, ConvertMicrosToTicks(delay));
+    }
+
+    private long NextQueuedSendDeadline(long nowTicks)
+        => GetApplicationPacingDeadline(nowTicks)
+            ?? SaturatingAdd(nowTicks, ConvertMicrosToTicks(ApplicationSendDelayMicros));
+
     private bool TryFlushFragmentedQueuedApplicationSend(
         PendingApplicationSendRequest queuedWrite,
         QuicStreamFrame queuedFrame,
         int fragmentDataLength,
         long nowTicks,
+        bool probePacket,
         ref QuicConnectionEffectAccumulator effects,
         out Exception? exception)
     {
@@ -1293,7 +1315,7 @@ internal sealed partial class QuicConnectionRuntime
                 fragmentPayloadLifetimeToken,
                 "The connection runtime could not protect the queued stream write packet.",
                 QueuedStreamWriteSendBlockedMessage,
-                probePacket: false,
+                probePacket,
                 streamId: queuedWrite.StreamId,
                 streamIds: null,
                 ref effects,
@@ -1366,8 +1388,13 @@ internal sealed partial class QuicConnectionRuntime
             sendEffectStartedTimestamp);
 
         long timerEffectsStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
+        if (!probePacket)
+        {
+            applicationPacer.RecordSend(protectedPacket.Length);
+        }
+
         pendingApplicationSendDelayDueTicks = applicationSendQueue.Count > 0
-            ? SaturatingAdd(nowTicks, ConvertMicrosToTicks(ApplicationSendDelayMicros))
+            ? NextQueuedSendDeadline(nowTicks)
             : null;
         AppendLifecycleTimerEffects(ref effects);
         QuicMetrics.RecordApplicationSendPhaseTime(
@@ -1483,9 +1510,7 @@ internal sealed partial class QuicConnectionRuntime
 
         if (applicationSendQueue.Count == 1)
         {
-            pendingApplicationSendDelayDueTicks = SaturatingAdd(
-                nowTicks,
-                ConvertMicrosToTicks(ApplicationSendDelayMicros));
+            pendingApplicationSendDelayDueTicks = NextQueuedSendDeadline(nowTicks);
         }
 
         LogApplicationSend(
@@ -1524,9 +1549,7 @@ internal sealed partial class QuicConnectionRuntime
 
         if (applicationSendQueue.Count == 1)
         {
-            pendingApplicationSendDelayDueTicks = SaturatingAdd(
-                nowTicks,
-                ConvertMicrosToTicks(ApplicationSendDelayMicros));
+            pendingApplicationSendDelayDueTicks = NextQueuedSendDeadline(nowTicks);
         }
 
         AppendLifecycleTimerEffects(ref effects);
@@ -1633,6 +1656,14 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
+        if (!probePacket && GetApplicationPacingDeadline(nowTicks) is long due)
+        {
+            pendingApplicationSendDelayDueTicks = due;
+            AppendLifecycleTimerEffects(ref effects);
+            exception = new InvalidOperationException(QueuedStreamWriteSendBlockedMessage);
+            return false;
+        }
+
         bool observeApplicationSendTurn =
             publishTurnEvidence && HasApplicationSendTurnObservation();
         bool observeApplicationSendBatch = HasApplicationSendBatchObservation();
@@ -1706,6 +1737,7 @@ internal sealed partial class QuicConnectionRuntime
                             onlyQueuedWriteFrame,
                             sendPlan.FragmentDataLength,
                             nowTicks,
+                            probePacket,
                             ref effects,
                             out exception))
                     {
@@ -1793,6 +1825,7 @@ internal sealed partial class QuicConnectionRuntime
                                 nextQueuedWriteFrame,
                                 nextWritePlan.FragmentDataLength,
                                 nowTicks,
+                                probePacket,
                                 ref effects,
                                 out exception))
                         {
@@ -1871,6 +1904,7 @@ internal sealed partial class QuicConnectionRuntime
                             firstSelectedWriteFrame,
                             sendPlan.FragmentDataLength,
                             nowTicks,
+                            probePacket,
                             ref effects,
                             out exception))
                     {
@@ -2057,16 +2091,14 @@ internal sealed partial class QuicConnectionRuntime
                         QuicBufferReleaseReason.CopiedToNextOwner);
             }
 
-            if (applicationSendQueue.Count == 0)
+            if (!probePacket)
             {
-                pendingApplicationSendDelayDueTicks = null;
+                applicationPacer.RecordSend(protectedPacket.Length);
             }
-            else
-            {
-                pendingApplicationSendDelayDueTicks = SaturatingAdd(
-                    nowTicks,
-                    ConvertMicrosToTicks(ApplicationSendDelayMicros));
-            }
+
+            pendingApplicationSendDelayDueTicks = applicationSendQueue.Count == 0
+                ? null
+                : NextQueuedSendDeadline(nowTicks);
 
             AppendSendDatagramEffect(ref effects,
                 sendPathIdentity,
@@ -3114,6 +3146,7 @@ internal sealed partial class QuicConnectionRuntime
     }
 
     private bool TryEmitFlowControlBlockedSignal(
+        bool blockedByStream,
         QuicDataBlockedFrame dataBlockedFrame,
         QuicStreamDataBlockedFrame streamDataBlockedFrame,
         ref QuicConnectionEffectAccumulator effects)
@@ -3123,9 +3156,9 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        if (dataBlockedFrame.MaximumData != 0)
+        QuicMetrics.RecordFlowControlBlocked(tlsState.Role);
+        if (!blockedByStream)
         {
-            QuicMetrics.RecordFlowControlBlocked(tlsState.Role);
             EmitDiagnostic(ref effects, QuicDiagnostics.FlowControlBlocked(dataBlockedFrame));
             return TrySendFlowControlBlockedSignal(
                 dataBlockedFrame,
@@ -3134,18 +3167,12 @@ internal sealed partial class QuicConnectionRuntime
                 ref effects);
         }
 
-        if (streamDataBlockedFrame.MaximumStreamData != 0)
-        {
-            QuicMetrics.RecordFlowControlBlocked(tlsState.Role);
-            EmitDiagnostic(ref effects, QuicDiagnostics.FlowControlBlocked(streamDataBlockedFrame));
-            return TrySendFlowControlBlockedSignal(
-                streamDataBlockedFrame,
-                "The connection runtime could not protect the stream-data-blocked packet.",
-                "The connection cannot send the stream-data-blocked packet.",
-                ref effects);
-        }
-
-        return false;
+        EmitDiagnostic(ref effects, QuicDiagnostics.FlowControlBlocked(streamDataBlockedFrame));
+        return TrySendFlowControlBlockedSignal(
+            streamDataBlockedFrame,
+            "The connection runtime could not protect the stream-data-blocked packet.",
+            "The connection cannot send the stream-data-blocked packet.",
+            ref effects);
     }
 
     private bool TryEmitStreamsBlockedSignal(
@@ -5011,132 +5038,18 @@ internal sealed partial class QuicConnectionRuntime
         }
 
         ulong sentAtMicros = GetElapsedMicros(nowTicks);
-        if (probePacket)
-        {
-            if (!TryDequeuePreferredProbeRetransmission(
-                    packetNumberSpace,
-                    out QuicConnectionRetransmissionPlan probeRetransmission))
-            {
-                return false;
-            }
-
-            ReadOnlyMemory<byte> datagram = probeRetransmission.PacketBytes;
-            bool rebuildableCryptoRetransmission = TryGetCryptoRetransmissionProtectionLevel(
-                probeRetransmission,
-                out QuicTlsEncryptionLevel cryptoProtectionLevel);
-            ulong rebuiltPacketNumber = default;
-            byte[] rebuiltDatagram = [];
-            ReadOnlyMemory<byte> rebuiltApplicationPayload = default;
-            bool rebuildableApplicationRetransmission =
-                !rebuildableCryptoRetransmission
-                && probeRetransmission.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData;
-            bool hasPiggybackedAck = false;
-            QuicAckFrame piggybackedAckFrame = null!;
-            if ((rebuildableCryptoRetransmission
-                    && !TryBuildCryptoRetransmissionPacket(
-                        probeRetransmission,
-                        sentAtMicros,
-                        out _,
-                        out rebuiltPacketNumber,
-                        out rebuiltDatagram,
-                        out hasPiggybackedAck,
-                        out piggybackedAckFrame))
-                || (rebuildableApplicationRetransmission
-                    && !TryBuildApplicationRetransmissionPacket(
-                        probeRetransmission,
-                        ref effects,
-                        out rebuiltPacketNumber,
-                        out rebuiltDatagram,
-                        out rebuiltApplicationPayload)))
-            {
-                sendRuntime.QueueRetransmission(probeRetransmission);
-                return false;
-            }
-
-            if (rebuildableCryptoRetransmission
-                || rebuildableApplicationRetransmission)
-            {
-                datagram = rebuiltDatagram;
-            }
-
-            if (datagram.IsEmpty)
-            {
-                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
-                    probeRetransmission,
-                    (IQuicBufferCopyOperationObserver)this,
-                    QuicBufferReleaseReason.Failed);
-                return false;
-            }
-
-            if (!TryConsumeRetransmissionSendBudget(
-                    probeRetransmission.PacketNumberSpace,
-                    datagram.Length,
-                    probePacket,
-                    out QuicConnectionPathIdentity retransmissionPathIdentity))
-            {
-                sendRuntime.QueueRetransmission(probeRetransmission);
-                return false;
-            }
-
-            if (rebuildableCryptoRetransmission)
-            {
-                TrackCryptoRetransmissionSent(
-                    probeRetransmission,
-                    retransmissionPathIdentity,
-                    cryptoProtectionLevel,
-                    rebuiltPacketNumber,
-                    rebuiltDatagram,
-                    probePacket,
-                    ref effects);
-                MarkCryptoRetransmissionAckFrameSent(
-                    cryptoProtectionLevel,
-                    rebuiltPacketNumber,
-                    hasPiggybackedAck,
-                    piggybackedAckFrame,
-                    sentAtMicros);
-            }
-            else if (rebuildableApplicationRetransmission)
-            {
-                TrackApplicationRetransmissionSent(
-                    probeRetransmission,
-                    rebuiltPacketNumber,
-                    rebuiltDatagram,
-                    sentAtMicros,
-                    probePacket,
-                    probeRetransmission.StreamId,
-                    probeRetransmission.StreamIds,
-                    rebuiltApplicationPayload);
-            }
-            else
-            {
-                TrackRetransmissionPlanSent(
-                    retransmissionPathIdentity,
-                    probeRetransmission,
-                    sentAtMicros,
-                    probePacket,
-                    ref effects);
-            }
-
-            if (rebuildableCryptoRetransmission || rebuildableApplicationRetransmission)
-            {
-                QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
-                    probeRetransmission,
-                    (IQuicBufferCopyOperationObserver)this,
-                    QuicBufferReleaseReason.CopiedToNextOwner);
-            }
-
-            AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(
-                retransmissionPathIdentity,
-                datagram));
-            return true;
-        }
-
         bool sentAny = false;
         int remainingPlans = sendRuntime.PendingRetransmissionCount;
-
-        while (remainingPlans-- > 0
-            && sendRuntime.TryDequeueRetransmission(out QuicConnectionRetransmissionPlan retransmission))
+        while (remainingPlans-- > 0)
         {
+            QuicConnectionRetransmissionPlan retransmission;
+            if (!(probePacket
+                ? TryDequeuePreferredProbeRetransmission(packetNumberSpace, out retransmission)
+                : sendRuntime.TryDequeueRetransmission(out retransmission)))
+            {
+                break;
+            }
+
             if (retransmission.PacketNumberSpace != packetNumberSpace)
             {
                 sendRuntime.QueueRetransmission(retransmission);
@@ -5153,12 +5066,19 @@ internal sealed partial class QuicConnectionRuntime
             bool rebuildableApplicationRetransmission =
                 !rebuildableCryptoRetransmission
                 && retransmission.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData;
+            var selectedPath = SelectRetransmissionPath(packetNumberSpace, activePath.Value.Identity);
+            int maximumLength = GetRepairDatagramLimit(selectedPath);
+            byte[] remainingPayload = [];
+            int cryptoBytesSent = 0;
             bool hasPiggybackedAck = false;
             QuicAckFrame piggybackedAckFrame = null!;
             if ((rebuildableCryptoRetransmission
                     && !TryBuildCryptoRetransmissionPacket(
                         retransmission,
+                        ReadOnlySpan<byte>.Empty,
                         sentAtMicros,
+                        maximumLength,
+                        out cryptoBytesSent,
                         out _,
                         out rebuiltPacketNumber,
                         out rebuiltDatagram,
@@ -5167,6 +5087,8 @@ internal sealed partial class QuicConnectionRuntime
                 || (rebuildableApplicationRetransmission
                     && !TryBuildApplicationRetransmissionPacket(
                         retransmission,
+                        maximumLength,
+                        out remainingPayload,
                         ref effects,
                         out rebuiltPacketNumber,
                         out rebuiltDatagram,
@@ -5191,7 +5113,8 @@ internal sealed partial class QuicConnectionRuntime
                 continue;
             }
 
-            if (!TryConsumeRetransmissionSendBudget(
+            if (!TryConsumeSelectedRepairBudget(
+                    selectedPath,
                     retransmission.PacketNumberSpace,
                     datagram.Length,
                     probePacket,
@@ -5199,6 +5122,41 @@ internal sealed partial class QuicConnectionRuntime
             {
                 sendRuntime.QueueRetransmission(retransmission);
                 break;
+            }
+
+            // Install the tail only after admission. It retains the source number so a
+            // delayed ACK for the whole packet can cancel even a partially sent repair.
+            bool hasRemainder = remainingPayload.Length != 0 || cryptoBytesSent > 0;
+            if (hasRemainder)
+            {
+                retransmission = retransmission with { IsFragment = true };
+                if (rebuildableCryptoRetransmission)
+                {
+                    sendRuntime.QueueRetransmission(retransmission with { CryptoBytesSent = cryptoBytesSent });
+                }
+                else
+                {
+                    var tailIds = QuicRepairPayload.GetStreams(remainingPayload);
+                    sendRuntime.QueueRetransmission(retransmission with
+                    {
+                        PlaintextPayload = remainingPayload,
+                        StreamId = tailIds.Length == 1 ? tailIds[0] : null,
+                        StreamIds = tailIds.Length == 1 ? null : tailIds,
+                        PacketBytes = default,
+                        PacketBytesOwner = null,
+                        PacketBytesLifetimeToken = default,
+                        PlaintextPayloadOwner = null,
+                        PlaintextPayloadLifetimeToken = default,
+                    });
+                    var firstIds = QuicRepairPayload.GetStreams(rebuiltApplicationPayload.Span);
+                    retransmission = retransmission with
+                    {
+                        StreamId = firstIds.Length == 1 ? firstIds[0] : null,
+                        StreamIds = firstIds.Length == 1 ? null : firstIds,
+                    };
+                }
+
+                remainingPlans++;
             }
 
             if (rebuildableCryptoRetransmission)
@@ -5240,7 +5198,7 @@ internal sealed partial class QuicConnectionRuntime
                     ref effects);
             }
 
-            if (rebuildableCryptoRetransmission || rebuildableApplicationRetransmission)
+            if ((rebuildableCryptoRetransmission && !hasRemainder) || rebuildableApplicationRetransmission)
             {
                 QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
                     retransmission,
@@ -5262,19 +5220,10 @@ internal sealed partial class QuicConnectionRuntime
         return sentAny;
     }
 
-    private bool TryConsumeRetransmissionSendBudget(
+    private QuicConnectionPathIdentity SelectRetransmissionPath(
         QuicPacketNumberSpace packetNumberSpace,
-        int datagramLength,
-        bool probePacket,
-        out QuicConnectionPathIdentity pathIdentity)
+        QuicConnectionPathIdentity selectedPathIdentity)
     {
-        pathIdentity = default;
-        if (activePath is null)
-        {
-            return false;
-        }
-
-        QuicConnectionPathIdentity selectedPathIdentity = activePath.Value.Identity;
         if (packetNumberSpace is QuicPacketNumberSpace.Initial or QuicPacketNumberSpace.Handshake
             && TryGetMostRecentUnconfirmedServerCandidatePath(out QuicConnectionPathIdentity candidatePathIdentity))
         {
@@ -5284,6 +5233,55 @@ internal sealed partial class QuicConnectionRuntime
             && TryGetPermittedPeerMigrationSendPath(out QuicConnectionPathIdentity peerMigrationPathIdentity))
         {
             selectedPathIdentity = peerMigrationPathIdentity;
+        }
+
+        return selectedPathIdentity;
+    }
+
+    private int GetRepairDatagramLimit(QuicConnectionPathIdentity selectedPath)
+    {
+        if (activePath is not { } path)
+        {
+            return 0;
+        }
+
+        ulong limit = path.MaximumDatagramSizeState.MaximumDatagramSizeBytes;
+        if (path.Identity != selectedPath)
+        {
+            if (!TryGetCandidatePath(selectedPath, out var candidate))
+            {
+                return 0;
+            }
+
+            limit = candidate.MaximumDatagramSizeState.MaximumDatagramSizeBytes;
+        }
+
+        return (int)Math.Min(limit, int.MaxValue);
+    }
+
+    private bool TryConsumeRetransmissionSendBudget(
+        QuicPacketNumberSpace packetNumberSpace,
+        int datagramLength,
+        bool probePacket,
+        out QuicConnectionPathIdentity pathIdentity)
+    {
+        pathIdentity = default;
+        return activePath is { } path && TryConsumeSelectedRepairBudget(
+            SelectRetransmissionPath(packetNumberSpace, path.Identity),
+            packetNumberSpace, datagramLength, probePacket, out pathIdentity);
+    }
+
+    private bool TryConsumeSelectedRepairBudget(
+        QuicConnectionPathIdentity selectedPathIdentity,
+        QuicPacketNumberSpace packetNumberSpace,
+        int datagramLength,
+        bool probePacket,
+        out QuicConnectionPathIdentity pathIdentity)
+    {
+        pathIdentity = default;
+        if (activePath is null)
+        {
+            return false;
         }
 
         if (!sendRuntime.FlowController.CanSend(
@@ -5647,6 +5645,8 @@ internal sealed partial class QuicConnectionRuntime
                     initialRetransmission,
                     initialDestinationConnectionIdOverride,
                     sentAtMicros,
+                    int.MaxValue,
+                    out _,
                     out _,
                     out ulong rebuiltInitialPacketNumber,
                     out byte[] rebuiltInitialPacketBytes,
@@ -5837,6 +5837,7 @@ internal sealed partial class QuicConnectionRuntime
                     handshakeRetransmission,
                     out QuicTlsEncryptionLevel handshakeProtectionLevel)
                 || handshakeProtectionLevel != QuicTlsEncryptionLevel.Handshake
+                || handshakeRetransmission.CryptoBytesSent != 0
                 || !TryBuildHandshakeCryptoRetransmissionPacketWithDestinationOverride(
                     handshakeRetransmission,
                     handshakeDestinationConnectionIdOverride,
@@ -5847,6 +5848,8 @@ internal sealed partial class QuicConnectionRuntime
                     out QuicAckFrame handshakePiggybackedAckFrame)
                 || !TryBuildApplicationRetransmissionPacket(
                     applicationRetransmission,
+                    int.MaxValue,
+                    out _,
                     ref effects,
                     out ulong rebuiltApplicationPacketNumber,
                     out byte[] rebuiltApplicationPacketBytes,
@@ -5998,6 +6001,8 @@ internal sealed partial class QuicConnectionRuntime
             retransmission,
             ReadOnlySpan<byte>.Empty,
             nowMicros,
+            int.MaxValue,
+            out _,
             out packetProtectionLevel,
             out packetNumber,
             out protectedPacket,
@@ -6009,6 +6014,8 @@ internal sealed partial class QuicConnectionRuntime
         QuicConnectionRetransmissionPlan retransmission,
         ReadOnlySpan<byte> initialDestinationConnectionIdOverride,
         ulong nowMicros,
+        int maximumLength,
+        out int cryptoBytesSent,
         out QuicTlsEncryptionLevel packetProtectionLevel,
         out ulong packetNumber,
         out byte[] protectedPacket,
@@ -6020,6 +6027,7 @@ internal sealed partial class QuicConnectionRuntime
         hasPiggybackedAck = false;
         piggybackedAckFrame = null!;
 
+        cryptoBytesSent = 0;
         if (!TryGetCryptoRetransmissionProtectionLevel(retransmission, out packetProtectionLevel))
         {
             return false;
@@ -6031,6 +6039,8 @@ internal sealed partial class QuicConnectionRuntime
                 retransmission,
                 initialDestinationConnectionIdOverride,
                 nowMicros,
+                maximumLength,
+                out cryptoBytesSent,
                 out packetNumber,
                 out protectedPacket,
                 out hasPiggybackedAck,
@@ -6038,6 +6048,8 @@ internal sealed partial class QuicConnectionRuntime
             QuicTlsEncryptionLevel.Handshake => TryBuildHandshakeCryptoRetransmissionPacket(
                 retransmission,
                 nowMicros,
+                maximumLength,
+                out cryptoBytesSent,
                 out packetNumber,
                 out protectedPacket,
                 out hasPiggybackedAck,
@@ -6046,15 +6058,75 @@ internal sealed partial class QuicConnectionRuntime
         };
     }
 
+    private static bool TrySizeCryptoRepair(
+        int maximumLength,
+        int connectionIdBytes,
+        int tokenLength,
+        int alreadySent,
+        int dataLength,
+        ref ulong offset,
+        ref int ackLength,
+        out int length,
+        out int cryptoBytesSent)
+    {
+        cryptoBytesSent = 0;
+        length = 0;
+        if (maximumLength <= 0 || alreadySent < 0 || alreadySent >= dataLength
+            || offset > QuicVariableLengthInteger.MaxValue - (ulong)dataLength)
+        {
+            return false;
+        }
+
+        offset += (ulong)alreadySent;
+        int remaining = dataLength - alreadySent;
+        // Bound both variable-length fields by the selected datagram size.
+        if (!QuicVariableLengthInteger.TryGetEncodedLength((ulong)maximumLength, out int lengthWidth)
+            || !QuicVariableLengthInteger.TryGetEncodedLength(offset, out int offsetWidth))
+        {
+            return false;
+        }
+
+        int overhead = 1 + sizeof(uint) + 2 + connectionIdBytes + sizeof(uint)
+            + QuicInitialPacketProtection.AuthenticationTagLength + 2 * lengthWidth + 1 + offsetWidth;
+        if (tokenLength >= 0)
+        {
+            if (!QuicVariableLengthInteger.TryGetEncodedLength((ulong)tokenLength, out int tokenWidth))
+            {
+                return false;
+            }
+
+            overhead += tokenWidth + tokenLength;
+        }
+
+        int room = maximumLength - overhead;
+        if (room <= 0)
+        {
+            return false;
+        }
+
+        if (remaining > room - ackLength)
+        {
+            // Leave the ACK pending for independent delivery rather than stranding CRYPTO.
+            ackLength = 0;
+        }
+
+        length = Math.Min(remaining, room - ackLength);
+        cryptoBytesSent = length < remaining ? alreadySent + length : 0;
+        return true;
+    }
+
     private bool TryBuildInitialCryptoRetransmissionPacket(
         QuicConnectionRetransmissionPlan retransmission,
         ReadOnlySpan<byte> destinationConnectionIdOverride,
         ulong nowMicros,
+        int maximumLength,
+        out int cryptoBytesSent,
         out ulong packetNumber,
         out byte[] protectedPacket,
         out bool hasPiggybackedAck,
         out QuicAckFrame piggybackedAckFrame)
     {
+        cryptoBytesSent = 0;
         packetNumber = default;
         protectedPacket = [];
         hasPiggybackedAck = false;
@@ -6107,8 +6179,23 @@ internal sealed partial class QuicConnectionRuntime
 
             try
             {
+                if (!TrySizeCryptoRepair(
+                        maximumLength,
+                        destinationConnectionId.Length + longHeader.SourceConnectionId.Length,
+                        parsedRetryToken.Length,
+                        retransmission.CryptoBytesSent,
+                        cryptoPayload.Length,
+                        ref cryptoOffset,
+                        ref ackFramePayloadLength,
+                        out int length,
+                        out cryptoBytesSent))
+                {
+                    return false;
+                }
+
+                hasPiggybackedAck &= ackFramePayloadLength != 0;
                 return handshakeFlowCoordinator.TryBuildProtectedInitialPacketForRetransmission(
-                    cryptoPayload,
+                    cryptoPayload.AsSpan(retransmission.CryptoBytesSent, length),
                     cryptoOffset,
                     longHeader.DestinationConnectionId,
                     destinationConnectionId,
@@ -6133,11 +6220,14 @@ internal sealed partial class QuicConnectionRuntime
     private bool TryBuildHandshakeCryptoRetransmissionPacket(
         QuicConnectionRetransmissionPlan retransmission,
         ulong nowMicros,
+        int maximumLength,
+        out int cryptoBytesSent,
         out ulong packetNumber,
         out byte[] protectedPacket,
         out bool hasPiggybackedAck,
         out QuicAckFrame piggybackedAckFrame)
     {
+        cryptoBytesSent = 0;
         packetNumber = default;
         protectedPacket = [];
         hasPiggybackedAck = false;
@@ -6181,8 +6271,23 @@ internal sealed partial class QuicConnectionRuntime
                 out piggybackedAckFrame);
             try
             {
+                if (!TrySizeCryptoRepair(
+                        maximumLength,
+                        longHeader.DestinationConnectionId.Length + longHeader.SourceConnectionId.Length,
+                        -1,
+                        retransmission.CryptoBytesSent,
+                        cryptoPayload.Length,
+                        ref cryptoOffset,
+                        ref ackFramePayloadLength,
+                        out int length,
+                        out cryptoBytesSent))
+                {
+                    return false;
+                }
+
+                hasPiggybackedAck &= ackFramePayloadLength != 0;
                 return handshakeFlowCoordinator.TryBuildProtectedHandshakePacketForRetransmission(
-                    cryptoPayload,
+                    cryptoPayload.AsSpan(retransmission.CryptoBytesSent, length),
                     cryptoOffset,
                     longHeader.DestinationConnectionId,
                     longHeader.SourceConnectionId,
@@ -6425,6 +6530,8 @@ internal sealed partial class QuicConnectionRuntime
 
     private bool TryBuildApplicationRetransmissionPacket(
         QuicConnectionRetransmissionPlan retransmission,
+        int maximumLength,
+        out byte[] remainder,
         ref QuicConnectionEffectAccumulator effects,
         out ulong packetNumber,
         out byte[] protectedPacket,
@@ -6433,6 +6540,7 @@ internal sealed partial class QuicConnectionRuntime
         protectedPacket = [];
         packetNumber = default;
         plaintextPayload = default;
+        remainder = [];
 
         if (retransmission.PacketNumberSpace != QuicPacketNumberSpace.ApplicationData
             || !tlsState.OneRttProtectPacketProtectionMaterial.HasValue)
@@ -6474,6 +6582,18 @@ internal sealed partial class QuicConnectionRuntime
             {
                 openedPacket.Dispose();
             }
+        }
+
+        int room = maximumLength - 1 - CurrentPeerDestinationConnectionId.Length
+            - ApplicationPacketNumberLengthBytes - QuicInitialPacketProtection.AuthenticationTagLength;
+        if (plaintextPayload.Length > room)
+        {
+            if (!QuicRepairPayload.TryPartition(plaintextPayload.Span, room, out var first, out remainder))
+            {
+                return false;
+            }
+
+            plaintextPayload = first;
         }
 
         ulong minimumPacketNumberExclusive = retransmission.PacketNumber;

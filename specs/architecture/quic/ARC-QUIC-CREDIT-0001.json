@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "ARC-QUIC-CREDIT-0001",
+  "artifact_type": "architecture",
+  "title": "QUIC sender and receiver stream credit",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0374",
+    "REQ-QUIC-CRT-0375",
+    "REQ-QUIC-CRT-0376",
+    "REQ-QUIC-CRT-0377",
+    "REQ-QUIC-CRT-0378",
+    "REQ-QUIC-CRT-0379",
+    "REQ-QUIC-CRT-0380",
+    "REQ-QUIC-CRT-0381",
+    "REQ-QUIC-CRT-0382",
+    "REQ-QUIC-CRT-0383",
+    "REQ-QUIC-CRT-0384",
+    "REQ-QUIC-CRT-0385"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CREDIT",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "purpose": "Apply stream limits and aggregate offset limits while allowing repeated ranges and zero-valued grants.",
+  "design_summary": "Separate unique stream bytes from the sum of stream high water marks. Reserve the increment in highest offset under the stream-state lock. Release only that stream’s change on rollback. On receive, use the greatest observed end offset or final size for flow control. Track actual buffered data separately. Identify blocking scope explicitly even when both the stream ID and limit are zero.",
+  "key_components": [
+    "QuicConnectionStreamState.cs",
+    "QuicConnectionRuntime.Streams.cs",
+    "QuicConnectionStreamSnapshot.cs"
+  ],
+  "edge_cases_and_constraints": [
+    "Unfilled gaps consume connection credit. A retransmission within the reserved extent consumes none.",
+    "Stream zero and a zero limit are valid wire values.",
+    "A repeated reset cannot return consumed credit twice."
+  ]
+}

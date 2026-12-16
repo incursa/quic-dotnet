@@ -1,0 +1,42 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "ARC-QUIC-REPAIR-0001",
+  "artifact_type": "architecture",
+  "title": "Partial QUIC repairs and stream cancellation",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0354",
+    "REQ-QUIC-CRT-0355",
+    "REQ-QUIC-CRT-0356",
+    "REQ-QUIC-CRT-0357",
+    "REQ-QUIC-CRT-0358",
+    "REQ-QUIC-CRT-0359",
+    "REQ-QUIC-CRT-0360",
+    "REQ-QUIC-CRT-0361",
+    "REQ-QUIC-CRT-0362",
+    "REQ-QUIC-CRT-0363",
+    "REQ-QUIC-CRT-0364",
+    "REQ-QUIC-CRT-0365"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-REPAIR",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "purpose": "Make progress after the send path shrinks while preserving delivery and flight accounting.",
+  "design_summary": "Partition a retained payload only at a valid frame or data boundary. Keep the source number for the remaining plan. A sent fragment creates an independent delivery group beneath the source group. An ACK flows to descendants, never to a parent or sibling. Disable retransmission of superseded whole packets and keep their individual flight charges. Remove canceled STREAM frames from retained mixed payloads.",
+  "key_components": [
+    "QuicRepairPayload.cs",
+    "QuicPacketDeliveryHistory.cs",
+    "QuicConnectionSendRuntime.cs",
+    "QuicRetransmissionQueue.cs",
+    "QuicConnectionRuntime.Streams.cs"
+  ],
+  "edge_cases_and_constraints": [
+    "Adjust encoded offset and length widths on each fragment. Preserve empty FIN frames.",
+    "Keep complete payloads on the ordinary copy path. Do not associate unrelated sends by their bytes.",
+    "Trim historical packet numbers independently of the lifetime of queued data."
+  ]
+}

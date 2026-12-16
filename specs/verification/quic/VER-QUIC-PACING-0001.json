@@ -1,0 +1,39 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "VER-QUIC-PACING-0001",
+  "artifact_type": "verification",
+  "title": "Clock-based pacing of queued QUIC sends",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0366",
+    "REQ-QUIC-CRT-0367",
+    "REQ-QUIC-CRT-0368",
+    "REQ-QUIC-CRT-0369",
+    "REQ-QUIC-CRT-0370",
+    "REQ-QUIC-CRT-0371",
+    "REQ-QUIC-CRT-0372",
+    "REQ-QUIC-CRT-0373"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PACING",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002",
+    "ARC-QUIC-PACING-0001",
+    "WI-QUIC-PACING-0001"
+  ],
+  "scope": "Delivery across retransmitted QUIC packets",
+  "verification_method": "Fake clock runtime tests, generated time and credit boundaries, and a permanent pacing benchmark.",
+  "procedure": [
+    "Advance the clock through the refill boundary and retry at equal and decreasing timestamps.",
+    "Drain queued data repeatedly, check the next wake-up, ACK-only sends and probe admission.",
+    "Check path replacement, idle accumulation and cleanup of drained queues."
+  ],
+  "expected_result": "Queued data honors the shared burst limit, gets a fresh send opportunity when due and cannot starve standalone ACKs or probes.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0366.cs",
+    "benchmarks/QuicTransportSchedulingBenchmarks.cs"
+  ],
+  "status_summary": "The credit, clock, path replacement, probe and queued send timer tests pass. PacingDelay exercises the burst and refill path in a benchmark smoke run."
+}

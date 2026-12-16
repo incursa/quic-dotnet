@@ -11201,7 +11201,13 @@
         "verified_by": [
           "VER-QUIC-RFC9000-0001"
         ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S19-N11-P7-R-0001",
+          "requirement_version": 2
+        },
         "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/QuicWireLimitTests.cs::OpeningCredit",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-1291.cs::TryOpenLocalStream_AllowsOpeningWithinThePeerLimit",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-1291.cs::TryOpenLocalStream_BlocksOpeningPastThePeerLimit"
         ],
@@ -28246,8 +28252,8 @@
     },
     {
       "id": "REQ-QUIC-RFC9000-S19P11-0005",
-      "title": "This value MUST NOT exceed 260, as it is not possible to encode stream IDs larger than 262-1",
-      "statement": "This value MUST NOT exceed 260, as it is not possible to encode stream IDs larger than 262-1.",
+      "title": "Bound the MAX_STREAMS count",
+      "statement": "The Maximum Streams field of MAX_STREAMS MUST NOT exceed 2^60 streams.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -28268,7 +28274,13 @@
           "RFC 9000 §19.11 RFC9000-S19.11-B7-P0-S2",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-19.11"
         ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-RFC9000-S19P11-0005",
+          "requirement_version": 1
+        },
         "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/QuicWireLimitTests.cs::CountCeilings",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S19P11-0001.cs::FuzzMaxStreamsFrame_RoundTripsRepresentativeShapesAndRejectsTruncation",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S19P11-0001.cs::TryParseMaxStreamsFrame_ParsesAndFormatsBidirectionalAndUnidirectionalVariants",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S19P11-0006.cs::TryParseMaxStreamsFrame_RejectsValuesAboveTheEncodingLimit"
@@ -29112,8 +29124,8 @@
     },
     {
       "id": "REQ-QUIC-RFC9000-S19P14-0008",
-      "title": "This value MUST NOT exceed 260, as it is not possible to encode stream IDs larger than 262-1",
-      "statement": "This value MUST NOT exceed 260, as it is not possible to encode stream IDs larger than 262-1.",
+      "title": "Bound the STREAMS_BLOCKED count",
+      "statement": "The Maximum Streams field of STREAMS_BLOCKED MUST NOT exceed 2^60 streams.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -29137,7 +29149,13 @@
           "RFC 9000 §19.14 RFC9000-S19.14-B8-P0-S2",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-19.14"
         ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-RFC9000-S19P14-0008",
+          "requirement_version": 1
+        },
         "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/QuicWireLimitTests.cs::CountCeilings",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S19P14-0008.cs::TryParseStreamsBlockedFrame_AcceptsMaximumStreamsBelowTheAllowedLimit",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S19P14-0008.cs::TryParseStreamsBlockedFrame_RejectsMaximumStreamsAboveTheAllowedLimit",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S19P14-0008.cs::TryParseStreamsBlockedFrame_AcceptsMaximumStreamsAtTheAllowedLimit"
@@ -32988,8 +33006,8 @@
     },
     {
       "id": "REQ-QUIC-RFC9000-S19P6-0010",
-      "title": "The largest offset delivered on a stream -- the sum of the offset and data length -- MUST NOT...",
-      "statement": "The largest offset delivered on a stream -- the sum of the offset and data length -- MUST NOT exceed 262-1.",
+      "title": "Bound the CRYPTO end offset",
+      "statement": "The sum of Offset and Length in a CRYPTO frame MUST NOT exceed 2^62 - 1.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -33013,7 +33031,13 @@
           "RFC 9000 §19.6 RFC9000-S19.6-B11-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-19.6"
         ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-RFC9000-S19P6-0010",
+          "requirement_version": 1
+        },
         "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/QuicWireLimitTests.cs::OffsetCeilings",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S19P6-0010.cs::TryParseCryptoFrame_AcceptsFramesThatExactlyReachTheStreamCeiling",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S19P6-0010.cs::TryParseCryptoFrame_RejectsFramesThatPassTheStreamCeiling",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S19P6-0010.cs::TryParseCryptoFrame_AcceptsMaximumOffsetWhenLengthIsZero"
@@ -33819,8 +33843,8 @@
     },
     {
       "id": "REQ-QUIC-RFC9000-S19P8-0019",
-      "title": "The largest offset delivered on a stream -- the sum of the offset and data length -- MUST NOT...",
-      "statement": "The largest offset delivered on a stream -- the sum of the offset and data length -- MUST NOT exceed 262-1, as it is not possible to provide flow control credit for that data.",
+      "title": "Bound the STREAM end offset",
+      "statement": "The sum of the stream offset and data length in a STREAM frame MUST NOT exceed 2^62 - 1.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -33841,7 +33865,13 @@
           "RFC 9000 §19.8 RFC9000-S19.8-B16-P6-S2",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-19.8"
         ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-RFC9000-S19P8-0019",
+          "requirement_version": 1
+        },
         "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/QuicWireLimitTests.cs::OffsetCeilings",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S19P8-0019.cs::TryParseStreamFrame_AcceptsOffsetsThatExactlyReachTheStreamCeiling",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S19P8-0019.cs::TryParseStreamFrame_AcceptsOffsetsThatExactlyReachTheStreamCeilingWithoutALengthField",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S19P8-0019.cs::TryParseStreamFrame_AcceptsOffsetsAtTheStreamCeilingWhenLengthIsPresent",

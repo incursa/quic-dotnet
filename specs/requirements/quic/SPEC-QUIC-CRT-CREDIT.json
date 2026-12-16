@@ -1,0 +1,342 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "SPEC-QUIC-CRT-CREDIT",
+  "artifact_type": "specification",
+  "title": "QUIC sender and receiver stream credit",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-CREDIT-0001",
+    "WI-QUIC-CREDIT-0001",
+    "VER-QUIC-CREDIT-0001"
+  ],
+  "capability": "credit",
+  "purpose": "Apply stream limits and aggregate offset limits while allowing repeated ranges and zero-valued grants.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0374",
+      "title": "Respect peer flow control limits",
+      "statement": "An endpoint MUST NOT send data on any stream without ensuring that it is within the flow control limits set by its peer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §2.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0374.cs::ZeroCredit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S2-N2-P6-R-0001",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0375",
+      "title": "Blocked write ownership",
+      "statement": "A write blocked by a zero connection or stream limit MUST remain pending with its original bytes until allowed, canceled or terminated.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0374.cs::BlockedWrite"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0375",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0376",
+      "title": "Zero credit notification",
+      "statement": "When no other ack-eliciting send or repair is pending, the sender MUST distinguish a zero DATA_BLOCKED limit from a zero STREAM_DATA_BLOCKED limit, including on stream zero.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0374.cs::BlockedWrite"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0376",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0377",
+      "title": "Increasing limits",
+      "statement": "A sender MUST ignore any MAX_STREAM_DATA or MAX_DATA frames that do not increase flow control limits.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0374.cs::ZeroCredit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S4-N1-P9-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0378",
+      "title": "Connection credit",
+      "statement": "The sum of the final sizes on all streams -- including streams in terminal states -- MUST NOT exceed the value advertised by a receiver.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §19.9"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0374.cs::SparseSend"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S19-N9-P6-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0379",
+      "title": "Sparse send accounting",
+      "statement": "A sender MUST debit only the increase in the highest end offset of each stream, including gaps and a data-free FIN, independently of unique transmitted bytes.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §4.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0374.cs::SparseSend"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0379",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0380",
+      "title": "Rollback",
+      "statement": "Rolling back an unsent stream reservation MUST restore the prior end offset, unique byte count, final size and connection credit without undoing another stream's progress.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0374.cs::Rollback"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0380",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0381",
+      "title": "Sparse receive accounting",
+      "statement": "On receipt of a STREAM frame the receiver MUST account for the highest end offset seen on that stream, charging no additional connection credit for duplicates or filling holes below it.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §19.9"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0374.cs::SparseReceive"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0381",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0382",
+      "title": "Receive admission",
+      "statement": "An increase beyond the aggregate receive limit MUST fail with FLOW_CONTROL_ERROR before committing any additional range or final size.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0374.cs::ReceiveLimit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0382",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0383",
+      "title": "Receive final size",
+      "statement": "Receiver MUST use the final size of the stream to account for all bytes sent on the stream in its connection-level flow controller.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §4.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0374.cs::FinalSize"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S4-N5-P3-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0384",
+      "title": "Reset credit",
+      "statement": "A valid RESET_STREAM MUST return connection credit for the unread final extent exactly once, including gaps whose bytes can no longer be delivered.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0374.cs::FinalSize"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0384",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0385",
+      "title": "Next stream offset",
+      "statement": "An appended write MUST begin at the previous highest end offset even after noncontiguous reservations.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-0001"
+        ],
+        "upstream_refs": [
+          "RFC 9000 §2.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0374.cs::Rollback"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0385",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

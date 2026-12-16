@@ -1463,6 +1463,7 @@
   ],
   "scope": "This design covers the canonical RFC 9000 transport slice, including packet forms, stream semantics, frame codecs, transport-parameter handling, version negotiation, and the transport-side recovery contracts surfaced in the requirement file.\nThe current flow-control slice spans a connection-scoped helper and runtime path for stream opening, ordered receive buffering, final-size accounting, MAX_* credit publication/repair, and bounded final-size-bearing FIN/RESET retransmission preservation.\nIt does not define RFC 8999 version-independent invariants or RFC 9001 TLS-protection details as separate concerns, and it does not claim full retransmission-driven send states or STOP_SENDING/RESET orchestration.",
   "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/QuicWireLimitTests.cs",
     "tests/Incursa.Quic.Tests/QuicPacketParserTests.cs",
     "tests/Incursa.Quic.Tests/QuicLongHeaderPacketTests.cs",
     "tests/Incursa.Quic.Tests/QuicShortHeaderPacketTests.cs",

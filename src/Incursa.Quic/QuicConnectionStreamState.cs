@@ -46,6 +46,7 @@ internal sealed class QuicConnectionStreamState
     private ulong peerUnidirectionalStreamLimit;
     private ulong connectionAccountedBytesReceived;
     private ulong connectionUniqueBytesSent;
+    private ulong connectionAccountedBytesSent;
     private ulong connectionReceiveCreditUpdateThreshold;
     private ulong connectionConsumedBytesPendingCredit;
     private ulong highestCreatedIncomingBidirectionalStreamIndex;
@@ -85,6 +86,7 @@ internal sealed class QuicConnectionStreamState
     public ulong ConnectionSendLimit { get; private set; }
     public ulong ConnectionAccountedBytesReceived => connectionAccountedBytesReceived;
     public ulong ConnectionUniqueBytesSent => connectionUniqueBytesSent;
+    internal ulong ConnectionAccountedBytesSent => connectionAccountedBytesSent;
     public ulong PeerBidirectionalStreamLimit => peerBidirectionalStreamLimit;
     public ulong PeerUnidirectionalStreamLimit => peerUnidirectionalStreamLimit;
     public ulong IncomingBidirectionalStreamLimit => incomingBidirectionalStreamLimit;
@@ -490,7 +492,8 @@ internal sealed class QuicConnectionStreamState
                 fin,
                 out dataBlockedFrame,
                 out streamDataBlockedFrame,
-                out errorCode);
+                out errorCode,
+                out _);
         }
     }
 
@@ -502,9 +505,22 @@ internal sealed class QuicConnectionStreamState
         out QuicDataBlockedFrame dataBlockedFrame,
         out QuicStreamDataBlockedFrame streamDataBlockedFrame,
         out QuicTransportErrorCode errorCode)
+        => PrepareStreamWrite(streamIdValue, length, fin, out preparation, out dataBlockedFrame,
+            out streamDataBlockedFrame, out errorCode, out _);
+
+    internal QuicConnectionStreamWritePreparationStatus PrepareStreamWrite(
+        ulong streamIdValue,
+        int length,
+        bool fin,
+        out QuicConnectionStreamWritePreparation preparation,
+        out QuicDataBlockedFrame dataBlockedFrame,
+        out QuicStreamDataBlockedFrame streamDataBlockedFrame,
+        out QuicTransportErrorCode errorCode,
+        out bool blockedByStream)
     {
         lock (syncRoot)
         {
+            blockedByStream = false;
             preparation = default;
             dataBlockedFrame = default;
             streamDataBlockedFrame = default;
@@ -552,7 +568,7 @@ internal sealed class QuicConnectionStreamState
             }
 
             QuicConnectionStreamSendStateSnapshot sendStateBeforeWrite = CaptureSendState(streamIdValue, state);
-            ulong writeOffset = state.SentRanges.TotalLength;
+            ulong writeOffset = state.HighestSentOffset;
             if (!TryReserveSendCapacityCore(
                     state,
                     streamIdValue,
@@ -561,7 +577,8 @@ internal sealed class QuicConnectionStreamState
                     fin,
                     out dataBlockedFrame,
                     out streamDataBlockedFrame,
-                    out errorCode))
+                    out errorCode,
+                    out blockedByStream))
             {
                 return errorCode != default
                     ? QuicConnectionStreamWritePreparationStatus.Error
@@ -583,8 +600,10 @@ internal sealed class QuicConnectionStreamState
         bool fin,
         out QuicDataBlockedFrame dataBlockedFrame,
         out QuicStreamDataBlockedFrame streamDataBlockedFrame,
-        out QuicTransportErrorCode errorCode)
+        out QuicTransportErrorCode errorCode,
+        out bool blockedByStream)
     {
+        blockedByStream = false;
         dataBlockedFrame = default;
         streamDataBlockedFrame = default;
         errorCode = default;
@@ -631,20 +650,23 @@ internal sealed class QuicConnectionStreamState
         if (state.SendState != QuicStreamSendState.DataSent
             && endExclusive > state.SendLimit)
         {
+            blockedByStream = true;
             streamDataBlockedFrame = new QuicStreamDataBlockedFrame(streamIdValue, state.SendLimit);
             return false;
         }
 
-        ulong additionalBytes = state.SentRanges.MeasureAdditionalCoverage(offset, endExclusive);
-        ulong remainingConnectionSendCapacity = ConnectionSendLimit > connectionUniqueBytesSent
-            ? ConnectionSendLimit - connectionUniqueBytesSent
+        // Credit follows the largest end offset. Holes already consume credit before they are filled.
+        ulong additionalCredit = endExclusive > state.HighestSentOffset ? endExclusive - state.HighestSentOffset : 0;
+        ulong remainingConnectionSendCapacity = ConnectionSendLimit > connectionAccountedBytesSent
+            ? ConnectionSendLimit - connectionAccountedBytesSent
             : 0;
-        if (additionalBytes > 0 && additionalBytes > remainingConnectionSendCapacity)
+        if (additionalCredit > remainingConnectionSendCapacity)
         {
             dataBlockedFrame = new QuicDataBlockedFrame(ConnectionSendLimit);
             return false;
         }
 
+        ulong additionalBytes = state.SentRanges.MeasureAdditionalCoverage(offset, endExclusive);
         if (additionalBytes > 0)
         {
             state.SentRanges.Add(offset, endExclusive);
@@ -661,6 +683,7 @@ internal sealed class QuicConnectionStreamState
             state.SendState = QuicStreamSendState.DataSent;
         }
 
+        connectionAccountedBytesSent += additionalCredit;
         state.HighestSentOffset = Math.Max(state.HighestSentOffset, endExclusive);
         return true;
     }
@@ -718,8 +741,7 @@ internal sealed class QuicConnectionStreamState
             }
 
             ulong additionalBytes = state.ReceivedRanges.MeasureAdditionalCoverage(frame.Offset, endExclusive);
-            ulong newUniqueBytes = state.ReceivedRanges.TotalLength + additionalBytes;
-            ulong newAccountedBytes = proposedFinalSize.HasValue ? Math.Max(newUniqueBytes, proposedFinalSize.Value) : newUniqueBytes;
+            ulong newAccountedBytes = Math.Max(state.AccountedBytes, endExclusive);
             ulong additionalAccountedBytes = newAccountedBytes - state.AccountedBytes;
 
             if (additionalAccountedBytes > ConnectionReceiveLimit - connectionAccountedBytesReceived)
@@ -834,12 +856,16 @@ internal sealed class QuicConnectionStreamState
                 return true;
             }
 
-            if (state.BufferedReadableBytes > 0)
+            if (state.ReceiveState is QuicStreamReceiveState.ResetRecvd or QuicStreamReceiveState.ResetRead)
             {
-                connectionConsumedBytesPendingCredit = IncreaseLimit(
-                    connectionConsumedBytesPendingCredit,
-                    (ulong)state.BufferedReadableBytes);
+                return true;
             }
+
+            // Bytes below ReadOffset were credited on read. The unread final extent,
+            // including gaps, can never become readable after this reset.
+            connectionConsumedBytesPendingCredit = IncreaseLimit(
+                connectionConsumedBytesPendingCredit,
+                frame.FinalSize - state.ReadOffset);
 
             TryPublishConnectionReceiveCredit(force: true, out maxDataFrame);
             state.ConsumedBytesPendingCredit = 0;
@@ -1393,7 +1419,14 @@ internal sealed class QuicConnectionStreamState
                 return false;
             }
 
-            connectionUniqueBytesSent = snapshot.ConnectionUniqueBytesSent;
+            if (snapshot.HighestSentOffset > state.HighestSentOffset
+                || snapshot.SentRanges.TotalLength > state.SentRanges.TotalLength)
+            {
+                return false;
+            }
+
+            connectionUniqueBytesSent -= state.SentRanges.TotalLength - snapshot.SentRanges.TotalLength;
+            connectionAccountedBytesSent -= state.HighestSentOffset - snapshot.HighestSentOffset;
             state.SendState = snapshot.SendState;
             state.SendFinalSize = snapshot.SendFinalSize;
             state.HighestSentOffset = snapshot.HighestSentOffset;

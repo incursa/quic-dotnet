@@ -1,0 +1,43 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "VER-QUIC-CREDIT-0001",
+  "artifact_type": "verification",
+  "title": "QUIC sender and receiver stream credit",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0374",
+    "REQ-QUIC-CRT-0375",
+    "REQ-QUIC-CRT-0376",
+    "REQ-QUIC-CRT-0377",
+    "REQ-QUIC-CRT-0378",
+    "REQ-QUIC-CRT-0379",
+    "REQ-QUIC-CRT-0380",
+    "REQ-QUIC-CRT-0381",
+    "REQ-QUIC-CRT-0382",
+    "REQ-QUIC-CRT-0383",
+    "REQ-QUIC-CRT-0384",
+    "REQ-QUIC-CRT-0385"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CREDIT",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002",
+    "ARC-QUIC-CREDIT-0001",
+    "WI-QUIC-CREDIT-0001"
+  ],
+  "scope": "Delivery across retransmitted QUIC packets",
+  "verification_method": "Sender and receiver state tests, protected blocked frames, generated sparse ranges and a reservation benchmark.",
+  "procedure": [
+    "Exhaust either limit at zero and retry after a matching increase.",
+    "Reserve sparse ranges on multiple streams. Restore one reservation, fill earlier holes and check final offsets.",
+    "Reorder received ranges and resets, check unique bytes and aggregate flow control and reject excess data."
+  ],
+  "expected_result": "No connection admits more aggregate extent than its credit, and no accepted byte or final offset is charged twice.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0374.cs",
+    "benchmarks/QuicTransportSchedulingBenchmarks.cs"
+  ],
+  "status_summary": "The zero-credit, sparse-offset, rollback, duplicate, FIN and reset tests pass in both stream state and protected write scenarios. FillStreamGap exercises a sparse send and gap fill in a benchmark smoke run."
+}

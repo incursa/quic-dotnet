@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "WI-QUIC-CREDIT-0001",
+  "artifact_type": "work_item",
+  "title": "QUIC sender and receiver stream credit",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0374",
+    "REQ-QUIC-CRT-0375",
+    "REQ-QUIC-CRT-0376",
+    "REQ-QUIC-CRT-0377",
+    "REQ-QUIC-CRT-0378",
+    "REQ-QUIC-CRT-0379",
+    "REQ-QUIC-CRT-0380",
+    "REQ-QUIC-CRT-0381",
+    "REQ-QUIC-CRT-0382",
+    "REQ-QUIC-CRT-0383",
+    "REQ-QUIC-CRT-0384",
+    "REQ-QUIC-CRT-0385"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CREDIT",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "design_links": [
+    "ARC-QUIC-CREDIT-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-CREDIT-0001"
+  ],
+  "summary": "QUIC sender and receiver stream credit",
+  "planned_changes": "Preserve pending writes at zero credit, reject excess offsets and account consistently through reset, duplicates and reservation rollback.",
+  "verification_plan": "Sender and receiver state tests, protected blocked frames, generated sparse ranges and a reservation benchmark.",
+  "out_of_scope": [
+    "Choosing receive-window autotuning policy"
+  ]
+}

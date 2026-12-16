@@ -23,7 +23,7 @@ public sealed class REQ_QUIC_RFC9000_S19P10_0011
 
         Assert.True(state.TryGetStreamSnapshot(1, out QuicConnectionStreamSnapshot snapshot));
         Assert.Equal(2UL, snapshot.UniqueBytesReceived);
-        Assert.Equal(2UL, snapshot.AccountedBytesReceived);
+        Assert.Equal(6UL, snapshot.AccountedBytesReceived);
         Assert.Equal(2, snapshot.BufferedReadableBytes);
         Assert.Equal(0UL, snapshot.ReadOffset);
     }
@@ -73,7 +73,7 @@ public sealed class REQ_QUIC_RFC9000_S19P10_0011
 
         Assert.True(state.TryGetStreamSnapshot(1, out QuicConnectionStreamSnapshot snapshot));
         Assert.Equal(4UL, snapshot.UniqueBytesReceived);
-        Assert.Equal(4UL, snapshot.AccountedBytesReceived);
+        Assert.Equal(6UL, snapshot.AccountedBytesReceived);
         Assert.Equal(4, snapshot.BufferedReadableBytes);
         Assert.Equal(0UL, snapshot.ReadOffset);
 

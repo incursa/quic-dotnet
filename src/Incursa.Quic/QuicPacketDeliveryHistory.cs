@@ -18,7 +18,7 @@ internal sealed class QuicPacketDeliveryHistory
     internal int Count => entries.Count;
 
     internal HashSet<PacketKey>? Copies(PacketKey key)
-        => entries.TryGetValue(key, out Entry? entry) ? entry.Members : null;
+        => entries.TryGetValue(key, out Entry? entry) ? entry.Group.Members : null;
 
     internal void Link(
         in QuicConnectionRetransmissionPlan source,
@@ -35,12 +35,22 @@ internal sealed class QuicPacketDeliveryHistory
 
         if (!entries.TryGetValue(original, out Entry? entry))
         {
-            entry = new Entry([original], source.PacketProtectionLevel, source.OneRttKeyPhase);
+            entry = new Entry(new Group(original), source.PacketProtectionLevel, source.OneRttKeyPhase);
             entries.Add(original, entry);
         }
 
-        entry.Members.Add(rebuilt);
-        entries.Add(rebuilt, new Entry(entry.Members, copy.PacketProtectionLevel, copy.OneRttKeyPhase));
+        // An original covers all of its parts. The converse is false even for the last part.
+        Group group = entry.Group;
+        if (source.IsFragment)
+        {
+            group = group.AddChild(rebuilt);
+        }
+        else
+        {
+            group.Members.Add(rebuilt);
+        }
+
+        entries.Add(rebuilt, new Entry(group, copy.PacketProtectionLevel, copy.OneRttKeyPhase));
         if (!originalInFlight)
         {
             Retire(original);
@@ -73,13 +83,15 @@ internal sealed class QuicPacketDeliveryHistory
 
     internal HashSet<PacketKey>? TakeDelivery(PacketKey key)
     {
-        HashSet<PacketKey>? members = Copies(key);
-        if (members is not null)
+        if (!entries.TryGetValue(key, out Entry? entry))
         {
-            foreach (PacketKey member in members)
-            {
-                RemoveEntry(member);
-            }
+            return null;
+        }
+
+        var members = entry.Group.TakeMembersAndDescendants();
+        foreach (PacketKey member in members)
+        {
+            RemoveEntry(member);
         }
 
         return members;
@@ -87,7 +99,7 @@ internal sealed class QuicPacketDeliveryHistory
 
     internal void Forget(PacketKey key)
     {
-        RemoveEntry(key)?.Members.Remove(key);
+        RemoveEntry(key)?.Group.Forget(key);
     }
 
     internal void DiscardSpace(QuicPacketNumberSpace space, bool migrate)
@@ -136,7 +148,57 @@ internal sealed class QuicPacketDeliveryHistory
         return entry;
     }
 
-    private sealed record Entry(HashSet<PacketKey> Members, QuicTlsEncryptionLevel? Level, ulong? Phase)
+    private sealed class Group(PacketKey key)
+    {
+        private Group? parent;
+        private List<Group>? children;
+
+        internal HashSet<PacketKey> Members { get; } = [key];
+
+        internal Group AddChild(PacketKey member)
+        {
+            Group child = new(member) { parent = this };
+            (children ??= []).Add(child);
+            return child;
+        }
+
+        internal HashSet<PacketKey> TakeMembersAndDescendants()
+        {
+            parent?.children?.Remove(this);
+            if (children is not null)
+            {
+                foreach (Group child in children)
+                {
+                    child.parent = null;
+                    Members.UnionWith(child.TakeMembersAndDescendants());
+                }
+            }
+
+            return Members;
+        }
+
+        internal void Forget(PacketKey member)
+        {
+            Members.Remove(member);
+            if (Members.Count != 0)
+            {
+                return;
+            }
+
+            // Evicting an intermediate number must preserve a retained ancestor's coverage.
+            parent?.children?.Remove(this);
+            if (children is not null)
+            {
+                foreach (Group child in children)
+                {
+                    child.parent = parent;
+                    parent?.children?.Add(child);
+                }
+            }
+        }
+    }
+
+    private sealed record Entry(Group Group, QuicTlsEncryptionLevel? Level, ulong? Phase)
     {
         internal LinkedListNode<PacketKey>? Retired { get; set; }
     }

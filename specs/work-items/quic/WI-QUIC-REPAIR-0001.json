@@ -1,0 +1,41 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "artifact_id": "WI-QUIC-REPAIR-0001",
+  "artifact_type": "work_item",
+  "title": "Partial QUIC repairs and stream cancellation",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0354",
+    "REQ-QUIC-CRT-0355",
+    "REQ-QUIC-CRT-0356",
+    "REQ-QUIC-CRT-0357",
+    "REQ-QUIC-CRT-0358",
+    "REQ-QUIC-CRT-0359",
+    "REQ-QUIC-CRT-0360",
+    "REQ-QUIC-CRT-0361",
+    "REQ-QUIC-CRT-0362",
+    "REQ-QUIC-CRT-0363",
+    "REQ-QUIC-CRT-0364",
+    "REQ-QUIC-CRT-0365"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-REPAIR",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "design_links": [
+    "ARC-QUIC-REPAIR-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-REPAIR-0001"
+  ],
+  "summary": "Partial QUIC repairs and stream cancellation",
+  "planned_changes": "Partition selected-path retransmissions, retain unsent tails, track late source delivery and filter reset streams.",
+  "verification_plan": "Protected packet and sender tests, generated split and malformed layouts, and BenchmarkDotNet.",
+  "out_of_scope": [
+    "Combining unrelated transmissions into new payloads",
+    "Inferring acknowledgment from equal bytes in independent sends"
+  ]
+}

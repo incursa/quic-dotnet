@@ -1006,6 +1006,7 @@ internal sealed partial class QuicConnectionRuntime
         }
 
         if (timerExpiredEvent.TimerKind is QuicConnectionTimerKind.Recovery or QuicConnectionTimerKind.AckDelay
+            or QuicConnectionTimerKind.ApplicationSendDelay
             && TimerState.GetDueTicks(timerExpiredEvent.TimerKind) is long dueTicks && nowTicks < dueTicks)
         {
             return false;
@@ -1031,7 +1032,7 @@ internal sealed partial class QuicConnectionRuntime
             case QuicConnectionTimerKind.ApplicationSendDelay:
                 if (!FlushPendingApplicationSends(nowTicks, ref effects))
                 {
-                    return false;
+                    return TimerState.GetDueTicks(QuicConnectionTimerKind.ApplicationSendDelay).HasValue;
                 }
 
                 AppendLifecycleTimerEffects(ref effects);

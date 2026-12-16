@@ -28,7 +28,9 @@ public sealed class REQ_QUIC_RFC9000_S3P2_0021
             out QuicMaxDataFrame maxDataFrame,
             out errorCode));
         Assert.Equal(default, errorCode);
-        Assert.Equal(18UL, maxDataFrame.MaximumData);
+        // Reset releases the entire unread final extent, including the three missing bytes.
+        Assert.Equal(16UL + 5UL, maxDataFrame.MaximumData);
+        Assert.Equal(maxDataFrame.MaximumData, state.ConnectionReceiveLimit);
         Assert.Equal(5UL, state.ConnectionAccountedBytesReceived);
 
         Assert.True(state.TryGetStreamSnapshot(1, out QuicConnectionStreamSnapshot snapshot));

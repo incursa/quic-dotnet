@@ -19,7 +19,7 @@ namespace Incursa.Quic;
 /// <param name="HasFinalSize">Indicates whether <paramref name="FinalSize" /> is valid.</param>
 /// <param name="UniqueBytesSent">The number of unique bytes sent on the stream.</param>
 /// <param name="UniqueBytesReceived">The number of unique bytes received on the stream.</param>
-/// <param name="AccountedBytesReceived">The number of received bytes already counted toward buffered/readable state.</param>
+/// <param name="AccountedBytesReceived">The stream extent charged to connection flow control, including gaps.</param>
 /// <param name="ReadOffset">The current application read offset.</param>
 /// <param name="BufferedReadableBytes">The number of bytes currently buffered for the application.</param>
 /// <param name="HasContiguousReadableBytes">Indicates whether buffered data starts at the current read offset.</param>

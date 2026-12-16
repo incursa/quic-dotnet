@@ -284,10 +284,25 @@ internal sealed class QuicRetransmissionQueue
         for (int index = 0; index < pendingCount; index++)
         {
             QuicConnectionRetransmissionPlan retransmission = pendingRetransmissions.Dequeue();
-            if (retransmission.StreamId != streamId
-                && (retransmission.StreamIds is null
-                    || retransmission.StreamIds.Length != 1
-                    || retransmission.StreamIds[0] != streamId))
+            if (retransmission.StreamIds is { Length: > 1 } streams)
+            {
+                if (streams.Contains(streamId)
+                    && QuicRepairPayload.TryFilter(retransmission.PlaintextPayload.Span, streamId, out var bytes, out var ids))
+                {
+                    retransmission = retransmission with
+                    {
+                        PlaintextPayload = bytes,
+                        StreamId = ids.Length == 1 ? ids[0] : null,
+                        StreamIds = ids.Length == 1 ? null : ids,
+                    };
+                    updated = true;
+                }
+
+                pendingRetransmissions.Enqueue(retransmission);
+                continue;
+            }
+
+            if (retransmission.StreamId != streamId && retransmission.StreamIds?.Contains(streamId) != true)
             {
                 pendingRetransmissions.Enqueue(retransmission);
                 continue;
