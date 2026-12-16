@@ -941,6 +941,11 @@ internal sealed class QuicConnectionRuntimeShard : IAsyncDisposable, IDisposable
                     long otherEffectStartedTimestamp = QuicMetrics.GetRuntimeShardPhaseStartTimestamp();
                     try
                     {
+                        if (effect is QuicConnectionEvaluateCertificatePolicyEffect policy)
+                        {
+                            runtime.DispatchCertificatePolicy(policy.Request, this, workItem.Handle);
+                        }
+
                         deadlineScheduler.Apply(workItem.Handle, runtime, effect);
                         effectObserver?.Invoke(workItem.Handle, effect);
                     }

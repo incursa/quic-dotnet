@@ -1,0 +1,46 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-CERTIFICATE-OWNER-0001",
+  "artifact_type": "verification",
+  "title": "Peer certificate validation outside the connection owner",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0547",
+    "REQ-QUIC-CRT-0548",
+    "REQ-QUIC-CRT-0549",
+    "REQ-QUIC-CRT-0550",
+    "REQ-QUIC-CRT-0551",
+    "REQ-QUIC-CRT-0552",
+    "REQ-QUIC-CRT-0553",
+    "REQ-QUIC-CRT-0554",
+    "REQ-QUIC-CRT-0555",
+    "REQ-QUIC-CRT-0556",
+    "REQ-QUIC-CRT-0557",
+    "REQ-QUIC-CRT-0558",
+    "REQ-QUIC-CRT-0559",
+    "REQ-QUIC-CRT-0560",
+    "REQ-QUIC-CRT-0561",
+    "REQ-QUIC-CRT-0562"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CERTIFICATE-OWNER",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-CERTIFICATE-OWNER-0001",
+    "WI-QUIC-CERTIFICATE-OWNER-0001"
+  ],
+  "scope": "Peer certificate validation outside the connection owner",
+  "verification_method": "Run REQ_QUIC_CRT_0547 with the CRT-0124 through CRT-0126 and API-0013 certificate tests, connection establishment and coalesced packet suites. Run QuicCertificatePolicyBenchmarks for handoff and cancellation.",
+  "procedure": [
+    "Run a protected client handshake and server client-authentication transcript with policy held. Check chain errors, acceptance, rejection, exception mapping and resource lifetime.",
+    "Hold a worker and drive the production independent and sharded readers. Check progress, terminal behavior and reply isolation.",
+    "Permute evaluation, invalidation and decision delivery with a fixed seed. Include duplicate and foreign completions and late handshake data."
+  ],
+  "expected_result": "Every callback observes its own policy inputs and can release the owner while it runs. Only a live acceptance resumes the transcript. Rejection and callback failure close one connection and late work is inert.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0547.cs",
+    "benchmarks/QuicCertificatePolicyBenchmarks.cs"
+  ],
+  "status_summary": "Client and server policy work left the TLS transition. Independent and sharded readers progressed while validation was held. Rejection, callback exceptions, closure, cancellation, duplicate and foreign decisions did not authorize a peer. The loopback error retained its cause. This evidence covers the certificate boundary only."
+}

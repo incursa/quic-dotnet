@@ -1,0 +1,126 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-ORIGINAL-VERSION",
+  "artifact_type": "specification",
+  "title": "Original Version lifetime during compatible negotiation",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-ORIGINAL-VERSION-0001",
+    "WI-QUIC-ORIGINAL-VERSION-0001",
+    "VER-QUIC-ORIGINAL-VERSION-0001"
+  ],
+  "capability": "original-version",
+  "purpose": "Keep the first flight version available for authentication independently of Initial packet protection.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0586",
+      "title": "Keep version identity separate from Initial keys",
+      "statement": "When an early Handshake ACK retires both Initial protection contexts, the server MUST preserve only the original version number needed for compatible negotiation without restoring discarded keys.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ORIGINAL-VERSION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ORIGINAL-VERSION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ORIGINAL-VERSION-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9368#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0586.cs::Retire"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0586",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0587",
+      "title": "Reject a Chosen Version matching only the selected protocol",
+      "statement": "After Initial key discard a server MUST reject authenticated client Version Information whose Chosen Version differs from the original first flight even when it equals the negotiated version.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ORIGINAL-VERSION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ORIGINAL-VERSION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ORIGINAL-VERSION-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9368#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0586.cs::Mismatch"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0587",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0588",
+      "title": "Reject changes to a bound first-flight version",
+      "statement": "Reconfiguring a server’s peer Initial protection MUST NOT replace its first successfully bound Original Version, including after key retirement.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ORIGINAL-VERSION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ORIGINAL-VERSION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ORIGINAL-VERSION-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9368#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0586.cs::Stable"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0588",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0589",
+      "title": "Validate the same original version in either key order",
+      "statement": "A server MUST make the same Original Version comparison whether the Initial keys retire before or after authentication of client transport parameters.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-ORIGINAL-VERSION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-ORIGINAL-VERSION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-ORIGINAL-VERSION-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9368#section-4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0586.cs::Permutations"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0589",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

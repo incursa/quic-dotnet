@@ -26,6 +26,7 @@ internal enum QuicConnectionEventKind
     FlowControlCreditUpdated = 18,
     IcmpMaximumDatagramSizeReduction = 19,
     DatagramSendRequested = 20,
+    CertificatePolicyCompleted = 21,
 }
 
 internal enum QuicConnectionEffectKind
@@ -44,6 +45,7 @@ internal enum QuicConnectionEffectKind
     RetireConnectionIdRoute = 11,
     UpdateMaxUdpPayloadSize = 12,
     DeliverDatagram = 13,
+    EvaluateCertificatePolicy = 14,
 }
 
 internal enum QuicConnectionStreamActionKind

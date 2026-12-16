@@ -1,0 +1,47 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-MIGRATED-DELIVERY-0001",
+  "artifact_type": "architecture",
+  "title": "QUIC stream delivery through path migration",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0563",
+    "REQ-QUIC-CRT-0564",
+    "REQ-QUIC-CRT-0565",
+    "REQ-QUIC-CRT-0566",
+    "REQ-QUIC-CRT-0567",
+    "REQ-QUIC-CRT-0568",
+    "REQ-QUIC-CRT-0569",
+    "REQ-QUIC-CRT-0570",
+    "REQ-QUIC-CRT-0571",
+    "REQ-QUIC-CRT-0572",
+    "REQ-QUIC-CRT-0573",
+    "REQ-QUIC-CRT-0574",
+    "REQ-QUIC-CRT-0575",
+    "REQ-QUIC-CRT-0576",
+    "REQ-QUIC-CRT-0577"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-MIGRATED-DELIVERY",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-RFC9000"
+  ],
+  "purpose": "Maintain application delivery while changing the peer path, including a smaller datagram limit, in-flight probes, separate stream resets, repeated loss and pending reads.",
+  "design_summary": "A promoted address owns its own congestion, RTT and loss state. Retain eligible application data through the change and publish the promotion before producing repairs. Control delivery by source and fragment lineage, independently from the flight charge for each new packet. Reuse the current flight on a port-only change. Drive outstanding repairs and their timers even when cached validation permits immediate promotion. Preserve the stream receiver independently of delivery on the sender.",
+  "key_components": [
+    "QuicConnectionRuntime",
+    "QuicConnectionSendRuntime",
+    "QuicPacketDeliveryHistory",
+    "QuicRetransmissionQueue",
+    "QuicConnectionStreamState"
+  ],
+  "edge_cases_and_constraints": [
+    "Late ACK of a source with replacements in flight",
+    "Second loss and cancellation on another stream",
+    "Bounded datagrams and a FIN on the last fragment",
+    "Port-only rebinding or failed validation",
+    "Immediate promotion without another path validation event"
+  ]
+}

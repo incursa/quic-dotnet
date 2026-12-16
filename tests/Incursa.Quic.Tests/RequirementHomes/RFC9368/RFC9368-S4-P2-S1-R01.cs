@@ -175,7 +175,7 @@ public sealed class REQ_QUIC_RFC9368_S4_0001
         }
     }
 
-    private static QuicConnectionRuntime GetRuntime(QuicConnection connection)
+    internal static QuicConnectionRuntime GetRuntime(QuicConnection connection)
     {
         return connection.Runtime;
     }

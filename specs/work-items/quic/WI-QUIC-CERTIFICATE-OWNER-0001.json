@@ -1,0 +1,45 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-CERTIFICATE-OWNER-0001",
+  "artifact_type": "work_item",
+  "title": "Peer certificate validation outside the connection owner",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0547",
+    "REQ-QUIC-CRT-0548",
+    "REQ-QUIC-CRT-0549",
+    "REQ-QUIC-CRT-0550",
+    "REQ-QUIC-CRT-0551",
+    "REQ-QUIC-CRT-0552",
+    "REQ-QUIC-CRT-0553",
+    "REQ-QUIC-CRT-0554",
+    "REQ-QUIC-CRT-0555",
+    "REQ-QUIC-CRT-0556",
+    "REQ-QUIC-CRT-0557",
+    "REQ-QUIC-CRT-0558",
+    "REQ-QUIC-CRT-0559",
+    "REQ-QUIC-CRT-0560",
+    "REQ-QUIC-CRT-0561",
+    "REQ-QUIC-CRT-0562"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CERTIFICATE-OWNER",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-CERTIFICATE-OWNER-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-CERTIFICATE-OWNER-0001"
+  ],
+  "summary": "Peer certificate validation outside the connection owner",
+  "planned_changes": "Hand certificate chain evaluation and application policy to a worker while the connection continues servicing other events. Resume the suspended transcript only from the current decision.",
+  "verification_plan": "Run REQ_QUIC_CRT_0547 with the CRT-0124 through CRT-0126 and API-0013 certificate tests, connection establishment and coalesced packet suites. Run QuicCertificatePolicyBenchmarks for handoff and cancellation.",
+  "out_of_scope": [
+    "Changing trust defaults or exact pinning",
+    "Redefining TLS wire messages",
+    "Other owner callbacks and the full reducer lock audit"
+  ]
+}

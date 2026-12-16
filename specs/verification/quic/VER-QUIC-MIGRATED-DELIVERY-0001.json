@@ -1,0 +1,47 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-MIGRATED-DELIVERY-0001",
+  "artifact_type": "verification",
+  "title": "QUIC stream delivery through path migration",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0563",
+    "REQ-QUIC-CRT-0564",
+    "REQ-QUIC-CRT-0565",
+    "REQ-QUIC-CRT-0566",
+    "REQ-QUIC-CRT-0567",
+    "REQ-QUIC-CRT-0568",
+    "REQ-QUIC-CRT-0569",
+    "REQ-QUIC-CRT-0570",
+    "REQ-QUIC-CRT-0571",
+    "REQ-QUIC-CRT-0572",
+    "REQ-QUIC-CRT-0573",
+    "REQ-QUIC-CRT-0574",
+    "REQ-QUIC-CRT-0575",
+    "REQ-QUIC-CRT-0576",
+    "REQ-QUIC-CRT-0577"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-MIGRATED-DELIVERY",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-RFC9000",
+    "ARC-QUIC-MIGRATED-DELIVERY-0001",
+    "WI-QUIC-MIGRATED-DELIVERY-0001"
+  ],
+  "scope": "QUIC stream delivery through path migration",
+  "verification_method": "Run REQ_QUIC_CRT_0563 with the path validation, packet delivery, repair and stream delivery suites. Exercise QuicMigratedDeliveryBenchmarks with retained application data.",
+  "procedure": [
+    "Promote a validated candidate with an outstanding STREAM frame. Inspect the path effect, timer generation, opened repair payload, packet numbers and flight accounting. Check failed validation, rebinding and reuse separately.",
+    "Compare the repair send time plus PTO to the scheduled deadline. Promote at the original send instant and, in a separate case, at one millisecond on the test clock. Deliver equal and stale expirations and check the selected path.",
+    "Vary the lost fragment, STOP_SENDING order, late source or replacement acknowledgment and local or peer shutdown. Verify final size, separate reset, pending read and exact credit.",
+    "Carry an outstanding probe and its original through promotion. Verify a single repair and check delivery via each source."
+  ],
+  "expected_result": "Repaired data and FIN settle once. Path recovery uses the current flight. The receive half survives until shutdown, send credit is unchanged and other streams remain independent.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs",
+    "benchmarks/QuicMigratedDeliveryBenchmarks.cs"
+  ],
+  "status_summary": "Actual final writes crossed validated address and port changes. Protected repairs fit the promoted path and preserved offsets and FIN. Late source and replacement ACKs settled the sender independently of flight, stream reset and pending reads. Return to a cached address emitted repairs during promotion and armed recovery. A distinct deadline invalidated the old wakeup. A coincident deadline probed the promoted path once."
+}

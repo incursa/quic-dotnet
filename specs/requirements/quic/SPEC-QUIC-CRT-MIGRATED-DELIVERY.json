@@ -1,0 +1,424 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-MIGRATED-DELIVERY",
+  "artifact_type": "specification",
+  "title": "QUIC stream delivery through path migration",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-MIGRATED-DELIVERY-0001",
+    "WI-QUIC-MIGRATED-DELIVERY-0001",
+    "VER-QUIC-MIGRATED-DELIVERY-0001"
+  ],
+  "capability": "migrated-delivery",
+  "purpose": "Maintain application delivery while changing the peer path, including a smaller datagram limit, in-flight probes, separate stream resets, repeated loss and pending reads.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0563",
+      "title": "Promote before sending retained data",
+      "statement": "When a validated peer address becomes active, the connection MUST publish the path switch before emitting retained STREAM repairs on that address.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-9.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::Promote"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0563",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0564",
+      "title": "Preserve active flight on port rebinding",
+      "statement": "When preserving recovery on a validated port-only peer change, the sender MUST keep the existing transmission eligible for acknowledgment without queuing a second copy merely because the port changed.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-9.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::Rebind"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0564",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0565",
+      "title": "Keep delivery attached to the active path on failure",
+      "statement": "Failure of an unpromoted candidate MUST leave an outstanding active-path STREAM transmission eligible for acknowledgment without redirecting its repair to the failed candidate.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-9.3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::Failed"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0565",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0566",
+      "title": "Protect smaller repairs after promotion",
+      "statement": "If promotion reduces the datagram limit below the size of a retained STREAM packet, every protected repair MUST fit the promoted path while the decoded fragments reproduce the original offsets, bytes and final size.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT-REPAIR.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::Split"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0566",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0567",
+      "title": "Maintain packet number continuity across promotion",
+      "statement": "After path recovery resets, each rebuilt application packet MUST use a fresh packet number greater than the prior transmissions in that packet number space.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-12.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::Continuity"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0567",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0568",
+      "title": "Separate source delivery from current flight",
+      "statement": "An ACK of a retained source sent on the previous path MUST complete its covered stream ranges without consuming flight bytes or taking a round-trip sample for copies sent on the new path.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-9.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::OldAck"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0568",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0569",
+      "title": "Settle the flight of delivered replacements",
+      "statement": "When data was delivered by a previous-path source, later loss of a protected replacement MUST release that replacement’s flight charge without scheduling its contents again.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT-REPAIR.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::Flight"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0569",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0570",
+      "title": "Preserve delivery gaps through a second repair",
+      "statement": "For a migrated STREAM packet split into independent repairs, receipt of one fragment after the other is lost MUST leave the send half incomplete until the source or all missing data and FIN are acknowledged.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT-STREAM-DELIVERY.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::Partial"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0570",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0571",
+      "title": "Isolate STOP_SENDING during migrated recovery",
+      "statement": "If another stream is stopped during migrated repair, the connection MUST retain the surviving stream’s delivery history and independently account for the stopped stream’s reset.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT-REPAIR.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::CancelOther"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0571",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0572",
+      "title": "Keep retransmissions out of unique send credit",
+      "statement": "Repacketization, repeated loss and overlapping acknowledgments across a path change MUST leave connection-level unique bytes sent unchanged.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.5"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::Credit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0572",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0573",
+      "title": "Preserve receive ownership after migrated delivery",
+      "statement": "A migrated send reaching data received MUST leave a pending read on the opposite half live until inbound data, receive termination or connection shutdown.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT-STREAM-DELIVERY.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::PendingRead"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0573",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0574",
+      "title": "Converge despite reordered migration and repair events",
+      "statement": "For either lost fragment and either order of stream cancellation and loss, acknowledging the source or its last missing replacement MUST settle the sending half exactly once, including after a duplicate source ACK.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT-REPAIR.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::Orderings"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0574",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0575",
+      "title": "Recompute the recovery deadline on path promotion",
+      "statement": "On an address change with application packets in flight, a connection that rebuilds outstanding data MUST replace stale path recovery deadlines with a deadline derived from the new flight.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9002#section-6.2.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::Timer",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::CoincidentDeadline"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0575",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0576",
+      "title": "Resume delivery on return to a validated path",
+      "statement": "On immediate promotion of an already validated address without another validation event, the connection MUST make retained STREAM repairs eligible to send on that path without depending on unrelated traffic.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT-DELIVERY.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::Revisit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0576",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0577",
+      "title": "Keep retransmission history across promotion of a probed stream",
+      "statement": "When an original and its exact probe copy are outstanding during an address change, the sender MUST retain one repair and allow acknowledgment of either source to suppress further repair.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-MIGRATED-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/68e7558db9d3400805a73cb4813d157c75237748/specs/requirements/quic/SPEC-QUIC-CRT-DELIVERY.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0563.cs::Probe"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0577",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

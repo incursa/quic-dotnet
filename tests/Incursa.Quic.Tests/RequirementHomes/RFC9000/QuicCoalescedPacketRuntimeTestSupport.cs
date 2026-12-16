@@ -9,7 +9,8 @@ namespace Incursa.Quic.Tests;
 
 internal static class QuicCoalescedPacketRuntimeTestSupport
 {
-    internal static CoalescedServerFlightScenario CreateClientRuntimeWithCoalescedServerFlight()
+    internal static CoalescedServerFlightScenario CreateClientRuntimeWithCoalescedServerFlight(
+        RemoteCertificateValidationCallback? validate = null, string? targetHost = null)
     {
         byte[] initialDestinationConnectionId =
         [
@@ -32,10 +33,11 @@ internal static class QuicCoalescedPacketRuntimeTestSupport
 
         QuicConnectionRuntime clientRuntime = new(
             QuicConnectionStreamStateTestHelpers.CreateState(),
-            remoteCertificateValidationCallback: static (_, _, _, errors) =>
-                errors == SslPolicyErrors.None || errors == SslPolicyErrors.RemoteCertificateChainErrors,
+            remoteCertificateValidationCallback: validate ?? (static (_, _, _, errors) =>
+                errors == SslPolicyErrors.None || errors == SslPolicyErrors.RemoteCertificateChainErrors),
             clientAuthenticationOptions: new SslClientAuthenticationOptions
             {
+                TargetHost = targetHost,
                 ApplicationProtocols = [SslApplicationProtocol.Http3],
                 EnabledSslProtocols = SslProtocols.Tls13,
                 EncryptionPolicy = EncryptionPolicy.RequireEncryption,
@@ -78,6 +80,7 @@ internal static class QuicCoalescedPacketRuntimeTestSupport
 
         QuicTransportParameters serverTransportParameters =
             QuicLoopbackEstablishmentTestSupport.CreateSupportedTransportParameters(serverSourceConnectionId);
+        serverTransportParameters.OriginalDestinationConnectionId = initialDestinationConnectionId;
         Assert.True(serverRuntime.Transition(
             new QuicConnectionHandshakeBootstrapRequestedEvent(
                 ObservedAtTicks: 1,

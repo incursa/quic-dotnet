@@ -1,0 +1,34 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-CANDIDATE-SEND-0001",
+  "artifact_type": "architecture",
+  "title": "STREAM packet sizes during candidate path validation",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0590",
+    "REQ-QUIC-CRT-0591",
+    "REQ-QUIC-CRT-0592",
+    "REQ-QUIC-CRT-0593",
+    "REQ-QUIC-CRT-0594"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CANDIDATE-SEND",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-RFC9000"
+  ],
+  "purpose": "Bound ordinary application writes by the path chosen for transmission while peer migration is pending.",
+  "design_summary": "Compute the owner-side payload allowance from the selected candidate when its peer address is eligible for ordinary traffic. Reserve header, protection and ACK overhead. Preserve independent path amplification checks and the existing delay and recovery queues. Keep off-owner admission separate from candidate dictionary access.",
+  "key_components": [
+    "QuicConnectionRuntime",
+    "QuicConnectionCandidatePathRecord",
+    "QuicConnectionPathMaximumDatagramSizeState"
+  ],
+  "edge_cases_and_constraints": [
+    "Active path larger than the candidate",
+    "Payload exactly around the smaller limit",
+    "FIN queued behind data",
+    "Insufficient amplification credit until validation"
+  ]
+}

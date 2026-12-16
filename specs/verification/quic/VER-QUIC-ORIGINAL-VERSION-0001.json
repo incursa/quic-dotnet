@@ -1,0 +1,34 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-ORIGINAL-VERSION-0001",
+  "artifact_type": "verification",
+  "title": "Original Version lifetime during compatible negotiation",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0586",
+    "REQ-QUIC-CRT-0587",
+    "REQ-QUIC-CRT-0588",
+    "REQ-QUIC-CRT-0589",
+    "RFC9368-S4-P2-S1-R01"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-ORIGINAL-VERSION",
+    "SPEC-QUIC-RFC9368",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-ORIGINAL-VERSION-0001",
+    "WI-QUIC-ORIGINAL-VERSION-0001"
+  ],
+  "scope": "Original Version lifetime during compatible negotiation",
+  "verification_method": "Run REQ_QUIC_CRT_0586 and the RFC 9368 and v2 interop suites. Check rejection origin and the availability of both Initial contexts.",
+  "procedure": [
+    "Run v1 to v2 negotiation on loopback with deferred policy. Verify both peers use v2 and both server Initial contexts are gone.",
+    "Reorder key retirement and parameter authentication, including mismatched and repeated configuration."
+  ],
+  "expected_result": "The server uses the first-flight version for validation even after discarding both Initial key contexts. An incompatible claim is rejected.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0586.cs"
+  ],
+  "status_summary": "Compatible v1 to v2 loopback completed with deferred peer policy and retired both Initial protection contexts. Early key discard preserved the original first-flight version. A mismatched authenticated version failed with the version negotiation origin in either ordering."
+}

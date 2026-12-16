@@ -902,7 +902,7 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
             && state.TryMarkFailed())
         {
             connections.TryRemove(handle, out _);
-            _ = QueueConnectionFailureAsync(state.Connection, MapTerminalState(terminalState));
+            _ = QueueConnectionFailureAsync(state.Connection, state.Runtime.CertificateCallbackError ?? MapTerminalState(terminalState));
             return;
         }
 

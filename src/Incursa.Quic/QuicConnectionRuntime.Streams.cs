@@ -1677,7 +1677,7 @@ internal sealed partial class QuicConnectionRuntime
                 GetElapsedMicros(nowTicks),
                 MaximumObservedApplicationSendTurnWrites,
                 QuicApplicationSendPressureClassifier.MaximumObservedDistinctStreamCount);
-            policySnapshot = CaptureQueuedApplicationSendPolicySnapshot();
+            policySnapshot = CaptureSendPolicyForPath(includeCandidate: true);
         }
 
         if (observeApplicationSendTurn)
@@ -2236,7 +2236,7 @@ internal sealed partial class QuicConnectionRuntime
         {
             if (queuedWritesBefore > 0)
             {
-                QuicSendPolicySnapshot policySnapshot = CaptureQueuedApplicationSendPolicySnapshot();
+                QuicSendPolicySnapshot policySnapshot = CaptureSendPolicyForPath(includeCandidate: true);
                 QuicQueuedApplicationSendBudget legalSendBudget =
                     QuicSendPolicy.ComputeQueuedApplicationSendBudget(policySnapshot);
                 QuicQueuedSendBurstPolicyMode queuedSendBurstMode =
@@ -2272,7 +2272,7 @@ internal sealed partial class QuicConnectionRuntime
                 int flushedDatagrams = 0;
                 while (applicationSendQueue.Count > 0)
                 {
-                    policySnapshot = CaptureQueuedApplicationSendPolicySnapshot();
+                    policySnapshot = CaptureSendPolicyForPath(includeCandidate: true);
                     legalSendBudget =
                         QuicSendPolicy.ComputeQueuedApplicationSendBudget(policySnapshot);
                     sendBudget = ApplyLatchedQueuedSendBurstCap(
@@ -2955,7 +2955,12 @@ internal sealed partial class QuicConnectionRuntime
     internal void ObserveApplicationSendWorkItemQueueDelay(double queueDelayMilliseconds)
         => applicationSendPressureClassifier.ObserveQueueDelay(queueDelayMilliseconds);
 
+    // Admission can run on an application thread. Only the connection owner
+    // consults the mutable candidate registry while composing packets.
     internal QuicSendPolicySnapshot CaptureQueuedApplicationSendPolicySnapshot()
+        => CaptureSendPolicyForPath(includeCandidate: false);
+
+    private QuicSendPolicySnapshot CaptureSendPolicyForPath(bool includeCandidate)
     {
         QuicConnectionPathRecoverySnapshot recoverySnapshot = sendRuntime.CapturePathRecoverySnapshot();
         if (activePath is not { } currentPath)
@@ -2964,7 +2969,7 @@ internal sealed partial class QuicConnectionRuntime
                 HasActivePath: false,
                 CanSendOrdinaryPackets: false,
                 MaximumDatagramSizeBytes: 0,
-                MaximumApplicationPayloadBytes: GetMaximumQueuedApplicationPayloadBytes(),
+                MaximumApplicationPayloadBytes: int.MaxValue,
                 CongestionWindowBytes: recoverySnapshot.CongestionWindowBytes,
                 BytesInFlightBytes: recoverySnapshot.BytesInFlightBytes,
                 PendingRetransmissionCount: sendRuntime.PendingRetransmissionCount,
@@ -2978,18 +2983,26 @@ internal sealed partial class QuicConnectionRuntime
                 ReservedSendBytes: sendRuntime.FlowController.CongestionControlState.ReservedSendBytes);
         }
 
+        var size = currentPath.MaximumDatagramSizeState;
+        var amplification = currentPath.AmplificationState;
+        if (includeCandidate && TryGetPermittedPeerMigrationSendPath(out var path)
+            && TryGetCandidatePath(path, out var candidate))
+        {
+            size = candidate.MaximumDatagramSizeState;
+            amplification = candidate.AmplificationState;
+        }
+
         return new QuicSendPolicySnapshot(
             HasActivePath: true,
-            CanSendOrdinaryPackets: CanSendOrdinaryPackets
-                && currentPath.MaximumDatagramSizeState.CanSendOrdinaryPackets,
-            MaximumDatagramSizeBytes: currentPath.MaximumDatagramSizeState.MaximumDatagramSizeBytes,
-            MaximumApplicationPayloadBytes: GetMaximumQueuedApplicationPayloadBytes(),
+            CanSendOrdinaryPackets: CanSendOrdinaryPackets && size.CanSendOrdinaryPackets,
+            MaximumDatagramSizeBytes: size.MaximumDatagramSizeBytes,
+            MaximumApplicationPayloadBytes: GetPayloadBudget(size.MaximumDatagramSizeBytes, QueuedApplicationSendAdmissionAckHeadroomBytes),
             CongestionWindowBytes: recoverySnapshot.CongestionWindowBytes,
             BytesInFlightBytes: recoverySnapshot.BytesInFlightBytes,
             PendingRetransmissionCount: sendRuntime.PendingRetransmissionCount,
             HasApplicationDataRetransmission: sendRuntime.HasPendingRetransmission(QuicPacketNumberSpace.ApplicationData),
-            AntiAmplificationAvailableBytes: currentPath.AmplificationState.RemainingSendBudget,
-            IsAddressValidated: currentPath.AmplificationState.IsAddressValidated,
+            AntiAmplificationAvailableBytes: amplification.RemainingSendBudget,
+            IsAddressValidated: amplification.IsAddressValidated,
             HandshakeConfirmed: HandshakeConfirmed,
             HasOneRttProtection: tlsState.OneRttProtectPacketProtectionMaterial.HasValue,
             QueuedApplicationSendCount: applicationSendQueue.Count,
@@ -3084,8 +3097,6 @@ internal sealed partial class QuicConnectionRuntime
     }
 
     private int GetMaximumQueuedApplicationPayloadBytes()
-        // Application threads capture this admission value outside the connection actor.
-        // Keep that publication path independent of mutable ACK-generation state.
         => GetMaximumApplicationPayloadBytes(
             QueuedApplicationSendAdmissionAckHeadroomBytes);
 
@@ -3128,8 +3139,15 @@ internal sealed partial class QuicConnectionRuntime
             return int.MaxValue;
         }
 
-        ulong maximumDatagramSizeBytes =
-            currentPath.MaximumDatagramSizeState.MaximumDatagramSizeBytes;
+        ulong limit = TryGetPermittedPeerMigrationSendPath(out var path)
+            && TryGetCandidatePath(path, out var candidate)
+                ? candidate.MaximumDatagramSizeState.MaximumDatagramSizeBytes
+                : currentPath.MaximumDatagramSizeState.MaximumDatagramSizeBytes;
+        return GetPayloadBudget(limit, ackHeadroomBytes);
+    }
+
+    private int GetPayloadBudget(ulong maximumDatagramSizeBytes, int ackHeadroomBytes)
+    {
         int shortHeaderOverheadBytes =
             1
             + CurrentPeerDestinationConnectionId.Length

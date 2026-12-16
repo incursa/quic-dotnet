@@ -128,6 +128,7 @@ internal sealed partial class QuicConnectionRuntime
 
     private void ClearDeferredPackets()
     {
+        CancelPendingCertificatePolicy();
         ClearBufferedEstablishmentHandshakePackets();
         ReleaseDeferred(deferredEarlyData);
         ReleaseDeferred(deferredOneRtt);

@@ -225,6 +225,7 @@ internal sealed class QuicConnectionRuntimeHost : IAsyncDisposable, IDisposable
 
         Interlocked.Decrement(
             ref activeConnectionsPerShard[route.ShardIndex]);
+        route.Runtime.CancelPendingCertificatePolicy();
         runtimeOwnership.TryRemove(route.Runtime, out _);
         return true;
     }

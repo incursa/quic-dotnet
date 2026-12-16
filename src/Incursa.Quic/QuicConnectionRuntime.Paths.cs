@@ -179,7 +179,8 @@ internal sealed partial class QuicConnectionRuntime
 
         if (TryGetCandidatePath(pathIdentity, out QuicConnectionCandidatePathRecord candidatePath))
         {
-            return HandleExistingCandidatePath(pathIdentity, payloadBytes, nowTicks, ref candidatePath, ref effects);
+            return HandleExistingCandidatePath(
+                pathIdentity, payloadBytes, nowTicks, deferTrustedPathReusePromotion, ref candidatePath, ref effects);
         }
 
         if (TryGetRecentlyValidatedPath(pathIdentity, out QuicConnectionValidatedPathRecord recentlyValidatedPath))
@@ -210,6 +211,7 @@ internal sealed partial class QuicConnectionRuntime
         QuicConnectionPathIdentity pathIdentity,
         int payloadBytes,
         long nowTicks,
+        bool deferPromotion,
         ref QuicConnectionCandidatePathRecord candidatePath,
         ref QuicConnectionEffectAccumulator effects)
     {
@@ -239,7 +241,7 @@ internal sealed partial class QuicConnectionRuntime
 
             candidatePaths[pathIdentity] = candidatePath;
 
-            if (CanPromoteActivePathMigration(pathIdentity))
+            if (!deferPromotion && CanPromoteActivePathMigration(pathIdentity))
             {
                 return TryPromoteValidatedCandidatePath(pathIdentity, nowTicks, ref effects);
             }
@@ -344,7 +346,10 @@ internal sealed partial class QuicConnectionRuntime
                 return false;
             }
 
-            return !ContainsOnlyProbingFrames(openedPacket.Span.Slice(payloadOffset, payloadLength));
+            // A discovery datagram may carry a PING alongside a challenge.
+            // Admit it for processing, but only probing frames qualify for the
+            // path-selection exemption in the authenticated receive path.
+            return !ContainsOnlyPathFrames(openedPacket.Span.Slice(payloadOffset, payloadLength), allowPing: true);
         }
         finally
         {
@@ -352,7 +357,7 @@ internal sealed partial class QuicConnectionRuntime
         }
     }
 
-    private static bool ContainsOnlyProbingFrames(ReadOnlySpan<byte> payload)
+    private static bool ContainsOnlyPathFrames(ReadOnlySpan<byte> payload, bool allowPing)
     {
         int offset = 0;
         while (offset < payload.Length)
@@ -380,7 +385,7 @@ internal sealed partial class QuicConnectionRuntime
                 continue;
             }
 
-            if (QuicFrameCodec.TryParsePingFrame(remaining, out int pingBytesConsumed)
+            if (allowPing && QuicFrameCodec.TryParsePingFrame(remaining, out int pingBytesConsumed)
                 && pingBytesConsumed > 0)
             {
                 offset += pingBytesConsumed;
@@ -877,29 +882,19 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        ulong selectedPacketNumber = applicationHistory.Expected != 0
-            ? applicationHistory.Expected - 1
-            : 0UL;
-        bool selected = false;
         foreach (QuicConnectionCandidatePathRecord candidatePath in candidatePaths.Values)
         {
-            if (candidatePath.Validation.IsAbandoned
-                || !candidatePath.HasHighestNonProbingPacketNumber
-                || (applicationHistory.Expected != 0
-                    && candidatePath.HighestNonProbingPacketNumber < applicationHistory.Expected - 1)
-                || (selected
-                    && candidatePath.HighestNonProbingPacketNumber <= selectedPacketNumber)
-                || !CanPromoteActivePathMigration(candidatePath.Identity))
+            if (!candidatePath.Validation.IsAbandoned
+                && candidatePath.HasHighestNonProbingPacketNumber
+                && nonProbingHistory.IsHighest(candidatePath.HighestNonProbingPacketNumber)
+                && CanPromoteActivePathMigration(candidatePath.Identity))
             {
-                continue;
+                pathIdentity = candidatePath.Identity;
+                return true;
             }
-
-            selectedPacketNumber = candidatePath.HighestNonProbingPacketNumber;
-            pathIdentity = candidatePath.Identity;
-            selected = true;
         }
 
-        return selected;
+        return false;
     }
 
     private bool TryGetRecentlyValidatedPath(QuicConnectionPathIdentity pathIdentity, out QuicConnectionValidatedPathRecord validatedPath)
@@ -1308,9 +1303,7 @@ internal sealed partial class QuicConnectionRuntime
                 ref effects,
                 out _);
 
-            AppendEffect(ref effects, new QuicConnectionPromoteActivePathEffect(
-                pathIdentity,
-                RestoreSavedState: preserveCurrentRecoveryState));
+            PublishPathPromotion(pathIdentity, preserveCurrentRecoveryState, nowTicks, ref effects);
         }
 
         return true;
@@ -1402,10 +1395,27 @@ internal sealed partial class QuicConnectionRuntime
             retireInactivePathConnectionIds: true,
             ref effects,
             out _);
-        AppendEffect(ref effects, new QuicConnectionPromoteActivePathEffect(
-            bestPathIdentity.Value,
-            RestoreSavedState: preserveCurrentRecoveryState));
+        PublishPathPromotion(bestPathIdentity.Value, preserveCurrentRecoveryState, nowTicks, ref effects);
         return true;
+    }
+
+    private void PublishPathPromotion(
+        QuicConnectionPathIdentity path,
+        bool preserveRecovery,
+        long nowTicks,
+        ref QuicConnectionEffectAccumulator effects)
+    {
+        AppendEffect(ref effects, new QuicConnectionPromoteActivePathEffect(path, RestoreSavedState: preserveRecovery));
+
+        // Resetting recovery moved the previous flight into the repair queue.
+        // A cached or fallback path has no later validation event to drain it.
+        if (!preserveRecovery && sendRuntime.PendingRetransmissionCount != 0
+            && effects.PendingPeerClose is null && CanSendOrdinaryPackets
+            && TryFlushPendingRetransmissions(
+                QuicPacketNumberSpace.ApplicationData, nowTicks, probePacket: false, ref effects))
+        {
+            AppendLifecycleTimerEffects(ref effects);
+        }
     }
 
     private bool HasPendingPathValidation()
@@ -1494,6 +1504,7 @@ internal sealed partial class QuicConnectionRuntime
         initialHistory = default;
         handshakeHistory = default;
         applicationHistory = default;
+        nonProbingHistory = default;
         lowestObservedCurrentOneRttKeyPhasePacketNumber = 0;
         observedCurrentOneRttKeyPhase = 0;
         hasObservedCurrentOneRttKeyPhasePacketNumber = false;

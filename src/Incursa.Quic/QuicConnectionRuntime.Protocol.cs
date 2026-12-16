@@ -289,6 +289,15 @@ internal sealed partial class QuicConnectionRuntime
                 stateChanged |= TryCommitLocalTransportParametersFromTlsBridgeState(nowTicks, ref effects);
                 break;
 
+            case QuicTlsUpdateKind.PeerCertificateVerifyVerified:
+                if (tlsBridgeDriver.PendingCertificatePolicy is { } request)
+                {
+                    AppendEffect(ref effects, new QuicConnectionEvaluateCertificatePolicyEffect(request));
+                    stateChanged = true;
+                }
+
+                break;
+
             case QuicTlsUpdateKind.PeerCertificatePolicyAccepted:
             case QuicTlsUpdateKind.PeerFinishedVerified:
                 stateChanged |= TryCommitPeerTransportParametersFromTlsBridgeDriver(nowTicks, ref effects);
@@ -1081,7 +1090,8 @@ internal sealed partial class QuicConnectionRuntime
         flushedCrypto |= TryFlushHandshakePackets(ref effects);
         stateChanged |= flushedCrypto;
         stateChanged |= TryFlushOneRttCryptoPackets(ref effects);
-        if (processedCryptoFrame && !progressedTranscript && !flushedCrypto && !replayedDuplicateInitialCrypto)
+        if (processedCryptoFrame && !progressedTranscript && !flushedCrypto && !replayedDuplicateInitialCrypto
+            && tlsBridgeDriver.PendingCertificatePolicy is null)
         {
             stateChanged |= TryReplayOutstandingCryptoAfterDuplicateInitialIngress(
                 encryptionLevel,
@@ -1427,7 +1437,6 @@ internal sealed partial class QuicConnectionRuntime
             stateChanged = true;
         }
 
-        bool packetNumberAdvancesTheHighestObservedValue = packetNumber >= applicationHistory.Expected;
         bool processedCryptoFrame = false;
         bool processedStreamFrame = false;
         bool processedApplicationAckFrame = false;
@@ -1437,8 +1446,8 @@ internal sealed partial class QuicConnectionRuntime
         ulong originalBidirectionalLimit = streamRegistry.Bookkeeping.PeerBidirectionalStreamLimit;
         ulong originalUnidirectionalLimit = streamRegistry.Bookkeeping.PeerUnidirectionalStreamLimit;
         int payloadEnd = payloadOffset + payloadLength;
-        bool receivedOnlyProbingFrames = ContainsOnlyProbingFrames(
-            openedPacket.Span.Slice(payloadOffset, payloadLength));
+        bool receivedOnlyProbingFrames = ContainsOnlyPathFrames(
+            openedPacket.Span.Slice(payloadOffset, payloadLength), allowPing: false);
         int offset = payloadOffset;
         QuicMetrics.RecordApplicationPacketReceivePhaseTime(
             tlsState.Role,
@@ -1980,8 +1989,8 @@ internal sealed partial class QuicConnectionRuntime
         phaseStartedTimestamp = QuicMetrics.GetApplicationPacketReceivePhaseStartTimestamp();
         long postFramesStartedTimestamp = phaseStartedTimestamp;
 
-        if (packetNumberAdvancesTheHighestObservedValue
-            && !receivedOnlyProbingFrames
+        bool advancesPath = nonProbingHistory.TryAdvance(packetNumber, receivedOnlyProbingFrames);
+        if (advancesPath
             && activePath is not null
             && !EqualityComparer<QuicConnectionPathIdentity>.Default.Equals(
                 activePath.Value.Identity,
@@ -2019,7 +2028,7 @@ internal sealed partial class QuicConnectionRuntime
             }
         }
 
-        if (packetNumberAdvancesTheHighestObservedValue
+        if (advancesPath
             && activePath is not null
             && !EqualityComparer<QuicConnectionPathIdentity>.Default.Equals(activePath.Value.Identity, packetReceivedEvent.PathIdentity)
             && TryGetCandidatePath(packetReceivedEvent.PathIdentity, out QuicConnectionCandidatePathRecord receivePathCandidate)
@@ -4637,7 +4646,7 @@ internal sealed partial class QuicConnectionRuntime
         {
             if (tlsState.Role == QuicTlsRole.Server)
             {
-                uint expectedOriginalVersion = peerInitialPacketProtection?.Version ?? versionProfile.SelectedVersion;
+                uint expectedOriginalVersion = peerOriginalVersion ?? versionProfile.SelectedVersion;
                 if (peerVersionInformation.ChosenVersion != expectedOriginalVersion)
                 {
                     return DiscardConnection(
