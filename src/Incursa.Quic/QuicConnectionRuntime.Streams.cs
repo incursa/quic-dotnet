@@ -5081,6 +5081,7 @@ internal sealed partial class QuicConnectionRuntime
             if (rebuildableCryptoRetransmission)
             {
                 TrackCryptoRetransmissionSent(
+                    probeRetransmission,
                     retransmissionPathIdentity,
                     cryptoProtectionLevel,
                     rebuiltPacketNumber,
@@ -5097,6 +5098,7 @@ internal sealed partial class QuicConnectionRuntime
             else if (rebuildableApplicationRetransmission)
             {
                 TrackApplicationRetransmissionSent(
+                    probeRetransmission,
                     rebuiltPacketNumber,
                     rebuiltDatagram,
                     sentAtMicros,
@@ -5202,6 +5204,7 @@ internal sealed partial class QuicConnectionRuntime
             if (rebuildableCryptoRetransmission)
             {
                 TrackCryptoRetransmissionSent(
+                    retransmission,
                     retransmissionPathIdentity,
                     cryptoProtectionLevel,
                     rebuiltPacketNumber,
@@ -5218,6 +5221,7 @@ internal sealed partial class QuicConnectionRuntime
             else if (rebuildableApplicationRetransmission)
             {
                 TrackApplicationRetransmissionSent(
+                    retransmission,
                     rebuiltPacketNumber,
                     rebuiltDatagram,
                     sentAtMicros,
@@ -5688,6 +5692,7 @@ internal sealed partial class QuicConnectionRuntime
             };
 
             TrackCryptoRetransmissionSent(
+                initialRetransmission,
                 currentPath.Identity,
                 QuicTlsEncryptionLevel.Initial,
                 rebuiltInitialPacketNumber,
@@ -5701,6 +5706,7 @@ internal sealed partial class QuicConnectionRuntime
                 initialPiggybackedAckFrame,
                 sentAtMicros);
             TrackCryptoRetransmissionSent(
+                handshakeRetransmission,
                 currentPath.Identity,
                 QuicTlsEncryptionLevel.Handshake,
                 rebuiltHandshakePacketNumber,
@@ -5876,6 +5882,7 @@ internal sealed partial class QuicConnectionRuntime
             };
 
             TrackCryptoRetransmissionSent(
+                handshakeRetransmission,
                 currentPath.Identity,
                 QuicTlsEncryptionLevel.Handshake,
                 rebuiltHandshakePacketNumber,
@@ -5889,6 +5896,7 @@ internal sealed partial class QuicConnectionRuntime
                 handshakePiggybackedAckFrame,
                 sentAtMicros);
             TrackApplicationRetransmissionSent(
+                applicationRetransmission,
                 rebuiltApplicationPacketNumber,
                 rebuiltApplicationPacketBytes,
                 sentAtMicros,
@@ -6603,6 +6611,7 @@ internal sealed partial class QuicConnectionRuntime
     }
 
     private void TrackCryptoRetransmissionSent(
+        QuicConnectionRetransmissionPlan source,
         QuicConnectionPathIdentity pathIdentity,
         QuicTlsEncryptionLevel packetProtectionLevel,
         ulong packetNumber,
@@ -6631,9 +6640,12 @@ internal sealed partial class QuicConnectionRuntime
             default:
                 throw new InvalidOperationException($"Unsupported crypto retransmission protection level {packetProtectionLevel}.");
         }
+
+        sendRuntime.RegisterRebuiltPacket(source, packetNumber);
     }
 
     private void TrackApplicationRetransmissionSent(
+        QuicConnectionRetransmissionPlan source,
         ulong packetNumber,
         byte[] protectedPacket,
         ulong sentAtMicros,
@@ -6703,6 +6715,7 @@ internal sealed partial class QuicConnectionRuntime
             }
         }
 
+        sendRuntime.RegisterRebuiltPacket(source, packetNumber);
         recoveryController.RecordPacketSent(
             QuicPacketNumberSpace.ApplicationData,
             packetNumber,

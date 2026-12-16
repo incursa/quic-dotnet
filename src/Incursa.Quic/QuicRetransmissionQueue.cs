@@ -9,6 +9,7 @@ namespace Incursa.Quic;
 internal sealed class QuicRetransmissionQueue
 {
     private readonly Queue<QuicConnectionRetransmissionPlan> pendingRetransmissions = [];
+    private Dictionary<QuicConnectionSentPacketKey, int>? pendingCounts;
     private long retainedBufferCount;
     private long retainedByteCount;
     private ulong? oldestSentAtMicros;
@@ -78,6 +79,32 @@ internal sealed class QuicRetransmissionQueue
         RecordEnqueue(retransmission);
     }
 
+    internal bool Contains(QuicConnectionSentPacketKey key, HashSet<QuicConnectionSentPacketKey>? copies = null)
+    {
+        if (pendingCounts is not { Count: > 0 })
+        {
+            return false;
+        }
+
+        if (pendingCounts.ContainsKey(key))
+        {
+            return true;
+        }
+
+        if (copies is not null)
+        {
+            foreach (var copy in copies)
+            {
+                if (pendingCounts.ContainsKey(copy))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     // CONTEXT: retransmission scans preserve queue order
     // SEE: code:src/Incursa.Quic/QuicRetransmissionQueue.cs#TryDiscardPacketNumberSpace
     // SEE: code:src/Incursa.Quic/QuicRetransmissionQueue.cs#TryDiscardPacketProtectionLevel
@@ -86,10 +113,11 @@ internal sealed class QuicRetransmissionQueue
     // original FIFO order while matched plans release resources immediately.
     // Do not replace this with a filtering copy unless the ordering and
     // lifetime behavior are revalidated.
-    public bool TryRemovePendingRetransmission(QuicConnectionSentPacketKey key)
+    public bool TryRemovePendingRetransmission(
+        QuicConnectionSentPacketKey key, HashSet<QuicConnectionSentPacketKey>? copies = null)
     {
         int pendingCount = pendingRetransmissions.Count;
-        if (pendingCount == 0)
+        if (!Contains(key, copies))
         {
             return false;
         }
@@ -99,8 +127,8 @@ internal sealed class QuicRetransmissionQueue
         for (int index = 0; index < pendingCount; index++)
         {
             QuicConnectionRetransmissionPlan retransmission = pendingRetransmissions.Dequeue();
-            if (retransmission.PacketNumberSpace == key.PacketNumberSpace
-                && retransmission.PacketNumber == key.PacketNumber)
+            QuicConnectionSentPacketKey candidate = new(retransmission.PacketNumberSpace, retransmission.PacketNumber);
+            if (candidate == key || copies?.Contains(candidate) == true)
             {
                 removedOldest |= RecordRemoval(retransmission);
                 QuicConnectionSendRuntime.ReleaseRetransmissionPlanResources(
@@ -377,6 +405,9 @@ internal sealed class QuicRetransmissionQueue
 
     private void RecordEnqueue(QuicConnectionRetransmissionPlan retransmission)
     {
+        QuicConnectionSentPacketKey key = new(retransmission.PacketNumberSpace, retransmission.PacketNumber);
+        pendingCounts ??= [];
+        pendingCounts[key] = pendingCounts.GetValueOrDefault(key) + 1;
         QuicRetentionSnapshot.AddOwners(
             retransmission.PlaintextPayloadOwner,
             retransmission.PacketBytesOwner,
@@ -391,6 +422,12 @@ internal sealed class QuicRetransmissionQueue
 
     private bool RecordRemoval(QuicConnectionRetransmissionPlan retransmission)
     {
+        QuicConnectionSentPacketKey key = new(retransmission.PacketNumberSpace, retransmission.PacketNumber);
+        if (--pendingCounts![key] == 0)
+        {
+            pendingCounts.Remove(key);
+        }
+
         if (retransmission.PlaintextPayloadOwner is not null)
         {
             retainedBufferCount--;
