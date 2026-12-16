@@ -1767,7 +1767,22 @@
       "statement": "The library MUST expose a diagnostics sink abstraction that can be a no-op when disabled and is not hardwired to any single log encoding or qlog serialization format.",
       "notes": [
         "The runtime may emit structured diagnostic facts and let a host map them to its own sink."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0006"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0006"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0006"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0104.cs::NullDiagnosticsSinkIsCheapAndNoOpWhenDisabled",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0104.cs::EnabledDiagnosticSinksCanStillReceiveStructuredEvents"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0105",
@@ -1775,7 +1790,23 @@
       "statement": "The library MUST provide a sender and recovery runtime owner that centralizes packet-sent state, PTO ownership, and retransmission planning around the existing sender and recovery helpers instead of pushing that responsibility into a host adapter.",
       "notes": [
         "The owner may remain internal if needed, but it must live in the library because it is part of the transport runtime."
-      ]
+      ],
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0006"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0006"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0006"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0105.cs::SenderRecoveryRuntimeTracksPacketsAndOwnsPtoSelection",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0105.cs::ProbeTimeoutBackoffCanBeAdvancedThroughTheRuntimeOwner",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0105.cs::DiscardingInitialAndHandshakePacketNumberSpacesCleansUpSenderRecoveryState"
+        ]
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0106",
