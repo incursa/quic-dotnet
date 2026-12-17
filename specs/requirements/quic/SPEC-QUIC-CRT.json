@@ -942,17 +942,65 @@
     {
       "id": "REQ-QUIC-CRT-0039",
       "title": "Keep the reducer free of inline I O",
-      "statement": "The reducer MUST NOT perform socket I/O, timer registration, endpoint-registry updates, or external callbacks inline."
+      "statement": "The reducer MUST NOT perform socket I/O, timer registration, endpoint-registry updates, or external callbacks inline.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONNECTION-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONNECTION-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONNECTION-OWNER-0001"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0039",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0040",
       "title": "Keep the reducer free of blocking waits",
-      "statement": "The reducer MUST NOT block, sleep, or await asynchronous work while holding ownership of connection state."
+      "statement": "The reducer MUST NOT block, sleep, or await asynchronous work while holding ownership of connection state.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONNECTION-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONNECTION-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONNECTION-OWNER-0001"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0040",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0041",
       "title": "Avoid external locks in connection transitions",
-      "statement": "Connection transitions MUST NOT rely on external locks around connection-owned mutable state."
+      "statement": "Connection transitions MUST NOT rely on external locks around connection-owned mutable state.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CONNECTION-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CONNECTION-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CONNECTION-OWNER-0001"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0041",
+          "requirement_version": 1
+        }
+      }
     },
     {
       "id": "REQ-QUIC-CRT-0042",

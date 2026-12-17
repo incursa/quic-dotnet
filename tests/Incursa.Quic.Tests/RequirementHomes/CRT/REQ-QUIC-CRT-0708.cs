@@ -255,7 +255,7 @@ public sealed class REQ_QUIC_CRT_0708
         }
     }
 
-    private sealed class Window : IDisposable
+    internal sealed class Window : IDisposable
     {
         private readonly Channel<Write> posts = Channel.CreateUnbounded<Write>();
         private long ticks = 100;

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-CONNECTION-OWNER-0001",
+  "artifact_type": "work_item",
+  "title": "Audit reducer ownership across all three connection drivers",
+  "status": "in_progress",
+  "addresses": [
+    "REQ-QUIC-CRT-0039",
+    "REQ-QUIC-CRT-0040",
+    "REQ-QUIC-CRT-0041"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-CONNECTION-OWNER-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-CONNECTION-OWNER-0001"
+  ],
+  "summary": "Establish the exact interval of exclusive connection ownership for a manual transition, an independent reader and a shared shard. Separate effects issued during that interval from work the driver performs after it.",
+  "planned_changes": "Inventory every callback, storage gate and wait reachable from reduction in docs/testing/connection-owner-map.md. Remove dependencies on external locks or callbacks at each boundary and preserve ordering through disposal and rejection. Retest stream storage, write selection, read signals, send policy and optional observers with their producers paused.",
+  "verification_plan": "Run the linked boundary suites and the cross-driver procedure for every event family, including terminal drain. Keep the aggregate verification open until each path has evidence.",
+  "out_of_scope": [
+    "Changing packet formats, peer flow control policy or public APIs",
+    "Making driver I/O synchronous inside reduction"
+  ]
+}

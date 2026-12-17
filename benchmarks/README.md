@@ -18,6 +18,10 @@ sender-adjacent stream state, and send-priority ordering:
 - `QuicReadNotificationBenchmarks` covers producer coalescing and owner detachment for stream capacity and receive credit.
 - `QuicAdaptiveAdmissionBenchmarks` exercises the stage-one and unified adaptive collectors for packet planning.
 - `QuicStreamWriteOwnershipBenchmarks` measures registration and cancellation, full and partial reservations, contiguous raw range sizing, and stream-scoped notice checks.
+- `QuicPublicWriteWindowBenchmarks` exercises reservations at the available stream window and across a short grant.
+- `QuicStreamObserverSnapshotBenchmarks` covers registration changes, targeted notification and broadcast.
+- `QuicPlacementEvidenceBenchmarks` compares route publication with and without an observer.
+- `QuicStreamControlClaimBenchmarks`, `QuicOpenClaimBenchmarks` and `QuicDatagramClaimBenchmarks` exercise selection of pending requests by identity.
 - `QuicStreamDeliveryBenchmarks` measures ordered and FIN-first delivery, retirement, abandoned reads and delayed reset handling.
 - `QuicPeerStreamOpeningBenchmarks` exercises sequential and sparse openings, peer reset before data and lookups of implicitly opened streams.
 - `QuicStreamControlRuntimeBenchmarks` measures peer credit before data, first reset serialization and delayed stop replay.

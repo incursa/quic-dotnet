@@ -25,12 +25,7 @@ public sealed class REQ_QUIC_CRT_0096
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        Assert.Equal(
-            [
-                "pendingDatagramSendRequests",
-                "pendingStreamOpenRequests",
-            ],
-            concurrentFieldNames);
+        Assert.Empty(concurrentFieldNames);
         Assert.Equal(
             typeof(QuicStreamObserverDirectory),
             Assert.Single(runtimeFields, field => field.Name == "streamObservers").FieldType);

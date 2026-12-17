@@ -1,0 +1,32 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-CONNECTION-OWNER-0001",
+  "artifact_type": "architecture",
+  "title": "Separate reduction from driver work and shared storage",
+  "status": "proposed",
+  "satisfies": [
+    "REQ-QUIC-CRT-0039",
+    "REQ-QUIC-CRT-0040",
+    "REQ-QUIC-CRT-0041"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Establish the exact interval of exclusive connection ownership for a manual transition, an independent reader and a shared shard. Separate effects issued during that interval from work the driver performs after it.",
+  "design_summary": "The reader owns a transition from event selection through commitment of its effects. Represent I/O and external calls as data the driver consumes after that interval. Return results through the inbox with a stable identity and invalidate stale results on terminal transitions. Concurrent producers publish immutable inputs or detach a batch. Only a successful claim transfers completion ownership. Account for waits in cancellation, continuation scheduling and storage access as well as explicit monitors.",
+  "key_components": [
+    "QuicConnectionRuntime",
+    "QuicConnectionRuntimeHost",
+    "QuicConnectionStreamState",
+    "QuicStream",
+    "QuicPendingRequests",
+    "QuicStreamObserverDirectory"
+  ],
+  "edge_cases_and_constraints": [
+    "A synchronous effect consumer may block its driver after reduction. Record that separately from reducer ownership.",
+    "Admission and progress are separate properties. An immutable request snapshot does not establish the absence of waits in storage, cancellation or delivery.",
+    "Exercise the optional TLS observer, custom evidence sinks, application batch policies and terminal drains under contention."
+  ]
+}

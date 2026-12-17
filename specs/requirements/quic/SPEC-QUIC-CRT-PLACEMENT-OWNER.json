@@ -1,0 +1,261 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-PLACEMENT-OWNER",
+  "artifact_type": "specification",
+  "title": "Publish only confirmed connection shard placements",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-PLACEMENT-OWNER-0001",
+    "WI-QUIC-PLACEMENT-OWNER-0001",
+    "VER-QUIC-PLACEMENT-OWNER-0001"
+  ],
+  "capability": "placement-owner",
+  "purpose": "Separate route ownership from diagnostics so that registration rollback, sink attachment and reentrant observations cannot publish a provisional choice or invalidate a confirmed route.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0819",
+      "title": "Exclusive provisional placement",
+      "statement": "A runtime with a reserved or confirmed placement MUST reject a second reservation.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0819.cs::Reserve"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0819",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0820",
+      "title": "Match the reserved placement",
+      "statement": "Confirmation MUST return false for an absent or mismatched placement without changing the current decision.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0819.cs::Confirm"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0820",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0821",
+      "title": "Cancel only provisional placement",
+      "statement": "A failed registration MUST be able to clear only its matching provisional decision, allowing the runtime to reserve a new placement.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0819.cs::Rollback"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0821",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0822",
+      "title": "Keep provisional registration private",
+      "statement": "Attaching a placement evidence sink before route confirmation MUST NOT reveal an unconfirmed decision.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0819.cs::Provisional"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0822",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0823",
+      "title": "Report the confirmed route on attachment",
+      "statement": "Attaching a sink after confirmation MUST offer it the immutable placement selected by the successful registration.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0819.cs::Late"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0823",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0824",
+      "title": "Avoid reentrant placement publication",
+      "statement": "While a placement publication is in progress, confirming the same route MUST return without waiting for the sink or invoking it again.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0819.cs::Busy"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0824",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0825",
+      "title": "Retain confirmation across failed delivery",
+      "statement": "If the evidence sink rejects a placement or throws, the runtime MUST retain the confirmed route for a later explicit publication attempt.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0819.cs::Rejected"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0825",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0826",
+      "title": "Do not repeat successful placement evidence",
+      "statement": "Once the sink accepts a placement, repeated confirmation MUST NOT deliver that placement again.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0819.cs::Published"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0826",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0827",
+      "title": "Resolve concurrent confirmation and attachment",
+      "statement": "Concurrent sink attachment and route confirmation MUST offer the confirmed decision exactly once to an accepting sink.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PLACEMENT-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0819.cs::Race"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0827",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

@@ -132,20 +132,8 @@ internal sealed partial class QuicConnectionRuntime
                     streamActionEvent.StreamDataSuffix,
                     finishWrites: true,
                     ref effects),
-            QuicConnectionStreamActionKind.Reset
-                when streamActionEvent.StreamId.HasValue && streamActionEvent.ApplicationErrorCode.HasValue
-                => HandleResetStreamAction(
-                    streamActionEvent.RequestId,
-                    streamActionEvent.StreamId.Value,
-                    streamActionEvent.ApplicationErrorCode.Value,
-                    ref effects),
-            QuicConnectionStreamActionKind.StopSending
-                when streamActionEvent.StreamId.HasValue && streamActionEvent.ApplicationErrorCode.HasValue
-                => HandleStopSendingStreamAction(
-                    streamActionEvent.RequestId,
-                    streamActionEvent.StreamId.Value,
-                    streamActionEvent.ApplicationErrorCode.Value,
-                    ref effects),
+            QuicConnectionStreamActionKind.Reset or QuicConnectionStreamActionKind.StopSending
+                => HandleStreamControl(streamActionEvent, ref effects),
             QuicConnectionStreamActionKind.ReleaseCapacity
                 when streamActionEvent.StreamId.HasValue
                 => HandleReleaseCapacityStreamAction(
@@ -161,8 +149,9 @@ internal sealed partial class QuicConnectionRuntime
         QuicConnectionDatagramSendRequestedEvent datagramSendRequestedEvent,
         ref QuicConnectionEffectAccumulator effects)
     {
-        if (!pendingDatagramSendRequests.TryRemove(
+        if (!pendingDatagramSendRequests.TryClaim(
                 datagramSendRequestedEvent.RequestId,
+                datagramSendRequestedEvent.DatagramData,
                 out QuicConnectionRuntime.DatagramSendRequestCompletionSource? completion))
         {
             return false;
@@ -260,19 +249,15 @@ internal sealed partial class QuicConnectionRuntime
         }
 
         bool stateChanged = false;
-        KeyValuePair<long, StreamOpenRequestCompletionSource>[] pendingRequests = pendingStreamOpenRequests.ToArray();
-        Array.Sort(pendingRequests, static (left, right) => left.Key.CompareTo(right.Key));
-
-        foreach (KeyValuePair<long, StreamOpenRequestCompletionSource> pendingRequest in pendingRequests)
+        foreach (var (requestId, streamType) in pendingStreamOpenRequests.Snapshot())
         {
-            QuicStreamType streamType = pendingRequest.Value.StreamType;
             if ((streamType == QuicStreamType.Bidirectional) != bidirectional)
             {
                 continue;
             }
 
             if (!TryProcessPendingStreamOpenRequest(
-                pendingRequest.Key,
+                requestId,
                 streamType,
                 ref effects,
                 out bool stillPending))
@@ -373,23 +358,19 @@ internal sealed partial class QuicConnectionRuntime
     {
         stillPending = false;
 
-        if (!pendingStreamOpenRequests.TryGetValue(requestId, out QuicConnectionRuntime.StreamOpenRequestCompletionSource? completion)
-            || completion.StreamType != streamType)
+        if (!pendingStreamOpenRequests.Matches(requestId, streamType))
         {
             return false;
         }
 
         if (!TryValidateStreamSendBoundary(out Exception? exception))
         {
-            if (TryRemovePendingStreamOpenRequest(requestId, out QuicConnectionRuntime.StreamOpenRequestCompletionSource? removedCompletion))
+            if (!pendingStreamOpenRequests.TryClaim(requestId, streamType, out var failed))
             {
-                removedCompletion!.TrySetException(exception!);
-            }
-            else
-            {
-                completion.TrySetException(exception!);
+                return false;
             }
 
+            failed.TrySetException(exception!);
             return true;
         }
 
@@ -404,7 +385,7 @@ internal sealed partial class QuicConnectionRuntime
             return true;
         }
 
-        if (!TryRemovePendingStreamOpenRequest(requestId, out QuicConnectionRuntime.StreamOpenRequestCompletionSource? openCompletion))
+        if (!pendingStreamOpenRequests.TryClaim(requestId, streamType, out var openCompletion))
         {
             return false;
         }
@@ -419,7 +400,7 @@ internal sealed partial class QuicConnectionRuntime
                 out QuicBufferCopyLifetimeToken
                     streamPayloadLifetimeToken))
         {
-            openCompletion!.TrySetException(new InvalidOperationException("The connection runtime could not build the stream open payload."));
+            openCompletion.TrySetException(new InvalidOperationException("The connection runtime could not build the stream open payload."));
             return true;
         }
 
@@ -446,35 +427,35 @@ internal sealed partial class QuicConnectionRuntime
                 if (!streamRegistry.Bookkeeping.TryOpenLocalStream(bidirectional, out QuicStreamId congestionCommittedStreamId, out QuicStreamsBlockedFrame congestionCommittedBlockedFrame))
                 {
                     _ = congestionCommittedBlockedFrame;
-                    openCompletion!.TrySetException(new InvalidOperationException("The connection runtime could not commit the stream open."));
+                    openCompletion.TrySetException(new InvalidOperationException("The connection runtime could not commit the stream open."));
                     return true;
                 }
 
                 if (congestionCommittedStreamId.Value != streamId.Value)
                 {
-                    openCompletion!.TrySetException(new InvalidOperationException("The connection runtime committed an unexpected outbound stream identifier."));
+                    openCompletion.TrySetException(new InvalidOperationException("The connection runtime committed an unexpected outbound stream identifier."));
                     return true;
                 }
 
                 streamRegistry.Publish(congestionCommittedStreamId.Value, QuicConnectionStreamOwnership.Local, lastTransitionTicks);
-                openCompletion!.TrySetResult(congestionCommittedStreamId.Value);
+                openCompletion.TrySetResult(congestionCommittedStreamId.Value);
                 return true;
             }
 
-            openCompletion!.TrySetException(payloadException!);
+            openCompletion.TrySetException(payloadException!);
             return true;
         }
 
         if (!streamRegistry.Bookkeeping.TryOpenLocalStream(bidirectional, out QuicStreamId committedStreamId, out QuicStreamsBlockedFrame committedBlockedFrame))
         {
             _ = committedBlockedFrame;
-            openCompletion!.TrySetException(new InvalidOperationException("The connection runtime could not commit the stream open."));
+            openCompletion.TrySetException(new InvalidOperationException("The connection runtime could not commit the stream open."));
             return true;
         }
 
         if (committedStreamId.Value != streamId.Value)
         {
-            openCompletion!.TrySetException(new InvalidOperationException("The connection runtime committed an unexpected outbound stream identifier."));
+            openCompletion.TrySetException(new InvalidOperationException("The connection runtime committed an unexpected outbound stream identifier."));
             return true;
         }
 
@@ -484,7 +465,7 @@ internal sealed partial class QuicConnectionRuntime
         AppendLifecycleTimerEffects(ref effects);
 
         streamRegistry.Publish(committedStreamId.Value, QuicConnectionStreamOwnership.Local, lastTransitionTicks);
-        openCompletion!.TrySetResult(committedStreamId.Value);
+        openCompletion.TrySetResult(committedStreamId.Value);
         return true;
     }
 
@@ -3661,13 +3642,12 @@ internal sealed partial class QuicConnectionRuntime
         return true;
     }
 
-    private bool HandleResetStreamAction(
-        long requestId,
-        ulong streamId,
-        ulong applicationErrorCode,
+    private bool HandleStreamControl(
+        QuicConnectionStreamActionEvent input,
         ref QuicConnectionEffectAccumulator effects)
     {
-        if (!TryRemovePendingStreamActionRequest(requestId, out QuicConnectionRuntime.StreamActionRequestCompletionSource completion))
+        if (input.StreamId is not ulong streamId || input.ApplicationErrorCode is not ulong applicationErrorCode
+            || !pendingStreamControls.TryClaim(input, out var completion))
         {
             return false;
         }
@@ -3678,6 +3658,17 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
+        return input.ActionKind == QuicConnectionStreamActionKind.Reset
+            ? HandleResetStreamAction(completion, streamId, applicationErrorCode, ref effects)
+            : HandleStopSendingStreamAction(completion, streamId, applicationErrorCode, ref effects);
+    }
+
+    private bool HandleResetStreamAction(
+        TaskCompletionSource completion,
+        ulong streamId,
+        ulong applicationErrorCode,
+        ref QuicConnectionEffectAccumulator effects)
+    {
         if (applicationErrorCode > QuicVariableLengthInteger.MaxValue)
         {
             completion.TrySetException(new ArgumentOutOfRangeException(nameof(applicationErrorCode)));
@@ -3708,22 +3699,11 @@ internal sealed partial class QuicConnectionRuntime
     }
 
     private bool HandleStopSendingStreamAction(
-        long requestId,
+        TaskCompletionSource completion,
         ulong streamId,
         ulong applicationErrorCode,
         ref QuicConnectionEffectAccumulator effects)
     {
-        if (!TryRemovePendingStreamActionRequest(requestId, out QuicConnectionRuntime.StreamActionRequestCompletionSource completion))
-        {
-            return false;
-        }
-
-        if (!TryValidateStreamSendBoundary(out Exception? exception))
-        {
-            completion.TrySetException(exception!);
-            return false;
-        }
-
         if (streamRegistry.Bookkeeping.TryGetStreamSnapshot(streamId, out QuicConnectionStreamSnapshot snapshot)
             && snapshot.ReceiveState is QuicStreamReceiveState.ResetRecvd or QuicStreamReceiveState.ResetRead)
         {
@@ -3745,7 +3725,7 @@ internal sealed partial class QuicConnectionRuntime
             out QuicConnectionActivePathRecord currentPath,
             out QuicConnectionPathAmplificationState updatedAmplificationState,
             out ReadOnlyMemory<byte> protectedPacket,
-            out exception))
+            out Exception? exception))
         {
             completion.TrySetException(MaterializeApplicationSendException(exception!));
             return false;
@@ -7945,9 +7925,10 @@ internal sealed partial class QuicConnectionRuntime
         pendingStreamResets = null;
         CompleteInboundStreamQueue(completionException);
         CompleteInboundDatagramQueue(completionException);
-        CompletePendingStreamOpenRequests(completionException);
+        pendingStreamControls.Close(completionException);
+        pendingStreamOpenRequests.Close(completionException, static (completion, error) => completion.TrySetException(error));
         CompletePendingStreamActionRequests(completionException);
-        CompletePendingDatagramSendRequests(completionException);
+        pendingDatagramSendRequests.Close(completionException, static (completion, error) => completion.TrySetException(error));
         applicationSendQueue.Clear(
             IsDisposed
                 ? QuicBufferReleaseReason.Disposed
@@ -7982,27 +7963,6 @@ internal sealed partial class QuicConnectionRuntime
         }
 
         inboundDatagrams.Writer.TryComplete();
-    }
-
-    private void CompletePendingStreamOpenRequests(Exception completionException)
-    {
-        if (pendingStreamOpenRequests.IsEmpty)
-        {
-            return;
-        }
-
-        foreach (KeyValuePair<long, QuicConnectionRuntime.StreamOpenRequestCompletionSource> entry in pendingStreamOpenRequests.ToArray())
-        {
-            if (TryRemovePendingStreamOpenRequest(entry.Key, out QuicConnectionRuntime.StreamOpenRequestCompletionSource? completion))
-            {
-                completion!.TrySetException(completionException);
-            }
-        }
-    }
-
-    private bool TryRemovePendingStreamOpenRequest(long requestId, out QuicConnectionRuntime.StreamOpenRequestCompletionSource? completion)
-    {
-        return pendingStreamOpenRequests.TryRemove(requestId, out completion);
     }
 
     private void CompletePendingStreamActionRequests(Exception completionException)
@@ -8041,22 +8001,6 @@ internal sealed partial class QuicConnectionRuntime
             ArrayPool<KeyValuePair<long, QuicConnectionRuntime.StreamActionRequestCompletionSource>>.Shared.Return(
                 pendingRequests!,
                 clearArray: true);
-        }
-    }
-
-    private void CompletePendingDatagramSendRequests(Exception completionException)
-    {
-        if (pendingDatagramSendRequests.IsEmpty)
-        {
-            return;
-        }
-
-        foreach (KeyValuePair<long, QuicConnectionRuntime.DatagramSendRequestCompletionSource> entry in pendingDatagramSendRequests.ToArray())
-        {
-            if (pendingDatagramSendRequests.TryRemove(entry.Key, out QuicConnectionRuntime.DatagramSendRequestCompletionSource? completion))
-            {
-                completion.TrySetException(completionException);
-            }
         }
     }
 

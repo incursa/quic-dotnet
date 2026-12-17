@@ -1,43 +1,27 @@
 // Copyright (c) 2026 Incursa LLC.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using System.Collections.Immutable;
+
 namespace Incursa.Quic;
 
 internal sealed class QuicStreamObserverDirectory
 {
-    private static readonly ObserverEntry[] EmptyObservers = [];
+    // Only registration and removal retry a conflicting update. A notification
+    // reads the published directory once, including for a terminal broadcast.
+    private ImmutableDictionary<ulong, ObserverSlot> registrations = ImmutableDictionary<ulong, ObserverSlot>.Empty;
 
-    private readonly object sync = new();
-    private readonly Dictionary<ulong, ObserverSlot> observersByStreamId = [];
-    private int distinctStreamCount;
+    internal bool IsEmpty => Volatile.Read(ref registrations).IsEmpty;
 
-    internal bool IsEmpty
-    {
-        get
-        {
-            lock (sync)
-            {
-                return observersByStreamId.Count == 0;
-            }
-        }
-    }
+    internal int DistinctStreamCount => Volatile.Read(ref registrations).Count;
 
-    internal int DistinctStreamCount
-    {
-        get => Volatile.Read(ref distinctStreamCount);
-    }
-
-    // CONTEXT: observer storage is optimized for the one-observer case.
-    // Most stream facades register exactly one runtime observer, so the
-    // directory stores that observer inline and only allocates an array after a
-    // second observer attaches to the same stream ID.
     internal bool TryAdd(
         ulong streamId,
         long observerId,
         Action<QuicStreamNotification> observer)
     {
         ArgumentNullException.ThrowIfNull(observer);
-        return TryAdd(streamId, observerId, observer, observerTarget: null);
+        return TryAdd(streamId, new ObserverEntry(observerId, observer, null));
     }
 
     internal bool TryAdd(
@@ -46,225 +30,145 @@ internal sealed class QuicStreamObserverDirectory
         IQuicStreamNotificationObserver observer)
     {
         ArgumentNullException.ThrowIfNull(observer);
-        return TryAdd(streamId, observerId, observerAction: null, observerTarget: observer);
+        return TryAdd(streamId, new ObserverEntry(observerId, null, observer));
     }
 
-    private bool TryAdd(
-        ulong streamId,
-        long observerId,
-        Action<QuicStreamNotification>? observerAction,
-        IQuicStreamNotificationObserver? observerTarget)
+    private bool TryAdd(ulong streamId, ObserverEntry entry)
     {
-        lock (sync)
+        while (true)
         {
-            if (!observersByStreamId.TryGetValue(streamId, out ObserverSlot slot))
+            var snapshot = Volatile.Read(ref registrations);
+            ObserverSlot updated;
+            if (snapshot.TryGetValue(streamId, out var current))
             {
-                observersByStreamId.Add(
-                    streamId,
-                    new ObserverSlot(observerId, observerAction, observerTarget, EmptyObservers));
-                Interlocked.Increment(ref distinctStreamCount);
-                return true;
-            }
-
-            if (slot.HasSingleObserver)
-            {
-                if (slot.SingleObserverId == observerId)
+                if (current.First.Id == entry.Id || current.FindAdditional(entry.Id) >= 0)
                 {
                     return false;
                 }
 
-                ObserverEntry[] upgraded =
-                [
-                    new ObserverEntry(slot.SingleObserverId, slot.SingleObserverAction, slot.SingleObserverTarget),
-                    new ObserverEntry(observerId, observerAction, observerTarget),
-                ];
+                updated = new ObserverSlot(current.First, current.Additional.Add(entry));
+            }
+            else
+            {
+                updated = new ObserverSlot(entry, []);
+            }
 
-                observersByStreamId[streamId] = new ObserverSlot(0, null, null, upgraded);
+            if (TryPublish(snapshot, snapshot.SetItem(streamId, updated)))
+            {
                 return true;
             }
-
-            ObserverEntry[] snapshot = slot.Observers;
-            for (int index = 0; index < snapshot.Length; index++)
-            {
-                if (snapshot[index].ObserverId == observerId)
-                {
-                    return false;
-                }
-            }
-
-            ObserverEntry[] updated = new ObserverEntry[snapshot.Length + 1];
-            Array.Copy(snapshot, updated, snapshot.Length);
-            updated[^1] = new ObserverEntry(observerId, observerAction, observerTarget);
-            observersByStreamId[streamId] = new ObserverSlot(0, null, null, updated);
-            return true;
         }
     }
 
     internal bool TryRemove(ulong streamId, long observerId)
     {
-        lock (sync)
+        while (true)
         {
-            if (!observersByStreamId.TryGetValue(streamId, out ObserverSlot slot))
+            var snapshot = Volatile.Read(ref registrations);
+            if (!snapshot.TryGetValue(streamId, out var current))
             {
                 return false;
             }
 
-            if (slot.HasSingleObserver)
+            ImmutableDictionary<ulong, ObserverSlot> next;
+            if (current.First.Id == observerId)
             {
-                if (slot.SingleObserverId != observerId)
+                next = current.Additional.IsEmpty
+                    ? snapshot.Remove(streamId)
+                    : snapshot.SetItem(streamId, new ObserverSlot(current.Additional[0], current.Additional.RemoveAt(0)));
+            }
+            else
+            {
+                int index = current.FindAdditional(observerId);
+                if (index < 0)
                 {
                     return false;
                 }
 
-                observersByStreamId.Remove(streamId);
-                Interlocked.Decrement(ref distinctStreamCount);
+                next = snapshot.SetItem(streamId, new ObserverSlot(current.First, current.Additional.RemoveAt(index)));
+            }
+
+            if (TryPublish(snapshot, next))
+            {
                 return true;
             }
-
-            ObserverEntry[] snapshot = slot.Observers;
-            int removedIndex = -1;
-            for (int index = 0; index < snapshot.Length; index++)
-            {
-                if (snapshot[index].ObserverId == observerId)
-                {
-                    removedIndex = index;
-                    break;
-                }
-            }
-
-            if (removedIndex < 0)
-            {
-                return false;
-            }
-
-            if (snapshot.Length == 1)
-            {
-                observersByStreamId.Remove(streamId);
-                Interlocked.Decrement(ref distinctStreamCount);
-                return true;
-            }
-
-            if (snapshot.Length == 2)
-            {
-                ObserverEntry remaining = snapshot[1 - removedIndex];
-                observersByStreamId[streamId] = new ObserverSlot(
-                    remaining.ObserverId,
-                    remaining.ObserverAction,
-                    remaining.ObserverTarget,
-                    EmptyObservers);
-                return true;
-            }
-
-            ObserverEntry[] updated = new ObserverEntry[snapshot.Length - 1];
-            if (removedIndex > 0)
-            {
-                Array.Copy(snapshot, 0, updated, 0, removedIndex);
-            }
-
-            int remainingAfterRemoved = snapshot.Length - removedIndex - 1;
-            if (remainingAfterRemoved > 0)
-            {
-                Array.Copy(snapshot, removedIndex + 1, updated, removedIndex, remainingAfterRemoved);
-            }
-
-            observersByStreamId[streamId] = new ObserverSlot(0, null, null, updated);
-            return true;
         }
     }
 
+    private bool TryPublish(
+        ImmutableDictionary<ulong, ObserverSlot> snapshot,
+        ImmutableDictionary<ulong, ObserverSlot> next)
+        => ReferenceEquals(Interlocked.CompareExchange(ref registrations, next, snapshot), snapshot);
+
     internal bool Notify(ulong streamId, QuicStreamNotification notification)
     {
-        Action<QuicStreamNotification>? singleAction;
-        IQuicStreamNotificationObserver? singleTarget;
-        ObserverEntry[] snapshot;
-
-        lock (sync)
+        if (!Volatile.Read(ref registrations).TryGetValue(streamId, out var slot))
         {
-            if (!observersByStreamId.TryGetValue(streamId, out ObserverSlot slot))
-            {
-                return false;
-            }
-
-            singleAction = slot.SingleObserverAction;
-            singleTarget = slot.SingleObserverTarget;
-            snapshot = slot.Observers;
+            return false;
         }
 
-        if (singleAction is not null || singleTarget is not null)
-        {
-            InvokeObserver(singleAction, singleTarget, notification);
-            return true;
-        }
-
-        for (int index = 0; index < snapshot.Length; index++)
-        {
-            InvokeObserver(snapshot[index].ObserverAction, snapshot[index].ObserverTarget, notification);
-        }
-
+        slot.Notify(notification);
         return true;
     }
 
     internal void NotifyAll(QuicStreamNotification notification)
     {
-        ObserverSlot[] snapshot;
-
-        lock (sync)
+        var snapshot = Volatile.Read(ref registrations);
+        foreach (var registration in snapshot)
         {
-            snapshot = new ObserverSlot[observersByStreamId.Count];
-            observersByStreamId.Values.CopyTo(snapshot, 0);
-        }
-
-        for (int slotIndex = 0; slotIndex < snapshot.Length; slotIndex++)
-        {
-            Action<QuicStreamNotification>? singleAction = snapshot[slotIndex].SingleObserverAction;
-            IQuicStreamNotificationObserver? singleTarget = snapshot[slotIndex].SingleObserverTarget;
-            if (singleAction is not null || singleTarget is not null)
-            {
-                InvokeObserver(singleAction, singleTarget, notification);
-                continue;
-            }
-
-            ObserverEntry[] observers = snapshot[slotIndex].Observers;
-            for (int observerIndex = 0; observerIndex < observers.Length; observerIndex++)
-            {
-                InvokeObserver(observers[observerIndex].ObserverAction, observers[observerIndex].ObserverTarget, notification);
-            }
+            registration.Value.Notify(notification);
         }
     }
 
-    private static void InvokeObserver(
-        Action<QuicStreamNotification>? observerAction,
-        IQuicStreamNotificationObserver? observerTarget,
-        QuicStreamNotification notification)
+    // The common single registration stays inline. Multiple observers retain
+    // their registration order when the first observer is removed.
+    private readonly record struct ObserverSlot(ObserverEntry First, ImmutableArray<ObserverEntry> Additional)
     {
-        try
+        internal int FindAdditional(long id)
         {
-            if (observerAction is not null)
+            for (int i = 0; i < Additional.Length; i++)
             {
-                observerAction(notification);
+                if (Additional[i].Id == id)
+                {
+                    return i;
+                }
             }
-            else
-            {
-                observerTarget!.OnStreamNotification(notification);
-            }
-        }
-        catch
-        {
-            // Stream observer failures remain local to the public facade boundary.
-        }
-    }
 
-    private readonly record struct ObserverSlot(
-        long SingleObserverId,
-        Action<QuicStreamNotification>? SingleObserverAction,
-        IQuicStreamNotificationObserver? SingleObserverTarget,
-        ObserverEntry[] Observers)
-    {
-        internal bool HasSingleObserver => SingleObserverAction is not null || SingleObserverTarget is not null;
+            return -1;
+        }
+
+        internal void Notify(QuicStreamNotification notification)
+        {
+            First.Notify(notification);
+            foreach (var observer in Additional)
+            {
+                observer.Notify(notification);
+            }
+        }
     }
 
     private readonly record struct ObserverEntry(
-        long ObserverId,
-        Action<QuicStreamNotification>? ObserverAction,
-        IQuicStreamNotificationObserver? ObserverTarget);
+        long Id,
+        Action<QuicStreamNotification>? Callback,
+        IQuicStreamNotificationObserver? Target)
+    {
+        internal void Notify(QuicStreamNotification notification)
+        {
+            try
+            {
+                if (Callback is not null)
+                {
+                    Callback(notification);
+                }
+                else
+                {
+                    Target!.OnStreamNotification(notification);
+                }
+            }
+            catch
+            {
+                // A failed observer must not suppress delivery to the other recipients.
+            }
+        }
+    }
 }

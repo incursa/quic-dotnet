@@ -105,16 +105,17 @@ internal sealed partial class QuicConnectionRuntime :
     private readonly Channel<ulong> inboundStreamIds;
     private readonly Channel<ReadOnlyMemory<byte>>? inboundDatagrams;
     private readonly Channel<QuicConnectionEvent> inbox;
-    private readonly ConcurrentDictionary<long, StreamOpenRequestCompletionSource> pendingStreamOpenRequests = new();
+    private readonly QuicPendingRequests<QuicStreamType, StreamOpenRequestCompletionSource> pendingStreamOpenRequests = new();
     private readonly Dictionary<long, StreamActionRequestCompletionSource> pendingStreamActionRequests = new();
     private readonly PriorityQueue<long, long> pendingStreamWriteRetryRequests = new();
-    private readonly ConcurrentDictionary<long, DatagramSendRequestCompletionSource> pendingDatagramSendRequests = new();
+    private readonly QuicPendingRequests<ReadOnlyMemory<byte>, DatagramSendRequestCompletionSource> pendingDatagramSendRequests = new();
     private readonly ConcurrentQueue<StreamOpenRequestCompletionSource> streamOpenRequestCompletionSourcePool = new();
     private readonly ConcurrentQueue<StreamActionRequestCompletionSource> streamActionRequestCompletionSourcePool = new();
     private readonly ConcurrentQueue<DatagramSendRequestCompletionSource> datagramSendRequestCompletionSourcePool = new();
     private readonly ConcurrentQueue<InboundStreamAcceptCompletionSource> inboundStreamAcceptCompletionSourcePool = new();
     private long lastRuntimePressureSnapshotTimestamp;
     private int runtimePressureSnapshotSkippedWorkItems;
+    private readonly QuicStreamControlRequests pendingStreamControls = new();
     private readonly object pendingStreamActionRequestsGate = new();
     private Exception? streamActionTerminalException;
     private int hasIssuedApplicationDataWrite;
@@ -181,13 +182,7 @@ internal sealed partial class QuicConnectionRuntime :
     private long receiveDeliveryQuantumObservationSequence;
     private IQuicReceiveDeliveryQuantumEvidenceSink?
         receiveDeliveryQuantumEvidenceSink;
-    private readonly object connectionShardPlacementEvidenceGate = new();
-    private QuicConnectionShardPlacementDecision
-        connectionShardPlacementDecision;
-    private bool hasConnectionShardPlacementDecision;
-    private bool connectionShardPlacementDecisionPublished;
-    private IQuicConnectionShardPlacementEvidenceSink?
-        connectionShardPlacementEvidenceSink;
+    private readonly QuicConnectionShardPlacementEvidence placementEvidence = new();
     private IQuicQueuedSendBurstEvidenceSink? queuedSendBurstEvidenceSink;
     private IQuicOversizedWriteAdmissionEvidenceSink? oversizedWriteAdmissionEvidenceSink;
     private readonly QuicReadNotificationQueue<ImmutableHashSet<ulong>> capacityNotifications = new(ImmutableHashSet<ulong>.Empty);
@@ -968,7 +963,7 @@ internal sealed partial class QuicConnectionRuntime :
                 (QuicConnectionRuntime runtime, long requestId, CancellationToken token) =
                     ((QuicConnectionRuntime, long, CancellationToken))state!;
 
-                if (runtime.TryRemovePendingStreamOpenRequest(requestId, out StreamOpenRequestCompletionSource? pendingCompletion))
+                if (runtime.pendingStreamOpenRequests.TryRemove(requestId, out StreamOpenRequestCompletionSource? pendingCompletion))
                 {
                     pendingCompletion!.TrySetCanceled(token);
                 }
@@ -2539,7 +2534,7 @@ internal sealed partial class QuicConnectionRuntime :
             EnableAdaptiveRuntimeShadow();
             if (options.ConnectionShardPlacementEvidenceSink is { } shadowPlacementSink)
             {
-                ConfigureConnectionShardPlacementEvidenceSink(shadowPlacementSink);
+                placementEvidence.Attach(shadowPlacementSink);
             }
 
             if (options.ApplicationDatagramBatchTransportEvidenceSink
@@ -2659,7 +2654,7 @@ internal sealed partial class QuicConnectionRuntime :
 
         if (options.ConnectionShardPlacementEvidenceSink is { } placementSink)
         {
-            ConfigureConnectionShardPlacementEvidenceSink(placementSink);
+            placementEvidence.Attach(placementSink);
         }
 
         if (options.ApplicationDatagramBatchTransportEvidenceSink
@@ -2947,91 +2942,15 @@ internal sealed partial class QuicConnectionRuntime :
 
     internal bool TrySetConnectionShardPlacementDecision(
         in QuicConnectionShardPlacementDecision decision)
-    {
-        lock (connectionShardPlacementEvidenceGate)
-        {
-            if (hasConnectionShardPlacementDecision)
-            {
-                return false;
-            }
-
-            connectionShardPlacementDecision = decision;
-            hasConnectionShardPlacementDecision = true;
-            return true;
-        }
-    }
+        => placementEvidence.TryReserve(in decision);
 
     internal bool TryConfirmConnectionShardPlacementDecision(
         in QuicConnectionShardPlacementDecision decision)
-    {
-        lock (connectionShardPlacementEvidenceGate)
-        {
-            if (!hasConnectionShardPlacementDecision
-                || !connectionShardPlacementDecision.Equals(decision))
-            {
-                return false;
-            }
-
-            TryPublishConnectionShardPlacementDecision();
-            return true;
-        }
-    }
+        => placementEvidence.TryConfirm(in decision);
 
     internal bool TryClearUnconfirmedConnectionShardPlacementDecision(
         in QuicConnectionShardPlacementDecision decision)
-    {
-        lock (connectionShardPlacementEvidenceGate)
-        {
-            if (!hasConnectionShardPlacementDecision
-                || connectionShardPlacementDecisionPublished
-                || !connectionShardPlacementDecision.Equals(decision))
-            {
-                return false;
-            }
-
-            connectionShardPlacementDecision = default;
-            hasConnectionShardPlacementDecision = false;
-            return true;
-        }
-    }
-
-    private void ConfigureConnectionShardPlacementEvidenceSink(
-        IQuicConnectionShardPlacementEvidenceSink sink)
-    {
-        ArgumentNullException.ThrowIfNull(sink);
-        lock (connectionShardPlacementEvidenceGate)
-        {
-            if (connectionShardPlacementEvidenceSink is not null)
-            {
-                throw new InvalidOperationException(
-                    "The connection shard placement evidence sink has already been configured.");
-            }
-
-            connectionShardPlacementEvidenceSink = sink;
-            TryPublishConnectionShardPlacementDecision();
-        }
-    }
-
-    private void TryPublishConnectionShardPlacementDecision()
-    {
-        if (!hasConnectionShardPlacementDecision
-            || connectionShardPlacementDecisionPublished
-            || connectionShardPlacementEvidenceSink is not { } sink)
-        {
-            return;
-        }
-
-        try
-        {
-            connectionShardPlacementDecisionPublished =
-                sink.TryPublish(in connectionShardPlacementDecision);
-        }
-        catch (Exception)
-        {
-            // Evidence export is behavior-neutral. A failing sink cannot
-            // invalidate or change the already-latched route.
-        }
-    }
+        => placementEvidence.TryClear(in decision);
 
     private void ConfigureQueuedSendBurstObservation(
         QuicQueuedSendBurstObservationMode mode,
@@ -5618,9 +5537,8 @@ internal sealed partial class QuicConnectionRuntime :
 
         long requestId = Interlocked.Increment(ref nextStreamActionRequestId);
         StreamOpenRequestCompletionSource completion = RentStreamOpenRequestCompletionSource(streamType);
-        if (!pendingStreamOpenRequests.TryAdd(requestId, completion))
+        if (!pendingStreamOpenRequests.TryRegister(requestId, streamType, completion))
         {
-            pendingStreamOpenRequests.TryRemove(requestId, out _);
             ReturnStreamOpenRequestCompletionSource(completion);
             throw new InvalidOperationException("The connection runtime could not queue the stream open request.");
         }
@@ -5630,38 +5548,37 @@ internal sealed partial class QuicConnectionRuntime :
             completion.RegisterCancellation(requestId, cancellationToken);
         }
 
-        bool posted = streamOpenDispatcher?.Invoke(requestId, streamType)
-            ?? TryPostLocalApiEvent(new QuicConnectionStreamActionEvent(
-                clock.Ticks,
-                requestId,
-                QuicConnectionStreamActionKind.Open,
-                StreamType: streamType));
-        if (!posted)
+        bool posted;
+        try
         {
-            if (TryRemovePendingStreamOpenRequest(requestId, out StreamOpenRequestCompletionSource? removedCompletion))
+            posted = streamOpenDispatcher?.Invoke(requestId, streamType)
+                ?? TryPostLocalApiEvent(new QuicConnectionStreamActionEvent(
+                    clock.Ticks,
+                    requestId,
+                    QuicConnectionStreamActionKind.Open,
+                    StreamType: streamType));
+        }
+        catch
+        {
+            if (pendingStreamOpenRequests.TryRemove(requestId, out var failed))
             {
-                removedCompletion!.DisposeCancellationRegistration();
-                ReturnStreamOpenRequestCompletionSource(removedCompletion!);
-            }
-            else
-            {
-                return OpenOutboundStreamPostFailureAsync(completion);
+                failed.DisposeCancellationRegistration();
+                ReturnStreamOpenRequestCompletionSource(failed);
             }
 
+            throw;
+        }
+
+        if (!posted && pendingStreamOpenRequests.TryRemove(requestId, out var rejected))
+        {
+            rejected.DisposeCancellationRegistration();
+            ReturnStreamOpenRequestCompletionSource(rejected);
             throw IsDisposed
                 ? new ObjectDisposedException(nameof(QuicConnectionRuntime))
                 : new InvalidOperationException("The connection runtime could not queue the stream open request.");
         }
 
         return completion.Task;
-    }
-
-    private async ValueTask<QuicStream> OpenOutboundStreamPostFailureAsync(StreamOpenRequestCompletionSource completion)
-    {
-        _ = await completion.Task.ConfigureAwait(false);
-        throw IsDisposed
-            ? new ObjectDisposedException(nameof(QuicConnectionRuntime))
-            : new InvalidOperationException("The connection runtime could not queue the stream open request.");
     }
 
     internal ValueTask WriteStreamAsync(
@@ -5753,12 +5670,21 @@ internal sealed partial class QuicConnectionRuntime :
         _ = await writeTask.ConfigureAwait(false);
     }
 
-    private ValueTask WriteStreamVoidAsyncCore(
+    internal ValueTask WriteLogicalStreamAsync(
         ulong streamId,
         ReadOnlyMemory<byte> buffer,
         bool finishWrites,
         Action? completionAction,
         CancellationToken cancellationToken)
+        => WriteStreamVoidAsyncCore(streamId, buffer, finishWrites, completionAction, cancellationToken, allowPartial: true);
+
+    private ValueTask WriteStreamVoidAsyncCore(
+        ulong streamId,
+        ReadOnlyMemory<byte> buffer,
+        bool finishWrites,
+        Action? completionAction,
+        CancellationToken cancellationToken,
+        bool allowPartial = false)
     {
         ThrowIfDisposed();
 
@@ -5833,6 +5759,12 @@ internal sealed partial class QuicConnectionRuntime :
             completion.ConfigureOversizedWriteAdmissionEvidence(
                 in oversizedWriteAdmission);
         }
+        if (allowPartial && !isOversizedWrite && !buffer.IsEmpty)
+        {
+            // The peer may need to read a prefix before it can grant the rest of this write.
+            completion.ConfigureLargeWriteChunk(buffer);
+        }
+
         if (completionAction is not null)
         {
             completion.ConfigureCompletionAction(completionAction);
@@ -6186,9 +6118,15 @@ internal sealed partial class QuicConnectionRuntime :
 
         cancellationToken.ThrowIfCancellationRequested();
 
+        if (QuicStreamMemory.HasManager(datagram))
+        {
+            datagram = QuicStreamMemory.ForSubmission(datagram);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
         long requestId = Interlocked.Increment(ref nextDatagramSendRequestId);
         DatagramSendRequestCompletionSource completion = RentDatagramSendRequestCompletionSource();
-        if (!pendingDatagramSendRequests.TryAdd(requestId, completion))
+        if (!pendingDatagramSendRequests.TryRegister(requestId, datagram, completion))
         {
             ReturnDatagramSendRequestCompletionSource(completion);
             throw new InvalidOperationException("The connection runtime could not queue the DATAGRAM send request.");
@@ -6207,20 +6145,24 @@ internal sealed partial class QuicConnectionRuntime :
             }, (this, requestId, cancellationToken))
             : default;
 
-        if (!TryPostLocalApiEvent(new QuicConnectionDatagramSendRequestedEvent(
-            clock.Ticks,
-            requestId,
-            datagram)))
+        bool posted;
+        try
         {
-            if (pendingDatagramSendRequests.TryRemove(requestId, out DatagramSendRequestCompletionSource? removedCompletion))
+            posted = TryPostLocalApiEvent(new QuicConnectionDatagramSendRequestedEvent(clock.Ticks, requestId, datagram));
+        }
+        catch
+        {
+            if (pendingDatagramSendRequests.TryRemove(requestId, out var failed))
             {
-                ReturnDatagramSendRequestCompletionSource(removedCompletion);
-            }
-            else
-            {
-                await completion.Task.ConfigureAwait(false);
+                ReturnDatagramSendRequestCompletionSource(failed);
             }
 
+            throw;
+        }
+
+        if (!posted && pendingDatagramSendRequests.TryRemove(requestId, out var rejected))
+        {
+            ReturnDatagramSendRequestCompletionSource(rejected);
             throw IsDisposed
                 ? new ObjectDisposedException(nameof(QuicConnectionRuntime))
                 : new InvalidOperationException("The connection runtime could not queue the DATAGRAM send request.");
@@ -6427,105 +6369,70 @@ internal sealed partial class QuicConnectionRuntime :
         return completion.Task;
     }
 
-    internal async ValueTask AbortStreamWritesAsync(
+    internal ValueTask AbortStreamWritesAsync(
         ulong streamId,
         ulong applicationErrorCode,
         CancellationToken cancellationToken = default)
-    {
-        ThrowIfDisposed();
+        => AbortStreamDirectionAsync(QuicConnectionStreamActionKind.Reset, streamId, applicationErrorCode, cancellationToken);
 
-        if (terminalState is not null)
-        {
-            throw CreateTerminalException(terminalState.Value);
-        }
-
-        cancellationToken.ThrowIfCancellationRequested();
-
-        long requestId = Interlocked.Increment(ref nextStreamActionRequestId);
-        StreamActionRequestCompletionSource completion = RentStreamActionRequestCompletionSource();
-        if (!TryAddPendingStreamActionRequest(requestId, completion))
-        {
-            ReturnStreamActionRequestCompletionSource(completion);
-            throw new InvalidOperationException("The connection runtime could not queue the stream reset request.");
-        }
-
-        using CancellationTokenRegistration cancellationRegistration = cancellationToken.CanBeCanceled
-            ? cancellationToken.Register(static state =>
-            {
-                (QuicConnectionRuntime runtime, long requestId, CancellationToken token) =
-                    ((QuicConnectionRuntime, long, CancellationToken))state!;
-
-                if (runtime.TryRemovePendingStreamActionRequest(requestId, out StreamActionRequestCompletionSource pendingCompletion))
-                {
-                    pendingCompletion.TrySetCanceled(token);
-                }
-            }, (this, requestId, cancellationToken))
-            : default;
-
-        if (!TryPostLocalApiEvent(new QuicConnectionStreamActionEvent(
-            clock.Ticks,
-            requestId,
-            QuicConnectionStreamActionKind.Reset,
-            StreamId: streamId,
-            ApplicationErrorCode: applicationErrorCode)))
-        {
-            TryRemovePendingStreamActionRequest(requestId, out _);
-            ReturnStreamActionRequestCompletionSource(completion);
-            throw IsDisposed
-                ? new ObjectDisposedException(nameof(QuicConnectionRuntime))
-                : new InvalidOperationException("The connection runtime could not queue the stream reset request.");
-        }
-
-        await completion.Task.ConfigureAwait(false);
-    }
-
-    internal async ValueTask AbortStreamReadsAsync(
+    internal ValueTask AbortStreamReadsAsync(
         ulong streamId,
         ulong applicationErrorCode,
         CancellationToken cancellationToken = default)
+        => AbortStreamDirectionAsync(QuicConnectionStreamActionKind.StopSending, streamId, applicationErrorCode, cancellationToken);
+
+    private async ValueTask AbortStreamDirectionAsync(
+        QuicConnectionStreamActionKind action,
+        ulong streamId,
+        ulong applicationErrorCode,
+        CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
-
-        if (terminalState is not null)
+        if (terminalState is { } terminal)
         {
-            throw CreateTerminalException(terminalState.Value);
+            throw CreateTerminalException(terminal);
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-
-        long requestId = Interlocked.Increment(ref nextStreamActionRequestId);
-        StreamActionRequestCompletionSource completion = RentStreamActionRequestCompletionSource();
-        if (!TryAddPendingStreamActionRequest(requestId, completion))
+        var input = new QuicConnectionStreamActionEvent(
+            clock.Ticks,
+            Interlocked.Increment(ref nextStreamActionRequestId),
+            action,
+            StreamId: streamId,
+            ApplicationErrorCode: applicationErrorCode);
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!pendingStreamControls.TryRegister(input, completion))
         {
-            ReturnStreamActionRequestCompletionSource(completion);
-            throw new InvalidOperationException("The connection runtime could not queue the stream stop-sending request.");
+            ThrowIfDisposed();
+            throw terminalState is { } closed
+                ? CreateTerminalException(closed)
+                : new InvalidOperationException("The connection runtime could not register the stream control request.");
         }
 
-        using CancellationTokenRegistration cancellationRegistration = cancellationToken.CanBeCanceled
-            ? cancellationToken.Register(static state =>
+        using var registration = cancellationToken.CanBeCanceled
+            ? cancellationToken.UnsafeRegister(static (state, token) =>
             {
-                (QuicConnectionRuntime runtime, long requestId, CancellationToken token) =
-                    ((QuicConnectionRuntime, long, CancellationToken))state!;
-
-                if (runtime.TryRemovePendingStreamActionRequest(requestId, out StreamActionRequestCompletionSource pendingCompletion))
+                var (requests, request) = ((QuicStreamControlRequests, QuicConnectionStreamActionEvent))state!;
+                if (requests.TryClaim(request, out var canceled))
                 {
-                    pendingCompletion.TrySetCanceled(token);
+                    canceled.TrySetCanceled(token);
                 }
-            }, (this, requestId, cancellationToken))
+            }, (pendingStreamControls, input))
             : default;
 
-        if (!TryPostLocalApiEvent(new QuicConnectionStreamActionEvent(
-            clock.Ticks,
-            requestId,
-            QuicConnectionStreamActionKind.StopSending,
-            StreamId: streamId,
-            ApplicationErrorCode: applicationErrorCode)))
+        try
         {
-            TryRemovePendingStreamActionRequest(requestId, out _);
-            ReturnStreamActionRequestCompletionSource(completion);
-            throw IsDisposed
-                ? new ObjectDisposedException(nameof(QuicConnectionRuntime))
-                : new InvalidOperationException("The connection runtime could not queue the stream stop-sending request.");
+            if (!TryPostLocalApiEvent(input) && pendingStreamControls.TryClaim(input, out var rejected))
+            {
+                rejected.TrySetException(IsDisposed
+                    ? new ObjectDisposedException(nameof(QuicConnectionRuntime))
+                    : new InvalidOperationException("The connection runtime could not queue the stream control request."));
+            }
+        }
+        catch
+        {
+            pendingStreamControls.TryClaim(input, out _);
+            throw;
         }
 
         await completion.Task.ConfigureAwait(false);

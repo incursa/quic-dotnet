@@ -1,0 +1,46 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-CONTROL-CLAIM-0001",
+  "artifact_type": "architecture",
+  "title": "Claim local stream aborts by their registered identity",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0828",
+    "REQ-QUIC-CRT-0829",
+    "REQ-QUIC-CRT-0830",
+    "REQ-QUIC-CRT-0831",
+    "REQ-QUIC-CRT-0832",
+    "REQ-QUIC-CRT-0833",
+    "REQ-QUIC-CRT-0834",
+    "REQ-QUIC-CRT-0835",
+    "REQ-QUIC-CRT-0836",
+    "REQ-QUIC-CRT-0837",
+    "REQ-QUIC-CRT-0838"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CONTROL-CLAIM",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Separate local read and write aborts from pooled writes. A pending request belongs to exactly one control action, stream and application error code.",
+  "design_summary": "Use an immutable directory of pending control events keyed by request ID. Compare the registered action, stream and application error before a conditional removal. Cancellation, rejection and teardown compete with the reducer for the same entry. Close the directory before terminal completion and settle detached requests outside directory mutation.",
+  "key_components": [
+    "QuicStreamControlRequests",
+    "QuicConnectionRuntime",
+    "QuicConnectionRuntime.Streams"
+  ],
+  "edge_cases_and_constraints": [
+    "Match the registered control action",
+    "Match the registered stream",
+    "Preserve the registered application error",
+    "Keep pending writes separate",
+    "Commit an exact control once",
+    "Cancel before selection",
+    "Keep a selected control outcome",
+    "Retire an unposted operation",
+    "Detach controls at teardown",
+    "Select controls without the pending write monitor",
+    "Conserve control outcomes under contention"
+  ]
+}

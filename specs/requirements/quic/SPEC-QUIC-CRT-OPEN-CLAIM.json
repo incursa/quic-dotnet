@@ -1,0 +1,207 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-OPEN-CLAIM",
+  "artifact_type": "specification",
+  "title": "Preserve stream open identity through cancellation and retry",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-OPEN-CLAIM-0001",
+    "WI-QUIC-OPEN-CLAIM-0001",
+    "VER-QUIC-OPEN-CLAIM-0001"
+  ],
+  "capability": "open-claim",
+  "purpose": "Select stream opens from stable request metadata and keep pooled completions private to the successful claimant.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0846",
+      "title": "Match the requested direction",
+      "statement": "A stream open event with the wrong direction MUST leave its registered request pending without consuming a local stream identifier.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OPEN-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OPEN-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OPEN-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/a0162cb10100a7dc8168ddfbfe709c74d072cc4c/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0846.cs::Direction"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0846",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0847",
+      "title": "Ignore a stale open after reuse",
+      "statement": "A canceled open event MUST NOT claim, fail or change the direction of a later open using a recycled completion.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OPEN-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OPEN-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OPEN-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/a0162cb10100a7dc8168ddfbfe709c74d072cc4c/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0846.cs::Recycled"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0847",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0848",
+      "title": "Keep retry order independent of pooled completions",
+      "statement": "An open retry pass MUST inspect a stable snapshot of request numbers and directions in ascending request order without consulting recyclable completion state.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OPEN-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OPEN-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OPEN-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/a0162cb10100a7dc8168ddfbfe709c74d072cc4c/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0846.cs::Order"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0848",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0849",
+      "title": "Preserve an accepted open",
+      "statement": "When synchronous dispatch has already committed an open, a subsequent rejection indication MUST NOT replace that success with a posting error.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OPEN-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OPEN-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OPEN-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/a0162cb10100a7dc8168ddfbfe709c74d072cc4c/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0846.cs::Winner"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0849",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0850",
+      "title": "Retire a failed open post",
+      "statement": "If posting an unclaimed stream open throws, the producer MUST withdraw that request before propagating the failure.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OPEN-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OPEN-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OPEN-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/a0162cb10100a7dc8168ddfbfe709c74d072cc4c/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0846.cs::Rejected"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0850",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0851",
+      "title": "Close stream open admission",
+      "statement": "Terminal cleanup MUST reject subsequent open registration and deliver the terminal outcome to every still-pending open.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OPEN-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OPEN-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OPEN-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/a0162cb10100a7dc8168ddfbfe709c74d072cc4c/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0846.cs::Terminal"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0851",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0852",
+      "title": "Give each open to one owner",
+      "statement": "Each accepted open MUST be returned to exactly one claimant, cancellation or terminal drain under concurrent removal.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OPEN-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OPEN-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OPEN-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/a0162cb10100a7dc8168ddfbfe709c74d072cc4c/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0846.cs::FuzzOpen"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0852",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

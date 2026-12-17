@@ -1,0 +1,261 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-OBSERVER-SNAPSHOT",
+  "artifact_type": "specification",
+  "title": "Publish stream observer membership without blocking connection notifications",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-OBSERVER-SNAPSHOT-0001",
+    "WI-QUIC-OBSERVER-SNAPSHOT-0001",
+    "VER-QUIC-OBSERVER-SNAPSHOT-0001"
+  ],
+  "capability": "observer-snapshot",
+  "purpose": "Let the reducer select observers and count live streams independently of concurrent registration and removal by stream facades.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0810",
+      "title": "Reject duplicate observer identities",
+      "statement": "Registering an existing observer ID for the same stream MUST return false without replacing the original observer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicStreamObserverDirectory.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0810.cs::Duplicate"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0810",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0811",
+      "title": "Remove only the named registration",
+      "statement": "Removing an observer MUST affect only the matching stream and observer ID, returning false when that pair is absent.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicStreamObserverDirectory.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0810.cs::Remove"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0811",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0812",
+      "title": "Count distinct observed streams",
+      "statement": "The published stream count MUST equal the number of stream IDs with at least one registered observer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicStreamObserverDirectory.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0810.cs::Count"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0812",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0813",
+      "title": "Freeze targeted membership",
+      "statement": "A stream notification MUST invoke the observers registered in its captured view once each in registration order, even when a callback changes membership.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicStreamObserverDirectory.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0810.cs::Dispatch"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0813",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0814",
+      "title": "Freeze terminal membership across streams",
+      "statement": "A terminal broadcast MUST select all recipients from one directory view taken before its first callback.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicStreamObserverDirectory.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0810.cs::Broadcast"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0814",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0815",
+      "title": "Keep directory readers independent",
+      "statement": "Looking up a stream for notification MUST NOT require ownership of a registration or removal lock.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicStreamObserverDirectory.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0810.cs::Independent"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0815",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0816",
+      "title": "Isolate a failed stream observer",
+      "statement": "An exception from a stream observer MUST NOT suppress the remaining deliveries in the captured view.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicStreamObserverDirectory.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0810.cs::Failure"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0816",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0817",
+      "title": "Retain successful concurrent registrations",
+      "statement": "Concurrent observer mutations MUST preserve successful updates to independent registrations on the same stream.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicStreamObserverDirectory.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0810.cs::Concurrent"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0817",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0818",
+      "title": "Conserve membership across churn",
+      "statement": "After any sequence of registrations and removals, targeted notification MUST report whether its stream has a live registration and deliver only to that stream.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-OBSERVER-SNAPSHOT-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e3f2a7ecab6a5435aab6cb94735bd8e2ba7d86c0/src/Incursa.Quic/QuicStreamObserverDirectory.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0810.cs::FuzzMembership"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0818",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

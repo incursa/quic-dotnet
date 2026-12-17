@@ -1,0 +1,36 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-DATAGRAM-CLAIM-0001",
+  "artifact_type": "verification",
+  "title": "Keep outbound DATAGRAM memory and completion under one owner",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0839",
+    "REQ-QUIC-CRT-0840",
+    "REQ-QUIC-CRT-0841",
+    "REQ-QUIC-CRT-0842",
+    "REQ-QUIC-CRT-0843",
+    "REQ-QUIC-CRT-0844",
+    "REQ-QUIC-CRT-0845"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-DATAGRAM-CLAIM",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-DATAGRAM-CLAIM-0001",
+    "WI-QUIC-DATAGRAM-CLAIM-0001"
+  ],
+  "scope": "Keep outbound DATAGRAM memory and completion under one owner",
+  "verification_method": "Run REQ_QUIC_CRT_0839 in Release with the non-performance correctness suite. Exercise QuicDatagramClaimBenchmarks in dry mode for implementation coverage.",
+  "procedure": [
+    "Submit a guarded slice and disable manager access before reduction. Compare decrypted bytes, check the array-backed case and cover an access failure and cancellation.",
+    "Substitute a different range or equal bytes from another buffer, replay a canceled event after a new submission and close admission with pending work. Vary slice boundaries including zero."
+  ],
+  "expected_result": "Only the registered slice is sent. Reduction has no dependency on caller-defined memory access. Cancellation and termination cannot recycle a still-owned completion.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0839.cs",
+    "benchmarks/QuicDatagramClaimBenchmarks.cs"
+  ],
+  "status_summary": "Release regressions verify the transmitted slice, guarded manager access, cancellation, stale events, mismatched backing storage, post failure, disposal and generated slice boundaries. The dry benchmark exercises registration and selection of a matching payload."
+}

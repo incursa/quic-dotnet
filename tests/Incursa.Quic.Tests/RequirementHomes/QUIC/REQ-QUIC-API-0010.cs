@@ -335,13 +335,21 @@ public sealed class REQ_QUIC_API_0010
 
         byte[] payload = Enumerable.Range(0, 128).Select(static index => (byte)(index % 251)).ToArray();
         Task writeTask = stream.WriteAsync(payload, 0, payload.Length);
-        await Task.Delay(150);
+        const int prefix = 64;
+        Assert.Contains(outboundEffects.OfType<QuicConnectionSendDatagramEffect>(),
+            effect => PacketContainsStreamFrame(
+                effect.Datagram.Span,
+                runtime.TlsState.OneRttProtectPacketProtectionMaterial!.Value,
+                runtime.CurrentPeerDestinationConnectionId.Span,
+                (ulong)stream.Id,
+                offset: 0,
+                streamDataLength: prefix,
+                fin: false));
         Assert.False(writeTask.IsCompleted, "The write should still be waiting for peer stream credit.");
 
         using CancellationTokenSource secondWriteCancellation = new();
         byte[] secondPayload = [0xA1];
         Task secondWriteTask = stream.WriteAsync(secondPayload, 0, secondPayload.Length, secondWriteCancellation.Token);
-        await Task.Delay(150);
         Assert.False(secondWriteTask.IsCompleted, "The second write should still be waiting for the first write to release the write gate.");
         await secondWriteCancellation.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => secondWriteTask);
@@ -373,8 +381,8 @@ public sealed class REQ_QUIC_API_0010
                 runtime.TlsState.OneRttProtectPacketProtectionMaterial!.Value,
                 runtime.CurrentPeerDestinationConnectionId.Span,
                 (ulong)stream.Id,
-                offset: 0,
-                streamDataLength: payload.Length,
+                offset: prefix,
+                streamDataLength: payload.Length - prefix,
                 fin: false));
 
         QuicHandshakeFlowCoordinator outgoingCoordinator = new(runtime.CurrentPeerDestinationConnectionId);
@@ -389,11 +397,11 @@ public sealed class REQ_QUIC_API_0010
         Assert.True(TryFindStreamFrame(
             openedPacket.AsSpan(payloadOffset, payloadLength),
             (ulong)stream.Id,
-            offset: 0,
-            streamDataLength: payload.Length,
+            offset: prefix,
+            streamDataLength: payload.Length - prefix,
             fin: false,
             out QuicStreamFrame frame));
-        Assert.True(frame.StreamData.SequenceEqual(payload));
+        Assert.True(frame.StreamData.SequenceEqual(payload.AsSpan(prefix)));
 
         await writeTask.WaitAsync(TimeSpan.FromSeconds(5));
     }
@@ -491,8 +499,14 @@ public sealed class REQ_QUIC_API_0010
         await firstWrite.WaitAsync(TimeSpan.FromSeconds(5));
         await thirdWrite.WaitAsync(TimeSpan.FromSeconds(5));
 
-        Task replacementWrite = canceledStream.WriteAsync(canceledPayload, 0, canceledPayload.Length);
+        // Cancellation retains the already committed prefix. Only the suffix still fits this grant.
+        Assert.True(runtime.StreamRegistry.Bookkeeping.TryGetStreamSnapshot((ulong)canceledStream.Id, out var before));
+        Assert.Equal(64UL, before.UniqueBytesSent);
+        int committed = checked((int)before.UniqueBytesSent);
+        Task replacementWrite = canceledStream.WriteAsync(canceledPayload, committed, canceledPayload.Length - committed);
         await replacementWrite.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(runtime.StreamRegistry.Bookkeeping.TryGetStreamSnapshot((ulong)canceledStream.Id, out var after));
+        Assert.Equal((ulong)canceledPayload.Length, after.UniqueBytesSent);
     }
 
     [Fact]

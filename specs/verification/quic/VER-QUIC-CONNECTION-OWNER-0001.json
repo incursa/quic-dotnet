@@ -1,0 +1,62 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-CONNECTION-OWNER-0001",
+  "artifact_type": "verification",
+  "title": "Verify each reducer boundary and progress under contention",
+  "status": "planned",
+  "verifies": [
+    "REQ-QUIC-CRT-0039",
+    "REQ-QUIC-CRT-0040",
+    "REQ-QUIC-CRT-0041"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-CONNECTION-OWNER-0001",
+    "WI-QUIC-CONNECTION-OWNER-0001",
+    "VER-QUIC-ENDPOINT-SCOPE-0001",
+    "VER-QUIC-CERTIFICATE-OWNER-0001",
+    "VER-QUIC-DIAGNOSTIC-OWNER-0001",
+    "VER-QUIC-METRIC-OWNER-0001",
+    "VER-QUIC-CAPACITY-OWNER-0001",
+    "VER-QUIC-BUFFER-OWNER-0001",
+    "VER-QUIC-ADAPTIVE-0001",
+    "VER-QUIC-HANDOFF-0001",
+    "VER-QUIC-WRITE-CLAIM-0001",
+    "VER-QUIC-OBSERVER-SNAPSHOT-0001",
+    "VER-QUIC-PLACEMENT-OWNER-0001",
+    "VER-QUIC-CONTROL-CLAIM-0001",
+    "VER-QUIC-OPEN-CLAIM-0001",
+    "VER-QUIC-DATAGRAM-CLAIM-0001",
+    "VER-QUIC-WRITE-WINDOW-0001"
+  ],
+  "scope": "Establish the exact interval of exclusive connection ownership for a manual transition, an independent reader and a shared shard. Separate effects issued during that interval from work the driver performs after it.",
+  "verification_method": "For each driver, enumerate ingress, API events, timers, completion, close and disposal under default and enabled observation settings. Record entry and exit relative to the reducer, the event identity, the consumer and the owner of shared state. Pair structural review with bounded contention tests.",
+  "procedure": [
+    "0039. Replace endpoint, scheduler, registry and observer consumers with recording doubles. Record whether they run during the transition. Require zero inline external calls and check that each effect is applied once after commitment. Repeat with a consumer that throws or reenters.",
+    "0040. Pause each external consumer and producer in turn. Verify the selected transition can return while the pause is active. On a shard, distinguish a second connection waiting on post-transition driver work from a reducer that cannot return. Release every pause in cleanup and check subsequent progress.",
+    "0041. Track who can acquire each monitor reachable from the transition. Hold each producer-owned gate independently while driving a conflicting read, write, open, reset, credit update and close. Reject evidence that depends only on counting lock fields or on successful inbox posting.",
+    "For each interleaving replay late results and cancel before and after claim. Check resource release, final stream offsets, route stability and exactly one completion. Include the boundary regressions referenced by this plan."
+  ],
+  "expected_result": "Every transition returns without invoking external operations, waiting on consumers or relying on an externally held state lock. The driver preserves order and stale results cause no duplicate effect.",
+  "evidence": [
+    "docs/testing/connection-owner-map.md",
+    "specs/verification/quic/VER-QUIC-ENDPOINT-SCOPE-0001.json",
+    "specs/verification/quic/VER-QUIC-CERTIFICATE-OWNER-0001.json",
+    "specs/verification/quic/VER-QUIC-DIAGNOSTIC-OWNER-0001.json",
+    "specs/verification/quic/VER-QUIC-METRIC-OWNER-0001.json",
+    "specs/verification/quic/VER-QUIC-CAPACITY-OWNER-0001.json",
+    "specs/verification/quic/VER-QUIC-BUFFER-OWNER-0001.json",
+    "specs/verification/quic/VER-QUIC-ADAPTIVE-0001.json",
+    "specs/verification/quic/VER-QUIC-HANDOFF-0001.json",
+    "specs/verification/quic/VER-QUIC-WRITE-CLAIM-0001.json",
+    "specs/verification/quic/VER-QUIC-OBSERVER-SNAPSHOT-0001.json",
+    "specs/verification/quic/VER-QUIC-PLACEMENT-OWNER-0001.json",
+    "specs/verification/quic/VER-QUIC-CONTROL-CLAIM-0001.json",
+    "specs/verification/quic/VER-QUIC-OPEN-CLAIM-0001.json",
+    "specs/verification/quic/VER-QUIC-DATAGRAM-CLAIM-0001.json",
+    "specs/verification/quic/VER-QUIC-WRITE-WINDOW-0001.json"
+  ],
+  "status_summary": "The linked suites supply per-boundary evidence only. Shared stream storage, the pending write gate, read signals, send policy and optional observers require cross-driver review. No aggregate pass is asserted."
+}
