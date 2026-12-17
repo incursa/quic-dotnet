@@ -1,0 +1,37 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-ACK-FIT-0001",
+  "artifact_type": "verification",
+  "title": "Fit optional acknowledgments to ordinary application packets",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0802",
+    "REQ-QUIC-CRT-0803",
+    "REQ-QUIC-CRT-0804",
+    "REQ-QUIC-CRT-0805",
+    "REQ-QUIC-CRT-0806",
+    "REQ-QUIC-CRT-0807",
+    "REQ-QUIC-CRT-0808",
+    "REQ-QUIC-CRT-0809"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-ACK-FIT",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-ACK-FIT-0001",
+    "WI-QUIC-ACK-FIT-0001"
+  ],
+  "scope": "Fit optional acknowledgments to ordinary application packets",
+  "verification_method": "Run REQ_QUIC_CRT_0802 in Release with the non-performance correctness suite. Exercise QuicApplicationAckFitBenchmarks in dry mode for implementation coverage.",
+  "procedure": [
+    "Arrange a confirmed connection with discontiguous receipts. Send a full STREAM with a 68-byte ACK and four bytes too little space. Decrypt the packet and verify its content, size and bytes in flight. Exercise an exact fit and a smaller path.",
+    "Inspect the pending timer and the next eligible FIN-only send. Check suppression after transmission, bytes in flight and the final offset. Vary ranges and payload boundaries against the selected path."
+  ],
+  "expected_result": "A fitting ACK travels once. Otherwise the protected data fits by itself and the original ACK trigger can still fire.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0802.cs",
+    "benchmarks/QuicApplicationAckFitBenchmarks.cs"
+  ],
+  "status_summary": "The Release regression recreates the four-byte overrun with 32 receipt ranges and decrypts the transmitted packet. Tests exercise exact fit, different path limits, FIN, the delayed ACK timer, complete retained ranges, the next FIN-only send, congestion accounting and generated range layouts. The benchmark exercises short and oversized prefixes."
+}

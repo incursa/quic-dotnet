@@ -166,6 +166,7 @@ internal static class QuicConnectionAckHelpers
             payload,
             flowController,
             nowMicros,
+            int.MaxValue,
             out int ackPayloadLength,
             out ackFrame))
         {
@@ -202,6 +203,7 @@ internal static class QuicConnectionAckHelpers
         ReadOnlyMemory<byte> payload,
         QuicSenderFlowController flowController,
         ulong nowMicros,
+        int maximumPayloadLength,
         out int ackPayloadLength,
         out QuicAckFrame ackFrame)
     {
@@ -209,6 +211,7 @@ internal static class QuicConnectionAckHelpers
         ackFrame = null!;
 
         if (payload.IsEmpty
+            || payload.Length >= maximumPayloadLength
             || !flowController.ShouldIncludeAckFrameWithOutgoingPacket(
                 QuicPacketNumberSpace.ApplicationData,
                 nowMicros,
@@ -221,7 +224,9 @@ internal static class QuicConnectionAckHelpers
             return false;
         }
 
-        if (QuicFrameCodec.TryGetAckFramePayloadLength(ackFrame, out ackPayloadLength))
+        // Admission reserves an estimate. The actual ACK ranges can grow before this send.
+        if (QuicFrameCodec.TryGetAckFramePayloadLength(ackFrame, out ackPayloadLength)
+            && ackPayloadLength <= maximumPayloadLength - payload.Length)
         {
             return true;
         }

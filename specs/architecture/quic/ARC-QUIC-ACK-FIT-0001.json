@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-ACK-FIT-0001",
+  "artifact_type": "architecture",
+  "title": "Fit optional acknowledgments to ordinary application packets",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0802",
+    "REQ-QUIC-CRT-0803",
+    "REQ-QUIC-CRT-0804",
+    "REQ-QUIC-CRT-0805",
+    "REQ-QUIC-CRT-0806",
+    "REQ-QUIC-CRT-0807",
+    "REQ-QUIC-CRT-0808",
+    "REQ-QUIC-CRT-0809"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-ACK-FIT",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Allow a valid 1-RTT payload to progress even when its pending acknowledgment outgrows the space reserved at admission.",
+  "design_summary": "Use the selected path and installed peer connection ID to measure the remaining space for an optional encoded ACK before congestion preflight and packet protection. Return the temporary frame on omission. Only a successfully sent ACK consumes the pending trigger. Preserve the original plaintext for retransmission.",
+  "key_components": [
+    "QuicConnectionRuntime.Streams",
+    "QuicConnectionAckHelpers",
+    "QuicSenderFlowController"
+  ],
+  "edge_cases_and_constraints": [
+    "Progress with a large acknowledgment",
+    "Accept a fitting acknowledgment",
+    "Measure the selected path",
+    "Retain the original ACK deadline",
+    "Preserve the final stream offset",
+    "Charge only the transmitted packet",
+    "Preserve retained ACK ranges",
+    "Honor the protected boundary across ACK sizes"
+  ]
+}
