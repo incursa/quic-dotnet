@@ -1,0 +1,35 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-LISTENER-LIFETIME-0001",
+  "artifact_type": "verification",
+  "title": "Separate listener creation cancellation from listener ownership",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0796",
+    "REQ-QUIC-CRT-0797",
+    "REQ-QUIC-CRT-0798",
+    "REQ-QUIC-CRT-0799",
+    "REQ-QUIC-CRT-0800",
+    "REQ-QUIC-CRT-0801"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-LISTENER-LIFETIME",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-LISTENER-LIFETIME-0001",
+    "WI-QUIC-LISTENER-LIFETIME-0001"
+  ],
+  "scope": "Separate listener creation cancellation from listener ownership",
+  "verification_method": "Run REQ_QUIC_CRT_0796 in Release with the non-performance correctness suite.",
+  "procedure": [
+    "Cancel before listening and bind the same endpoint with a fresh operation. Cancel after startup, then establish, exchange bytes and accept another peer.",
+    "Hold an options callback across startup-token cancellation and observe explicit disposal. Cancel one accept and check that a subsequent accept still succeeds."
+  ],
+  "expected_result": "Only a pending start observes its token. Existing sessions, callback lifetime and new admissions remain usable until explicitly stopped.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0796.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/QuicIdentityTestSupport.cs"
+  ],
+  "status_summary": "The Release tests cancel startup before and after handoff, exchange application data on an existing connection, observe callback shutdown and isolate one pending accept. Disposed listeners reject further accepts."
+}

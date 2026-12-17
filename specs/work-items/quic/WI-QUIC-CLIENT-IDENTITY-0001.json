@@ -1,0 +1,41 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-CLIENT-IDENTITY-0001",
+  "artifact_type": "work_item",
+  "title": "Initial QUIC client certificate presentation and policy",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0764",
+    "REQ-QUIC-CRT-0765",
+    "REQ-QUIC-CRT-0766",
+    "REQ-QUIC-CRT-0767",
+    "REQ-QUIC-CRT-0768",
+    "REQ-QUIC-CRT-0769",
+    "REQ-QUIC-CRT-0770",
+    "REQ-QUIC-CRT-0771",
+    "REQ-QUIC-CRT-0772",
+    "REQ-QUIC-CRT-0773",
+    "REQ-QUIC-CRT-0774"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CLIENT-IDENTITY",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-CLIENT-IDENTITY-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-CLIENT-IDENTITY-0001"
+  ],
+  "summary": "Initial QUIC client certificate presentation and policy",
+  "planned_changes": "Present an explicit client identity only for a compatible initial request and deliver both missing and present credentials to the server policy before accepting the connection.",
+  "verification_plan": "Run REQ_QUIC_CRT_0764 in Release with the non-performance correctness suite.",
+  "out_of_scope": [
+    "Post-handshake authentication",
+    "Automatic credential discovery",
+    "Intermediate chain selection",
+    "Resumption with client authentication"
+  ]
+}

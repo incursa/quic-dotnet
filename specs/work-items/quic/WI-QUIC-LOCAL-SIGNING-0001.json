@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-LOCAL-SIGNING-0001",
+  "artifact_type": "work_item",
+  "title": "Use local TLS signing credentials without private key export",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0775",
+    "REQ-QUIC-CRT-0776",
+    "REQ-QUIC-CRT-0777",
+    "REQ-QUIC-CRT-0778",
+    "REQ-QUIC-CRT-0779",
+    "REQ-QUIC-CRT-0780",
+    "REQ-QUIC-CRT-0781",
+    "REQ-QUIC-CRT-0782",
+    "REQ-QUIC-CRT-0783",
+    "REQ-QUIC-CRT-0784"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-LOCAL-SIGNING",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-LOCAL-SIGNING-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-LOCAL-SIGNING-0001"
+  ],
+  "summary": "Use local TLS signing credentials without private key export",
+  "planned_changes": "Support explicit P-256 and RSA signing credentials via key handles on the managed client and listener. Extend the verification-only scope of CRT-0669 only for the newly configured roles.",
+  "verification_plan": "Run REQ_QUIC_CRT_0775 in Release with the non-performance correctness suite. Exercise QuicLocalSignatureBenchmarks in dry mode for implementation coverage.",
+  "out_of_scope": [
+    "Client credential selection callbacks",
+    "PKCS#1 v1.5 handshake signing",
+    "RSA-PSS restricted certificate keys",
+    "Other elliptic curves"
+  ]
+}

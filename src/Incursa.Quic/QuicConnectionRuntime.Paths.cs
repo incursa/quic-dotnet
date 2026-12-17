@@ -8,10 +8,29 @@ namespace Incursa.Quic;
 // Active-path state, path validation, migration promotion, and recovery resets.
 internal sealed partial class QuicConnectionRuntime
 {
+    // Publish address and port together. Reads never traverse mutable path records or candidates.
+    private sealed record RemotePeer(string Address, int Port);
+
+    private RemotePeer? currentPeer;
+
+    internal IPEndPoint CopyRemoteEndPoint()
+    {
+        RemotePeer peer = Volatile.Read(ref currentPeer) ?? throw new InvalidOperationException("The peer endpoint is not available.");
+        return new IPEndPoint(IPAddress.Parse(peer.Address), peer.Port);
+    }
+
     private QuicConnectionActivePathRecord? activePath
     {
         get => pathState.ActivePath;
-        set => pathState.ActivePath = value;
+        set
+        {
+            pathState.ActivePath = value;
+            if (value is { Identity.RemotePort: int port } path
+                && (currentPeer?.Port != port || !string.Equals(currentPeer.Address, path.Identity.RemoteAddress, StringComparison.Ordinal)))
+            {
+                Volatile.Write(ref currentPeer, new RemotePeer(path.Identity.RemoteAddress, port));
+            }
+        }
     }
 
     private Dictionary<QuicConnectionPathIdentity, QuicConnectionCandidatePathRecord> candidatePaths => pathState.CandidatePaths;

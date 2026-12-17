@@ -99,7 +99,7 @@ public sealed class REQ_QUIC_CRT_0125
             serverUpdates,
             update => update.Kind == QuicTlsUpdateKind.CryptoDataAvailable
                 && ParseHandshakeMessageType(update.CryptoData.Span) == QuicTlsHandshakeMessageType.CertificateRequest);
-        Assert.True(QuicTlsCertificateVerifyTestSupport.CreateCertificateRequestTranscript().AsSpan().SequenceEqual(
+        Assert.True(QuicTlsCertificateVerifyTestSupport.ManagedCertificateRequest().AsSpan().SequenceEqual(
             serverCertificateRequestUpdate.CryptoData.Span));
 
         byte[] clientCertificateTranscript = QuicTlsCertificateVerifyTestSupport.CreateCertificateTranscript(clientLeafCertificateDer);

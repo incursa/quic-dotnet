@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-HANDOFF-0001",
+  "artifact_type": "verification",
+  "title": "Transfer read credit and stream capacity without waiting on producers",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0785",
+    "REQ-QUIC-CRT-0786",
+    "REQ-QUIC-CRT-0787",
+    "REQ-QUIC-CRT-0788",
+    "REQ-QUIC-CRT-0789",
+    "REQ-QUIC-CRT-0790",
+    "REQ-QUIC-CRT-0791",
+    "REQ-QUIC-CRT-0792",
+    "REQ-QUIC-CRT-0793",
+    "REQ-QUIC-CRT-0794",
+    "REQ-QUIC-CRT-0795"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-HANDOFF",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-HANDOFF-0001",
+    "WI-QUIC-HANDOFF-0001"
+  ],
+  "scope": "Transfer read credit and stream capacity without waiting on producers",
+  "verification_method": "Run REQ_QUIC_CRT_0785 in Release with the non-performance correctness suite. Exercise QuicReadNotificationBenchmarks in dry mode for implementation coverage.",
+  "procedure": [
+    "Pause a producer inside each dispatcher. Submit coalesced updates, drain on the owner, and compare detached maxima and stream membership. Check renewed posting after empty and stale wakeups.",
+    "Force a post failure before and after a competing submission and after a subsequent drain. Interleave independent producers and compare every published maximum and released stream with a reference set."
+  ],
+  "expected_result": "The owner can exchange batches without acquiring a producer monitor. Maxima and distinct releases survive contention, retries and stale completions.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0785.cs",
+    "benchmarks/QuicReadNotificationBenchmarks.cs"
+  ],
+  "status_summary": "Release tests pause dispatch while the owner drains both notification types. Coalescing, detached maxima, stale and rejected posts, cleanup and concurrent producer histories are checked. Benchmark execution covers credit and capacity batches."
+}

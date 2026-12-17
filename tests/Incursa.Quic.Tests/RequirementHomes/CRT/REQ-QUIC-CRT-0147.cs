@@ -272,8 +272,7 @@ public sealed class REQ_QUIC_CRT_0147
         Assert.True(serverRuntime.TrySetHandshakeDestinationConnectionId([]));
         Assert.True(serverRuntime.TrySetHandshakeSourceConnectionId(serverSourceConnectionId));
         Assert.True(serverRuntime.TryConfigureServerAuthenticationMaterial(
-            serverSettings.ServerLeafCertificateDer,
-            serverSettings.ServerLeafSigningPrivateKey));
+            serverSettings.ServerCredential));
         Assert.True(serverRuntime.Transition(
             new QuicConnectionHandshakeBootstrapRequestedEvent(
                 ObservedAtTicks: 0,
@@ -379,7 +378,8 @@ public sealed class REQ_QUIC_CRT_0147
             applicationProtocols: [SslApplicationProtocol.Http3.Protocol.ToArray()]);
         byte[] retriedClientHello = REQ_QUIC_CRT_0112.CreateClientHelloTranscript(
             peerTransportParameters,
-            applicationProtocols: [SslApplicationProtocol.Http3.Protocol.ToArray()]);
+            applicationProtocols: [SslApplicationProtocol.Http3.Protocol.ToArray()],
+            extraExtensions: [SigningOffer()]);
         byte[][] clientInitialPackets = CreateClientInitialPacketsWithZeroSourceConnectionId(
             originalDestinationConnectionId,
             retryEligibleClientHello,
@@ -404,8 +404,7 @@ public sealed class REQ_QUIC_CRT_0147
         Assert.True(serverRuntime.TrySetHandshakeSourceConnectionId(serverSourceConnectionId));
         Assert.True(serverRuntime.TryConfigureLocalApplicationProtocols([SslApplicationProtocol.Http3]));
         Assert.True(serverRuntime.TryConfigureServerAuthenticationMaterial(
-            serverSettings.ServerLeafCertificateDer,
-            serverSettings.ServerLeafSigningPrivateKey));
+            serverSettings.ServerCredential));
         Assert.True(serverRuntime.Transition(
             new QuicConnectionHandshakeBootstrapRequestedEvent(
                 ObservedAtTicks: 0,
@@ -539,7 +538,8 @@ public sealed class REQ_QUIC_CRT_0147
             applicationProtocols: [SslApplicationProtocol.Http3.Protocol.ToArray()]);
         byte[] retriedClientHello = REQ_QUIC_CRT_0112.CreateClientHelloTranscript(
             peerTransportParameters,
-            applicationProtocols: [SslApplicationProtocol.Http3.Protocol.ToArray()]);
+            applicationProtocols: [SslApplicationProtocol.Http3.Protocol.ToArray()],
+            extraExtensions: [SigningOffer()]);
         byte[][] clientInitialPackets = CreateClientInitialPacketsWithZeroSourceConnectionId(
             originalDestinationConnectionId,
             retryEligibleClientHello, minimumProtectedPacketLength: 1_200);
@@ -563,8 +563,7 @@ public sealed class REQ_QUIC_CRT_0147
         Assert.True(serverRuntime.TrySetHandshakeSourceConnectionId(serverSourceConnectionId));
         Assert.True(serverRuntime.TryConfigureLocalApplicationProtocols([SslApplicationProtocol.Http3]));
         Assert.True(serverRuntime.TryConfigureServerAuthenticationMaterial(
-            serverSettings.ServerLeafCertificateDer,
-            serverSettings.ServerLeafSigningPrivateKey));
+            serverSettings.ServerCredential));
         Assert.True(serverRuntime.Transition(
             new QuicConnectionHandshakeBootstrapRequestedEvent(
                 ObservedAtTicks: 0,
@@ -1206,7 +1205,8 @@ public sealed class REQ_QUIC_CRT_0147
             applicationProtocols: [SslApplicationProtocol.Http3.Protocol.ToArray()]);
         byte[] retriedClientHello = REQ_QUIC_CRT_0112.CreateClientHelloTranscript(
             peerTransportParameters,
-            applicationProtocols: [SslApplicationProtocol.Http3.Protocol.ToArray()]);
+            applicationProtocols: [SslApplicationProtocol.Http3.Protocol.ToArray()],
+            extraExtensions: [SigningOffer()]);
         byte[][] clientInitialPackets = CreateClientInitialPacketsWithZeroSourceConnectionId(
             originalDestinationConnectionId,
             retryEligibleClientHello,
@@ -1231,8 +1231,7 @@ public sealed class REQ_QUIC_CRT_0147
         Assert.True(serverRuntime.TrySetHandshakeSourceConnectionId(serverSourceConnectionId));
         Assert.True(serverRuntime.TryConfigureLocalApplicationProtocols([SslApplicationProtocol.Http3]));
         Assert.True(serverRuntime.TryConfigureServerAuthenticationMaterial(
-            serverSettings.ServerLeafCertificateDer,
-            serverSettings.ServerLeafSigningPrivateKey));
+            serverSettings.ServerCredential));
         Assert.True(serverRuntime.Transition(
             new QuicConnectionHandshakeBootstrapRequestedEvent(
                 ObservedAtTicks: 0,
@@ -1723,6 +1722,9 @@ public sealed class REQ_QUIC_CRT_0147
             ]);
     }
 
+    // signature_algorithms with ecdsa_secp256r1_sha256 on both sides of HelloRetryRequest.
+    private static byte[] SigningOffer() => [0, 13, 0, 4, 0, 2, 4, 3];
+
     private static byte[] CreateClientHelloTranscriptWithKeyShareEntries(
         QuicTransportParameters transportParameters,
         IReadOnlyList<ushort> supportedGroups,
@@ -1739,7 +1741,9 @@ public sealed class REQ_QUIC_CRT_0147
             transportParameters,
             QuicTransportParameterRole.Client);
 
+        byte[] signingOffer = applicationProtocolsExtension is null ? [] : SigningOffer();
         int extensionsLength = supportedVersionsExtension.Length
+            + signingOffer.Length
             + (applicationProtocolsExtension?.Length ?? 0)
             + supportedGroupsExtension.Length
             + keyShareExtension.Length
@@ -1771,6 +1775,8 @@ public sealed class REQ_QUIC_CRT_0147
         index += supportedGroupsExtension.Length;
         keyShareExtension.CopyTo(body.AsSpan(index));
         index += keyShareExtension.Length;
+        signingOffer.CopyTo(body.AsSpan(index));
+        index += signingOffer.Length;
         transportParametersExtension.CopyTo(body.AsSpan(index));
 
         return WrapHandshakeMessage(QuicTlsHandshakeMessageType.ClientHello, body);

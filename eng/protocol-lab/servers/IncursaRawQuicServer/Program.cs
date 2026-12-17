@@ -2505,6 +2505,11 @@ internal sealed class AdaptiveRuntimeEpochPublisher
                 this,
                 this);
 
+        public void ReportUnavailable(ulong epochSequence)
+            => owner.TryReportUnifiedEpochExportFailure(
+                connectionKey, epochSequence,
+                rawEpochPublished: false, stage1EpochPublished: false, unifiedEpochPublished: false);
+
         public bool TryPublish(
             in QuicAdaptiveRuntimeUnifiedEpochEvidence evidence)
         {

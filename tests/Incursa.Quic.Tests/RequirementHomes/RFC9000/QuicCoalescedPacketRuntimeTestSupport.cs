@@ -75,9 +75,8 @@ internal static class QuicCoalescedPacketRuntimeTestSupport
         Assert.True(serverRuntime.TryConfigureInitialPacketProtection(initialDestinationConnectionId));
         Assert.True(serverRuntime.TrySetHandshakeDestinationConnectionId(clientSourceConnectionId));
         Assert.True(serverRuntime.TrySetHandshakeSourceConnectionId(serverSourceConnectionId));
-        Assert.True(serverRuntime.TryConfigureServerAuthenticationMaterial(
-            serverSettings.ServerLeafCertificateDer,
-            serverSettings.ServerLeafSigningPrivateKey));
+        Assert.True(serverRuntime.TryConfigureLocalApplicationProtocols([SslApplicationProtocol.Http3]));
+        Assert.True(serverRuntime.TryConfigureServerAuthenticationMaterial(serverSettings.ServerCredential));
 
         QuicTransportParameters serverTransportParameters =
             QuicLoopbackEstablishmentTestSupport.CreateSupportedTransportParameters(serverSourceConnectionId);

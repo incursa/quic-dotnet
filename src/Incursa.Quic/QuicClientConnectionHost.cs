@@ -303,6 +303,7 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
         if (transition.CurrentPhase == QuicConnectionPhase.Active
             && runtime.PeerHandshakeTranscriptCompleted)
         {
+            connection.PublishPeerIdentity();
             UpdateResumptionOutcome();
             Interlocked.Exchange(ref transitionHistoryClosed, 1);
             establishedConnection.TrySetResult(connection);

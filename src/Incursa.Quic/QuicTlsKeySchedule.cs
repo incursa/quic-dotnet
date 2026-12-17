@@ -39,10 +39,10 @@ internal sealed class QuicTlsKeySchedule
     private const int UInt16Length = sizeof(ushort);
     private const int UInt24Length = 3;
     private const int CertificateRequestContextLength = 0;
-    private const ushort CertificateRequestExtensionsLength = 8;
+    private const ushort CertificateRequestExtensionsLength = UInt16Length + UInt16Length + CertificateRequestSignatureAlgorithmsExtensionLength;
     private const ushort CertificateRequestSignatureAlgorithmsExtensionType = 0x000D;
-    private const ushort CertificateRequestSignatureAlgorithmsExtensionLength = 4;
-    private const ushort CertificateRequestSignatureSchemeListLength = 2;
+    private const ushort CertificateRequestSignatureAlgorithmsExtensionLength = UInt16Length + CertificateRequestSignatureSchemeListLength;
+    private const ushort CertificateRequestSignatureSchemeListLength = UInt16Length + UInt16Length;
     private const int UInt24HighByteShift = 16;
     private const int UInt24MidByteShift = 8;
     private const int UInt24HighByteIndex = 0;
@@ -140,6 +140,8 @@ internal sealed class QuicTlsKeySchedule
     private readonly ReadOnlyMemory<byte>? deterministicLocalPrivateKey;
     private uint transportVersion;
     private byte[][] applicationProtocols;
+
+    internal ReadOnlyMemory<byte> NegotiatedApplicationProtocol { get; private set; }
     private byte[]? localHandshakeTranscriptPrefix;
 
     private ECDiffieHellman LocalKeyPair
@@ -247,6 +249,17 @@ internal sealed class QuicTlsKeySchedule
     private bool localServerFlightCompleted;
     private bool serverClientCertificateRequired;
     private bool receivedInitialCertificateRequest;
+    private QuicTlsSignatureOffers requestedClientSignatures;
+    private QuicTlsSigningCredential? localSigningCredential;
+    private byte[]? serverFinishedHash;
+
+    internal bool ReceivedEmptyClientCertificate { get; private set; }
+
+    internal void ConfigureSigningCredential(QuicTlsSigningCredential credential)
+        => localSigningCredential = credential;
+
+    private bool CanVerifyRsa => !replayEcdsaOffer
+        && (role == QuicTlsRole.Client || (serverClientCertificateRequired && localServerFlightCompleted));
     private bool replayEcdsaOffer;
     private bool peerCertificateVerifyVerified;
     private bool peerFinishedVerified;
@@ -632,8 +645,12 @@ internal sealed class QuicTlsKeySchedule
         DiscardPendingResumptionPsk();
         clientApplicationTrafficSecret = null;
         serverApplicationTrafficSecret = null;
+        NegotiatedApplicationProtocol = default;
         peerLeafCertificateDer = null;
         receivedInitialCertificateRequest = false;
+        requestedClientSignatures = default;
+        ReceivedEmptyClientCertificate = false;
+        serverFinishedHash = null;
         handshakeSecretsDerived = false;
         localServerFlightCompleted = false;
         peerCertificateVerifyVerified = false;
@@ -774,13 +791,32 @@ internal sealed class QuicTlsKeySchedule
         return step.HandshakeMessageType.Value switch
         {
             QuicTlsHandshakeMessageType.ServerHello => ProcessServerHello(step),
-            QuicTlsHandshakeMessageType.EncryptedExtensions => AppendTranscriptMessage(step.HandshakeMessageBytes.Span),
+            QuicTlsHandshakeMessageType.EncryptedExtensions => ProcessEncryptedExtensions(step),
             QuicTlsHandshakeMessageType.CertificateRequest => ProcessInitialCertificateRequest(step),
             QuicTlsHandshakeMessageType.Certificate => ProcessCertificate(step),
             QuicTlsHandshakeMessageType.CertificateVerify => ProcessCertificateVerify(step),
             QuicTlsHandshakeMessageType.Finished => ProcessFinished(step, localTransportParameters),
             _ => AppendTranscriptMessage(step.HandshakeMessageBytes.Span),
         };
+    }
+
+    private IReadOnlyList<QuicTlsStateUpdate> ProcessEncryptedExtensions(QuicTlsTranscriptStep step)
+    {
+        if (applicationProtocols.Length != 0)
+        {
+            foreach (byte[] offered in applicationProtocols)
+            {
+                if (step.SelectedApplicationProtocol.Span.SequenceEqual(offered))
+                {
+                    NegotiatedApplicationProtocol = offered;
+                    return AppendTranscriptMessage(step.HandshakeMessageBytes.Span);
+                }
+            }
+
+            return BuildFatalAlert(NoApplicationProtocolAlertDescription);
+        }
+
+        return AppendTranscriptMessage(step.HandshakeMessageBytes.Span);
     }
 
     private IReadOnlyList<QuicTlsStateUpdate> ProcessClientHello(
@@ -792,7 +828,7 @@ internal sealed class QuicTlsKeySchedule
         byte[]? certificateBytes = null;
         byte[]? certificateRequestBytes = null;
         byte[]? acceptedServerResumptionPsk = null;
-        ECDsa? localServerLeafSigningKey = null;
+        AsymmetricAlgorithm? localServerLeafSigningKey = null;
 
         try
         {
@@ -886,6 +922,7 @@ internal sealed class QuicTlsKeySchedule
                             : NoApplicationProtocolAlertDescription);
                 }
 
+                NegotiatedApplicationProtocol = selectedApplicationProtocolBytes;
                 selectedApplicationProtocol = selectedApplicationProtocolBytes;
             }
 
@@ -895,18 +932,27 @@ internal sealed class QuicTlsKeySchedule
                 return BuildFatalAlert(HandshakeTranscriptParseFailureAlertDescription);
             }
 
-            if (!TryCreateServerLeafSigningKey(localServerLeafSigningPrivateKey.Span, out localServerLeafSigningKey))
+            if (localSigningCredential is not null)
             {
-                return BuildFatalAlert(HandshakeTranscriptParseFailureAlertDescription);
+                localServerLeafSigningKey = localSigningCredential.OpenKey(step.SignatureOffers);
+                if (localServerLeafSigningKey is null)
+                {
+                    return BuildFatalAlert(HandshakeTranscriptVerificationFailureAlertDescription);
+                }
             }
-
-            if (localServerLeafSigningKey is not null
-                && !localServerLeafCertificateDer.IsEmpty
-                && !TryValidateServerLeafSigningCompatibility(
-                    localServerLeafCertificateDer.Span,
-                    localServerLeafSigningKey))
+            else
             {
-                return BuildFatalAlert(HandshakeTranscriptVerificationFailureAlertDescription);
+                if (!TryCreateServerLeafSigningKey(localServerLeafSigningPrivateKey.Span, out ECDsa? signingKey))
+                {
+                    return BuildFatalAlert(HandshakeTranscriptParseFailureAlertDescription);
+                }
+
+                localServerLeafSigningKey = signingKey;
+                if (signingKey is not null && !localServerLeafCertificateDer.IsEmpty
+                    && !TryValidateServerLeafSigningCompatibility(localServerLeafCertificateDer.Span, signingKey))
+                {
+                    return BuildFatalAlert(HandshakeTranscriptVerificationFailureAlertDescription);
+                }
             }
 
             if (!TryCaptureClientHelloRandom(step.HandshakeMessageBytes.Span))
@@ -1068,6 +1114,7 @@ internal sealed class QuicTlsKeySchedule
                 ReadOnlySpan<byte> transcriptHashAfterCertificate = HashTranscript();
                 if (!TryCreateCertificateVerify(
                         localServerLeafSigningKey,
+                        QuicTlsRole.Server,
                         transcriptHashAfterCertificate,
                         out byte[] certificateVerifyBytes))
                 {
@@ -1096,6 +1143,12 @@ internal sealed class QuicTlsKeySchedule
                     CryptoData: finishedBytes));
 
                 localServerFlightCompleted = true;
+            }
+
+            if (localServerFlightCompleted && serverClientCertificateRequired)
+            {
+                // Client authentication extends the transcript used by Finished, but not by 1-RTT keys.
+                serverFinishedHash = HashTranscript();
             }
 
             handshakeSecretsDerived = true;
@@ -1258,6 +1311,7 @@ internal sealed class QuicTlsKeySchedule
         }
 
         receivedInitialCertificateRequest = true;
+        requestedClientSignatures = step.SignatureOffers;
         return AppendTranscriptMessage(step.HandshakeMessageBytes.Span);
     }
 
@@ -1268,9 +1322,16 @@ internal sealed class QuicTlsKeySchedule
             return BuildFatalAlert(HandshakeTranscriptParseFailureAlertDescription);
         }
 
-        if (peerLeafCertificateDer is not null)
+        if (peerLeafCertificateDer is not null || ReceivedEmptyClientCertificate)
         {
             return BuildFatalAlert(HandshakeTranscriptParseFailureAlertDescription);
+        }
+
+        if (role == QuicTlsRole.Server && localServerFlightCompleted
+            && step.HandshakeMessageBytes.Span.SequenceEqual(EmptyClientCertificate))
+        {
+            ReceivedEmptyClientCertificate = true;
+            return AppendTranscriptMessage(step.HandshakeMessageBytes.Span);
         }
 
         if (!TryParsePeerLeafCertificate(step.HandshakeMessageBytes.Span, out byte[] leafCertificateDer))
@@ -1313,6 +1374,34 @@ internal sealed class QuicTlsKeySchedule
         return [new QuicTlsStateUpdate(QuicTlsUpdateKind.PeerCertificateVerifyVerified)];
     }
 
+    private static ReadOnlySpan<byte> EmptyClientCertificate =>
+        [(byte)QuicTlsHandshakeMessageType.Certificate, 0, 0, 1 + UInt24Length, 0, 0, 0, 0];
+
+    private bool TryCreateClientAuthentication(out byte[] response)
+    {
+        response = [];
+        if (!receivedInitialCertificateRequest)
+        {
+            return true;
+        }
+
+        if (localSigningCredential is null || (localSigningCredential.Scheme & requestedClientSignatures) == 0)
+        {
+            response = EmptyClientCertificate.ToArray();
+            return true;
+        }
+
+        using AsymmetricAlgorithm? signingKey = localSigningCredential.OpenKey(requestedClientSignatures);
+        if (signingKey is null || !TryCreateCertificate(localSigningCredential.Leaf, out byte[] certificate)
+            || !TryCreateCertificateVerify(signingKey, QuicTlsRole.Client, HashTranscriptWithAppended(certificate), out byte[] proof))
+        {
+            return false;
+        }
+
+        response = [.. certificate, .. proof];
+        return true;
+    }
+
     private IReadOnlyList<QuicTlsStateUpdate> ProcessFinished(
         QuicTlsTranscriptStep step,
         QuicTransportParameters? localTransportParameters)
@@ -1347,20 +1436,20 @@ internal sealed class QuicTlsKeySchedule
         if (role == QuicTlsRole.Client)
         {
             byte[] applicationTrafficTranscriptHash = HashTranscript();
-            // Application traffic uses the transcript through server Finished. Our
-            // Finished also covers the empty Certificate when no credential is available.
-            ReadOnlySpan<byte> emptyCertificate = receivedInitialCertificateRequest
-                ? WrapHandshakeMessage(QuicTlsHandshakeMessageType.Certificate, [0, 0, 0, 0])
-                : [];
-            byte[] finishedHash = receivedInitialCertificateRequest
-                ? HashTranscriptWithAppended(emptyCertificate)
-                : applicationTrafficTranscriptHash;
+            if (!TryCreateClientAuthentication(out byte[] authentication))
+            {
+                return BuildFatalAlert(HandshakeTranscriptVerificationFailureAlertDescription);
+            }
+
+            byte[] finishedHash = authentication.Length == 0
+                ? applicationTrafficTranscriptHash
+                : HashTranscriptWithAppended(authentication);
             if (!TryCreateFinished(clientHandshakeTrafficSecret ?? [], finishedHash, out byte[] finishedBytes))
             {
                 return BuildFatalAlert(HandshakeTranscriptParseFailureAlertDescription);
             }
 
-            byte[] flight = receivedInitialCertificateRequest ? [.. emptyCertificate, .. finishedBytes] : finishedBytes;
+            byte[] flight = authentication.Length == 0 ? finishedBytes : [.. authentication, .. finishedBytes];
             updates.Add(new QuicTlsStateUpdate(
                 QuicTlsUpdateKind.CryptoDataAvailable,
                 QuicTlsEncryptionLevel.Handshake,
@@ -1399,7 +1488,8 @@ internal sealed class QuicTlsKeySchedule
 
         if (role == QuicTlsRole.Server)
         {
-            byte[] applicationTrafficTranscriptHash = transcriptHash.ToArray();
+            byte[] applicationTrafficTranscriptHash = serverFinishedHash ?? transcriptHash.ToArray();
+            serverFinishedHash = null;
             byte[] resumptionTranscriptHash = HashTranscript();
             QuicTlsPacketProtectionMaterial oneRttOpenMaterial = default;
             QuicTlsPacketProtectionMaterial oneRttProtectMaterial = default;
@@ -2733,11 +2823,11 @@ internal sealed class QuicTlsKeySchedule
         return true;
     }
 
-    private static bool TryCreateCertificateRequest(out byte[] certificateRequestBytes)
+    internal static bool TryCreateCertificateRequest(out byte[] certificateRequestBytes)
     {
         certificateRequestBytes = Array.Empty<byte>();
 
-        Span<byte> body = stackalloc byte[11];
+        Span<byte> body = stackalloc byte[1 + UInt16Length + CertificateRequestExtensionsLength];
         int index = 0;
 
         body[index++] = (byte)CertificateRequestContextLength;
@@ -2758,12 +2848,16 @@ internal sealed class QuicTlsKeySchedule
         BinaryPrimitives.WriteUInt16BigEndian(
             body.Slice(index, UInt16Length),
             (ushort)QuicTlsSignatureScheme.EcdsaSecp256r1Sha256);
+        index += UInt16Length;
+        BinaryPrimitives.WriteUInt16BigEndian(
+            body.Slice(index, UInt16Length),
+            (ushort)QuicTlsSignatureScheme.RsaPssRsaeSha256);
 
         certificateRequestBytes = WrapHandshakeMessage(QuicTlsHandshakeMessageType.CertificateRequest, body);
         return true;
     }
 
-    private static bool TryCreateCertificate(ReadOnlySpan<byte> leafCertificateDer, out byte[] certificateBytes)
+    private bool TryCreateCertificate(ReadOnlySpan<byte> leafCertificateDer, out byte[] certificateBytes)
     {
         certificateBytes = Array.Empty<byte>();
 
@@ -2775,8 +2869,7 @@ internal sealed class QuicTlsKeySchedule
         try
         {
             using X509Certificate2 certificate = X509CertificateLoader.LoadCertificate(leafCertificateDer.ToArray());
-            using ECDsa? publicKey = certificate.GetECDsaPublicKey();
-            if (publicKey is null || !TryValidateEcdsaP256PublicKey(publicKey))
+            if (!IsSigningCertificate(certificate, allowRsa: localSigningCredential?.Scheme == QuicTlsSignatureOffers.RsaPss))
             {
                 return false;
             }
@@ -2921,21 +3014,9 @@ internal sealed class QuicTlsKeySchedule
         try
         {
             using X509Certificate2 certificate = X509CertificateLoader.LoadCertificate(leafCertificateBytes.ToArray());
-            if (!replayEcdsaOffer && role == QuicTlsRole.Client && certificate.PublicKey.Oid.Value == RsaEncryptionOid)
+            if (!IsSigningCertificate(certificate, CanVerifyRsa))
             {
-                using RSA? rsa = certificate.GetRSAPublicKey();
-                if (rsa is null)
-                {
-                    return false;
-                }
-            }
-            else
-            {
-                using ECDsa? publicKey = certificate.GetECDsaPublicKey();
-                if (publicKey is null || !TryValidateEcdsaP256PublicKey(publicKey))
-                {
-                    return false;
-                }
+                return false;
             }
         }
         catch (CryptographicException)
@@ -2945,6 +3026,23 @@ internal sealed class QuicTlsKeySchedule
 
         leafCertificateDer = leafCertificateBytes.ToArray();
         return true;
+    }
+
+    private static bool IsSigningCertificate(X509Certificate2 certificate, bool allowRsa)
+    {
+        if (!QuicTlsSigningCredential.CanSign(certificate))
+        {
+            return false;
+        }
+
+        if (allowRsa && certificate.PublicKey.Oid.Value == RsaEncryptionOid)
+        {
+            using RSA? rsa = certificate.GetRSAPublicKey();
+            return rsa is not null;
+        }
+
+        using ECDsa? publicKey = certificate.GetECDsaPublicKey();
+        return publicKey is not null && TryValidateEcdsaP256PublicKey(publicKey);
     }
 
     private static bool TryParseCertificateVerify(
@@ -3004,7 +3102,7 @@ internal sealed class QuicTlsKeySchedule
             transcriptHash.AsSpan().CopyTo(
                 signedData.Slice(CertificateVerifyContextPrefixLength + certificateVerifyContext.Length + 1));
 
-            if (!replayEcdsaOffer && role == QuicTlsRole.Client && signatureScheme == QuicTlsSignatureScheme.RsaPssRsaeSha256
+            if (CanVerifyRsa && signatureScheme == QuicTlsSignatureScheme.RsaPssRsaeSha256
                 && certificate.PublicKey.Oid.Value == RsaEncryptionOid)
             {
                 using RSA? rsa = certificate.GetRSAPublicKey();
@@ -3089,7 +3187,7 @@ internal sealed class QuicTlsKeySchedule
         return false;
     }
 
-    private static bool TryValidateEcdsaP256PublicKey(ECDsa publicKey)
+    internal static bool TryValidateEcdsaP256PublicKey(ECDsa publicKey)
     {
         return TryGetEcdsaP256PublicKeyParameters(publicKey, out _);
     }
@@ -3178,29 +3276,38 @@ internal sealed class QuicTlsKeySchedule
         }
     }
 
-    private static bool TryCreateCertificateVerify(
-        ECDsa serverLeafSigningKey,
+    internal static bool TryCreateCertificateVerify(
+        AsymmetricAlgorithm signingKey,
+        QuicTlsRole signingRole,
         ReadOnlySpan<byte> transcriptHash,
         out byte[] certificateVerifyBytes)
     {
         certificateVerifyBytes = Array.Empty<byte>();
-
-        Span<byte> signedData = stackalloc byte[CertificateVerifyContextPrefixLength
-            + ServerCertificateVerifyContext.Length
-            + 1
-            + transcriptHash.Length];
+        ReadOnlySpan<byte> context = signingRole == QuicTlsRole.Client ? ClientCertificateVerifyContext : ServerCertificateVerifyContext;
+        Span<byte> signedData = stackalloc byte[CertificateVerifyContextPrefixLength + context.Length + 1 + transcriptHash.Length];
         signedData[..CertificateVerifyContextPrefixLength].Fill(CertificateVerifySignedDataPrefixByte);
-        ServerCertificateVerifyContext.CopyTo(signedData.Slice(CertificateVerifyContextPrefixLength));
-        signedData[CertificateVerifyContextPrefixLength + ServerCertificateVerifyContext.Length] = 0x00;
-        transcriptHash.CopyTo(
-            signedData.Slice(CertificateVerifyContextPrefixLength + ServerCertificateVerifyContext.Length + 1));
+        context.CopyTo(signedData[CertificateVerifyContextPrefixLength..]);
+        signedData[CertificateVerifyContextPrefixLength + context.Length] = 0;
+        transcriptHash.CopyTo(signedData[(CertificateVerifyContextPrefixLength + context.Length + 1)..]);
 
         try
         {
-            byte[] signature = serverLeafSigningKey.SignData(
-                signedData,
-                HashAlgorithmName.SHA256,
-                CertificateVerifySignatureFormat);
+            byte[] signature;
+            QuicTlsSignatureScheme scheme;
+            if (signingKey is RSA rsa)
+            {
+                scheme = QuicTlsSignatureScheme.RsaPssRsaeSha256;
+                signature = rsa.SignData(signedData, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
+            }
+            else if (signingKey is ECDsa ecdsa)
+            {
+                scheme = QuicTlsSignatureScheme.EcdsaSecp256r1Sha256;
+                signature = ecdsa.SignData(signedData, HashAlgorithmName.SHA256, CertificateVerifySignatureFormat);
+            }
+            else
+            {
+                return false;
+            }
 
             int bodyLength = checked(UInt16Length + UInt16Length + signature.Length);
             byte[] body = new byte[bodyLength];
@@ -3208,7 +3315,7 @@ internal sealed class QuicTlsKeySchedule
 
             BinaryPrimitives.WriteUInt16BigEndian(
                 body.AsSpan(index, UInt16Length),
-                (ushort)QuicTlsSignatureScheme.EcdsaSecp256r1Sha256);
+                (ushort)scheme);
             index += UInt16Length;
             BinaryPrimitives.WriteUInt16BigEndian(body.AsSpan(index, UInt16Length), checked((ushort)signature.Length));
             index += UInt16Length;

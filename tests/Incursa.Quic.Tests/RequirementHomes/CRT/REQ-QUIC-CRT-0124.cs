@@ -48,7 +48,8 @@ public sealed class REQ_QUIC_CRT_0124
 
     internal static (QuicTlsTransportBridgeDriver Driver, byte[] Leaf, byte[] Verify) PrepareClientCertificate(
         RemoteCertificateValidationCallback callback,
-        bool deferPolicy)
+        bool deferPolicy,
+        bool sendCertificate = true)
     {
         byte[] serverHandshakePrivateKey = CreateScalar(0x22);
         byte[] serverSigningPrivateKey = CreateScalar(0x44);
@@ -108,8 +109,13 @@ public sealed class REQ_QUIC_CRT_0124
             serverUpdates,
             update => update.Kind == QuicTlsUpdateKind.CryptoDataAvailable
                 && ParseHandshakeMessageType(update.CryptoData.Span) == QuicTlsHandshakeMessageType.CertificateRequest);
-        Assert.True(QuicTlsCertificateVerifyTestSupport.CreateCertificateRequestTranscript().AsSpan().SequenceEqual(
+        Assert.True(QuicTlsCertificateVerifyTestSupport.ManagedCertificateRequest().AsSpan().SequenceEqual(
             serverCertificateRequestUpdate.CryptoData.Span));
+
+        if (!sendCertificate)
+        {
+            return (driver, [], []);
+        }
 
         byte[] clientCertificateTranscript = QuicTlsCertificateVerifyTestSupport.CreateCertificateTranscript(clientLeafCertificateDer);
         byte[] clientCertificateVerifyTranscript = CreateClientCertificateVerifyTranscript(

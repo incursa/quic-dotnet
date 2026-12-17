@@ -1,0 +1,315 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-HANDOFF",
+  "artifact_type": "specification",
+  "title": "Transfer read credit and stream capacity without waiting on producers",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-HANDOFF-0001",
+    "WI-QUIC-HANDOFF-0001",
+    "VER-QUIC-HANDOFF-0001"
+  ],
+  "capability": "handoff",
+  "purpose": "Keep MAX_DATA, MAX_STREAM_DATA and peer stream capacity notifications independent of paused producers while retaining coalescing and safe retries.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0785",
+      "title": "Independent credit collection",
+      "statement": "The connection owner MUST be able to detach posted receive credit while a producer is suspended in its notification dispatcher.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-HANDOFF-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-HANDOFF-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-HANDOFF-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0785.cs::Detach"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0785",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0786",
+      "title": "Independent capacity collection",
+      "statement": "A paused capacity dispatcher MUST NOT prevent the connection owner from draining distinct peer stream releases.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-HANDOFF-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-HANDOFF-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-HANDOFF-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0785.cs::Capacity"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0786",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0787",
+      "title": "Preserve the highest pending receive limits",
+      "statement": "A detached credit batch MUST retain the highest MAX_DATA and the highest MAX_STREAM_DATA for each individual stream across pending submissions.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-HANDOFF-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-HANDOFF-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-HANDOFF-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0785.cs::Maxima"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0787",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0788",
+      "title": "Share a capacity wakeup",
+      "statement": "Until the owner consumes a capacity wakeup, duplicate releases MUST share a notification and yield each stream identifier at most once.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-HANDOFF-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-HANDOFF-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-HANDOFF-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0785.cs::Coalesce"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0788",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0789",
+      "title": "Clear one recovered stream",
+      "statement": "Clearing a release during recovery MUST preserve every other queued identifier and allow a new wakeup after draining an empty batch.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-HANDOFF-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-HANDOFF-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-HANDOFF-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0785.cs::Recovery"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0789",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0790",
+      "title": "Recover an unposted update",
+      "statement": "After a failed post with no competing producer, the next submission MUST dispatch the retained work together with its own update.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-HANDOFF-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-HANDOFF-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-HANDOFF-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0785.cs::Rejected"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0790",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0791",
+      "title": "Recover a submission during dispatch failure",
+      "statement": "If new submissions joined an outstanding post before it was rejected, the producer MUST attempt to notify the owner again without requiring an additional submission.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-HANDOFF-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-HANDOFF-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-HANDOFF-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0785.cs::Race"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0791",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0792",
+      "title": "Ignore late dispatch failure",
+      "statement": "A late failed post from a consumed batch MUST NOT clear the notification reservation on a newer batch.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-HANDOFF-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-HANDOFF-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-HANDOFF-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0785.cs::Stale"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0792",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0793",
+      "title": "Isolate successive notifications",
+      "statement": "Work submitted after owner detachment MUST be eligible for a new wakeup without mutating the detached values.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-HANDOFF-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-HANDOFF-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-HANDOFF-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0785.cs::Successor"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0793",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0794",
+      "title": "Conserve concurrent read-side progress",
+      "statement": "Across interleaved producers and a single consumer, drained credit maxima and distinct release identifiers MUST match the submitted maxima and identifier set after the final drain.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-HANDOFF-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-HANDOFF-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-HANDOFF-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0785.cs::History"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0794",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0795",
+      "title": "Ignore notifications after disposal",
+      "statement": "A disposed connection MUST decline new read credit and capacity notifications without invoking either dispatcher.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-HANDOFF-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-HANDOFF-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-HANDOFF-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0785.cs::Stopped"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0795",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

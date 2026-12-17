@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-LOCAL-SIGNING-0001",
+  "artifact_type": "architecture",
+  "title": "Use local TLS signing credentials without private key export",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0775",
+    "REQ-QUIC-CRT-0776",
+    "REQ-QUIC-CRT-0777",
+    "REQ-QUIC-CRT-0778",
+    "REQ-QUIC-CRT-0779",
+    "REQ-QUIC-CRT-0780",
+    "REQ-QUIC-CRT-0781",
+    "REQ-QUIC-CRT-0782",
+    "REQ-QUIC-CRT-0783",
+    "REQ-QUIC-CRT-0784"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-LOCAL-SIGNING",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Support explicit P-256 and RSA signing credentials via key handles on the managed client and listener. Extend the verification-only scope of CRT-0669 only for the newly configured roles.",
+  "design_summary": "Capture an independent certificate reference while the local options belong to the caller. Get a short-lived signing handle, match scheme and role to the offer, sign the CertificateVerify transcript and release private-key handles on all paths. Preserve the existing deterministic scalar fixtures separately.",
+  "key_components": [
+    "QuicServerConnectionOptionsValidator",
+    "QuicClientConnectionOptionsValidator",
+    "QuicTlsKeySchedule"
+  ],
+  "edge_cases_and_constraints": [
+    "Use provider-backed private keys",
+    "Constrain server signing to the offer",
+    "Reject a missing signing key",
+    "Reject unsupported local curves",
+    "Keep caller credentials alive",
+    "Isolate concurrent signing operations"
+  ]
+}

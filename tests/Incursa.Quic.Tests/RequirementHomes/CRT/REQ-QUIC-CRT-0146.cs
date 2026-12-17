@@ -209,9 +209,8 @@ public sealed class REQ_QUIC_CRT_0146
         Assert.True(serverRuntime.TryConfigureInitialPacketProtection(originalDestinationConnectionId));
         Assert.True(serverRuntime.TrySetHandshakeDestinationConnectionId(initialSourceConnectionId));
         Assert.True(serverRuntime.TrySetHandshakeSourceConnectionId(serverSourceConnectionId));
-        Assert.True(serverRuntime.TryConfigureServerAuthenticationMaterial(
-            serverSettings.ServerLeafCertificateDer,
-            serverSettings.ServerLeafSigningPrivateKey));
+        Assert.True(serverRuntime.TryConfigureLocalApplicationProtocols([SslApplicationProtocol.Http3]));
+        Assert.True(serverRuntime.TryConfigureServerAuthenticationMaterial(serverSettings.ServerCredential));
         Assert.True(serverRuntime.Transition(
             new QuicConnectionHandshakeBootstrapRequestedEvent(
                 ObservedAtTicks: 0,

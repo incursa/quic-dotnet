@@ -35,6 +35,10 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
     private readonly QuicTransportTlsBridgeState bridgeState;
     private readonly QuicTlsTranscriptProgress handshakeTranscriptProgress;
     private readonly QuicTlsKeySchedule? keySchedule;
+
+    internal ReadOnlyMemory<byte> NegotiatedApplicationProtocol => keySchedule?.NegotiatedApplicationProtocol ?? default;
+
+    internal byte[]? AuthenticatedPeerLeaf { get; private set; }
     private readonly QuicClientCertificatePolicySnapshot? clientCertificatePolicySnapshot;
     private readonly SslClientAuthenticationOptions? clientAuthenticationOptions;
     private readonly byte[]? pinnedPeerLeafCertificateSha256;
@@ -81,6 +85,12 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
             serverResumptionTicketStore,
             emitKeyLogSecrets,
             transportVersion);
+        if (Role == QuicTlsRole.Client && clientAuthenticationOptions?.ClientCertificates is { Count: 1 } clientCertificates
+            && clientCertificates[0] is X509Certificate2 clientCertificate)
+        {
+            keySchedule.ConfigureSigningCredential(new QuicTlsSigningCredential(clientCertificate));
+        }
+
         this.clientCertificatePolicySnapshot = clientCertificatePolicySnapshot;
         this.clientAuthenticationOptions = clientAuthenticationOptions;
         this.emitKeyLogSecrets = emitKeyLogSecrets;
@@ -145,6 +155,8 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
     public QuicTlsRole Role { get; }
 
     internal bool DeferCertificatePolicy { get; init; }
+
+    internal bool ReceivedEmptyClientCertificate => keySchedule?.ReceivedEmptyClientCertificate == true;
 
     internal QuicCertificatePolicyRequest? PendingCertificatePolicy => Volatile.Read(ref pendingCertificatePolicy);
 
@@ -238,11 +250,13 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
         bool clientCertificateRequired = false,
         X509ChainPolicy? serverClientCertificateChainPolicy = null,
         X509RevocationMode serverClientCertificateRevocationCheckMode = X509RevocationMode.NoCheck,
-        RemoteCertificateValidationCallback? serverRemoteCertificateValidationCallback = null)
+        RemoteCertificateValidationCallback? serverRemoteCertificateValidationCallback = null,
+        QuicTlsSigningCredential? credential = null)
     {
         if (Role != QuicTlsRole.Server
             || certificateDer.IsEmpty
-            || signingPrivateKey.IsEmpty)
+            || (credential is null && signingPrivateKey.IsEmpty)
+            || (credential is not null && (!signingPrivateKey.IsEmpty || !certificateDer.Span.SequenceEqual(credential.Leaf))))
         {
             return false;
         }
@@ -291,6 +305,10 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
         this.serverRemoteCertificateValidationCallback = serverRemoteCertificateValidationCallback;
         handshakeTranscriptProgress.ConfigureServerClientAuthentication(clientCertificateRequired);
         keySchedule?.ConfigureServerClientAuthentication(clientCertificateRequired);
+        if (credential is not null)
+        {
+            keySchedule?.ConfigureSigningCredential(credential);
+        }
         return true;
     }
 
@@ -488,6 +506,7 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
 
         bool stateChanged = false;
         CancelCertificatePolicy();
+        AuthenticatedPeerLeaf = null;
         stateChanged |= handshakeTranscriptProgress.TryResetClientPeerHandshakeAttempt();
         stateChanged |= keySchedule?.TryResetClientPeerHandshakeAttempt() ?? false;
         stateChanged |= bridgeState.TryResetClientPeerHandshakeAttempt();
@@ -914,6 +933,12 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
             bridgeState.LocalTransportParameters,
             localServerLeafCertificateDer,
             localServerLeafSigningPrivateKey);
+        if (step.HandshakeMessageType == QuicTlsHandshakeMessageType.Certificate
+            && keySchedule.ReceivedEmptyClientCertificate && keyScheduleUpdates.Count == 0)
+        {
+            return BeginPeerCertificatePolicy(server: true);
+        }
+
         if (keyScheduleUpdates.Count == 0)
         {
             return QuicTlsStateUpdateBatch.Empty;
@@ -943,6 +968,11 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
 
         if (step.HandshakeMessageType == QuicTlsHandshakeMessageType.Finished)
         {
+            if (!bridgeState.IsTerminal && bridgeState.PeerCertificatePolicyAccepted)
+            {
+                AuthenticatedPeerLeaf = keySchedule.CopyPeerLeafCertificate();
+            }
+
             keySchedule.TryDiscardCompletedHandshakeMaterial();
         }
 
@@ -1051,7 +1081,8 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
         RemoteCertificateValidationCallback? callback = server
             ? serverRemoteCertificateValidationCallback
             : remoteCertificateValidationCallback;
-        if (leaf is null || (server && callback is null))
+        bool missingClient = server && serverClientCertificateRequired && keySchedule?.ReceivedEmptyClientCertificate == true;
+        if ((leaf is null && !missingClient) || (server && callback is null))
         {
             return PublishFatalAlert(PeerCertificatePolicyMismatchAlertDescription);
         }
@@ -1088,12 +1119,18 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
 
     private static bool EvaluatePeerCertificate(
         object sender,
-        byte[] leaf,
+        byte[]? leaf,
         SslClientAuthenticationOptions? client,
         X509ChainPolicy? serverPolicy,
         X509RevocationMode revocation,
         RemoteCertificateValidationCallback? callback)
     {
+        if (leaf is null)
+        {
+            return callback is not null && InvokeCertificateCallback(
+                callback, sender, null, null, SslPolicyErrors.RemoteCertificateNotAvailable);
+        }
+
         using X509Certificate2 certificate = X509CertificateLoader.LoadCertificate(leaf);
         using X509Chain? chain = client is not null || serverPolicy is not null || revocation != X509RevocationMode.NoCheck
             ? new X509Chain()
@@ -1126,6 +1163,16 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
             return errors == SslPolicyErrors.None;
         }
 
+        return InvokeCertificateCallback(callback, sender, certificate, chain, errors);
+    }
+
+    private static bool InvokeCertificateCallback(
+        RemoteCertificateValidationCallback callback,
+        object sender,
+        X509Certificate2? certificate,
+        X509Chain? chain,
+        SslPolicyErrors errors)
+    {
         try
         {
             return callback(sender, certificate, chain, errors);
@@ -1141,9 +1188,17 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
     }
 
     private QuicTlsStateUpdateBatch PublishCertificateDecision(QuicCertificatePolicyRequest.Decision decision)
-        => decision.Accepted
-            ? PublishUpdate(new QuicTlsStateUpdate(QuicTlsUpdateKind.PeerCertificatePolicyAccepted))
-            : PublishFatalAlert(PeerCertificatePolicyMismatchAlertDescription);
+    {
+        if (!decision.Accepted)
+        {
+            return PublishFatalAlert(PeerCertificatePolicyMismatchAlertDescription);
+        }
+
+        // An explicit anonymous admission permits Finished, but authenticates no certificate.
+        return keySchedule?.ReceivedEmptyClientCertificate == true
+            ? QuicTlsStateUpdateBatch.Empty
+            : PublishUpdate(new QuicTlsStateUpdate(QuicTlsUpdateKind.PeerCertificatePolicyAccepted));
+    }
 
     internal void CancelCertificatePolicy()
         => Interlocked.Exchange(ref pendingCertificatePolicy, null)?.Cancel();
@@ -1162,7 +1217,8 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
         }
 
         updates = PublishCertificateDecision(decision);
-        if (!decision.Accepted || !bridgeState.PeerCertificatePolicyAccepted)
+        if (!decision.Accepted
+            || (!bridgeState.PeerCertificatePolicyAccepted && keySchedule?.ReceivedEmptyClientCertificate != true))
         {
             return true;
         }

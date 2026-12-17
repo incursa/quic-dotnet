@@ -1,0 +1,337 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-CLIENT-IDENTITY",
+  "artifact_type": "specification",
+  "title": "Initial QUIC client certificate presentation and policy",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-CLIENT-IDENTITY-0001",
+    "WI-QUIC-CLIENT-IDENTITY-0001",
+    "VER-QUIC-CLIENT-IDENTITY-0001"
+  ],
+  "capability": "client-identity",
+  "purpose": "Present an explicit client identity only for a compatible initial request and deliver both missing and present credentials to the server policy before accepting the connection.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0764",
+      "title": "Present a requested client leaf",
+      "statement": "A client configured with a single compatible signing certificate MUST send its leaf and client CertificateVerify before Finished in response to an initial CertificateRequest.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/specs/requirements/quic/SPEC-QUIC-CRT-INITIAL-CERTIFICATE-REQUEST.json",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.2",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0764.cs::Present"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0764",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0765",
+      "title": "Withhold unrequested identity",
+      "statement": "Without an initial request a client MUST withhold its configured certificate and signature.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/specs/requirements/quic/SPEC-QUIC-CRT-INITIAL-CERTIFICATE-REQUEST.json",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.2",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0764.cs::Unrequested"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0765",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0766",
+      "title": "Report a missing credential",
+      "statement": "For an exact empty client Certificate in response to its request, the server MUST invoke its validation callback once with null certificate, null chain and RemoteCertificateNotAvailable.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/specs/requirements/quic/SPEC-QUIC-CRT-INITIAL-CERTIFICATE-REQUEST.json",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.2",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0764.cs::Empty"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0766",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0767",
+      "title": "Respect rejection of an empty list",
+      "statement": "An empty client certificate list MUST NOT result in an accepted connection when the server callback declines it.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/specs/requirements/quic/SPEC-QUIC-CRT-INITIAL-CERTIFICATE-REQUEST.json",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.2",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0764.cs::Decline"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0767",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0768",
+      "title": "Suspend acceptance for missing credential policy",
+      "statement": "Pending validation of an empty client certificate MUST defer publication only for that connection while permitting unrelated handshakes to progress.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/specs/requirements/quic/SPEC-QUIC-CRT-INITIAL-CERTIFICATE-REQUEST.json",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.2",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0764.cs::Deferred"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0768",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0769",
+      "title": "Enforce policy after signature verification",
+      "statement": "A valid client proof MUST NOT override rejection of the presented certificate by the server policy.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/specs/requirements/quic/SPEC-QUIC-CRT-INITIAL-CERTIFICATE-REQUEST.json",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.2",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0764.cs::RefuseLeaf"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0769",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0770",
+      "title": "Derive traffic secrets before client authentication",
+      "statement": "Initial client authentication MUST preserve application traffic keys derived through server Finished, including when client authentication adds transcript messages.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/specs/requirements/quic/SPEC-QUIC-CRT-INITIAL-CERTIFICATE-REQUEST.json",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.2",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0764.cs::Traffic"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0770",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0771",
+      "title": "Require an unambiguous credential",
+      "statement": "The managed client MUST reject an ambiguous collection of local certificates before sending the ClientHello.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/specs/requirements/quic/SPEC-QUIC-CRT-INITIAL-CERTIFICATE-REQUEST.json",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.2",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0764.cs::Choice"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0771",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0772",
+      "title": "Respect the requested signature schemes",
+      "statement": "A client MUST withhold the local leaf and send an empty Certificate if its signing scheme is absent from the initial request.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/specs/requirements/quic/SPEC-QUIC-CRT-INITIAL-CERTIFICATE-REQUEST.json",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.2",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0764.cs::Compatibility"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0772",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0773",
+      "title": "Reject malformed absent credentials",
+      "statement": "The server MUST reject malformed certificate lengths or request contexts before invoking missing-certificate policy.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/specs/requirements/quic/SPEC-QUIC-CRT-INITIAL-CERTIFICATE-REQUEST.json",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.2",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0764.cs::Malformed"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0773",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0774",
+      "title": "Keep credential decisions connection-local",
+      "statement": "Accepting one anonymous connection MUST NOT satisfy validation on a subsequent connection sharing the listener.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CLIENT-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/specs/requirements/quic/SPEC-QUIC-CRT-INITIAL-CERTIFICATE-REQUEST.json",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.2",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0764.cs::Isolation"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0774",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

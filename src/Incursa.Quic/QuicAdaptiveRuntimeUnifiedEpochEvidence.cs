@@ -67,6 +67,10 @@ internal readonly record struct QuicAdaptiveRuntimeUnifiedEpochEvidence(
 internal interface IQuicAdaptiveRuntimeUnifiedEpochEvidenceSink
 {
     bool TryPublish(in QuicAdaptiveRuntimeUnifiedEpochEvidence evidence);
+
+    void ReportUnavailable(ulong epochSequence)
+    {
+    }
 }
 
 /// <summary>
@@ -90,6 +94,12 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
 {
     private const ulong MicrosPerSecond = 1_000_000UL;
     private readonly object gate = new();
+    private int exportingEpoch;
+    private long accountedOmissions;
+    private long omittedObservations;
+
+    internal long OmittedObservations => Volatile.Read(ref omittedObservations);
+
     private readonly QuicAdaptiveRuntimeStage1EvidenceAccumulator stage1;
     private readonly QuicActorServiceEpochAccumulator actorService = new();
     private readonly QuicBufferCopyEpochAccumulator bufferCopy;
@@ -240,7 +250,12 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
 
     public bool TryPublish(in QuicApplicationSendTurnEvidence evidence)
     {
-        lock (gate)
+        if (!QuicAdaptiveObservationLease.TryAcquire(gate, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             return stage1.TryPublish(in evidence);
         }
@@ -248,7 +263,12 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
 
     public bool TryPublish(in QuicApplicationSendBatchEvidence evidence)
     {
-        lock (gate)
+        if (!QuicAdaptiveObservationLease.TryAcquire(gate, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             return stage1.TryPublish(in evidence);
         }
@@ -256,7 +276,12 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
 
     public bool TryPublish(in QuicQueuedSendBurstEvidence evidence)
     {
-        lock (gate)
+        if (!QuicAdaptiveObservationLease.TryAcquire(gate, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             return stage1.TryPublish(in evidence);
         }
@@ -264,7 +289,12 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
 
     public bool TryPublish(in QuicOversizedWriteAdmissionEvidence evidence)
     {
-        lock (gate)
+        if (!QuicAdaptiveObservationLease.TryAcquire(gate, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             return stage1.TryPublish(in evidence);
         }
@@ -272,7 +302,12 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
 
     public bool TryPublish(in QuicActorServiceObservation observation)
     {
-        lock (gate)
+        if (!QuicAdaptiveObservationLease.TryAcquire(gate, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             return actorService.TryPublish(in observation);
         }
@@ -280,7 +315,12 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
 
     public bool TryPublish(in QuicBufferCopyObservation observation)
     {
-        lock (gate)
+        if (!QuicAdaptiveObservationLease.TryAcquire(gate, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             return bufferCopy.TryPublish(in observation);
         }
@@ -289,7 +329,12 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
     public bool TryPublish(
         in QuicAdaptiveBackpressureObservation observation)
     {
-        lock (gate)
+        if (!QuicAdaptiveObservationLease.TryAcquire(gate, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             return adaptiveBackpressure.TryPublish(in observation);
         }
@@ -298,7 +343,12 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
     public bool TryPublish(
         in QuicPacketFlushCadenceObservation observation)
     {
-        lock (gate)
+        if (!QuicAdaptiveObservationLease.TryAcquire(gate, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             return packetFlushCadence.TryPublish(in observation);
         }
@@ -307,7 +357,12 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
     public bool TryPublish(
         in QuicReceiveDeliveryQuantumObservation observation)
     {
-        lock (gate)
+        if (!QuicAdaptiveObservationLease.TryAcquire(gate, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             return receiveDeliveryQuantum.TryPublish(in observation);
         }
@@ -316,7 +371,12 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
     public bool TryPublish(
         in QuicConnectionShardPlacementDecision decision)
     {
-        lock (gate)
+        if (!QuicAdaptiveObservationLease.TryAcquire(gate, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             if (!string.Equals(
                     decision.AxisId,
@@ -341,7 +401,12 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
         in QuicApplicationDatagramBatchTransportConfiguredPolicySnapshot
             snapshot)
     {
-        lock (gate)
+        if (!QuicAdaptiveObservationLease.TryAcquire(gate, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             if (hasApplicationDatagramBatchTransportConfiguredSnapshot
                 && !applicationDatagramBatchTransportConfiguredSnapshot
@@ -359,7 +424,12 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
     public bool TryPublish(
         in QuicApplicationDatagramBatchTransportCapability capability)
     {
-        lock (gate)
+        if (!QuicAdaptiveObservationLease.TryAcquire(gate, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             if (capability.CapabilityEpoch == 0)
             {
@@ -378,7 +448,12 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
     public bool TryPublish(
         in QuicApplicationDatagramBatchTransportDecision decision)
     {
-        lock (gate)
+        if (!QuicAdaptiveObservationLease.TryAcquire(gate, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             if (!string.Equals(
                     decision.AxisId,
@@ -414,7 +489,12 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
     public bool TryPublish(
         in QuicApplicationDatagramBatchTransportOutcome outcome)
     {
-        lock (gate)
+        if (!QuicAdaptiveObservationLease.TryAcquire(gate, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             if (outcome.CapabilityEpoch == 0
                 || outcome.SocketCallCount == 0
@@ -490,7 +570,12 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
     public bool TryPublish(
         in QuicCongestionPacingProfileDecision decision)
     {
-        lock (gate)
+        if (!QuicAdaptiveObservationLease.TryAcquire(gate, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             if (!string.Equals(
                     decision.AxisId,
@@ -516,7 +601,48 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
         in QuicReceiveCreditPolicySnapshot snapshot,
         in QuicAdaptiveRuntimePostServiceBoundary boundary)
     {
-        lock (gate)
+        if (Interlocked.CompareExchange(ref exportingEpoch, 1, 0) != 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            if (!TrySealEpoch(in observation, in snapshot, in boundary, out var unified, out bool complete))
+            {
+                return false;
+            }
+
+            // A slow exporter must not retain the monitor needed by the next producer.
+            if (!complete)
+            {
+                sink.ReportUnavailable(observation.ConnectionEpochSequence);
+                return false;
+            }
+
+            return sink.TryPublish(in unified);
+        }
+        finally
+        {
+            Volatile.Write(ref exportingEpoch, 0);
+        }
+    }
+
+    private bool TrySealEpoch(
+        in QuicAdaptiveRuntimeConnectionObservation observation,
+        in QuicReceiveCreditPolicySnapshot snapshot,
+        in QuicAdaptiveRuntimePostServiceBoundary boundary,
+        out QuicAdaptiveRuntimeUnifiedEpochEvidence unified,
+        out bool complete)
+    {
+        unified = default;
+        complete = false;
+        if (!QuicAdaptiveObservationLease.TryAcquire(gate, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             ulong epochSequence = observation.ConnectionEpochSequence;
             if (epochSequence == 0
@@ -568,7 +694,7 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
                     CaptureApplicationDatagramBatchTransport();
             QuicCongestionPacingProfileEpochSummary congestionProfileEvidence =
                 CaptureCongestionPacingProfile();
-            QuicAdaptiveRuntimeUnifiedEpochEvidence unified = new(
+            unified = new(
                 observation,
                 snapshot,
                 boundary,
@@ -583,7 +709,10 @@ internal sealed class QuicAdaptiveRuntimeUnifiedEpochEvidenceAccumulator :
                 congestionProfileEvidence);
 
             lastEpochSequence = epochSequence;
-            return sink.TryPublish(in unified);
+            long omissions = OmittedObservations;
+            complete = accountedOmissions == omissions;
+            accountedOmissions = omissions;
+            return true;
         }
     }
 

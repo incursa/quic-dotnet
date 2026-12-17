@@ -1,0 +1,242 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-PEER-IDENTITY",
+  "artifact_type": "specification",
+  "title": "Publish established QUIC peer identity",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-PEER-IDENTITY-0001",
+    "WI-QUIC-PEER-IDENTITY-0001",
+    "VER-QUIC-PEER-IDENTITY-0001"
+  ],
+  "capability": "peer-identity",
+  "purpose": "Expose the negotiated application protocol, active remote endpoint and accepted peer leaf without giving the application ownership of transport state.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0756",
+      "title": "Publish actual ALPN selection",
+      "statement": "After establishment, NegotiatedApplicationProtocol MUST return the exact selected protocol on both connections, including a selection other than the first listener option.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PEER-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PEER-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PEER-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnection.cs",
+          "https://www.rfc-editor.org/rfc/rfc7301#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0756.cs::Selection"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0756",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0757",
+      "title": "Reject an unoffered selection",
+      "statement": "A client configured with ALPN MUST reject a server selection absent from its offered protocols.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PEER-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PEER-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PEER-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnection.cs",
+          "https://www.rfc-editor.org/rfc/rfc7301#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0756.cs::Unadvertised"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0757",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0758",
+      "title": "Validate the selected protocol vector",
+      "statement": "A configured client MUST reject missing, duplicate, empty or malformed ALPN selections before publishing the connection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PEER-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PEER-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PEER-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnection.cs",
+          "https://www.rfc-editor.org/rfc/rfc7301#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0756.cs::ProtocolVector"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0758",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0759",
+      "title": "Identify the current peer",
+      "statement": "RemoteEndPoint MUST identify the active peer without exposing an unpromoted candidate as the peer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PEER-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PEER-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PEER-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnection.cs",
+          "https://www.rfc-editor.org/rfc/rfc7301#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0756.cs::Endpoint"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0759",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0760",
+      "title": "Isolate mutable endpoint values",
+      "statement": "Mutating a returned endpoint MUST NOT affect subsequent connection reads or routing.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PEER-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PEER-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PEER-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnection.cs",
+          "https://www.rfc-editor.org/rfc/rfc7301#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0756.cs::DetachedEndpoint"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0760",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0761",
+      "title": "Expose an accepted public leaf",
+      "statement": "RemoteCertificate MUST expose the authenticated peer leaf without its private key, independently of the certificate object passed to the validation callback.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PEER-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PEER-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PEER-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnection.cs",
+          "https://www.rfc-editor.org/rfc/rfc7301#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0756.cs::PeerLeaf"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0761",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0762",
+      "title": "Represent an absent peer leaf",
+      "statement": "RemoteCertificate MUST be null when a peer did not supply a leaf certificate.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PEER-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PEER-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PEER-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnection.cs",
+          "https://www.rfc-editor.org/rfc/rfc7301#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0756.cs::Anonymous"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0762",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0763",
+      "title": "Bound remote certificate lifetime",
+      "statement": "Repeated reads during the connection lifetime MUST share a stable leaf owned and released by the connection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PEER-IDENTITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PEER-IDENTITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PEER-IDENTITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicConnection.cs",
+          "https://www.rfc-editor.org/rfc/rfc7301#section-3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0756.cs::Lifetime"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0763",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

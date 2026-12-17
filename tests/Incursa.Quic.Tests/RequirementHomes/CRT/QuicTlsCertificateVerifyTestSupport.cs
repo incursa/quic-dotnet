@@ -107,6 +107,9 @@ internal static class QuicTlsCertificateVerifyTestSupport
         return WrapHandshakeMessage(QuicTlsHandshakeMessageType.Certificate, body);
     }
 
+    internal static byte[] ManagedCertificateRequest() =>
+        [13, 0, 0, 13, 0, 0, 10, 0, 13, 0, 6, 0, 4, 4, 3, 8, 4];
+
     internal static byte[] CreateCertificateRequestTranscript()
     {
         Span<byte> body = stackalloc byte[11];

@@ -81,6 +81,10 @@ internal sealed class QuicAdaptiveRuntimeStage1EvidenceAccumulator :
     private AxisState burstBudget;
     private AxisState oversizedWrite;
     private ulong lastEpochIndex;
+    private long omittedObservations;
+
+    internal long OmittedObservations => Volatile.Read(ref omittedObservations);
+
 
     internal QuicAdaptiveRuntimeStage1EvidenceAccumulator(
         in QuicAdaptiveRuntimeStage1PolicySnapshot configuredPolicy)
@@ -112,7 +116,12 @@ internal sealed class QuicAdaptiveRuntimeStage1EvidenceAccumulator :
             handshakeConfirmed: null,
             cancellationRequested: null,
             evidence.Observation.LifecycleFlags);
-        lock (sync)
+        if (!QuicAdaptiveObservationLease.TryAcquire(sync, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             QuicAdaptiveRuntimeStage1AxisDecision decision = evidence.Decision;
             sendTurn.Publish(
@@ -155,7 +164,12 @@ internal sealed class QuicAdaptiveRuntimeStage1EvidenceAccumulator :
             handshakeConfirmed: null,
             cancellationRequested: null,
             evidence.Observation.LifecycleFlags);
-        lock (sync)
+        if (!QuicAdaptiveObservationLease.TryAcquire(sync, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             QuicAdaptiveRuntimeStage1AxisDecision decision = evidence.Decision;
             sendBatch.Publish(
@@ -201,7 +215,12 @@ internal sealed class QuicAdaptiveRuntimeStage1EvidenceAccumulator :
             evidence.Observation.HandshakeConfirmed,
             cancellationRequested: null,
             evidence.Observation.LifecycleFlags);
-        lock (sync)
+        if (!QuicAdaptiveObservationLease.TryAcquire(sync, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             QuicAdaptiveRuntimeStage1AxisDecision decision = evidence.Decision;
             burstBudget.Publish(
@@ -246,7 +265,12 @@ internal sealed class QuicAdaptiveRuntimeStage1EvidenceAccumulator :
             handshakeConfirmed: null,
             cancellationRequested,
             evidence.Observation.LifecycleFlags);
-        lock (sync)
+        if (!QuicAdaptiveObservationLease.TryAcquire(sync, ref omittedObservations, out var lease))
+        {
+            return false;
+        }
+
+        using (lease)
         {
             QuicAdaptiveRuntimeStage1AxisDecision decision = evidence.Decision;
             oversizedWrite.Publish(
@@ -608,4 +632,28 @@ internal static class QuicAdaptiveRuntimeStage1MissingDecision
             LatchSequence = 0,
         };
     }
+}
+
+// A producer running on a connection reader must never wait for a collector.
+// Keep the monitor instance stable so epoch capture and producers share one owner.
+internal readonly ref struct QuicAdaptiveObservationLease
+{
+    private readonly object gate;
+
+    private QuicAdaptiveObservationLease(object gate) => this.gate = gate;
+
+    internal static bool TryAcquire(object gate, ref long omissions, out QuicAdaptiveObservationLease lease)
+    {
+        if (Monitor.TryEnter(gate))
+        {
+            lease = new(gate);
+            return true;
+        }
+
+        Interlocked.Increment(ref omissions);
+        lease = default;
+        return false;
+    }
+
+    public void Dispose() => Monitor.Exit(gate);
 }
