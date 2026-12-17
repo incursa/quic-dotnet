@@ -1,0 +1,207 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-CAPACITY-OWNER",
+  "artifact_type": "specification",
+  "title": "Publication of QUIC peer stream capacity",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-CAPACITY-OWNER-0001",
+    "WI-QUIC-CAPACITY-OWNER-0001",
+    "VER-QUIC-CAPACITY-OWNER-0001"
+  ],
+  "capability": "capacity-owner",
+  "purpose": "Expose peer limit increases outside the reducer without synthetic capacity or a wait on the callback.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0614",
+      "title": "Defer initial capacity publication",
+      "statement": "When committed transport parameters increase peer stream limits, the reducer MUST publish the positive deltas as a capacity effect without invoking the observer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0614.cs::Commit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0614",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0615",
+      "title": "Defer MAX_STREAMS publication",
+      "statement": "A packet that raises peer stream limits MUST produce one capacity effect with the net increases for the packet after eligible open requests are retried.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0614.cs::Growth"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0615",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0616",
+      "title": "Ignore limits without growth",
+      "statement": "An unchanged or reduced MAX_STREAMS limit MUST NOT produce a capacity callback.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0614.cs::Duplicate"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0616",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0617",
+      "title": "Keep capacity observers off the reader",
+      "statement": "While a stream capacity observer is blocked, the connection owner MUST remain able to process the next queued event.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0614.cs::Reader"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0617",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0618",
+      "title": "Isolate observer exceptions",
+      "statement": "A stream capacity observer exception MUST leave later capacity increases available for notification.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0614.cs::Failure"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0618",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0619",
+      "title": "Respect disposal at application delivery",
+      "statement": "A connection disposed before a deferred capacity observer reaches the application callback MUST suppress that callback.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0614.cs::Dispose"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0619",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0620",
+      "title": "Preserve capacity totals",
+      "statement": "Across repeated, reordered and mixed-direction MAX_STREAMS frames, the published deltas MUST sum to the actual increases in each direction.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CAPACITY-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0614.cs::Limits"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0620",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

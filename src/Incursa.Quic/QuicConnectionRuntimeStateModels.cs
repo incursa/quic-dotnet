@@ -51,6 +51,7 @@ internal enum QuicConnectionTimerKind
     KeyUpdateRetention = 6,
     AckDelay = 7,
     PathMtuProbe = 8,
+    FlowControlBlocked = 9,
 }
 
 internal enum QuicConnectionStreamOwnership
@@ -468,6 +469,8 @@ internal readonly record struct QuicConnectionTimerDeadlineState(
     {
     }
 
+    internal QuicConnectionTimerSchedule FlowControlBlocked { get; init; }
+
     public bool HasAnyDeadline => IdleTimeout.DueTicks.HasValue
         || CloseLifetime.DueTicks.HasValue
         || DrainLifetime.DueTicks.HasValue
@@ -476,7 +479,8 @@ internal readonly record struct QuicConnectionTimerDeadlineState(
         || Recovery.DueTicks.HasValue
         || KeyUpdateRetention.DueTicks.HasValue
         || AckDelay.DueTicks.HasValue
-        || PathMtuProbe.DueTicks.HasValue;
+        || PathMtuProbe.DueTicks.HasValue
+        || FlowControlBlocked.DueTicks.HasValue;
 
     public QuicConnectionTimerPriority CreatePriority(long dueTicks)
     {
@@ -517,6 +521,7 @@ internal readonly record struct QuicConnectionTimerDeadlineState(
             QuicConnectionTimerKind.KeyUpdateRetention => this with { KeyUpdateRetention = schedule },
             QuicConnectionTimerKind.AckDelay => this with { AckDelay = schedule },
             QuicConnectionTimerKind.PathMtuProbe => this with { PathMtuProbe = schedule },
+            QuicConnectionTimerKind.FlowControlBlocked => this with { FlowControlBlocked = schedule },
             _ => throw new ArgumentOutOfRangeException(nameof(timerKind)),
         };
     }
@@ -544,6 +549,7 @@ internal readonly record struct QuicConnectionTimerDeadlineState(
             QuicConnectionTimerKind.KeyUpdateRetention => KeyUpdateRetention,
             QuicConnectionTimerKind.AckDelay => AckDelay,
             QuicConnectionTimerKind.PathMtuProbe => PathMtuProbe,
+            QuicConnectionTimerKind.FlowControlBlocked => FlowControlBlocked,
             _ => throw new ArgumentOutOfRangeException(nameof(timerKind)),
         };
     }

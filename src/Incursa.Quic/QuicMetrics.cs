@@ -167,8 +167,13 @@ internal static class QuicMetrics
     private static readonly ObservableCounter<long> BytesReceived = Meter.CreateObservableCounter("incursa.quic.bytes.received", () => ObserveRoleMetric(ByteReceivedCounts), unit: "bytes");
     private static readonly ObservableCounter<long> BytesSent = Meter.CreateObservableCounter("incursa.quic.bytes.sent", () => ObserveRoleMetric(ByteSentCounts), unit: "bytes");
     private static readonly Counter<long> PacketsDropped = Meter.CreateCounter<long>("incursa.quic.packets.dropped", unit: "packets");
-    private static readonly Counter<long> FlowControlBlocked = Meter.CreateCounter<long>("incursa.quic.flow_control.blocked", unit: "events");
-    private static readonly Counter<long> StreamLimitBlocked = Meter.CreateCounter<long>("incursa.quic.stream_limit.blocked", unit: "events");
+    private static readonly long[] FlowControlBlockedCounts = new long[RoleCount];
+    private static readonly long[] BidirectionalBlockedCounts = new long[RoleCount];
+    private static readonly long[] UnidirectionalBlockedCounts = new long[RoleCount];
+    private static readonly ObservableCounter<long> FlowControlBlocked = Meter.CreateObservableCounter(
+        "incursa.quic.flow_control.blocked", () => ObserveRoleMetric(FlowControlBlockedCounts), unit: "events");
+    private static readonly ObservableCounter<long> StreamLimitBlocked = Meter.CreateObservableCounter(
+        "incursa.quic.stream_limit.blocked", ObserveStreamLimitBlocked, unit: "events");
     private static readonly Counter<long> AntiAmplificationBlocked = Meter.CreateCounter<long>("incursa.quic.anti_amplification.blocked", unit: "events");
     private static readonly Counter<long> ProbeTimeoutCount = Meter.CreateCounter<long>("incursa.quic.pto.count", unit: "events");
     private static readonly Counter<long> AeadOpenFailures = Meter.CreateCounter<long>("incursa.quic.aead.open_failures", unit: "events");
@@ -390,9 +395,7 @@ internal static class QuicMetrics
             return;
         }
 
-        TagList tags = default;
-        tags.Add("role", GetRoleTag(role));
-        FlowControlBlocked.Add(1, in tags);
+        Interlocked.Increment(ref FlowControlBlockedCounts[GetRoleIndex(role)]);
     }
 
     internal static void RecordStreamLimitBlocked(QuicTlsRole role, bool bidirectional)
@@ -402,10 +405,8 @@ internal static class QuicMetrics
             return;
         }
 
-        TagList tags = default;
-        tags.Add("role", GetRoleTag(role));
-        tags.Add("direction", bidirectional ? "bidirectional" : "unidirectional");
-        StreamLimitBlocked.Add(1, in tags);
+        var counts = bidirectional ? BidirectionalBlockedCounts : UnidirectionalBlockedCounts;
+        Interlocked.Increment(ref counts[GetRoleIndex(role)]);
     }
 
     internal static void RecordAntiAmplificationBlocked(QuicTlsRole role)
@@ -1464,6 +1465,20 @@ internal static class QuicMetrics
             yield return new Measurement<long>(
                 Volatile.Read(ref values[i]),
                 new KeyValuePair<string, object?>(tagName, GetBufferSizeBucket(i)));
+        }
+    }
+
+    private static IEnumerable<Measurement<long>> ObserveStreamLimitBlocked()
+    {
+        for (int i = 0; i < RoleCount; i++)
+        {
+            var role = new KeyValuePair<string, object?>("role", GetRoleTag(i));
+            yield return new Measurement<long>(
+                Volatile.Read(ref BidirectionalBlockedCounts[i]), role,
+                new KeyValuePair<string, object?>("direction", "bidirectional"));
+            yield return new Measurement<long>(
+                Volatile.Read(ref UnidirectionalBlockedCounts[i]), role,
+                new KeyValuePair<string, object?>("direction", "unidirectional"));
         }
     }
 

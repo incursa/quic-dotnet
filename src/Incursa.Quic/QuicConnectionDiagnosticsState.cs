@@ -27,7 +27,6 @@ internal readonly struct QuicConnectionDiagnosticsState
             return;
         }
 
-        Sink.Emit(diagnosticEvent);
         effects.Add(new QuicConnectionEmitDiagnosticEffect(diagnosticEvent));
     }
 }

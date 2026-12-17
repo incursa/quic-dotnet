@@ -1,0 +1,261 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-DIAGNOSTIC-OWNER",
+  "artifact_type": "specification",
+  "title": "Connection diagnostic effect delivery",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-DIAGNOSTIC-OWNER-0001",
+    "WI-QUIC-DIAGNOSTIC-OWNER-0001",
+    "VER-QUIC-DIAGNOSTIC-OWNER-0001"
+  ],
+  "capability": "diagnostic-owner",
+  "purpose": "Preserve ordered diagnostic observations while keeping connection state transitions independent of sink code.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0605",
+      "title": "Return diagnostic facts from event reduction",
+      "statement": "When an enabled connection event produces a diagnostic, the reducer MUST return the event as an effect without invoking the sink.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0605.cs::Event"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0605",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0606",
+      "title": "Return diagnostic facts from the packet fast path",
+      "statement": "A packet reduced through the packet work item path MUST defer diagnostic sink invocation until after packet reduction.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0605.cs::Packet"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0606",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0607",
+      "title": "Preserve diagnostic order for manual transitions",
+      "statement": "A manually driven transition MUST deliver the diagnostic effects in its completed result once in effect order before returning to its caller.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0605.cs::Manual"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0607",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0608",
+      "title": "Isolate the dedicated connection reader",
+      "statement": "A hosted connection MUST allow its dedicated inbox to process another event while a diagnostic sink is blocked.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0605.cs::Dedicated"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0608",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0609",
+      "title": "Isolate the shared connection shard",
+      "statement": "A blocked transport diagnostic sink MUST leave the shard available to process a different connection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0605.cs::Shared"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0609",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0610",
+      "title": "Isolate a failing diagnostic sink",
+      "statement": "A diagnostic sink exception MUST leave transport state and subsequent diagnostic deliveries unaffected.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0605.cs::Failure"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0610",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0611",
+      "title": "Serialize accepted diagnostics",
+      "statement": "Each connection MUST deliver accepted hosted diagnostic effects once in dispatch order without concurrent calls from its diagnostic worker.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0605.cs::Order"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0611",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0612",
+      "title": "Bound diagnostic backlog",
+      "statement": "When the hosted diagnostic queue is full, the connection MUST decline the new sink delivery and account for the omitted item without blocking the owner or dropping the transport effect.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0605.cs::Bound"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0612",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0613",
+      "title": "Release the reader independently of the sink",
+      "statement": "Connection disposal MUST allow previously accepted diagnostic effects to drain without waiting for the consumer callback to return.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DIAGNOSTIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0605.cs::Shutdown"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0613",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

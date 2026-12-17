@@ -1,0 +1,39 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-DIAGNOSTIC-OWNER-0001",
+  "artifact_type": "architecture",
+  "title": "Connection diagnostic effect delivery",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0605",
+    "REQ-QUIC-CRT-0606",
+    "REQ-QUIC-CRT-0607",
+    "REQ-QUIC-CRT-0608",
+    "REQ-QUIC-CRT-0609",
+    "REQ-QUIC-CRT-0610",
+    "REQ-QUIC-CRT-0611",
+    "REQ-QUIC-CRT-0612",
+    "REQ-QUIC-CRT-0613"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-DIAGNOSTIC-OWNER",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Preserve ordered diagnostic observations while keeping connection state transitions independent of sink code.",
+  "design_summary": "The reducer records immutable diagnostic effects. A manual driver delivers after reduction. Each enabled hosted connection posts accepted effects to one bounded serial consumer. Count excess offers and keep transport effects available to the observer even on overflow. Transport shutdown never joins consumer code. Packet factories copy any retained packet bytes.",
+  "key_components": [
+    "QuicConnectionDiagnosticsState",
+    "QuicConnectionRuntime",
+    "QuicConnectionRuntimeShard",
+    "QuicConnectionEmitDiagnosticEffect"
+  ],
+  "edge_cases_and_constraints": [
+    "No sink or disabled sink",
+    "A slow or throwing sink",
+    "A burst while the first event is blocked",
+    "Queued observations during connection disposal"
+  ]
+}

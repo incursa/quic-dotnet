@@ -31,8 +31,7 @@ public sealed class QuicConnection : IAsyncDisposable
         this.runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
         this.options = options ?? throw new ArgumentNullException(nameof(options));
         this.lifetimeOwner = lifetimeOwner;
-        streamCapacityCallback = options.StreamCapacityCallback;
-        runtime.SetStreamCapacityObserver(OnRuntimeStreamCapacityIncreased);
+        UpdateStreamCapacityCallback(options.StreamCapacityCallback);
     }
 
     internal QuicConnectionRuntime Runtime => runtime;
@@ -269,9 +268,11 @@ public sealed class QuicConnection : IAsyncDisposable
         if (completion is null)
         {
             // Standalone runtimes may have no inbox consumer to drive the transition.
-            runtime.ProjectLocalCloseRequested(closeEvent, runtime.Clock.Ticks);
+            var projection = runtime.ProjectLocalCloseRequested(closeEvent, runtime.Clock.Ticks);
             _ = runtime.TryPostLocalApiEvent(closeEvent);
-            return Task.CompletedTask;
+            return projection.Count == 0
+                ? Task.CompletedTask
+                : DeliverCloseDiagnosticsAsync(projection);
         }
 
         if (!runtime.TryPostLocalApiEvent(closeEvent))
@@ -283,6 +284,22 @@ public sealed class QuicConnection : IAsyncDisposable
         }
 
         return completion.Task;
+    }
+
+    private Task DeliverCloseDiagnosticsAsync(QuicConnectionEffectAccumulator projection)
+    {
+        // A standalone close has no host effect loop. Include delivery in the
+        // close task without entering a sink on the thread holding the close gate.
+        return Task.Run(() =>
+        {
+            for (int i = 0; i < projection.Count; i++)
+            {
+                if (projection.GetEffect(i) is QuicConnectionEmitDiagnosticEffect item)
+                {
+                    QuicHostedDiagnostics.Deliver(runtime.DiagnosticsSink, item.Diagnostic);
+                }
+            }
+        });
     }
 
     private async Task DisposeCoreAsync()
@@ -330,7 +347,8 @@ public sealed class QuicConnection : IAsyncDisposable
 
     internal void UpdateStreamCapacityCallback(Action<QuicConnection, QuicStreamCapacityChangedArgs>? callback)
     {
-        streamCapacityCallback = callback;
+        Volatile.Write(ref streamCapacityCallback, callback);
+        runtime.SetStreamCapacityObserver(callback is null ? null : OnRuntimeStreamCapacityIncreased);
     }
 
     internal void SetResumptionOutcome(QuicResumptionOutcome outcome)
@@ -340,13 +358,18 @@ public sealed class QuicConnection : IAsyncDisposable
 
     private async void OnRuntimeStreamCapacityIncreased(int bidirectionalIncrement, int unidirectionalIncrement)
     {
-        Action<QuicConnection, QuicStreamCapacityChangedArgs>? callback = streamCapacityCallback;
+        Action<QuicConnection, QuicStreamCapacityChangedArgs>? callback = Volatile.Read(ref streamCapacityCallback);
         if (callback is null || (bidirectionalIncrement == 0 && unidirectionalIncrement == 0))
         {
             return;
         }
 
-        await Task.Yield();
+        // A manually driven observer may have a caller-supplied context.
+        // Hosted effects already run on a worker without a context.
+        if (SynchronizationContext.Current is not null)
+        {
+            await Task.Yield();
+        }
 
         if (Volatile.Read(ref disposed) != 0)
         {
@@ -363,9 +386,9 @@ public sealed class QuicConnection : IAsyncDisposable
                     UnidirectionalIncrement = unidirectionalIncrement,
                 });
         }
-        catch
+        catch (Exception)
         {
-            // Callback failures remain local to the consumer callback boundary.
+            // A consumer failure cannot change the committed limits.
         }
     }
 }

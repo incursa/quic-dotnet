@@ -10,7 +10,8 @@ namespace Incursa.Quic.Tests;
 internal static class QuicCoalescedPacketRuntimeTestSupport
 {
     internal static CoalescedServerFlightScenario CreateClientRuntimeWithCoalescedServerFlight(
-        RemoteCertificateValidationCallback? validate = null, string? targetHost = null)
+        RemoteCertificateValidationCallback? validate = null, string? targetHost = null,
+        ulong? initialPeerStreamLimit = null)
     {
         byte[] initialDestinationConnectionId =
         [
@@ -81,6 +82,11 @@ internal static class QuicCoalescedPacketRuntimeTestSupport
         QuicTransportParameters serverTransportParameters =
             QuicLoopbackEstablishmentTestSupport.CreateSupportedTransportParameters(serverSourceConnectionId);
         serverTransportParameters.OriginalDestinationConnectionId = initialDestinationConnectionId;
+        if (initialPeerStreamLimit is ulong streams)
+        {
+            serverTransportParameters.InitialMaxStreamsBidi = streams;
+            serverTransportParameters.InitialMaxStreamsUni = streams;
+        }
         Assert.True(serverRuntime.Transition(
             new QuicConnectionHandshakeBootstrapRequestedEvent(
                 ObservedAtTicks: 1,

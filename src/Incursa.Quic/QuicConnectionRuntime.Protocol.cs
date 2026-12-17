@@ -2022,10 +2022,7 @@ internal sealed partial class QuicConnectionRuntime
                 stateChanged |= TryRetryPendingStreamOpenRequests(false, ref effects);
             }
 
-            if (bidirectionalIncrement != 0 || unidirectionalIncrement != 0)
-            {
-                streamCapacityObserver?.Invoke(bidirectionalIncrement, unidirectionalIncrement);
-            }
+            AppendStreamCapacityEffect(bidirectionalIncrement, unidirectionalIncrement, ref effects);
         }
 
         if (advancesPath
@@ -4750,10 +4747,7 @@ internal sealed partial class QuicConnectionRuntime
             out int bidirectionalIncrement,
             out int unidirectionalIncrement);
 
-        if (bidirectionalIncrement != 0 || unidirectionalIncrement != 0)
-        {
-            streamCapacityObserver?.Invoke(bidirectionalIncrement, unidirectionalIncrement);
-        }
+        AppendStreamCapacityEffect(bidirectionalIncrement, unidirectionalIncrement, ref effects);
 
         stateChanged |= ApplyTransportParameters(
             QuicTransportParameterCommitHelper.CreatePeerTransportParametersCommittedEvent(

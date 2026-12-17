@@ -21,6 +21,9 @@ sender-adjacent stream state, and send-priority ordering:
 - `QuicPathValidationRuntimeBenchmarks` covers protected datagram sizing, retry deadlines and outstanding challenge lookup.
 - `QuicTransportSchedulingBenchmarks` exercises repair partitioning, mixed-stream cancellation, pacing delays and sparse credit accounting.
 - `QuicPathSelectionBenchmarks` measures non-probing packet selection across reordered protected traffic.
+- `QuicStreamMemoryBenchmarks` compares submission of array slices and caller-managed stream memory.
+- `QuicObserverBenchmarks` covers diagnostic and capacity effect production before consumer dispatch.
+- `QuicBlockedNoticeBenchmarks` exercises reminder scheduling under repeated flow control feedback.
 - `QuicMigratedDeliveryBenchmarks` measures repair queue migration with exact probes and late receipts.
 - `QuicPacketDeliveryBenchmarks` exercises late acknowledgment, repair cancellation and outstanding copies.
 - `QuicRecoveryDispatchBenchmarks` exercises ACK encoding and loss and probe deadline selection.

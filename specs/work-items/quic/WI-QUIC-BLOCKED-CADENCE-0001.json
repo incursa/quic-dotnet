@@ -1,0 +1,41 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-BLOCKED-CADENCE-0001",
+  "artifact_type": "work_item",
+  "title": "QUIC flow control reminder timing",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0595",
+    "REQ-QUIC-CRT-0596",
+    "REQ-QUIC-CRT-0597",
+    "REQ-QUIC-CRT-0598",
+    "REQ-QUIC-CRT-0599",
+    "REQ-QUIC-CRT-0600",
+    "REQ-QUIC-CRT-0601",
+    "REQ-QUIC-CRT-0602",
+    "REQ-QUIC-CRT-0603",
+    "REQ-QUIC-CRT-0604",
+    "REQ-QUIC-RFC9000-0177"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-BLOCKED-CADENCE",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-BLOCKED-CADENCE-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-BLOCKED-CADENCE-0001"
+  ],
+  "summary": "QUIC flow control reminder timing",
+  "planned_changes": "Keep a blocked application write live without letting acknowledgments of blocked notices drive another notice on every round trip.",
+  "verification_plan": "Run REQ_QUIC_CRT_0595 with RFC 9000 flow control, loss recovery, migration and stream lifecycle cases. Exercise the decision path in QuicBlockedNoticeBenchmarks.",
+  "out_of_scope": [
+    "STREAMS_BLOCKED policy",
+    "Wire format changes",
+    "Changes to loss retransmission policy"
+  ]
+}

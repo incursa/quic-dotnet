@@ -1,0 +1,37 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-BLOCKED-METRICS-0001",
+  "artifact_type": "verification",
+  "title": "Observation of QUIC blocked counters outside reduction",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0629",
+    "REQ-QUIC-CRT-0630",
+    "REQ-QUIC-CRT-0631",
+    "REQ-QUIC-CRT-0632",
+    "REQ-QUIC-CRT-0633",
+    "REQ-QUIC-CRT-0634"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-BLOCKED-METRICS",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-BLOCKED-METRICS-0001",
+    "WI-QUIC-BLOCKED-METRICS-0001"
+  ],
+  "scope": "Observation of QUIC blocked counters outside reduction",
+  "verification_method": "Run REQ_QUIC_CRT_0629 in isolation from other meter producers, MetricsTests and QuicBlockedNoticeBenchmarks.",
+  "procedure": [
+    "Subscribe to both instruments and inspect the listener before and after collection. Compare exact counter deltas for both roles and directions.",
+    "Run concurrent producers, collect twice without a new event and disconnect one listener.",
+    "Exercise a pending stream write, a retry while in flight and a protected acknowledgment before its next eligible reminder."
+  ],
+  "expected_result": "Measurement callbacks occur only at collection. Each series preserves its role, direction where applicable, and exact eligible count.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0629.cs",
+    "benchmarks/QuicBlockedNoticeBenchmarks.cs"
+  ],
+  "status_summary": "Enabled blocked counters invoked listeners only at collection. Role and direction totals matched parallel attempts and stayed stable on repeat collection. An in-flight retry and an early ACK did not inflate the flow counter. Detached listeners remained silent."
+}

@@ -404,6 +404,11 @@ internal sealed partial class QuicConnectionRuntime
         AppendTimerDeadlineEffect(ref effects, QuicConnectionTimerKind.ApplicationSendDelay, applicationSendDelayDueTicks);
         AppendTimerDeadlineEffect(ref effects, QuicConnectionTimerKind.AckDelay, applicationAckDelayDueTicks);
         AppendTimerDeadlineEffect(ref effects, QuicConnectionTimerKind.PathMtuProbe, pathMtuProbeDueTicks);
+        if (phase is not (QuicConnectionPhase.Active or QuicConnectionPhase.Establishing)
+            && TimerState.FlowControlBlocked.DueTicks.HasValue)
+        {
+            AppendTimerDeadlineEffect(ref effects, QuicConnectionTimerKind.FlowControlBlocked, null);
+        }
     }
 
     private long? GetApplicationAckDelayDueTicks()

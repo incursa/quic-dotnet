@@ -15,6 +15,8 @@ These metrics are diagnostic signals for live behavior and operational visibilit
 
 ## QUIC Instruments
 
+The flow control and stream limit blocked instruments accumulate attempts while enabled. A direct `MeterListener` consumer calls `RecordObservableInstruments()` to collect the cumulative totals. Take differences between samples for interval counts. An ACK that only schedules a reminder does not count as another send attempt.
+
 | Instrument | Type | Meaning | Tags |
 | --- | --- | --- | --- |
 | `incursa.quic.connections.started` | Counter | Connection runtime instances started. | `role` |
@@ -28,8 +30,8 @@ These metrics are diagnostic signals for live behavior and operational visibilit
 | `incursa.quic.bytes.received` | Counter | UDP datagram bytes received at the QUIC endpoint socket boundary. | `role` |
 | `incursa.quic.bytes.sent` | Counter | UDP datagram bytes sent at the QUIC endpoint socket boundary. | `role` |
 | `incursa.quic.packets.dropped` | Counter | Datagrams classified as dropped before connection processing. | `role`, `packet_type` |
-| `incursa.quic.flow_control.blocked` | Counter | Runtime attempts to emit DATA_BLOCKED or STREAM_DATA_BLOCKED signals. | `role` |
-| `incursa.quic.stream_limit.blocked` | Counter | Runtime attempts to emit STREAMS_BLOCKED signals. | `role`, `direction` |
+| `incursa.quic.flow_control.blocked` | ObservableCounter | Runtime attempts to emit DATA_BLOCKED or STREAM_DATA_BLOCKED signals. | `role` |
+| `incursa.quic.stream_limit.blocked` | ObservableCounter | Runtime attempts to emit STREAMS_BLOCKED signals. | `role`, `direction` |
 | `incursa.quic.anti_amplification.blocked` | Counter | Path-validation sends blocked by anti-amplification budget. | `role` |
 | `incursa.quic.pto.count` | Counter | Recovery probe timeout expirations. | `role`, `packet_type` |
 | `incursa.quic.rtt.ms` | Histogram | Latest RTT samples observed from ACK processing, in milliseconds. | `role` |

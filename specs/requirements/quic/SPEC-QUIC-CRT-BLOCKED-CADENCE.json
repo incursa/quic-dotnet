@@ -1,0 +1,288 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-BLOCKED-CADENCE",
+  "artifact_type": "specification",
+  "title": "QUIC flow control reminder timing",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-BLOCKED-CADENCE-0001",
+    "WI-QUIC-BLOCKED-CADENCE-0001",
+    "VER-QUIC-BLOCKED-CADENCE-0001"
+  ],
+  "capability": "blocked-cadence",
+  "purpose": "Keep a blocked application write live without letting acknowledgments of blocked notices drive another notice on every round trip.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0595",
+      "title": "Pace a pending stream notice",
+      "statement": "After sending STREAM_DATA_BLOCKED for a pending write, the sender MUST NOT generate another such notice for that write before one probe timeout has elapsed solely because an ACK arrived.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0595.cs::StreamAck"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0595",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0596",
+      "title": "Share connection blocking reminders",
+      "statement": "After sending DATA_BLOCKED, the sender MUST suppress further new DATA_BLOCKED notices for the same connection limit across pending writes for one probe timeout.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0595.cs::ConnectionAck"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0596",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0597",
+      "title": "Retain periodic blocked signaling",
+      "statement": "When an acknowledged notice leaves a write blocked with no ack-eliciting flight or repair, the owner MUST schedule a reminder for the remaining interval without depending on further incoming traffic.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0595.cs::Reminder"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0597",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0598",
+      "title": "Refresh the limit when a reminder is due",
+      "statement": "A due reminder for a still blocked write MUST report the current blocking scope and limit even after an insufficient credit increase.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0595.cs::CurrentLimit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0598",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0599",
+      "title": "Apply credit before a reminder",
+      "statement": "When sufficient credit arrives during a reminder interval, the sender MUST resume the blocked write with its original data and FIN without waiting for the reminder.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0595.cs::Credit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0599",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0600",
+      "title": "Discard reminders without a pending write",
+      "statement": "A reminder after cancellation, reset or connection shutdown MUST NOT emit a fresh blocked notice for the terminated write.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0595.cs::Cancellation"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0600",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0601",
+      "title": "Consume each reminder once",
+      "statement": "An early, duplicate or superseded reminder expiry MUST NOT produce a blocked notice.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0595.cs::EarlyAndStale"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0601",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0602",
+      "title": "Recheck each waiting stream",
+      "statement": "A blocked write retained at the front of a retry batch MUST NOT prevent a later write in that batch from using its newly available stream credit.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0595.cs::OtherStream"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0602",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0603",
+      "title": "Defer reminders behind active recovery",
+      "statement": "While an ack-eliciting packet or a pending repair already provides progress, a reminder MUST NOT create an additional blocked packet.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0595.cs::Flight"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0603",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0604",
+      "title": "Keep credit and delivery stable during repeated feedback",
+      "statement": "Reordering ACKs, inadequate credit increases and timer events before a sufficient grant MUST leave the blocked payload uncharged until admission and charge its bytes once on admission.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BLOCKED-CADENCE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0595.cs::Orders"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0604",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

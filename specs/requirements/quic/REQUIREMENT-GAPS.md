@@ -15,7 +15,7 @@ This ledger tracks open questions, ambiguities, and follow-up decisions for QUIC
 
 - `rfc9368-source-identity` — The similar identifiers `RFC9368-S4-P2-S1-R01` and `REQ-RFC9368-S4-P2-S1-R-0001` describe different obligations. The former is the repository contract for compatible selection, linked to `REQ-QUIC-RFC9368-S4-0001`. The latter is a client Version Negotiation packet discard rule. Audit source paragraphs and actors before importing adjacent RFC 9368 requirements by identifier.
 
-- `owner-boundary-audit` — The certificate policy handoff is one boundary within REQ-QUIC-CRT-0039 through REQ-QUIC-CRT-0041. Classify diagnostics, scheduling, other observers and shared lock ownership across the event and packet reducers. Distinguish an internal value update from a call into consumer code. Verify each external effect and the absence of waits before claiming whole-reducer compliance.
+- `owner-boundary-audit` — Use the [connection ownership map](../../../docs/testing/connection-owner-map.md) to assess REQ-QUIC-CRT-0039 through REQ-QUIC-CRT-0041 per driver. Check enabled synchronous metric series beyond the blocked counters, adaptive evidence, the opt-in TLS observer and host callbacks. Separate callback isolation from wait freedom. Resolve contention on shared stream state, pending request selection, credit and capacity gates before claiming whole-reducer compliance. REQ-QUIC-CRT-0095 covers event posting only.
 
 - `delivery-overlapping-ranges` — `SPEC-QUIC-CRT-REPAIR` covers splits of a retained packet. Define how to prove common delivery if a future sender combines ranges from independent STREAM or CRYPTO sends. Matching bytes or stream identifiers alone does not establish shared delivery.
 

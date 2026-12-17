@@ -1,0 +1,180 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-BLOCKED-METRICS",
+  "artifact_type": "specification",
+  "title": "Observation of QUIC blocked counters outside reduction",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-BLOCKED-METRICS-0001",
+    "WI-QUIC-BLOCKED-METRICS-0001",
+    "VER-QUIC-BLOCKED-METRICS-0001"
+  ],
+  "capability": "blocked-metrics",
+  "purpose": "Keep enabled blocked counters useful without invoking meter listeners under stream admission locks.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0629",
+      "title": "Observe flow blockage outside reduction",
+      "statement": "An enabled flow control blocked counter MUST defer measurement callbacks until collection, preserving the number of signal attempts by role.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/docs/metrics.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0629.cs::ObserveFlow"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0629",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0630",
+      "title": "Observe stream limits outside reduction",
+      "statement": "An enabled stream limit blocked counter MUST defer measurement callbacks until collection, preserving separate counts by role and stream direction.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/docs/metrics.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0629.cs::ObserveLimit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0630",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0631",
+      "title": "Concurrent blocked accounting",
+      "statement": "Concurrent recordings to the same enabled blocked counter series MUST contribute exactly once per attempt.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/docs/metrics.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0629.cs::ConcurrentTotals"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0631",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0632",
+      "title": "Non-destructive blocked collection",
+      "statement": "Repeated collection of a blocked series without intervening attempts MUST return the same total without resetting the series.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/docs/metrics.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0629.cs::RepeatCollection"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0632",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0633",
+      "title": "Suppressed blocked feedback",
+      "statement": "The flow control blocked counter MUST exclude a retry suppressed by the existing flight or the reminder interval.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/docs/metrics.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0629.cs::Suppression"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0633",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0634",
+      "title": "Detached metric listener",
+      "statement": "A detached listener MUST receive no further blocked measurements when another listener collects from the same meter.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BLOCKED-METRICS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/docs/metrics.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0629.cs::ListenerLifetime"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0634",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

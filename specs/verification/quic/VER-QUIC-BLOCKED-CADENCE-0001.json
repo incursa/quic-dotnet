@@ -1,0 +1,42 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-BLOCKED-CADENCE-0001",
+  "artifact_type": "verification",
+  "title": "QUIC flow control reminder timing",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0595",
+    "REQ-QUIC-CRT-0596",
+    "REQ-QUIC-CRT-0597",
+    "REQ-QUIC-CRT-0598",
+    "REQ-QUIC-CRT-0599",
+    "REQ-QUIC-CRT-0600",
+    "REQ-QUIC-CRT-0601",
+    "REQ-QUIC-CRT-0602",
+    "REQ-QUIC-CRT-0603",
+    "REQ-QUIC-CRT-0604",
+    "REQ-QUIC-RFC9000-0177"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-BLOCKED-CADENCE",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-BLOCKED-CADENCE-0001",
+    "WI-QUIC-BLOCKED-CADENCE-0001"
+  ],
+  "scope": "QUIC flow control reminder timing",
+  "verification_method": "Run REQ_QUIC_CRT_0595 with RFC 9000 flow control, loss recovery, migration and stream lifecycle cases. Exercise the decision path in QuicBlockedNoticeBenchmarks.",
+  "procedure": [
+    "Block a real write, open its protected notice and acknowledge it with no new credit. Check both scopes, initial signaling and a timer-driven reminder.",
+    "Apply insufficient and sufficient grants in separate turns. Verify the updated limit, byte accounting and FIN. Race repeated ACKs and early or duplicate wakes with grants and termination.",
+    "Block two writes. Release the later stream first and check a shared connection limit separately. Preserve loss repair and probe eligibility."
+  ],
+  "expected_result": "ACKs alone cannot create a rapid sequence of blocked notices. Current credit is immediately usable. Timer service sends a periodic reminder only for a live blocked write with no flight or repair.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0595.cs",
+    "benchmarks/QuicBlockedNoticeBenchmarks.cs"
+  ],
+  "status_summary": "Protected ACKs of DATA_BLOCKED and STREAM_DATA_BLOCKED no longer renewed the same notice immediately. The timer rechecked current credit and respected flight, repair, cancellation, reset and shutdown. Independent writes advanced in the same retry pass. Ordered permutations preserved the original final data and exact connection accounting."
+}

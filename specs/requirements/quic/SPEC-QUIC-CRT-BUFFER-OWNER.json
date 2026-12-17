@@ -1,0 +1,234 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-BUFFER-OWNER",
+  "artifact_type": "specification",
+  "title": "Caller-managed stream memory at the connection boundary",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-BUFFER-OWNER-0001",
+    "WI-QUIC-BUFFER-OWNER-0001",
+    "VER-QUIC-BUFFER-OWNER-0001"
+  ],
+  "capability": "buffer-owner",
+  "purpose": "Keep caller-supplied memory manager access on the application side of stream notifications and queued writes.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0621",
+      "title": "Pending reads into caller-managed memory",
+      "statement": "A pending terminal-aware stream read into caller-managed memory MUST grant the caller access to the received bytes without invoking its memory manager on the packet reducer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BUFFER-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BUFFER-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BUFFER-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0621.cs::PendingRead"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0621",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0622",
+      "title": "Cancellation before stream delivery",
+      "statement": "Canceling a pending manager-backed stream read MUST leave subsequent bytes available to the next reader.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BUFFER-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BUFFER-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BUFFER-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0621.cs::CanceledRead"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0622",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0623",
+      "title": "Write ownership before flow control",
+      "statement": "Before posting a stream write from caller-managed memory, the producer MUST detach the supplied byte range from the memory manager.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BUFFER-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BUFFER-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BUFFER-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0621.cs::DetachedWrite"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0623",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0624",
+      "title": "Segmented stream writes",
+      "statement": "For a two-segment stream write the producer MUST detach each manager-backed segment separately while preserving segment order and array-backed slices.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BUFFER-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BUFFER-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BUFFER-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0621.cs::Segments"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0624",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0625",
+      "title": "Bounded manager-backed stream writes",
+      "statement": "The producer MUST split a manager-backed stream write larger than 32 KiB into independently detached chunks of at most 32 KiB, with any FIN attached only to the last chunk.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BUFFER-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BUFFER-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BUFFER-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0621.cs::LargeWrite"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0625",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0626",
+      "title": "Memory access failure before admission",
+      "statement": "If accessing a manager-backed source throws before submission, the stream MUST release its write admission without enqueueing the failed chunk.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BUFFER-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BUFFER-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BUFFER-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0621.cs::FailedWrite"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0626",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0627",
+      "title": "Slice boundaries at stream admission",
+      "statement": "For any valid slice of managed storage including empty ranges, stream submission MUST expose exactly the requested payload bytes and finish intent to the owner.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BUFFER-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BUFFER-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BUFFER-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0621.cs::Slices"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0627",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0628",
+      "title": "Already available reads",
+      "statement": "A terminal-aware stream read with enough queued data to fill a manager-backed destination MUST remain eligible for synchronous completion on its caller.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-BUFFER-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-BUFFER-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-BUFFER-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/bb5dfac04b80918da2a2bf2fa04b49198e3e7baf/specs/requirements/quic/SPEC-QUIC-CRT.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0621.cs::ReadyRead"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0628",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}
