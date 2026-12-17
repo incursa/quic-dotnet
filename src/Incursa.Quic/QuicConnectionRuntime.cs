@@ -6638,6 +6638,7 @@ internal sealed partial class QuicConnectionRuntime :
 
     internal QuicConnectionTransitionResult ReduceEvent(QuicConnectionEvent connectionEvent, long nowTicks)
     {
+        using var measurements = QuicMetricDelivery.Enter(this);
         ArgumentNullException.ThrowIfNull(connectionEvent);
 
         long actorServiceStartedTicks = BeginApplicationSendTurnActorServiceObservation();
@@ -6748,6 +6749,7 @@ internal sealed partial class QuicConnectionRuntime :
         long nowTicks,
         bool deferApplicationAckFinalization)
     {
+        using var measurements = QuicMetricDelivery.Enter(this);
         long actorServiceStartedTicks = BeginApplicationSendTurnActorServiceObservation();
         QuicConnectionPhase previousPhase = phase;
         lastTransitionTicks = nowTicks;
@@ -6774,6 +6776,7 @@ internal sealed partial class QuicConnectionRuntime :
 
     internal QuicConnectionTransitionResult TransitionStreamCapacityRelease(long nowTicks)
     {
+        using var measurements = QuicMetricDelivery.Enter(this);
         long actorServiceStartedTicks = BeginApplicationSendTurnActorServiceObservation();
         QuicConnectionPhase previousPhase = phase;
         lastTransitionTicks = nowTicks;
@@ -6796,6 +6799,7 @@ internal sealed partial class QuicConnectionRuntime :
 
     internal QuicConnectionTransitionResult TransitionFlowControlCreditUpdate(long nowTicks)
     {
+        using var measurements = QuicMetricDelivery.Enter(this);
         long actorServiceStartedTicks = BeginApplicationSendTurnActorServiceObservation();
         QuicConnectionPhase previousPhase = phase;
         lastTransitionTicks = nowTicks;
@@ -6821,6 +6825,7 @@ internal sealed partial class QuicConnectionRuntime :
         QuicStreamType streamType,
         long nowTicks)
     {
+        using var measurements = QuicMetricDelivery.Enter(this);
         long actorServiceStartedTicks = BeginApplicationSendTurnActorServiceObservation();
         QuicConnectionPhase previousPhase = phase;
         lastTransitionTicks = nowTicks;
@@ -6850,6 +6855,7 @@ internal sealed partial class QuicConnectionRuntime :
         long nowTicks,
         bool finalizePendingApplicationAck = false)
     {
+        using var measurements = QuicMetricDelivery.Enter(this);
         long actorServiceStartedTicks = BeginApplicationSendTurnActorServiceObservation();
         QuicConnectionPhase previousPhase = phase;
         lastTransitionTicks = nowTicks;

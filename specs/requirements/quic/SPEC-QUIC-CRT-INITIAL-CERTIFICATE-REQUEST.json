@@ -1,0 +1,424 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-INITIAL-CERTIFICATE-REQUEST",
+  "artifact_type": "specification",
+  "title": "Initial TLS server request for a client certificate",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-INITIAL-CERTIFICATE-REQUEST-0001",
+    "WI-QUIC-INITIAL-CERTIFICATE-REQUEST-0001",
+    "VER-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+  ],
+  "capability": "initial-certificate-request",
+  "purpose": "Continue a full TLS handshake without client credentials when the peer requests client authentication and accepts an empty response.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0673",
+      "title": "Process one optional initial request",
+      "statement": "The managed client MUST accept an optional initial CertificateRequest between EncryptedExtensions and the server Certificate in a full TLS 1.3 handshake.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0673.cs::Ordered"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0673",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0674",
+      "title": "Reject a duplicate or misplaced request",
+      "statement": "A second or out-of-order initial CertificateRequest MUST terminate the handshake without issuing a client credential.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0673.cs::Duplicate"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0674",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0675",
+      "title": "Require empty initial request context",
+      "statement": "The client MUST reject a nonempty certificate_request_context during the initial handshake.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0673.cs::Context"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0675",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0676",
+      "title": "Require a well-formed signature_algorithms list",
+      "statement": "The client MUST require one signature_algorithms extension with an exact nonempty even-length vector in an initial CertificateRequest.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0673.cs::Algorithms"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0676",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0677",
+      "title": "Bound request extension parsing",
+      "statement": "The client MUST reject truncated, duplicated or overlong extension entries and trailing bytes in a CertificateRequest.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0673.cs::Framing"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0677",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0678",
+      "title": "Allow unknown request extensions",
+      "statement": "A well-framed unknown CertificateRequest extension MUST be skipped without changing selected transport parameters or authentication policy.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0673.cs::Extensions"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0678",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0679",
+      "title": "Process a fragmented request once",
+      "statement": "The client MUST wait for a complete handshake request before publishing its transcript step, regardless of CRYPTO fragment boundaries.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/src/Incursa.Quic/QuicTlsTranscriptProgress.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0673.cs::Fragments"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0679",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0680",
+      "title": "Bind server authentication to the request",
+      "statement": "The client MUST include the complete CertificateRequest in the transcript used to verify the server proof and Finished.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.1",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0673.cs::Signed"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0680",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0681",
+      "title": "Respond without a client credential",
+      "statement": "A managed client without credentials that receives a valid initial request MUST send a TLS Certificate with empty context and empty certificate_list immediately before its Finished, omitting client CertificateVerify.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0673.cs::Empty"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0681",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0682",
+      "title": "Authenticate the empty Certificate in Finished",
+      "statement": "The client MUST include its empty Certificate in the Finished transcript while deriving application traffic secrets at the server Finished boundary.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-7.1",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0673.cs::Finished"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0682",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0683",
+      "title": "Avoid an unsolicited Certificate",
+      "statement": "In the absence of an initial CertificateRequest the client MUST send its normal Finished without a client Certificate.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0673.cs::Unrequested"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0683",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0684",
+      "title": "Scope a request to its handshake attempt",
+      "statement": "Resetting the peer attempt MUST clear any pending request before the next handshake.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/src/Incursa.Quic/QuicTlsTranscriptProgress.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0673.cs::Reset"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0684",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0685",
+      "title": "Retain the policy gate on requested handshakes",
+      "statement": "A rejected server certificate policy MUST prevent the request from progressing to client Finished.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/src/Incursa.Quic/QuicTlsTranscriptProgress.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0673.cs::Refused"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0685",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0686",
+      "title": "Exclude prohibited request extensions",
+      "statement": "The client MUST reject recognized extensions forbidden in an initial CertificateRequest, including QUIC transport parameters.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.3.2",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0673.cs::Forbidden"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0686",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

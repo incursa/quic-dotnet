@@ -1,0 +1,43 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-METRIC-OWNER-0001",
+  "artifact_type": "verification",
+  "title": "QUIC connection measurement delivery",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0635",
+    "REQ-QUIC-CRT-0636",
+    "REQ-QUIC-CRT-0637",
+    "REQ-QUIC-CRT-0638",
+    "REQ-QUIC-CRT-0639",
+    "REQ-QUIC-CRT-0640",
+    "REQ-QUIC-CRT-0641",
+    "REQ-QUIC-CRT-0642",
+    "REQ-QUIC-CRT-0643",
+    "REQ-QUIC-CRT-0644",
+    "REQ-QUIC-CRT-0645",
+    "REQ-QUIC-CRT-0646",
+    "REQ-QUIC-CRT-0647"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-METRIC-OWNER",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-METRIC-OWNER-0001",
+    "WI-QUIC-METRIC-OWNER-0001"
+  ],
+  "scope": "QUIC connection measurement delivery",
+  "verification_method": "Run REQ_QUIC_CRT_0635 and MetricsTests. Exercise QuicMetricDeliveryBenchmarks for disabled and enabled producers.",
+  "procedure": [
+    "Drive actual application writes and protected incoming packets while observing measurement callbacks. Check the write gate and reader thread.",
+    "Pause one consumer on both hosting models and drive an independent close. Release the listener and check order and fault isolation.",
+    "Exercise tagged samples, signed counters, disabled modes, nested scopes, saturated queues and concurrent drain completion."
+  ],
+  "expected_result": "Each accepted measurement preserves its value and tags. External callbacks never run inside reduction. Slow observation cannot stall the owner.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0635.cs",
+    "benchmarks/QuicMetricDeliveryBenchmarks.cs"
+  ],
+  "status_summary": "Enabled measurements retain their original tags and values off the reducer. The suite checks disabled, nested, saturated and throwing listener paths, release after teardown, and progress with a stalled listener on dedicated and shared readers. A native peer exercised fixed, failed and partially lossy path changes without a measurement callback under the write gate. The benchmark is an execution check only."
+}

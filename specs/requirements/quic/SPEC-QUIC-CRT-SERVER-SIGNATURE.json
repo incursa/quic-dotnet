@@ -1,0 +1,381 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-SERVER-SIGNATURE",
+  "artifact_type": "specification",
+  "title": "Client verification of TLS server signatures",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-SERVER-SIGNATURE-0001",
+    "WI-QUIC-SERVER-SIGNATURE-0001",
+    "VER-QUIC-SERVER-SIGNATURE-0001"
+  ],
+  "capability": "server-signature",
+  "purpose": "Authenticate RSA and ECDSA server keys with the negotiated TLS 1.3 handshake proof and retain the independent certificate trust decision.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0661",
+      "title": "Offer RSA server authentication",
+      "statement": "The managed client MUST advertise ecdsa_secp256r1_sha256, rsa_pss_rsae_sha256 and the certificate-only rsa_pkcs1_sha256 in its TLS 1.3 signature_algorithms vector.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.2.3",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0661.cs::Offer"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0661",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0662",
+      "title": "Keep a consistent signature offer length",
+      "statement": "Each emitted ClientHello MUST encode the offered schemes as a length-delimited sequence of network-order 16-bit values within its extensions block.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.2.3",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0661.cs::Encoding"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0662",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0663",
+      "title": "Verify an RSA server certificate proof",
+      "statement": "The managed client MUST verify rsa_pss_rsae_sha256 using an rsaEncryption leaf key and RSASSA-PSS with SHA-256, MGF1-SHA256 and a 32-byte salt.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.2.3",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0661.cs::Proof"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0663",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0664",
+      "title": "Bind the proof to this server transcript",
+      "statement": "A valid RSA signature over a different transcript or the client CertificateVerify context MUST fail server authentication.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0661.cs::Context"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0664",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0665",
+      "title": "Reject unoffered or certificate-only handshake schemes",
+      "statement": "The client MUST reject a CertificateVerify using RSA PKCS#1 v1.5 or any scheme outside the supported handshake proof set.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0661.cs::Scheme"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0665",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0666",
+      "title": "Reject a mismatched public key",
+      "statement": "A CertificateVerify whose scheme does not match the leaf key type MUST fail without fallback to a different scheme.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0661.cs::Key"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0666",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0667",
+      "title": "Require independent server trust",
+      "statement": "Successful RSA proof MUST leave certificate-policy acceptance pending until the existing trust policy accepts the server identity.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/src/Incursa.Quic/QuicTlsKeySchedule.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0661.cs::Policy"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0667",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0668",
+      "title": "Honor a rejecting certificate policy",
+      "statement": "A failed server certificate policy MUST prevent establishment even when the RSA proof is valid.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/src/Incursa.Quic/QuicTlsKeySchedule.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0661.cs::Refusal"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0668",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0669",
+      "title": "Preserve the managed server signing scope",
+      "statement": "Adding RSA verification in the client MUST NOT enable RSA signing or RSA client credential acceptance on the managed server.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/src/Incursa.Quic/QuicTlsKeySchedule.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0661.cs::Role"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0669",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0670",
+      "title": "Preserve P-256 verification",
+      "statement": "The client MUST continue verifying the P-256 ECDSA server proof using the TLS server context.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/src/Incursa.Quic/QuicTlsKeySchedule.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0661.cs::Ecdsa"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0670",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0671",
+      "title": "Reject a malformed RSA proof",
+      "statement": "The client MUST reject invalid signature bytes, truncated signatures and inconsistent CertificateVerify lengths before publishing proof success.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0661.cs::Framing"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0671",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0672",
+      "title": "Consume one proof per handshake",
+      "statement": "The handshake owner MUST reject repeated CertificateVerify input without publishing another successful proof.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/src/Incursa.Quic/QuicTlsKeySchedule.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0661.cs::Replay"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0672",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0694",
+      "title": "Reproduce a historical signature offer for deterministic replay",
+      "statement": "A deterministic test client explicitly replaying the ECDSA-only capture MUST reproduce its original signature offer without changing the normal client profile or accepting a server proof outside the recorded offer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SERVER-SIGNATURE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/tests/Incursa.Quic.Tests/RequirementHomes/INT/QuicCapturedInteropReplayTestSupport.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0661.cs::CapturedOffer"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0694",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

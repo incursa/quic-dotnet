@@ -412,6 +412,7 @@ public class MetricsTests
         byte[] streamData = Enumerable.Range(0, 40).Select(static value => (byte)value).ToArray();
         await stream.WriteAsync(streamData, 0, streamData.Length);
 
+        await WaitForMeasurementAsync(recorder, "incursa.quic.runtime.application_ack.sends", "packet_kind", "piggybacked");
         Assert.Contains(recorder.Measurements, measurement =>
             measurement.InstrumentName == "incursa.quic.runtime.application_ack.sends"
             && measurement.Value == 1
@@ -1118,6 +1119,7 @@ public class MetricsTests
             packetNumber: 1,
             largestAcknowledged: openPacket.Key.PacketNumber);
 
+        await WaitForMeasurementAsync(recorder, "incursa.quic.runtime.application_send.recovery.flushes", "outcome", "queue_drained");
         Assert.Contains(recorder.Measurements, measurement =>
             measurement.InstrumentName == "incursa.quic.runtime.application_send.recovery.flushes"
             && measurement.Value == 1
@@ -1224,6 +1226,7 @@ public class MetricsTests
 
         await runtime.WriteStreamAsync(streamId.Value, new byte[] { 0x01 });
 
+        await WaitForMeasurementAsync(recorder, "incursa.quic.runtime.stream_write.completion.ms", "outcome", "succeeded");
         Assert.Contains(recorder.Measurements, measurement =>
             measurement.InstrumentName == "incursa.quic.runtime.stream_write.completion.ms"
             && measurement.Value >= 0
@@ -1260,6 +1263,7 @@ public class MetricsTests
                 new byte[] { 0x01 },
                 () => throw new InvalidOperationException("completion-action-fault")));
 
+        await WaitForMeasurementAsync(recorder, "incursa.quic.runtime.stream_write.completion.ms", "outcome", "failed");
         Assert.Contains(recorder.Measurements, measurement =>
             measurement.InstrumentName == "incursa.quic.runtime.stream_write.completion.ms"
             && measurement.HasTag("outcome", "failed"));

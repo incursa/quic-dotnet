@@ -57,7 +57,9 @@ internal enum QuicTlsCipherSuite : ushort
 /// </summary>
 internal enum QuicTlsSignatureScheme : ushort
 {
+    RsaPkcs1Sha256 = 0x0401,
     EcdsaSecp256r1Sha256 = 0x0403,
+    RsaPssRsaeSha256 = 0x0804,
 }
 
 /// <summary>
@@ -137,6 +139,7 @@ internal enum QuicTlsUpdateKind
     ResumptionAttemptDispositionAvailable = 20,
     PeerEarlyDataDispositionAvailable = 21,
     KeyLogSecretAvailable = 22,
+    ProhibitedCertificateRequest = 23,
 }
 
 /// <summary>

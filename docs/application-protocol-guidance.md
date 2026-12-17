@@ -29,6 +29,19 @@ This guide describes how to use the supported surface honestly:
 - HTTP Datagrams, CONNECT-UDP, MASQUE, DSCP controls, and QUIC-LB are future
   or deployment-specific topics, not current runtime features.
 
+## Server authentication in the managed client
+
+The client verifies the server's TLS 1.3 CertificateVerify with ECDSA P-256
+or RSA-PSS using an RSA encryption public key and SHA-256. Certificate trust
+and the intended server identity still require a successful policy decision.
+A valid handshake signature alone cannot establish trust.
+
+If the server requests a client certificate during the initial handshake,
+a client without a credential sends an empty Certificate and its Finished.
+The server decides whether to accept an unauthenticated client. Applications
+that require mutual TLS need a client that can present the required credential.
+QUIC prohibits requesting a client certificate after the handshake.
+
 ## Streams
 
 Use streams when the application needs reliable delivery, ordering within a
@@ -95,6 +108,13 @@ Relevant SpecTrace item: `REQ-QUIC-RFC9308-S3P1-0001`.
 Keep-alive keeps an existing connection and network path active. Session
 resumption is a way to reduce the cost of a later connection. They are separate
 decisions.
+
+After handshake confirmation, a positive `KeepAliveInterval` schedules a protected
+PING when the connection has received no new packet and sent no ack-eliciting
+packet for that interval. Choose an interval shorter than the expected idle
+timeout and allow for scheduling and network delay. The default, infinite,
+and zero intervals leave this feature disabled. Unanswered probes cannot
+continually extend the negotiated idle period.
 
 Use `QuicConnectionOptions.IdleTimeout` and `KeepAliveInterval` only when the
 application expects the connection to be useful after an idle period and the

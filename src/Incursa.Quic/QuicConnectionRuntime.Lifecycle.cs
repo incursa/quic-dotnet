@@ -396,6 +396,11 @@ internal sealed partial class QuicConnectionRuntime
         long? drainDueTicks = phase == QuicConnectionPhase.Draining ? lifecycleTimerState.TerminalEndTicks : null;
 
         AppendTimerDeadlineEffect(ref effects, QuicConnectionTimerKind.IdleTimeout, idleDueTicks);
+        if (keepAliveIntervalTicks != 0 || TimerState.KeepAlive.DueTicks.HasValue)
+        {
+            AppendTimerDeadlineEffect(ref effects, QuicConnectionTimerKind.KeepAlive, GetKeepAliveDeadline());
+        }
+
         AppendTimerDeadlineEffect(ref effects, QuicConnectionTimerKind.CloseLifetime, closeDueTicks);
         AppendTimerDeadlineEffect(ref effects, QuicConnectionTimerKind.DrainLifetime, drainDueTicks);
         AppendTimerDeadlineEffect(ref effects, QuicConnectionTimerKind.PathValidation, pathValidationDueTicks);

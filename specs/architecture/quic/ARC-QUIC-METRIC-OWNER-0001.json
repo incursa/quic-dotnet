@@ -1,0 +1,43 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-METRIC-OWNER-0001",
+  "artifact_type": "architecture",
+  "title": "QUIC connection measurement delivery",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0635",
+    "REQ-QUIC-CRT-0636",
+    "REQ-QUIC-CRT-0637",
+    "REQ-QUIC-CRT-0638",
+    "REQ-QUIC-CRT-0639",
+    "REQ-QUIC-CRT-0640",
+    "REQ-QUIC-CRT-0641",
+    "REQ-QUIC-CRT-0642",
+    "REQ-QUIC-CRT-0643",
+    "REQ-QUIC-CRT-0644",
+    "REQ-QUIC-CRT-0645",
+    "REQ-QUIC-CRT-0646",
+    "REQ-QUIC-CRT-0647"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-METRIC-OWNER",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Retain individual counter and histogram samples without calling a meter listener during connection reduction or holding the reader for a slow observer.",
+  "design_summary": "A synchronous, nestable reduction scope captures enabled measurements as values and low-cardinality tags. Each connection publishes completed batches to a bounded drain. Queue pressure and listener failure cannot block the owner. Disposed connections do not invalidate accepted snapshots.",
+  "key_components": [
+    "QuicMetrics",
+    "QuicConnectionRuntime",
+    "QuicMetricDelivery",
+    "QuicConnectionRuntimeShard"
+  ],
+  "edge_cases_and_constraints": [
+    "Disabled and selectively enabled instruments",
+    "Multiple nested owners",
+    "Listener stalls or throws",
+    "Drain handoff and connection disposal",
+    "Capacity exhaustion"
+  ]
+}

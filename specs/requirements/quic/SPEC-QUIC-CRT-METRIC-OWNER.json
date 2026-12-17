@@ -1,0 +1,369 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-METRIC-OWNER",
+  "artifact_type": "specification",
+  "title": "QUIC connection measurement delivery",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-METRIC-OWNER-0001",
+    "WI-QUIC-METRIC-OWNER-0001",
+    "VER-QUIC-METRIC-OWNER-0001"
+  ],
+  "capability": "metric-owner",
+  "purpose": "Retain individual counter and histogram samples without calling a meter listener during connection reduction or holding the reader for a slow observer.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0635",
+      "title": "Measurement delivery outside the write gate",
+      "statement": "A connection reducer MUST hand off stream write measurements without invoking an enabled meter listener on the thread that holds the pending request gate.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-METRIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-METRIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-METRIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0635.cs::WriteGate"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0635",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0636",
+      "title": "Packet observation isolation",
+      "statement": "Packet reduction MUST publish its enabled measurements without entering a measurement listener on the packet owner.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-METRIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-METRIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-METRIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0635.cs::PacketTurn"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0636",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0637",
+      "title": "Progress on a shared reader",
+      "statement": "A stalled stream measurement listener MUST leave another connection on the same runtime shard able to process a close request.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-METRIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-METRIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-METRIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0635.cs::ShardProgress"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0637",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0638",
+      "title": "Progress on a dedicated reader",
+      "statement": "A stalled measurement listener MUST leave the dedicated connection reader able to process its next event.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-METRIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-METRIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-METRIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0635.cs::DedicatedProgress"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0638",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0639",
+      "title": "Retain histogram observations",
+      "statement": "Each accepted histogram measurement MUST preserve the original numeric sample and the tags at capture time through delivery.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-METRIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-METRIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-METRIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0635.cs::Samples"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0639",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0640",
+      "title": "Counter identity and direction",
+      "statement": "The measurement handoff MUST preserve the instrument identity, signed value and original tags of each accepted counter delta.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-METRIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-METRIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-METRIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0635.cs::Deltas"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0640",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0641",
+      "title": "One ordered drain per connection",
+      "statement": "Accepted measurements from successive reduction turns on one connection MUST reach the meter once each in capture order.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-METRIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-METRIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-METRIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0635.cs::Ordered"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0641",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0642",
+      "title": "Measurement listener faults",
+      "statement": "An exception raised by a measurement listener MUST leave the transport result and subsequent measurement delivery intact.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-METRIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-METRIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-METRIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0635.cs::Fault"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0642",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0643",
+      "title": "Bounded retention under pressure",
+      "statement": "The runtime MUST bound queued and staged measurements to 1024 samples per connection and count omitted samples on saturation.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-METRIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-METRIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-METRIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0635.cs::Bounded"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0643",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0644",
+      "title": "Disabled measurement path",
+      "statement": "A reduction with no enabled synchronous instruments MUST avoid allocating connection measurement storage or scheduling a worker.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-METRIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-METRIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-METRIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0635.cs::Disabled"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0644",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0645",
+      "title": "Accepted observations at shutdown",
+      "statement": "Disposal of the connection MUST preserve already accepted measurements for delivery independently of transport resources.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-METRIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-METRIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-METRIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0635.cs::Lifetime"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0645",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0646",
+      "title": "Nested connection turns",
+      "statement": "Leaving a nested measurement scope MUST restore the caller's recording context even when the inner turn fails.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-METRIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-METRIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-METRIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0635.cs::Scopes"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0646",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0647",
+      "title": "Publication at the drain boundary",
+      "statement": "Concurrent publication and drain completion MUST leave no accepted sample stranded when producers stop.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-METRIC-OWNER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-METRIC-OWNER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-METRIC-OWNER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0635.cs::Race"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0647",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

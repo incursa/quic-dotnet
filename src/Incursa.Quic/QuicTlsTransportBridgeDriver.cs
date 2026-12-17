@@ -294,6 +294,8 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
         return true;
     }
 
+    internal bool TryConfigureEcdsaOnlyReplay() => keySchedule?.TryConfigureEcdsaOnlyReplay() == true;
+
     internal bool TryConfigureLocalApplicationProtocols(IReadOnlyList<SslApplicationProtocol> applicationProtocols)
     {
         if (Role != QuicTlsRole.Server || keySchedule is null)
@@ -1333,6 +1335,10 @@ internal sealed class QuicTlsTransportBridgeDriver : IQuicTlsTransportBridge
 
                 case QuicTlsTranscriptStepKind.PostHandshakeTicketAvailable:
                     AppendPublishedUpdates(ref updates, PublishPostHandshakeTicketUpdate(step));
+                    return;
+
+                case QuicTlsTranscriptStepKind.ProhibitedCertificateRequest:
+                    AppendPublishedUpdates(ref updates, PublishUpdate(new QuicTlsStateUpdate(QuicTlsUpdateKind.ProhibitedCertificateRequest)));
                     return;
 
                 case QuicTlsTranscriptStepKind.ProhibitedKeyUpdateViolation:

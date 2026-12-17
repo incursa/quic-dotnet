@@ -1,0 +1,214 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-POST-HANDSHAKE-REQUEST",
+  "artifact_type": "specification",
+  "title": "Prohibited post-handshake client authentication",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-POST-HANDSHAKE-REQUEST-0001",
+    "WI-QUIC-POST-HANDSHAKE-REQUEST-0001",
+    "VER-QUIC-POST-HANDSHAKE-REQUEST-0001"
+  ],
+  "capability": "post-handshake-request",
+  "purpose": "Map a post-handshake CertificateRequest to a QUIC protocol violation while preserving the separate KeyUpdate error.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0687",
+      "title": "Treat a post-handshake authentication request as a protocol violation",
+      "statement": "Receiving a post-handshake TLS CertificateRequest in QUIC MUST trigger a PROTOCOL_VIOLATION connection error.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9001.html#section-4.4",
+          "https://www.rfc-editor.org/rfc/rfc9001.html#section-4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0687.cs::Error"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0687",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0688",
+      "title": "Wait for one complete post-handshake request",
+      "statement": "The client MUST wait for a complete length-delimited post-handshake CertificateRequest before publishing the prohibited-message transition.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9001.html#section-4.4",
+          "https://www.rfc-editor.org/rfc/rfc9001.html#section-4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0687.cs::Split"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0688",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0689",
+      "title": "Do not send a post-handshake credential",
+      "statement": "A client MUST NOT publish TLS response data for a prohibited post-handshake authentication request.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9001.html#section-4.4",
+          "https://www.rfc-editor.org/rfc/rfc9001.html#section-4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0687.cs::NoResponse"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0689",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0690",
+      "title": "Preserve the terminal error",
+      "statement": "A repeat of a prohibited post-handshake request MUST leave the original connection error terminal.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9001.html#section-4.4",
+          "https://www.rfc-editor.org/rfc/rfc9001.html#section-4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0687.cs::Repeat"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0690",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0691",
+      "title": "Distinguish key update and authentication errors",
+      "statement": "The bridge MUST preserve its distinct key-update error for a prohibited TLS KeyUpdate.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9001.html#section-4.4",
+          "https://www.rfc-editor.org/rfc/rfc9001.html#section-4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0687.cs::KeyUpdate"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0691",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0692",
+      "title": "Preserve unrelated post-handshake input handling",
+      "statement": "An unknown post-handshake message before a CertificateRequest MUST NOT prevent detection of the subsequent request.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9001.html#section-4.4",
+          "https://www.rfc-editor.org/rfc/rfc9001.html#section-4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0687.cs::Unknown"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0692",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0693",
+      "title": "Respect post-handshake message boundaries",
+      "statement": "The client MUST detect a complete prohibited post-handshake request independent of its declared body content.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-POST-HANDSHAKE-REQUEST-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9001.html#section-4.4",
+          "https://www.rfc-editor.org/rfc/rfc9001.html#section-4.4"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0687.cs::Bounds"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0693",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

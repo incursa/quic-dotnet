@@ -11,6 +11,21 @@ namespace Incursa.Quic.Benchmarks;
 [MemoryDiagnoser]
 public class QuicDeadlineSchedulerBenchmarks
 {
+    /// <summary>Check a configured keep-alive interval while confirmation is pending.</summary>
+    [Benchmark(OperationsPerInvoke = 128)]
+    public int RecheckKeepAlive()
+    {
+        using var runtime = CreateRuntime();
+        runtime.ConfigureKeepAlive(TimeSpan.FromSeconds(10));
+        int count = 0;
+        for (int i = 0; i < 128; i++)
+        {
+            count += runtime.RecomputeLifecycleTimerEffects().Length;
+        }
+
+        return count;
+    }
+
     /// <summary>Record successful receipt and the first eligible send, then replace the idle deadline.</summary>
     [Benchmark(OperationsPerInvoke = 128)]
     public int RepeatedIdleActivity()

@@ -211,7 +211,7 @@ public class QuicTlsClientFinishedPublicationBenchmarks
             HandshakeMessageBytes: certificateVerifyTranscript);
     }
 
-    private static QuicTransportParameters CreateBootstrapLocalTransportParameters()
+    internal static QuicTransportParameters CreateBootstrapLocalTransportParameters()
     {
         return new QuicTransportParameters
         {
@@ -220,7 +220,7 @@ public class QuicTlsClientFinishedPublicationBenchmarks
         };
     }
 
-    private static QuicTransportParameters CreateServerTransportParameters()
+    internal static QuicTransportParameters CreateServerTransportParameters()
     {
         return new QuicTransportParameters
         {
@@ -240,7 +240,7 @@ public class QuicTlsClientFinishedPublicationBenchmarks
         };
     }
 
-    private static byte[] CreateServerHelloTranscript()
+    internal static byte[] CreateServerHelloTranscript()
     {
         byte[] keyShare = CreateServerKeyShare();
         int extensionsLength = 6 + 4 + 2 + 2 + keyShare.Length;
@@ -298,7 +298,7 @@ public class QuicTlsClientFinishedPublicationBenchmarks
         return keyShare;
     }
 
-    private static byte[] CreateEncryptedExtensionsTranscript(QuicTransportParameters transportParameters)
+    internal static byte[] CreateEncryptedExtensionsTranscript(QuicTransportParameters transportParameters)
     {
         byte[] encodedTransportParameters = new byte[256];
         if (!QuicTransportParametersCodec.TryFormatTransportParameters(
@@ -350,7 +350,7 @@ public class QuicTlsClientFinishedPublicationBenchmarks
         return certificate.Export(X509ContentType.Cert);
     }
 
-    private static byte[] CreateCertificateTranscript(ReadOnlySpan<byte> leafCertificateDer)
+    internal static byte[] CreateCertificateTranscript(ReadOnlySpan<byte> leafCertificateDer)
     {
         const int UInt16Length = 2;
         const int UInt24Length = 3;
@@ -424,7 +424,7 @@ public class QuicTlsClientFinishedPublicationBenchmarks
         return WrapHandshakeMessage(QuicTlsHandshakeMessageType.Finished, verifyData);
     }
 
-    private static byte[] CreateScalar(byte value)
+    internal static byte[] CreateScalar(byte value)
     {
         byte[] scalar = new byte[32];
         scalar[^1] = value;
@@ -442,7 +442,7 @@ public class QuicTlsClientFinishedPublicationBenchmarks
         return bytes;
     }
 
-    private static byte[] WrapHandshakeMessage(QuicTlsHandshakeMessageType messageType, ReadOnlySpan<byte> body)
+    internal static byte[] WrapHandshakeMessage(QuicTlsHandshakeMessageType messageType, ReadOnlySpan<byte> body)
     {
         byte[] transcript = new byte[4 + body.Length];
         transcript[0] = (byte)messageType;

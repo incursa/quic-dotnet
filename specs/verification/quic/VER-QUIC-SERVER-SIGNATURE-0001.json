@@ -1,0 +1,45 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-SERVER-SIGNATURE-0001",
+  "artifact_type": "verification",
+  "title": "Client verification of TLS server signatures",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0661",
+    "REQ-QUIC-CRT-0662",
+    "REQ-QUIC-CRT-0663",
+    "REQ-QUIC-CRT-0664",
+    "REQ-QUIC-CRT-0665",
+    "REQ-QUIC-CRT-0666",
+    "REQ-QUIC-CRT-0667",
+    "REQ-QUIC-CRT-0668",
+    "REQ-QUIC-CRT-0669",
+    "REQ-QUIC-CRT-0670",
+    "REQ-QUIC-CRT-0671",
+    "REQ-QUIC-CRT-0672",
+    "REQ-QUIC-CRT-0694"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-SERVER-SIGNATURE",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-SERVER-SIGNATURE-0001",
+    "WI-QUIC-SERVER-SIGNATURE-0001"
+  ],
+  "scope": "Client verification of TLS server signatures",
+  "verification_method": "Run REQ_QUIC_CRT_0661, the ECDSA client and server handshake suites and the TLS signature benchmarks. Check a managed client against a native TLS peer.",
+  "procedure": [
+    "Decode the emitted ClientHello and verify its signature list and surrounding extension boundaries.",
+    "Run a client handshake with an RSA-2048 leaf and separately check proof and certificate trust.",
+    "Exercise malformed lengths, wrong signature schemes, mismatched public keys, altered transcripts and duplicate messages.",
+    "Replay the immutable quic-go Initial byte for byte using the original ECDSA-only offer. Verify that ordinary clients cannot select this fixture and that late selection fails."
+  ],
+  "expected_result": "Only compatible server proofs can verify. Connection acceptance remains contingent on separate server identity policy.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0661.cs",
+    "benchmarks/QuicTlsClientSignatureBenchmarks.cs",
+    "tests/Incursa.Quic.Tests/QuicCapturedInteropReplayTests.cs"
+  ],
+  "status_summary": "The client suite checks the emitted offer, P-256 and RSA-2048 proofs, incompatible schemes and keys, broken framing, replay, transcript context and rejection by the trust policy. A native server completed a bidirectional stream with each key type. Benchmarks exercise execution without a throughput claim. The deterministic replay preserves the captured quic-go plaintext and handshake material with an explicitly restricted original signature offer."
+}

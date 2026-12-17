@@ -1,0 +1,35 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-POST-HANDSHAKE-REQUEST-0001",
+  "artifact_type": "architecture",
+  "title": "Prohibited post-handshake client authentication",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0687",
+    "REQ-QUIC-CRT-0688",
+    "REQ-QUIC-CRT-0689",
+    "REQ-QUIC-CRT-0690",
+    "REQ-QUIC-CRT-0691",
+    "REQ-QUIC-CRT-0692",
+    "REQ-QUIC-CRT-0693"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-POST-HANDSHAKE-REQUEST",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Map a post-handshake CertificateRequest to a QUIC protocol violation while preserving the separate KeyUpdate error.",
+  "design_summary": "Identify the prohibited message in the post-handshake parser and publish a distinct transport update. Fold it into the connection's fatal TLS transition with PROTOCOL_VIOLATION.",
+  "key_components": [
+    "QuicTlsTranscriptProgress",
+    "QuicTransportTlsBridgeState",
+    "QuicTlsTransportBridgeDriver",
+    "QuicConnectionRuntime"
+  ],
+  "edge_cases_and_constraints": [
+    "Partial header",
+    "Consecutive messages",
+    "Repeated input after failure"
+  ]
+}

@@ -20,6 +20,12 @@ internal sealed class QuicTlsTranscriptProgress
     private const ushort HandshakeTranscriptUnavailableAlertDescription = 0x0010;
     private const ushort HandshakeTranscriptParseFailureAlertDescription = 0x0032;
     internal const ushort QuicTransportParameterParseFailureAlertDescription = 0x0108;
+    private const ushort MissingExtensionAlert = 109;
+    private const ushort UnsupportedExtensionAlert = 110;
+    private const ushort CertificateAuthoritiesExtensionType = 47;
+    private const ushort OidFiltersExtensionType = 48;
+    private const ushort CookieExtensionType = 44;
+    private const ushort PostHandshakeAuthExtensionType = 49;
     private const ushort NoApplicationProtocolAlertDescription = 0x0078;
     private const int HandshakeHeaderLength = 4;
     private const int UInt16Length = 2;
@@ -333,8 +339,12 @@ internal sealed class QuicTlsTranscriptProgress
 
         uint handshakeMessageBodyLength = ReadUInt24(transcriptBytes.Slice(1, UInt24Length));
 
-        if (!TryGetExpectedMessageType(out QuicTlsHandshakeMessageType expectedMessageType)
-            || messageType != expectedMessageType)
+        bool initialRequest = role == QuicTlsRole.Client
+            && progressState == HandshakeProgressState.AwaitingCertificate
+            && handshakeMessageType == QuicTlsHandshakeMessageType.EncryptedExtensions
+            && messageType == QuicTlsHandshakeMessageType.CertificateRequest;
+        if (!initialRequest && (!TryGetExpectedMessageType(out QuicTlsHandshakeMessageType expectedMessageType)
+            || messageType != expectedMessageType))
         {
             return Fail(HandshakeTranscriptParseFailureAlertDescription);
         }
@@ -417,6 +427,17 @@ internal sealed class QuicTlsTranscriptProgress
                 checked((int)handshakeMessageBodyLength));
             QuicTlsHandshakeMessageType messageType = (QuicTlsHandshakeMessageType)transcriptBytes[0];
 
+            if (messageType == QuicTlsHandshakeMessageType.CertificateRequest && role == QuicTlsRole.Client)
+            {
+                ConsumePostHandshakeBytes(totalMessageLength);
+                step = new QuicTlsTranscriptStep(
+                    QuicTlsTranscriptStepKind.ProhibitedCertificateRequest,
+                    QuicTlsTranscriptPhase.Completed,
+                    HandshakeMessageType: messageType,
+                    HandshakeMessageLength: handshakeMessageBodyLength);
+                return TranscriptAdvanceResult.Progressed;
+            }
+
             if (messageType == QuicTlsHandshakeMessageType.KeyUpdate)
             {
                 ConsumePostHandshakeBytes(totalMessageLength);
@@ -482,6 +503,8 @@ internal sealed class QuicTlsTranscriptProgress
             HandshakeProgressState.AwaitingEncryptedExtensions
                 => messageType == QuicTlsHandshakeMessageType.EncryptedExtensions
                     && TryParseEncryptedExtensions(handshakeMessageBody, handshakeMessageLengthValue, out parsedMessage),
+            HandshakeProgressState.AwaitingCertificate when messageType == QuicTlsHandshakeMessageType.CertificateRequest
+                => TryParseInitialCertificateRequest(handshakeMessageBody, handshakeMessageLengthValue, out parsedMessage),
             HandshakeProgressState.AwaitingCertificate
                 => messageType == QuicTlsHandshakeMessageType.Certificate
                     && TryParseCertificate(handshakeMessageBody, handshakeMessageLengthValue, out parsedMessage),
@@ -666,6 +689,121 @@ internal sealed class QuicTlsTranscriptProgress
             handshakeMessageLengthValue,
             transportParameters,
             EarlyDataAccepted: earlyDataAccepted);
+        return true;
+    }
+
+    private bool TryParseInitialCertificateRequest(
+        ReadOnlySpan<byte> body,
+        uint length,
+        out ParsedHandshakeMessage parsedMessage)
+    {
+        parsedMessage = default;
+        int index = 1;
+        if (body.IsEmpty || body[0] != 0
+            || !TryReadUInt16(body, ref index, out ushort extensionsLength)
+            || extensionsLength != body.Length - index)
+        {
+            return false;
+        }
+
+        HashSet<ushort> seen = [];
+        while (index < body.Length)
+        {
+            if (!TryReadUInt16(body, ref index, out ushort type)
+                || !TryReadUInt16(body, ref index, out ushort size)
+                || size > body.Length - index || !seen.Add(type))
+            {
+                return false;
+            }
+
+            if (!ValidateRequestExtension(type, body.Slice(index, size)))
+            {
+                return false;
+            }
+
+            index += size;
+        }
+
+        if (!seen.Contains(SignatureAlgorithmsExtensionType))
+        {
+            currentParseFailureAlertDescription = MissingExtensionAlert;
+            return false;
+        }
+
+        parsedMessage = new ParsedHandshakeMessage(
+            QuicTlsTranscriptStepKind.Progressed,
+            QuicTlsTranscriptPhase.PeerTransportParametersStaged,
+            HandshakeProgressState.AwaitingCertificate,
+            QuicTlsHandshakeMessageType.CertificateRequest,
+            length);
+        return true;
+    }
+
+    private bool ValidateRequestExtension(ushort type, ReadOnlySpan<byte> value)
+    {
+        // There is no credential to select. Validate the vectors without requiring a
+        // match between the server's client-auth preferences and its own signing key.
+        switch (type)
+        {
+            case SignatureAlgorithmsExtensionType:
+            case SignatureAlgorithmsCertExtensionType:
+                return value.Length >= 4 && (value.Length & 1) == 0
+                    && BinaryPrimitives.ReadUInt16BigEndian(value) == value.Length - UInt16Length;
+            case StatusRequestExtensionType:
+            case SignedCertificateTimestampExtensionType:
+                return value.IsEmpty;
+            case CertificateAuthoritiesExtensionType:
+            case OidFiltersExtensionType:
+                return ValidateRequestFilters(value, type == OidFiltersExtensionType);
+            case ServerNameExtensionType:
+            case ApplicationLayerProtocolNegotiationExtensionType:
+            case SupportedGroupsExtensionType:
+            case SupportedVersionsExtensionType:
+            case EarlyDataExtensionType:
+            case KeyShareExtensionType:
+            case PreSharedKeyExtensionType:
+            case PskKeyExchangeModesExtensionType:
+            case CookieExtensionType:
+            case PostHandshakeAuthExtensionType:
+            case QuicTransportParametersCodec.QuicTransportParametersExtensionType:
+                currentParseFailureAlertDescription = UnsupportedExtensionAlert;
+                return false;
+            default:
+                return true;
+        }
+    }
+
+    private static bool ValidateRequestFilters(ReadOnlySpan<byte> value, bool oidFilters)
+    {
+        int index = 0;
+        if (!TryReadUInt16(value, ref index, out ushort size) || size != value.Length - index
+            || (!oidFilters && size == 0))
+        {
+            return false;
+        }
+
+        while (index < value.Length)
+        {
+            if (oidFilters)
+            {
+                byte oidLength = value[index++];
+                if (oidLength == 0 || oidLength > value.Length - index)
+                {
+                    return false;
+                }
+
+                index += oidLength;
+            }
+
+            if (!TryReadUInt16(value, ref index, out ushort entryLength)
+                || (!oidFilters && entryLength == 0) || entryLength > value.Length - index)
+            {
+                return false;
+            }
+
+            index += entryLength;
+        }
+
         return true;
     }
 
@@ -1485,6 +1623,7 @@ internal sealed class QuicTlsTranscriptProgress
             or QuicTlsHandshakeMessageType.ServerHello
             or QuicTlsHandshakeMessageType.NewSessionTicket
             or QuicTlsHandshakeMessageType.EncryptedExtensions
+            or QuicTlsHandshakeMessageType.CertificateRequest
             or QuicTlsHandshakeMessageType.Certificate
             or QuicTlsHandshakeMessageType.CertificateVerify
             or QuicTlsHandshakeMessageType.Finished;
@@ -1705,6 +1844,7 @@ internal enum QuicTlsTranscriptStepKind
     Fatal = 4,
     ProhibitedKeyUpdateViolation = 5,
     HelloRetryRequestRequested = 6,
+    ProhibitedCertificateRequest = 7,
 }
 
 /// <summary>

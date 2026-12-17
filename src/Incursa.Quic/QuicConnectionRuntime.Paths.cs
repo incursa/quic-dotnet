@@ -842,7 +842,7 @@ internal sealed partial class QuicConnectionRuntime
         }
 
         expanded = datagram.Length >= QuicVersionNegotiation.Version1MinimumDatagramPayloadSize;
-        idleTimeoutState?.RecordAckElicitingPacketSent(GetElapsedMicros(lastTransitionTicks));
+        RecordAckElicitingActivity(GetElapsedMicros(lastTransitionTicks));
         AppendEffect(ref effects, new QuicConnectionSendDatagramEffect(path, datagram));
         return true;
     }
