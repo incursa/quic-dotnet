@@ -1,0 +1,38 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-OBSERVER-SNAPSHOT-0001",
+  "artifact_type": "verification",
+  "title": "Publish stream observer membership without blocking connection notifications",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0810",
+    "REQ-QUIC-CRT-0811",
+    "REQ-QUIC-CRT-0812",
+    "REQ-QUIC-CRT-0813",
+    "REQ-QUIC-CRT-0814",
+    "REQ-QUIC-CRT-0815",
+    "REQ-QUIC-CRT-0816",
+    "REQ-QUIC-CRT-0817",
+    "REQ-QUIC-CRT-0818"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-OBSERVER-SNAPSHOT",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-OBSERVER-SNAPSHOT-0001",
+    "WI-QUIC-OBSERVER-SNAPSHOT-0001"
+  ],
+  "scope": "Publish stream observer membership without blocking connection notifications",
+  "verification_method": "Run REQ_QUIC_CRT_0810 in Release with the non-performance correctness suite. Exercise QuicStreamObserverSnapshotBenchmarks in dry mode for implementation coverage.",
+  "procedure": [
+    "Exercise duplicate registration, stale removal, and several registrations per stream. Remove or add an observer during dispatch and check both the captured and later recipient sets.",
+    "Block one delivery, publish concurrent changes and signal a second stream. Drive a terminal broadcast and isolate a throwing observer. Compare churn against a reference model."
+  ],
+  "expected_result": "A coherent publication determines each recipient set, stream count and empty state. Reentrant and concurrent updates cannot lose independent membership or block delivery on a directory monitor.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0810.cs",
+    "benchmarks/QuicStreamObserverSnapshotBenchmarks.cs"
+  ],
+  "status_summary": "Release verification exercises duplicate identities, distinct counts, reentrant changes, terminal delivery, concurrent registration, paused and failed observers, and seeded membership histories. The benchmark covers targeted notification, broadcast and changes to the one-observer case."
+}

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-DATAGRAM-CLAIM-0001",
+  "artifact_type": "work_item",
+  "title": "Keep outbound DATAGRAM memory and completion under one owner",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0839",
+    "REQ-QUIC-CRT-0840",
+    "REQ-QUIC-CRT-0841",
+    "REQ-QUIC-CRT-0842",
+    "REQ-QUIC-CRT-0843",
+    "REQ-QUIC-CRT-0844",
+    "REQ-QUIC-CRT-0845"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-DATAGRAM-CLAIM",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-DATAGRAM-CLAIM-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-DATAGRAM-CLAIM-0001"
+  ],
+  "summary": "Keep outbound DATAGRAM memory and completion under one owner",
+  "planned_changes": "Detach caller-managed DATAGRAM slices before posting and claim only the registered payload. Keep pooled send completions separate from stale work.",
+  "verification_plan": "Run REQ_QUIC_CRT_0839 in Release with the non-performance correctness suite. Exercise QuicDatagramClaimBenchmarks in dry mode for implementation coverage.",
+  "out_of_scope": [
+    "Changing peer limits or unreliable delivery semantics",
+    "Acknowledgment reporting",
+    "Changing the DATAGRAM wire format"
+  ]
+}

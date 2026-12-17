@@ -1,0 +1,38 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-PLACEMENT-OWNER-0001",
+  "artifact_type": "verification",
+  "title": "Publish only confirmed connection shard placements",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0819",
+    "REQ-QUIC-CRT-0820",
+    "REQ-QUIC-CRT-0821",
+    "REQ-QUIC-CRT-0822",
+    "REQ-QUIC-CRT-0823",
+    "REQ-QUIC-CRT-0824",
+    "REQ-QUIC-CRT-0825",
+    "REQ-QUIC-CRT-0826",
+    "REQ-QUIC-CRT-0827"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PLACEMENT-OWNER",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-PLACEMENT-OWNER-0001",
+    "WI-QUIC-PLACEMENT-OWNER-0001"
+  ],
+  "scope": "Publish only confirmed connection shard placements",
+  "verification_method": "Run REQ_QUIC_CRT_0819 in Release with the non-performance correctness suite. Exercise QuicPlacementEvidenceBenchmarks in dry mode for implementation coverage.",
+  "procedure": [
+    "Interleave route insertion, confirmation, rollback and late sink attachment. Reject mismatched identities and observe the immutable winning choice.",
+    "Hold a publication in progress and attempt a concurrent or reentrant confirmation, a conflicting reservation and a rollback. Exercise rejected and throwing deliveries and concurrent attachment."
+  ],
+  "expected_result": "Only a confirmed choice reaches the configured sink. A rejected delivery cannot release the route. Successful publication consumes the delivery opportunity once.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0819.cs",
+    "benchmarks/QuicPlacementEvidenceBenchmarks.cs"
+  ],
+  "status_summary": "Release verification exercises route confirmation before and after sink attachment, failed insertion rollback, stale decisions, rejected and throwing sinks, concurrent setup, and reentrant confirmations. The benchmark covers registration with and without a sink."
+}

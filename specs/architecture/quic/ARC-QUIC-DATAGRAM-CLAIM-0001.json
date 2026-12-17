@@ -1,0 +1,39 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-DATAGRAM-CLAIM-0001",
+  "artifact_type": "architecture",
+  "title": "Keep outbound DATAGRAM memory and completion under one owner",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0839",
+    "REQ-QUIC-CRT-0840",
+    "REQ-QUIC-CRT-0841",
+    "REQ-QUIC-CRT-0842",
+    "REQ-QUIC-CRT-0843",
+    "REQ-QUIC-CRT-0844",
+    "REQ-QUIC-CRT-0845"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-DATAGRAM-CLAIM",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Detach caller-managed DATAGRAM slices before posting and claim only the registered payload. Keep pooled send completions separate from stale work.",
+  "design_summary": "Detach a nonempty manager-backed source on the producer and keep the requested range for an ordinary array. Publish the resulting memory identity and completion to a conditional request directory. Only the winning removal can complete a send. Atomically close the directory on termination.",
+  "key_components": [
+    "QuicStreamMemory",
+    "QuicPendingRequests",
+    "QuicConnectionRuntime.SendDatagramAsync",
+    "QuicConnectionRuntime.Streams"
+  ],
+  "edge_cases_and_constraints": [
+    "Detach managed DATAGRAM bytes",
+    "Keep an ordinary array slice",
+    "Fail before publication",
+    "Match the registered DATAGRAM slice",
+    "Retire canceled DATAGRAM work",
+    "Retire pending DATAGRAM sends",
+    "Emit the requested application bytes"
+  ]
+}

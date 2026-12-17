@@ -1,0 +1,207 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-DATAGRAM-CLAIM",
+  "artifact_type": "specification",
+  "title": "Keep outbound DATAGRAM memory and completion under one owner",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-DATAGRAM-CLAIM-0001",
+    "WI-QUIC-DATAGRAM-CLAIM-0001",
+    "VER-QUIC-DATAGRAM-CLAIM-0001"
+  ],
+  "capability": "datagram-claim",
+  "purpose": "Detach caller-managed DATAGRAM slices before posting and claim only the registered payload. Keep pooled send completions separate from stale work.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0839",
+      "title": "Detach managed DATAGRAM bytes",
+      "statement": "Before dispatching a DATAGRAM from a caller memory manager, the producer MUST detach its requested bytes so that reduction cannot invoke the manager.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/a0162cb10100a7dc8168ddfbfe709c74d072cc4c/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0839.cs::Detach"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0839",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0840",
+      "title": "Keep an ordinary array slice",
+      "statement": "For an array-backed DATAGRAM the posted input MUST preserve the caller’s array, offset and length through the ownership handoff.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/a0162cb10100a7dc8168ddfbfe709c74d072cc4c/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0839.cs::ArraySlice"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0840",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0841",
+      "title": "Fail before publication",
+      "statement": "A failure reading managed DATAGRAM memory MUST fault the caller without publishing an event or pending send.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/a0162cb10100a7dc8168ddfbfe709c74d072cc4c/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0839.cs::Fault"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0841",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0842",
+      "title": "Match the registered DATAGRAM slice",
+      "statement": "An event with a valid request number and a different DATAGRAM storage identity or range MUST NOT consume the pending send or transmit bytes.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/a0162cb10100a7dc8168ddfbfe709c74d072cc4c/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0839.cs::Identity"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0842",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0843",
+      "title": "Retire canceled DATAGRAM work",
+      "statement": "A canceled DATAGRAM event MUST NOT transmit or claim a subsequent send after its completion has returned to the pool.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/a0162cb10100a7dc8168ddfbfe709c74d072cc4c/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0839.cs::Canceled"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0843",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0844",
+      "title": "Retire pending DATAGRAM sends",
+      "statement": "Connection teardown MUST close DATAGRAM submission and settle pending sends with the terminal outcome.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/a0162cb10100a7dc8168ddfbfe709c74d072cc4c/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0839.cs::Teardown"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0844",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0845",
+      "title": "Emit the requested application bytes",
+      "statement": "Across managed slice boundaries including zero length, a transmitted DATAGRAM MUST contain exactly the bytes submitted by the application.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DATAGRAM-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/a0162cb10100a7dc8168ddfbfe709c74d072cc4c/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0839.cs::FuzzSlice"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0845",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

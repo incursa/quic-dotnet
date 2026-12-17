@@ -999,7 +999,8 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
                 throw completedWriteException;
             }
 
-            return currentRuntime.WriteStreamAsync(streamId, buffer, releaseWriteGateAction, cancellationToken);
+            return currentRuntime.WriteLogicalStreamAsync(
+                streamId, buffer, finishWrites: false, releaseWriteGateAction, cancellationToken);
         }
         catch
         {
@@ -1070,7 +1071,8 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
                 throw completedWriteException;
             }
 
-            ValueTask writeTask = currentRuntime.WriteFinalStreamAsync(streamId, buffer, cancellationToken);
+            ValueTask writeTask = currentRuntime.WriteLogicalStreamAsync(
+                streamId, buffer, finishWrites: true, completionAction: null, cancellationToken);
             if (!writeTask.IsCompletedSuccessfully)
             {
                 return WriteFinalAfterRuntimeWriteAsync(writeTask, currentRuntime);

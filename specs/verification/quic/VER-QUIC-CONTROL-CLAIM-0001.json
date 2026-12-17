@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-CONTROL-CLAIM-0001",
+  "artifact_type": "verification",
+  "title": "Claim local stream aborts by their registered identity",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0828",
+    "REQ-QUIC-CRT-0829",
+    "REQ-QUIC-CRT-0830",
+    "REQ-QUIC-CRT-0831",
+    "REQ-QUIC-CRT-0832",
+    "REQ-QUIC-CRT-0833",
+    "REQ-QUIC-CRT-0834",
+    "REQ-QUIC-CRT-0835",
+    "REQ-QUIC-CRT-0836",
+    "REQ-QUIC-CRT-0837",
+    "REQ-QUIC-CRT-0838"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CONTROL-CLAIM",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-CONTROL-CLAIM-0001",
+    "WI-QUIC-CONTROL-CLAIM-0001"
+  ],
+  "scope": "Claim local stream aborts by their registered identity",
+  "verification_method": "Run REQ_QUIC_CRT_0828 in Release with the non-performance correctness suite. Exercise QuicStreamControlClaimBenchmarks in dry mode for implementation coverage.",
+  "procedure": [
+    "Capture both kinds of request. Deliver changed action, stream or error, then the original and a duplicate. Verify that a control with a live write ID cannot complete that write.",
+    "Cancel before selection, after selection and during a rejected dispatch. Close the directory with mixed live operations. Replay stale events and vary histories against a reference set."
+  ],
+  "expected_result": "Only an exact pending control changes the intended stream. Canceled, rejected and terminal requests cannot be claimed and pending writes retain independent ownership.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0828.cs",
+    "benchmarks/QuicStreamControlClaimBenchmarks.cs"
+  ],
+  "status_summary": "Release regressions cover wrong operation, target and error, replay, write isolation, ordering of cancellation against selection, failed dispatch and terminal shutdown. Seeded request histories compare each decision against a reference set. The benchmark exercises control registration and selection."
+}
