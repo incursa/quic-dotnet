@@ -466,12 +466,14 @@ public sealed class ProtocolLabPackageTemplateTests
             "src",
             "Incursa.Quic",
             "QuicConnectionRuntime.Streams.cs"));
-        Assert.Contains(
-            "?? TryPostLocalApiEvent(",
-            runtimeStreams);
-        Assert.Contains(
-            "StreamId: continuation.StreamId",
-            runtimeStreams);
+        Assert.Contains("DispatchWrite(continuation.RequestId, continuation.Offer", runtimeStreams);
+        var runtimeCore = File.ReadAllText(Path.Combine(
+            repoRoot,
+            "src",
+            "Incursa.Quic",
+            "QuicConnectionRuntime.cs"));
+        Assert.Contains("?? TryPostLocalApiEvent(new QuicConnectionStreamActionEvent(", runtimeCore);
+        Assert.Contains("StreamId: offer.StreamId", runtimeCore);
         Assert.Contains("QUIC_APPLICATION_SEND_TURN_POLICY_JSON=", rawQuicServer);
         Assert.Contains("QUIC_APPLICATION_SEND_TURN_POLICY_CONTRACT=", rawQuicServer);
         Assert.Contains("QUIC_APPLICATION_SEND_TURN_EVIDENCE_JSON=", rawQuicServer);

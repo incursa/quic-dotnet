@@ -26,11 +26,12 @@
     "SPEC-QUIC-CRT"
   ],
   "purpose": "Let producers submit and cancel independently while the connection owner processes an admitted write. Keep request identity, retry ordering and buffer lifetime stable across handoffs.",
-  "design_summary": "Remove a matching request from the pending directory under its gate. Perform stream admission and completion outside the gate. Republish unfinished work only after checking cancellation and terminal state under the gate. Snapshot continuation data before publication so a recycled completion cannot supply a later post.",
+  "design_summary": "Claim a matching request by replacing the published directory. Only the claimant may access the pooled completion. Check cancellation on both sides of republication and seal admission on shutdown. Snapshot continuation data before publication so a recycled completion cannot supply a later post.",
   "key_components": [
     "QuicConnectionRuntime",
     "StreamActionRequestCompletionSource",
-    "QuicConnectionRuntime.Streams"
+    "QuicConnectionRuntime.Streams",
+    "QuicPendingWrites"
   ],
   "edge_cases_and_constraints": [
     "Exclusive write selection",

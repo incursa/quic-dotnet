@@ -1,0 +1,42 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-SEND-STORAGE-0001",
+  "artifact_type": "architecture",
+  "title": "Separate established stream sends from receive storage",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0870",
+    "REQ-QUIC-CRT-0871",
+    "REQ-QUIC-CRT-0872",
+    "REQ-QUIC-CRT-0873",
+    "REQ-QUIC-CRT-0874",
+    "REQ-QUIC-CRT-0875",
+    "REQ-QUIC-CRT-0876",
+    "REQ-QUIC-CRT-0877",
+    "REQ-QUIC-CRT-0878"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-SEND-STORAGE",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Keep established stream writes independent of application reads while respecting shared flow control, final size and stream lifetime.",
+  "design_summary": "Use a published directory for materialized stream identities. Serialize first use and retirement with the receive table. Resolve identity before entering the send side. Reserve connection and stream credit in one owner operation. Publish a coherent observation of send progress for application readers. A terminal acknowledgement is a prerequisite for reclaiming a send half.",
+  "key_components": [
+    "QuicConnectionStreamState",
+    "QuicConnectionRuntime.Streams",
+    "QuicStream"
+  ],
+  "edge_cases_and_constraints": [
+    "Progress a write during an application read",
+    "Progress the send half of a peer stream",
+    "Observe scheduling priority independently",
+    "Report exhausted credit during reads",
+    "Undo one reservation during a read",
+    "Publish coherent send progress",
+    "Respect reclaimed send identities",
+    "Preserve admission on first use",
+    "Account for interleaved sends on independent streams"
+  ]
+}

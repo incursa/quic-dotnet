@@ -39,6 +39,28 @@
       "title": "Limit the public consumer surface to the approved facade types",
       "statement": "The library MUST expose only the consumer-facing facade types named in this specification, and it must keep all other current helper, parser, runtime, TLS, handshake, packet, frame, transport-parameter, recovery, congestion, and seam types internal unless a future requirement explicitly promotes them.",
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0001",
+          "ARC-QUIC-API-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0001",
+          "WI-QUIC-API-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0001",
+          "VER-QUIC-API-0002"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-API-0001",
+          "requirement_version": 1
+        },
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0001.cs::PublicApiSurface_ContainsOnlyTheApprovedFacadeTypes",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0001.cs::HelperRuntimeAndWireTypesRemainInternal",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0001.cs::QuicStreamCapacityChangedArgsExposeTheApprovedDeltaShape"
+        ],
         "upstream_refs": [
           "C:\\src\\dotnet\\runtime\\src\\libraries\\System.Net.Quic\\ref\\System.Net.Quic.cs",
           "src/Incursa.Quic/PublicAPI.Unshipped.txt",
@@ -46,7 +68,7 @@
         ]
       },
       "notes": [
-        "The approved public facade for the current slice is QuicConnection, QuicStream, QuicConnectionOptions, QuicReceiveWindowSizes, QuicAbortDirection, QuicError, QuicException, QuicListener, QuicListenerOptions, QuicClientConnectionOptions, QuicPeerCertificatePolicy, QuicServerConnectionOptions, QuicStreamCapacityChangedArgs, and the corrected QuicStreamType.",
+        "The original facade set comprises QuicConnection, QuicStream, QuicConnectionOptions, QuicReceiveWindowSizes, QuicAbortDirection, QuicError, QuicException, QuicListener, QuicListenerOptions, QuicClientConnectionOptions, QuicPeerCertificatePolicy, QuicServerConnectionOptions, QuicStreamCapacityChangedArgs, and QuicStreamType. REQ-QUIC-API-0017 explicitly adds QuicResumptionTicket and QuicResumptionOutcome.",
         "The current slice reuses the existing runtime, stream-state, listener-host, runtime-endpoint, and endpoint-host machinery directly. The current surface reuses EndPoint, IPEndPoint, SslApplicationProtocol, SslClientAuthenticationOptions, SslServerAuthenticationOptions, and SslClientHelloInfo directly where needed."
       ]
     },
@@ -132,13 +154,42 @@
       "title": "Expose configuration through the approved option and callback types",
       "statement": "The library MUST carry configuration through QuicConnectionOptions, QuicListenerOptions, QuicClientConnectionOptions, QuicServerConnectionOptions, and QuicReceiveWindowSizes, and it must expose only the approved knobs on those types: close and stream default error codes, handshake and idle timeouts, keep-alive interval, inbound stream limits, the supported stream-capacity callback, RFC 9221 DATAGRAM receive frame-size and inbound queue limits, listener endpoint and backlog, client local/remote endpoints, application protocols, the narrow server connection-options callback, server authentication options, and the supported subset of SslClientAuthenticationOptions.",
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0001",
+          "ARC-QUIC-API-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0001",
+          "WI-QUIC-API-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0001",
+          "VER-QUIC-API-0002"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-API-0005",
+          "requirement_version": 1
+        },
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0005.cs::QuicConnectionOptions_ExposeTheSupportedStreamCapacityCallbackKnob",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0005.cs::QuicConnectionOptions_ExposeTheSupportedDatagramReceiveKnobs",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0005.cs::QuicConnectionOptions_RejectInvalidDatagramReceiveKnobs",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0005.cs::QuicListenerOptions_ExposeOnlyTheApprovedKnobs",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0005.cs::QuicServerConnectionOptions_ExposeOnlyTheApprovedServerKnobs",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0005.cs::QuicClientConnectionOptions_ExposeOnlyTheApprovedClientKnobs",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0005.cs::QuicPeerCertificatePolicy_ExposeOnlyTheApprovedKnobs",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0005.cs::ConnectAsync_RejectsStillUnsupportedClientTlsSettingsDeterministically",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0005.cs::ConnectionOptionsCallback_IsInvokedThroughTheRealListenerPath",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0005.cs::StreamCapacityCallback_FiresWithInitialPeerCapacityOnSupportedLoopbackPath"
+        ],
         "upstream_refs": [
           "C:\\src\\dotnet\\runtime\\src\\libraries\\System.Net.Quic\\ref\\System.Net.Quic.cs"
         ]
       },
       "notes": [
         "No custom endpoint or handshake wrapper types are introduced for this slice; the listener and client surfaces reuse EndPoint, IPEndPoint, SslApplicationProtocol, SslClientAuthenticationOptions, SslClientHelloInfo, and SslServerAuthenticationOptions directly.",
-        "Public option objects are configuration bags, not live mutable protocol state.",
+        "Public option objects carry configuration. REQ-QUIC-API-0012 defines the peer certificate policy carrier, and REQ-QUIC-API-0017 defines the additional client ticket and server ticket opt-in.",
         "Listener setup, client connect setup, and the server callback are now live.",
         "The supported stream-capacity callback subset is intentionally narrow: it reports the initial non-zero peer stream-capacity increment committed from peer transport parameters on the supported loopback path, later real peer `MAX_STREAMS` growth on the supported active loopback path, and the narrow close-driven release subset described in `REQ-QUIC-API-0009`.",
         "The supported client TLS/auth subset is standard-shaped on the mainstream path: `TargetHost`, `CertificateChainPolicy`, `CertificateRevocationCheckMode`, and `RemoteCertificateValidationCallback` are honored there, while `QuicPeerCertificatePolicy` remains the separate exact-pinning floor.",
@@ -268,6 +319,36 @@
       "title": "Expose the supported stream-capacity callback deltas",
       "statement": "The library MUST surface the initial peer stream-capacity delta through QuicConnectionOptions.StreamCapacityCallback on the supported loopback establishment path, and it must surface later real peer stream-capacity growth plus the supported close-driven reclaim increment through the same callback on the supported active loopback path. The callback must remain silent when the supported boundary is never reached and must not emit synthetic deltas.",
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0001",
+          "ARC-QUIC-API-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0001",
+          "WI-QUIC-API-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0001",
+          "VER-QUIC-API-0002"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-API-0009",
+          "requirement_version": 1
+        },
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0009.cs::SupportedLoopbackEstablishment_ReportsTheInitialPeerStreamCapacityExactlyOnce",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0009.cs::SupportedLoopbackStreamClose_ReportsTheReleasedPeerStreamCapacityOnce",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0009.cs::SupportedLoopbackBidirectionalStreamWriteAbortAfterPeerEof_ReportsTheReleasedPeerStreamCapacityOnce",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0009.cs::SupportedLoopbackBidirectionalStreamWriteAbortAfterPeerEofWithoutLocalWrites_ReportsTheReleasedPeerStreamCapacityOnce",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0009.cs::SupportedLoopbackBidirectionalStreamBothAbortAfterPeerEof_ReportsTheReleasedPeerStreamCapacityOnce",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0009.cs::SupportedLoopbackBidirectionalStreamBothAbortAfterPeerEofWithoutLocalWrites_ReportsTheReleasedPeerStreamCapacityOnce",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0009.cs::SupportedLoopbackLaterCapacityGrowth_ReportsRealMaxStreamsDeltasExactlyOnce",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0009.cs::SupportedLoopbackCloseDrivenRelease_DoesNotFireForLocalReadAbortAlone",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0009.cs::SupportedLoopbackCloseDrivenRelease_DoesNotFireForLocalWriteAbortAlone",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0009.cs::SupportedLoopbackLaterCapacityGrowth_IsSilentAfterClientDisposal",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0009.cs::CanceledConnect_DoesNotReportStreamCapacity"
+        ],
         "upstream_refs": [
           "C:\\src\\dotnet\\runtime\\src\\libraries\\System.Net.Quic\\tests\\FunctionalTests\\QuicConnectionTests.cs"
         ]
@@ -308,6 +389,24 @@
       "title": "Expose a shared runtime capability marker for the connection and listener facades",
       "statement": "The library MUST expose `QuicConnection.IsSupported` and `QuicListener.IsSupported` as public static `bool` properties. Both properties must return the same deterministic runtime capability value for the currently supported managed QUIC loopback slice, and that value must reflect only whether the current runtime can execute the repository's supported connection/listener path. The value must not be treated as a promise of full feature completeness, interop-runner enablement, Microsoft parity, `0-RTT`, key update, or broader stream-close-driven capacity release beyond the supported callback subset.",
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-API-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-API-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-API-0001"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-API-0011",
+          "requirement_version": 1
+        },
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0011.cs::QuicConnectionAndQuicListener_IsSupported_TrackTheCurrentRuntimeCapability",
+          "tests/Incursa.Quic.Tests/RequirementHomes/QUIC/REQ-QUIC-API-0011.cs::QuicConnectionAndQuicListener_IsSupported_ArePublicStaticBooleans"
+        ],
         "upstream_refs": [
           "src/Incursa.Quic/QuicConnection.cs",
           "src/Incursa.Quic/QuicListener.cs",

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-RECEIVE-OBSERVATION-0001",
+  "artifact_type": "work_item",
+  "title": "Observe receive buffers after the storage operation commits",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0879",
+    "REQ-QUIC-CRT-0880",
+    "REQ-QUIC-CRT-0881",
+    "REQ-QUIC-CRT-0882",
+    "REQ-QUIC-CRT-0883",
+    "REQ-QUIC-CRT-0884",
+    "REQ-QUIC-CRT-0885",
+    "REQ-QUIC-CRT-0886",
+    "REQ-QUIC-CRT-0887",
+    "REQ-QUIC-CRT-0888"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RECEIVE-OBSERVATION",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-RECEIVE-OBSERVATION-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-RECEIVE-OBSERVATION-0001"
+  ],
+  "summary": "Observe receive buffers after the storage operation commits",
+  "planned_changes": "Keep receive instrumentation from observing a partially changed stream or keeping a reader or owner out of shared storage. Preserve correlation even when a reader finishes before the copy observation returns.",
+  "verification_plan": "Run REQ_QUIC_CRT_0879 in Release with the non-performance correctness suite. Exercise QuicReceiveObservationBenchmarks in dry mode for implementation coverage.",
+  "out_of_scope": [
+    "Scheduling diagnostics away from the caller thread",
+    "Other buffer ownership paths",
+    "Changing credit thresholds or receiver capacity"
+  ]
+}

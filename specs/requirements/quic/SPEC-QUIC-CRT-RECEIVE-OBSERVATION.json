@@ -1,0 +1,288 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-RECEIVE-OBSERVATION",
+  "artifact_type": "specification",
+  "title": "Observe receive buffers after the storage operation commits",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-RECEIVE-OBSERVATION-0001",
+    "WI-QUIC-RECEIVE-OBSERVATION-0001",
+    "VER-QUIC-RECEIVE-OBSERVATION-0001"
+  ],
+  "capability": "receive-observation",
+  "purpose": "Keep receive instrumentation from observing a partially changed stream or keeping a reader or owner out of shared storage. Preserve correlation even when a reader finishes before the copy observation returns.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0879",
+      "title": "Observe committed receive insertion",
+      "statement": "Receive copy observation MUST run only after the stream has committed its range, readability and final size and released the storage monitor.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0879.cs::Insert"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0879",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0880",
+      "title": "Keep one lifetime on capacity reuse",
+      "statement": "A receive append that reuses retained capacity MUST report the committed append without opening a second tracked buffer lifetime.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0879.cs::Reuse"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0880",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0881",
+      "title": "Report terminal read progress before release observation",
+      "statement": "A delivery release observer MUST see removed segments, the advanced read offset and committed receive credit without holding receive storage.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0879.cs::Deliver"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0881",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0882",
+      "title": "Report committed reset state",
+      "statement": "A release observer called for a peer reset MUST see the final size, reset state and updated retention after the reset has released shared storage.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0879.cs::Reset"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0882",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0883",
+      "title": "Report committed read abandonment",
+      "statement": "Abandoning unread data MUST detach every retained segment before the first associated release observation without refunding the same extent twice.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0879.cs::Abandon"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0883",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0884",
+      "title": "Allow return before construction observation finishes",
+      "statement": "A reader or reset overlapping an unfinished receive copy observation MUST be able to return the buffer without waiting for the observation to complete.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0879.cs::Race"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0884",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0885",
+      "title": "Join the two orders of terminal transfer",
+      "statement": "A tracked receive copy MUST report exactly one terminal release with its accepted token, reason and capacity even when the return precedes token availability.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0879.cs::Correlation"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0885",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0886",
+      "title": "Reject missing construction correlation",
+      "statement": "When receive copy observation throws or returns an empty token, terminal return MUST NOT produce an uncorrelated release observation.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0879.cs::Declined"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0886",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0887",
+      "title": "Continue a release batch after observer failure",
+      "statement": "Failure to report a released receive segment MUST leave data delivery and credit intact and allow the remaining segment observations to proceed.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0879.cs::Fault"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0887",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0888",
+      "title": "Keep lifetime identity across fragmented receives",
+      "statement": "Across arbitrary receive fragmentation, duplicate delivery, partial reads and reset, the storage owner MUST account for every accepted receive buffer lifetime once and only once at terminal return.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-OBSERVATION-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0879.cs::History"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0888",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

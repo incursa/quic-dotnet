@@ -1,0 +1,46 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-STREAM-WAITERS-0001",
+  "artifact_type": "architecture",
+  "title": "Hand off stream reads, writes and closure without shared waiter locks",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0889",
+    "REQ-QUIC-CRT-0890",
+    "REQ-QUIC-CRT-0891",
+    "REQ-QUIC-CRT-0892",
+    "REQ-QUIC-CRT-0893",
+    "REQ-QUIC-CRT-0894",
+    "REQ-QUIC-CRT-0895",
+    "REQ-QUIC-CRT-0896",
+    "REQ-QUIC-CRT-0897",
+    "REQ-QUIC-CRT-0898",
+    "REQ-QUIC-CRT-0899"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-STREAM-WAITERS",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Keep stream notifications and write completion independent of locks held by application waiters. Preserve cancellation, orderly FIN, and stable outcomes for overlapping callers.",
+  "design_summary": "Publish a single read signal per waiting generation. Detach it before waking all observers and recheck readiness after registration. Direct terminal reads use a single atomic checker with an explicit recheck when notification races inspection. Transfer the write turn to the first eligible queued operation in one atomic change. Publish each closure outcome once and let early and late observers consult that outcome.",
+  "key_components": [
+    "QuicStream",
+    "QuicConnectionStreamState",
+    "QuicConnectionRuntime"
+  ],
+  "edge_cases_and_constraints": [
+    "Wake competing readers for one arrival",
+    "Isolate a canceled reader",
+    "Keep read notification independent of the waiter",
+    "Resolve every pending read on closure",
+    "Preserve delayed terminal results",
+    "Hand a write turn to one successor",
+    "Remove a canceled write waiter",
+    "Complete the write side independently of receive buffers",
+    "Settle queued writers during disposal",
+    "Publish a single closure outcome per direction",
+    "Conserve writes under contended handoff"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-WRITE-DIRECTORY-0001",
+  "artifact_type": "work_item",
+  "title": "Publish pending stream writes without a producer-owned gate",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0860",
+    "REQ-QUIC-CRT-0861",
+    "REQ-QUIC-CRT-0862",
+    "REQ-QUIC-CRT-0863",
+    "REQ-QUIC-CRT-0864",
+    "REQ-QUIC-CRT-0865",
+    "REQ-QUIC-CRT-0866",
+    "REQ-QUIC-CRT-0867",
+    "REQ-QUIC-CRT-0868",
+    "REQ-QUIC-CRT-0869"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-WRITE-DIRECTORY",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-WRITE-DIRECTORY-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-WRITE-DIRECTORY-0001"
+  ],
+  "summary": "Publish pending stream writes without a producer-owned gate",
+  "planned_changes": "Allow connection reduction to claim posted writes, retry flow-controlled writes and close the directory without acquiring a producer-held monitor. Preserve completion ownership across a second publication of the same logical write.",
+  "verification_plan": "Run REQ_QUIC_CRT_0860 in Release with the non-performance correctness suite. Exercise QuicPendingWriteBenchmarks in dry mode for implementation coverage.",
+  "out_of_scope": [
+    "Stream storage coordination",
+    "Changing credit limits, write quantum or packet formats",
+    "Ordering different streams beyond credit retry order"
+  ]
+}
