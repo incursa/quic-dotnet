@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-CLIENT-IDENTITY-0001",
+  "artifact_type": "verification",
+  "title": "Initial QUIC client certificate presentation and policy",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0764",
+    "REQ-QUIC-CRT-0765",
+    "REQ-QUIC-CRT-0766",
+    "REQ-QUIC-CRT-0767",
+    "REQ-QUIC-CRT-0768",
+    "REQ-QUIC-CRT-0769",
+    "REQ-QUIC-CRT-0770",
+    "REQ-QUIC-CRT-0771",
+    "REQ-QUIC-CRT-0772",
+    "REQ-QUIC-CRT-0773",
+    "REQ-QUIC-CRT-0774"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CLIENT-IDENTITY",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-CLIENT-IDENTITY-0001",
+    "WI-QUIC-CLIENT-IDENTITY-0001"
+  ],
+  "scope": "Initial QUIC client certificate presentation and policy",
+  "verification_method": "Run REQ_QUIC_CRT_0764 in Release with the non-performance correctness suite.",
+  "procedure": [
+    "Complete client authentication with one compatible leaf. Exchange data in both directions. Repeat with no request, no credential, callback rejection and a paused callback.",
+    "Inspect absent credentials, role-specific proof, unsupported offers, malformed empty certificates and independent handshake attempts. Reject ambiguous local selection before networking."
+  ],
+  "expected_result": "The server policy governs acceptance independently per connection. Finished and application data authenticate with both signed and empty client flights.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0764.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/QuicIdentityTestSupport.cs"
+  ],
+  "status_summary": "The Release tests verify both sides of client authentication and transfer data after a signed or empty client response. Explicit acceptance, policy rejection, delayed decisions, unrelated admissions, unsupported schemes and malformed client messages are covered."
+}

@@ -821,8 +821,7 @@ public sealed class REQ_QUIC_INT_0008
         Assert.True(serverRuntime.TrySetHandshakeDestinationConnectionId(longHeader.SourceConnectionId.ToArray()));
         Assert.True(serverRuntime.TrySetHandshakeSourceConnectionId(serverSourceConnectionId));
         Assert.True(serverRuntime.TryConfigureServerAuthenticationMaterial(
-            serverSettings.ServerLeafCertificateDer,
-            serverSettings.ServerLeafSigningPrivateKey));
+            serverSettings.ServerCredential));
 
         QuicTransportParameters serverTransportParameters = QuicLoopbackEstablishmentTestSupport.CreateSupportedTransportParameters(
             serverSourceConnectionId);

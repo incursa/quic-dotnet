@@ -909,6 +909,7 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
         if (ShouldQueueAcceptedConnection(transition, state.Runtime)
             && state.TryMarkAccepted())
         {
+            state.Connection.PublishPeerIdentity();
             state.Connection.SetResumptionOutcome(QuicConnection.MapResumptionOutcome(state.Runtime.ResumptionAttemptDisposition));
             _ = QueueAcceptedConnectionAsync(state.Connection);
         }
@@ -1890,8 +1891,7 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
             if (!runtime.TryConfigureServerResumptionTicketIssuance(validatedOptions.EnableResumptionTickets)
                 || !runtime.TryConfigureServerEarlyData(validatedOptions.EnableEarlyData)
                 || !runtime.TryConfigureServerAuthenticationMaterial(
-                    validatedOptions.ServerLeafCertificateDer,
-                    validatedOptions.ServerLeafSigningPrivateKey,
+                    validatedOptions.ServerCredential,
                     selectedOptions.ServerAuthenticationOptions.ClientCertificateRequired,
                     selectedOptions.ServerAuthenticationOptions.CertificateChainPolicy,
                     selectedOptions.ServerAuthenticationOptions.CertificateRevocationCheckMode,

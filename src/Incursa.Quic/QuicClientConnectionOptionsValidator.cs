@@ -77,9 +77,14 @@ internal static class QuicClientConnectionOptionsValidator
             }
         }
 
-        if (authenticationOptions.ClientCertificates is { Count: > 0 })
+        if (authenticationOptions.ClientCertificates is { Count: > 0 } certificates)
         {
-            throw new NotSupportedException("Client certificates are not supported by this slice.");
+            if (certificates.Count != 1 || certificates[0] is not X509Certificate2 leaf)
+            {
+                throw new NotSupportedException("Specify a single X509Certificate2 client signing certificate.");
+            }
+
+            _ = new QuicTlsSigningCredential(leaf);
         }
 
         if (authenticationOptions.ClientCertificateContext is not null)
@@ -203,6 +208,9 @@ internal static class QuicClientConnectionOptionsValidator
                 AllowRenegotiation = authenticationOptions.AllowRenegotiation,
                 AllowTlsResume = authenticationOptions.AllowTlsResume,
                 ApplicationProtocols = applicationProtocols,
+                ClientCertificates = authenticationOptions.ClientCertificates is { Count: > 0 } certificates
+                    ? new X509CertificateCollection(certificates)
+                    : null,
                 CipherSuitesPolicy = cipherSuitesPolicy,
                 CertificateChainPolicy = authenticationOptions.CertificateChainPolicy?.Clone(),
                 CertificateRevocationCheckMode = authenticationOptions.CertificateRevocationCheckMode,

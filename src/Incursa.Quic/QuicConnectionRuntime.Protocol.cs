@@ -289,6 +289,9 @@ internal sealed partial class QuicConnectionRuntime
                 stateChanged |= TryCommitLocalTransportParametersFromTlsBridgeState(nowTicks, ref effects);
                 break;
 
+            case QuicTlsUpdateKind.TranscriptProgressed
+                when tlsStateUpdatedEvent.Update.HandshakeMessageType == QuicTlsHandshakeMessageType.Certificate
+                    && tlsBridgeDriver.ReceivedEmptyClientCertificate:
             case QuicTlsUpdateKind.PeerCertificateVerifyVerified:
                 if (tlsBridgeDriver.PendingCertificatePolicy is { } request)
                 {

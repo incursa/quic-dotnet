@@ -23,7 +23,8 @@ internal sealed class QuicClientAuthenticationTestFlight
     internal readonly byte[] ServerTranscript = [];
 
     internal QuicClientAuthenticationTestFlight(
-        bool rsa = false, byte[]? request = null, bool? trust = true, bool wrongContext = false, bool omitRequest = false)
+        bool rsa = false, byte[]? request = null, bool? trust = true, bool wrongContext = false, bool omitRequest = false,
+        System.Net.Security.SslClientAuthenticationOptions? clientOptions = null)
     {
         Request = request ?? [];
         using RSA? key = rsa ? RSA.Create(2048) : null;
@@ -47,7 +48,10 @@ internal sealed class QuicClientAuthenticationTestFlight
 
         var scalar = CreateScalar(0x11);
         Driver = new(QuicTlsRole.Client, localHandshakePrivateKey: scalar,
-            pinnedPeerLeafCertificateSha256: trust.HasValue ? pin : null, emitKeyLogSecrets: true);
+            pinnedPeerLeafCertificateSha256: trust.HasValue ? pin : null, emitKeyLogSecrets: true,
+            clientAuthenticationOptions: clientOptions,
+            remoteCertificateValidationCallback: clientOptions is null ? null :
+                (_, peer, _, _) => peer is X509Certificate2 presented && presented.RawData.AsSpan().SequenceEqual(Leaf));
         Hello = Driver.StartHandshake(CreateBootstrapLocalTransportParameters())[1].CryptoData.ToArray();
         Certificate = QuicTlsCertificateVerifyTestSupport.CreateCertificateTranscript(Leaf);
         byte[] signedRequest = omitRequest ? [] : Request;

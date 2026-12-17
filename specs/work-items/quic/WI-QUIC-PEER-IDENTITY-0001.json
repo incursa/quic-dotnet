@@ -1,0 +1,37 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-PEER-IDENTITY-0001",
+  "artifact_type": "work_item",
+  "title": "Publish established QUIC peer identity",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0756",
+    "REQ-QUIC-CRT-0757",
+    "REQ-QUIC-CRT-0758",
+    "REQ-QUIC-CRT-0759",
+    "REQ-QUIC-CRT-0760",
+    "REQ-QUIC-CRT-0761",
+    "REQ-QUIC-CRT-0762",
+    "REQ-QUIC-CRT-0763"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PEER-IDENTITY",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-PEER-IDENTITY-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-PEER-IDENTITY-0001"
+  ],
+  "summary": "Publish established QUIC peer identity",
+  "planned_changes": "Expose the negotiated application protocol, active remote endpoint and accepted peer leaf without giving the application ownership of transport state.",
+  "verification_plan": "Run REQ_QUIC_CRT_0756 in Release with the non-performance correctness suite.",
+  "out_of_scope": [
+    "Application-level role or token decisions",
+    "Resumption identity reconstruction",
+    "Private key access"
+  ]
+}

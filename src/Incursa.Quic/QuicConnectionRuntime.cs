@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Security;
@@ -189,8 +190,8 @@ internal sealed partial class QuicConnectionRuntime :
         connectionShardPlacementEvidenceSink;
     private IQuicQueuedSendBurstEvidenceSink? queuedSendBurstEvidenceSink;
     private IQuicOversizedWriteAdmissionEvidenceSink? oversizedWriteAdmissionEvidenceSink;
-    private readonly object scheduledPeerStreamCapacityReleaseGate = new();
-    private readonly object scheduledFlowControlCreditGate = new();
+    private readonly QuicReadNotificationQueue<ImmutableHashSet<ulong>> capacityNotifications = new(ImmutableHashSet<ulong>.Empty);
+    private readonly QuicReadNotificationQueue<QuicReadCredit> creditNotifications = new(QuicReadCredit.Empty);
     private readonly QuicApplicationSendQueue applicationSendQueue = new();
     private readonly IQuicApplicationDatagramBatchPolicy? applicationDatagramBatchPolicy;
     private IQuicApplicationSendTurnPlanner? applicationSendTurnPlanner;
@@ -199,9 +200,7 @@ internal sealed partial class QuicConnectionRuntime :
     private bool pendingPeerUnidirectionalStreamCapacityReplay;
     private Queue<QuicResetStreamFrame>? pendingStreamResets;
     private readonly HashSet<ulong> pendingPeerStreamCapacityReleaseStreamIds = new(capacity: 16);
-    private readonly HashSet<ulong> scheduledPeerStreamCapacityReleaseStreamIds = new(capacity: 16);
     private readonly Dictionary<ulong, QuicMaxStreamDataFrame> pendingFlowControlStreamCreditFrames = [];
-    private readonly Dictionary<ulong, QuicMaxStreamDataFrame> scheduledFlowControlStreamCreditFrames = new(capacity: 16);
     private readonly QuicStreamObserverDirectory streamObservers = new();
     private readonly QuicConnectionIssuedConnectionIdState issuedConnectionIdState = new();
     private readonly Dictionary<string, QuicConnectionNewTokenEmissionRecord> newTokenEmissionsByRemoteAddress = new(StringComparer.Ordinal);
@@ -221,7 +220,6 @@ internal sealed partial class QuicConnectionRuntime :
     private readonly bool enableInitialPeerUsableConnectionId;
     private readonly QuicConnectionStreamActionEvent streamCapacityReleaseEvent;
     private QuicMaxDataFrame? pendingFlowControlConnectionCreditFrame;
-    private QuicMaxDataFrame? scheduledFlowControlConnectionCreditFrame;
     private QuicConnectionVersionProfile versionProfile;
     private readonly QuicAddressValidationTokenProtector addressValidationTokenProtector;
     private readonly bool allowClientPeerInitialReplacementBeforeTranscript;
@@ -300,8 +298,6 @@ internal sealed partial class QuicConnectionRuntime :
     private Func<long, QuicStreamType, bool>? streamOpenDispatcher;
     private Func<long, QuicConnectionStreamActionKind, ulong, ReadOnlyMemory<byte>, ReadOnlyMemory<byte>, bool>? streamWriteDispatcher;
     private volatile Action<int, int>? streamCapacityObserver;
-    private bool scheduledPeerStreamCapacityReleaseEventPending;
-    private bool scheduledFlowControlCreditUpdatePending;
     private long? pendingApplicationSendDelayDueTicks;
     private QuicApplicationPacer applicationPacer = new();
     private bool hasObservedCurrentOneRttKeyPhasePacketNumber;
@@ -5213,20 +5209,20 @@ internal sealed partial class QuicConnectionRuntime :
     }
 
     internal bool TryConfigureServerAuthenticationMaterial(
-        ReadOnlyMemory<byte> certificateDer,
-        ReadOnlyMemory<byte> signingPrivateKey,
+        QuicTlsSigningCredential credential,
         bool clientCertificateRequired = false,
         X509ChainPolicy? serverClientCertificateChainPolicy = null,
         X509RevocationMode serverClientCertificateRevocationCheckMode = X509RevocationMode.NoCheck,
         RemoteCertificateValidationCallback? serverRemoteCertificateValidationCallback = null)
     {
         return tlsBridgeDriver.TryConfigureServerAuthenticationMaterial(
-            certificateDer,
-            signingPrivateKey,
+            credential.Leaf,
+            default,
             clientCertificateRequired,
             serverClientCertificateChainPolicy,
             serverClientCertificateRevocationCheckMode,
-            serverRemoteCertificateValidationCallback);
+            serverRemoteCertificateValidationCallback,
+            credential);
     }
 
     /// <summary>
@@ -5296,70 +5292,30 @@ internal sealed partial class QuicConnectionRuntime :
             return;
         }
 
-        bool shouldPostEvent = TryMarkPeerStreamCapacityReleaseScheduled(streamId);
-        if (!shouldPostEvent)
+        var attempt = capacityNotifications.Submit(streamId, static (ids, id) => ids.Add(id));
+        while (attempt is not null)
         {
-            return;
-        }
-
-        bool posted = streamCapacityReleaseDispatcher?.Invoke()
-            ?? TryPostLocalApiEvent(streamCapacityReleaseEvent);
-        if (!posted)
-        {
-            ClearPeerStreamCapacityReleaseEventScheduled();
-        }
-    }
-
-    private bool TryMarkPeerStreamCapacityReleaseScheduled(ulong streamId)
-    {
-        lock (scheduledPeerStreamCapacityReleaseGate)
-        {
-            scheduledPeerStreamCapacityReleaseStreamIds.Add(streamId);
-            if (scheduledPeerStreamCapacityReleaseEventPending)
+            if (streamCapacityReleaseDispatcher?.Invoke() ?? TryPostLocalApiEvent(streamCapacityReleaseEvent))
             {
-                return false;
+                break;
             }
 
-            scheduledPeerStreamCapacityReleaseEventPending = true;
-            return true;
+            attempt = capacityNotifications.Rejected(attempt);
         }
     }
 
     private void ClearPeerStreamCapacityReleaseScheduled(ulong streamId)
-    {
-        lock (scheduledPeerStreamCapacityReleaseGate)
-        {
-            scheduledPeerStreamCapacityReleaseStreamIds.Remove(streamId);
-        }
-    }
+        => capacityNotifications.Remove(streamId, static (ids, id) => ids.Remove(id));
 
     private bool TryDeferScheduledPeerStreamCapacityReleases()
     {
-        lock (scheduledPeerStreamCapacityReleaseGate)
+        var scheduled = capacityNotifications.Drain();
+        foreach (ulong streamId in scheduled)
         {
-            if (scheduledPeerStreamCapacityReleaseStreamIds.Count == 0)
-            {
-                scheduledPeerStreamCapacityReleaseEventPending = false;
-                return false;
-            }
-
-            foreach (ulong streamId in scheduledPeerStreamCapacityReleaseStreamIds)
-            {
-                pendingPeerStreamCapacityReleaseStreamIds.Add(streamId);
-            }
-
-            scheduledPeerStreamCapacityReleaseStreamIds.Clear();
-            scheduledPeerStreamCapacityReleaseEventPending = false;
-            return true;
+            pendingPeerStreamCapacityReleaseStreamIds.Add(streamId);
         }
-    }
 
-    private void ClearPeerStreamCapacityReleaseEventScheduled()
-    {
-        lock (scheduledPeerStreamCapacityReleaseGate)
-        {
-            scheduledPeerStreamCapacityReleaseEventPending = false;
-        }
+        return !scheduled.IsEmpty;
     }
 
     internal void TryQueueFlowControlCreditUpdate(
@@ -5372,76 +5328,30 @@ internal sealed partial class QuicConnectionRuntime :
             return;
         }
 
-        bool shouldPostEvent = TryMarkFlowControlCreditUpdateScheduled(maxDataFrame, maxStreamDataFrame);
-        if (!shouldPostEvent)
+        var attempt = creditNotifications.Submit((maxDataFrame, maxStreamDataFrame),
+            static (credit, next) => credit.Merge(next.maxDataFrame, next.maxStreamDataFrame));
+        while (attempt is not null)
         {
-            return;
-        }
-
-        bool posted = flowControlCreditUpdateDispatcher?.Invoke()
-            ?? TryPostLocalApiEvent(new QuicConnectionFlowControlCreditUpdatedEvent(clock.Ticks));
-        if (!posted)
-        {
-            ClearFlowControlCreditUpdateScheduled();
-        }
-    }
-
-    private bool TryMarkFlowControlCreditUpdateScheduled(
-        QuicMaxDataFrame? maxDataFrame,
-        QuicMaxStreamDataFrame? maxStreamDataFrame)
-    {
-        lock (scheduledFlowControlCreditGate)
-        {
-            if (maxDataFrame is { } connectionCredit
-                && (!scheduledFlowControlConnectionCreditFrame.HasValue
-                    || connectionCredit.MaximumData > scheduledFlowControlConnectionCreditFrame.Value.MaximumData))
+            if (flowControlCreditUpdateDispatcher?.Invoke()
+                ?? TryPostLocalApiEvent(new QuicConnectionFlowControlCreditUpdatedEvent(clock.Ticks)))
             {
-                scheduledFlowControlConnectionCreditFrame = connectionCredit;
+                break;
             }
 
-            if (maxStreamDataFrame is { } streamCredit
-                && (!scheduledFlowControlStreamCreditFrames.TryGetValue(streamCredit.StreamId, out QuicMaxStreamDataFrame pendingStreamCredit)
-                    || streamCredit.MaximumStreamData > pendingStreamCredit.MaximumStreamData))
-            {
-                scheduledFlowControlStreamCreditFrames[streamCredit.StreamId] = streamCredit;
-            }
-
-            if (scheduledFlowControlCreditUpdatePending)
-            {
-                return false;
-            }
-
-            scheduledFlowControlCreditUpdatePending = true;
-            return true;
-        }
-    }
-
-    private void ClearFlowControlCreditUpdateScheduled()
-    {
-        lock (scheduledFlowControlCreditGate)
-        {
-            scheduledFlowControlCreditUpdatePending = false;
+            attempt = creditNotifications.Rejected(attempt);
         }
     }
 
     private bool TryDeferScheduledFlowControlCreditUpdate()
     {
-        lock (scheduledFlowControlCreditGate)
+        var scheduled = creditNotifications.Drain();
+        bool deferred = TryDeferFlowControlCreditUpdate(scheduled.Connection, null);
+        foreach (var stream in scheduled.Streams.Values)
         {
-            bool deferred = TryDeferFlowControlCreditUpdate(
-                scheduledFlowControlConnectionCreditFrame,
-                null);
-            scheduledFlowControlConnectionCreditFrame = null;
-
-            foreach (QuicMaxStreamDataFrame scheduledStreamCredit in scheduledFlowControlStreamCreditFrames.Values)
-            {
-                deferred |= TryDeferFlowControlCreditUpdate(null, scheduledStreamCredit);
-            }
-
-            scheduledFlowControlStreamCreditFrames.Clear();
-            scheduledFlowControlCreditUpdatePending = false;
-            return deferred;
+            deferred |= TryDeferFlowControlCreditUpdate(null, stream);
         }
+
+        return deferred;
     }
 
     internal long RegisterStreamObserver(ulong streamId, Action<QuicStreamNotification> observer)

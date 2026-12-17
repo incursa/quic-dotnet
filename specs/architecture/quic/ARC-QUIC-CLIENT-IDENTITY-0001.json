@@ -1,0 +1,43 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-CLIENT-IDENTITY-0001",
+  "artifact_type": "architecture",
+  "title": "Initial QUIC client certificate presentation and policy",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0764",
+    "REQ-QUIC-CRT-0765",
+    "REQ-QUIC-CRT-0766",
+    "REQ-QUIC-CRT-0767",
+    "REQ-QUIC-CRT-0768",
+    "REQ-QUIC-CRT-0769",
+    "REQ-QUIC-CRT-0770",
+    "REQ-QUIC-CRT-0771",
+    "REQ-QUIC-CRT-0772",
+    "REQ-QUIC-CRT-0773",
+    "REQ-QUIC-CRT-0774"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CLIENT-IDENTITY",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Present an explicit client identity only for a compatible initial request and deliver both missing and present credentials to the server policy before accepting the connection.",
+  "design_summary": "Parse the CertificateRequest signature list, select a compatible explicit local signer and sign the transcript with the client context. Authenticate an exact empty list only through the existing deferred server callback. Keep application traffic derivation at server Finished and the resumption transcript through client Finished.",
+  "key_components": [
+    "QuicTlsKeySchedule",
+    "QuicTlsTranscriptProgress",
+    "QuicTlsTransportBridgeDriver",
+    "QuicClientConnectionOptionsValidator"
+  ],
+  "edge_cases_and_constraints": [
+    "Respect rejection of an empty list",
+    "Suspend acceptance for missing credential policy",
+    "Enforce policy after signature verification",
+    "Derive traffic secrets before client authentication",
+    "Require an unambiguous credential",
+    "Reject malformed absent credentials",
+    "Keep credential decisions connection-local"
+  ]
+}

@@ -29,18 +29,43 @@ This guide describes how to use the supported surface honestly:
 - HTTP Datagrams, CONNECT-UDP, MASQUE, DSCP controls, and QUIC-LB are future
   or deployment-specific topics, not current runtime features.
 
-## Server authentication in the managed client
+## Authentication and peer identity
 
-The client verifies the server's TLS 1.3 CertificateVerify with ECDSA P-256
-or RSA-PSS using an RSA encryption public key and SHA-256. Certificate trust
-and the intended server identity still require a successful policy decision.
-A valid handshake signature alone cannot establish trust.
+The managed TLS 1.3 endpoints support ECDSA P-256 and RSA-PSS with an RSA
+encryption key and SHA-256. Supply a signing `X509Certificate2` in the
+server options. A client can supply one such certificate in
+`SslClientAuthenticationOptions.ClientCertificates`. Use RSA keys of at least
+2048 bits. Keep the local certificate available for the handshake and for
+each listener callback that uses it. The application owns the certificate.
+The library signs through a private key handle without exporting the key.
 
-If the server requests a client certificate during the initial handshake,
-a client without a credential sends an empty Certificate and its Finished.
-The server decides whether to accept an unauthenticated client. Applications
-that require mutual TLS need a client that can present the required credential.
-QUIC prohibits requesting a client certificate after the handshake.
+A client presents its leaf only when the server requests authentication in
+the initial handshake and offers a compatible signature scheme. Without
+a suitable credential the client sends an empty Certificate followed by
+Finished. Automatic certificate selection, intermediate chain delivery and
+post-handshake client authentication are outside this contract.
+
+On a managed listener, `ClientCertificateRequired = true` requests a
+certificate and requires a validation callback. An empty response invokes
+that callback with a null certificate, a null chain and
+`SslPolicyErrors.RemoteCertificateNotAvailable`. Return false to require a
+credential. Accepting an empty response admits an anonymous peer. A valid
+signature alone does not establish trust. Check the certificate and identity
+against the intended trust policy before granting access.
+
+On a shared listener, route using `NegotiatedApplicationProtocol` after
+acceptance. Apply each protocol's authorization rules before consuming
+application data. `RemoteCertificate` is the connection-owned peer leaf
+without a private key, or null if the handshake supplied no leaf. Do not
+dispose it. Copy its public data for use after connection disposal.
+`RemoteEndPoint` returns a fresh snapshot and can change on path migration.
+
+## Listener lifetime
+
+The `ListenAsync` token controls startup. Cancel a pending
+`AcceptConnectionAsync` with its own token to stop waiting for new work.
+When draining a service, finish closing accepted connections before
+disposing the listener so the shared endpoint can send their close packets.
 
 ## Streams
 

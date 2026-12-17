@@ -1,0 +1,35 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-LISTENER-LIFETIME-0001",
+  "artifact_type": "architecture",
+  "title": "Separate listener creation cancellation from listener ownership",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0796",
+    "REQ-QUIC-CRT-0797",
+    "REQ-QUIC-CRT-0798",
+    "REQ-QUIC-CRT-0799",
+    "REQ-QUIC-CRT-0800",
+    "REQ-QUIC-CRT-0801"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-LISTENER-LIFETIME",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Keep a running endpoint available when the token passed to the completed public listen operation is canceled. Preserve accept cancellation and explicit shutdown.",
+  "design_summary": "Validate startup cancellation before binding and at the final handoff to the listener host. Start that host with its own lifetime. Link only individual accepts to their cancellation tokens and keep the options callback bound to listener shutdown.",
+  "key_components": [
+    "QuicListener",
+    "QuicListenerHost",
+    "QuicConnectionRuntimeHost"
+  ],
+  "edge_cases_and_constraints": [
+    "Cancel a pending listener without binding",
+    "Preserve a committed listener",
+    "Keep option selection under host ownership",
+    "Limit the effect of a canceled accept",
+    "Stop new admissions on explicit disposal"
+  ]
+}

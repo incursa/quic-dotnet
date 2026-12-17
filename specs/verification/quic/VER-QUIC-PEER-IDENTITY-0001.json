@@ -1,0 +1,37 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-PEER-IDENTITY-0001",
+  "artifact_type": "verification",
+  "title": "Publish established QUIC peer identity",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0756",
+    "REQ-QUIC-CRT-0757",
+    "REQ-QUIC-CRT-0758",
+    "REQ-QUIC-CRT-0759",
+    "REQ-QUIC-CRT-0760",
+    "REQ-QUIC-CRT-0761",
+    "REQ-QUIC-CRT-0762",
+    "REQ-QUIC-CRT-0763"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PEER-IDENTITY",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-PEER-IDENTITY-0001",
+    "WI-QUIC-PEER-IDENTITY-0001"
+  ],
+  "scope": "Publish established QUIC peer identity",
+  "verification_method": "Run REQ_QUIC_CRT_0756 in Release with the non-performance correctness suite.",
+  "procedure": [
+    "Connect with disjoint preferences and multiple ALPN choices. Inspect both roles and compare the server peer endpoint to the remote socket. Exercise mismatched and malformed protocol selection.",
+    "Mutate returned endpoint data, repeat certificate reads and dispose the connection. Confirm that peer keys and absent credentials are not exposed."
+  ],
+  "expected_result": "Public values identify the actual authenticated connection and do not expose writable transport state.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0756.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/QuicIdentityTestSupport.cs"
+  ],
+  "status_summary": "The Release tests check accepted and dialed identity, malformed and unoffered protocol vectors, candidate promotion, independent endpoint snapshots, public leaf ownership and disposal. A real managed loopback exchanges application bytes after endpoint mutation."
+}

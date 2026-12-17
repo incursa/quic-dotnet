@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-LOCAL-SIGNING-0001",
+  "artifact_type": "verification",
+  "title": "Use local TLS signing credentials without private key export",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0775",
+    "REQ-QUIC-CRT-0776",
+    "REQ-QUIC-CRT-0777",
+    "REQ-QUIC-CRT-0778",
+    "REQ-QUIC-CRT-0779",
+    "REQ-QUIC-CRT-0780",
+    "REQ-QUIC-CRT-0781",
+    "REQ-QUIC-CRT-0782",
+    "REQ-QUIC-CRT-0783",
+    "REQ-QUIC-CRT-0784"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-LOCAL-SIGNING",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-LOCAL-SIGNING-0001",
+    "WI-QUIC-LOCAL-SIGNING-0001"
+  ],
+  "scope": "Use local TLS signing credentials without private key export",
+  "verification_method": "Run REQ_QUIC_CRT_0775 in Release with the non-performance correctness suite. Exercise QuicLocalSignatureBenchmarks in dry mode for implementation coverage.",
+  "procedure": [
+    "Exercise ECDSA and RSA local server and client identities, key ownership, a wrong signature context and unsupported local key types. Verify RSA-PSS padding and supported scheme offers.",
+    "Exercise the non-exportable Windows key path when available. Confirm each role remains usable after a connection closes and that missing keys fail before acceptance."
+  ],
+  "expected_result": "Local proof uses only allowed signature algorithms, peer policy remains mandatory and local certificates remain caller-owned.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0775.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/QuicIdentityTestSupport.cs",
+    "benchmarks/QuicLocalSignatureBenchmarks.cs"
+  ],
+  "status_summary": "The Release tests exercise provider-backed RSA-PSS and ECDSA, both signing contexts, concurrent use, caller ownership and invalid credentials. The Windows default key set fixture checks provider export policy on CNG. Benchmark execution covers both roles without a performance claim."
+}

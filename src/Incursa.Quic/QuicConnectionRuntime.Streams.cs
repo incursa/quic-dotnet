@@ -216,8 +216,7 @@ internal sealed partial class QuicConnectionRuntime
                 retransmittable: false,
                 probePacket: false,
                 includeAckFrame: true,
-                streamIds: null,
-                enforcePathMaximumDatagramSize: true))
+                streamIds: null))
         {
             if (IsTransientApplicationSendPathBlocked(exception))
             {
@@ -2169,8 +2168,7 @@ internal sealed partial class QuicConnectionRuntime
             streamIds: streamIds,
             plaintextPayloadOwner: plaintextPayloadOwner,
             plaintextPayloadLifetimeToken:
-                plaintextPayloadLifetimeToken,
-            enforcePathMaximumDatagramSize: true);
+                plaintextPayloadLifetimeToken);
     }
 
     private bool TryFlushPendingApplicationSendsAfterRecoveryProgress(
@@ -4326,6 +4324,7 @@ internal sealed partial class QuicConnectionRuntime
                 payload,
                 sendRuntime.FlowController,
                 nowMicros,
+                GetPayloadBudget(currentPath.MaximumDatagramSizeState.MaximumDatagramSizeBytes, 0),
                 out piggybackedAckFramePayloadLength,
                 out QuicAckFrame includedAckFrame))
         {
@@ -4537,7 +4536,6 @@ internal sealed partial class QuicConnectionRuntime
         ulong? streamId = null,
         ulong[]? streamIds = null,
         byte[]? plaintextPayloadOwner = null,
-        bool enforcePathMaximumDatagramSize = false,
         QuicBufferCopyLifetimeToken
             plaintextPayloadLifetimeToken = default)
     {
@@ -4568,7 +4566,7 @@ internal sealed partial class QuicConnectionRuntime
         }
 
         QuicConnectionPathMaximumDatagramSizeState maximumDatagramSizeState = default;
-        if (enforcePathMaximumDatagramSize
+        if (!pathProbe
             && (!TryGetPathMaximumDatagramSizeState(
                     pathIdentity,
                     out maximumDatagramSizeState)
@@ -4600,6 +4598,7 @@ internal sealed partial class QuicConnectionRuntime
                 payload,
                 sendRuntime.FlowController,
                 nowMicros,
+                GetPayloadBudget(maximumDatagramSizeState.MaximumDatagramSizeBytes, 0),
                 out piggybackedAckFramePayloadLength,
                 out QuicAckFrame includedAckFrame))
         {
@@ -4750,7 +4749,7 @@ internal sealed partial class QuicConnectionRuntime
                 return false;
             }
 
-            if (enforcePathMaximumDatagramSize
+            if (!pathProbe
                 && !maximumDatagramSizeState.CanSend((ulong)protectedPacket.Length))
             {
                 if (protectedPacketOwner is not null)

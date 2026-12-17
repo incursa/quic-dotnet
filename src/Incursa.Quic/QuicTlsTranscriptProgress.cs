@@ -388,7 +388,9 @@ internal sealed class QuicTlsTranscriptProgress
             KeyShare: parsedMessage.KeyShare,
             PreSharedKeySelected: parsedMessage.PreSharedKeySelected,
             EarlyDataAccepted: parsedMessage.EarlyDataAccepted,
-            HandshakeMessageBytes: handshakeMessageBytes);
+            HandshakeMessageBytes: handshakeMessageBytes,
+            SelectedApplicationProtocol: parsedMessage.SelectedApplicationProtocol,
+            SignatureOffers: parsedMessage.SignatureOffers);
         return TranscriptAdvanceResult.Progressed;
     }
 
@@ -564,6 +566,7 @@ internal sealed class QuicTlsTranscriptProgress
                 out ClientHelloKeyShareDisposition keyShareDisposition,
                 out QuicTlsNamedGroup peerNamedGroup,
                 out ReadOnlyMemory<byte> peerKeyShare,
+                out QuicTlsSignatureOffers signatureOffers,
                 out QuicTransportParameters? transportParameters))
         {
             return false;
@@ -595,7 +598,8 @@ internal sealed class QuicTlsTranscriptProgress
             cipherSuite,
             hashAlgorithm,
             peerNamedGroup,
-            peerKeyShare);
+            peerKeyShare,
+            SignatureOffers: signatureOffers);
         return true;
     }
 
@@ -674,7 +678,8 @@ internal sealed class QuicTlsTranscriptProgress
             reportEarlyDataDisposition: serverHelloSelectedPreSharedKey,
             receiverRole: GetTransportParameterRoleForCurrentEndpoint(),
             out QuicTransportParameters? transportParameters,
-            out bool? earlyDataAccepted))
+            out bool? earlyDataAccepted,
+            out byte[]? selectedApplicationProtocol))
         {
             return false;
         }
@@ -688,7 +693,8 @@ internal sealed class QuicTlsTranscriptProgress
             QuicTlsHandshakeMessageType.EncryptedExtensions,
             handshakeMessageLengthValue,
             transportParameters,
-            EarlyDataAccepted: earlyDataAccepted);
+            EarlyDataAccepted: earlyDataAccepted,
+            SelectedApplicationProtocol: selectedApplicationProtocol);
         return true;
     }
 
@@ -706,6 +712,8 @@ internal sealed class QuicTlsTranscriptProgress
             return false;
         }
 
+        QuicTlsSignatureOffers signatureOffers = default;
+        bool unsupportedFilter = false;
         HashSet<ushort> seen = [];
         while (index < body.Length)
         {
@@ -716,9 +724,20 @@ internal sealed class QuicTlsTranscriptProgress
                 return false;
             }
 
-            if (!ValidateRequestExtension(type, body.Slice(index, size)))
+            ReadOnlySpan<byte> value = body.Slice(index, size);
+            if (!ValidateRequestExtension(type, value))
             {
                 return false;
+            }
+
+            if (type == SignatureAlgorithmsExtensionType)
+            {
+                signatureOffers = ReadSignatureOffers(value[UInt16Length..]);
+            }
+            else if (type == OidFiltersExtensionType && size > UInt16Length)
+            {
+                // No general certificate selection policy is available to satisfy OID filters.
+                unsupportedFilter = true;
             }
 
             index += size;
@@ -735,7 +754,8 @@ internal sealed class QuicTlsTranscriptProgress
             QuicTlsTranscriptPhase.PeerTransportParametersStaged,
             HandshakeProgressState.AwaitingCertificate,
             QuicTlsHandshakeMessageType.CertificateRequest,
-            length);
+            length,
+            SignatureOffers: unsupportedFilter ? QuicTlsSignatureOffers.None : signatureOffers);
         return true;
     }
 
@@ -819,7 +839,7 @@ internal sealed class QuicTlsTranscriptProgress
             || certificateRequestContextLength != 0
             || !TrySkipBytes(handshakeMessageBody, ref index, certificateRequestContextLength)
             || !TryReadUInt24(handshakeMessageBody, ref index, out uint certificateListLength)
-            || certificateListLength == 0
+            || (certificateListLength == 0 && (role != QuicTlsRole.Server || !serverClientCertificateRequired))
             || !TrySkipBytes(handshakeMessageBody, ref index, checked((int)certificateListLength))
             || index != handshakeMessageBody.Length)
         {
@@ -829,7 +849,9 @@ internal sealed class QuicTlsTranscriptProgress
         parsedMessage = new ParsedHandshakeMessage(
             QuicTlsTranscriptStepKind.Progressed,
             phase,
-            HandshakeProgressState.AwaitingCertificateVerify,
+            certificateListLength == 0
+                ? HandshakeProgressState.AwaitingFinished
+                : HandshakeProgressState.AwaitingCertificateVerify,
             QuicTlsHandshakeMessageType.Certificate,
             handshakeMessageLengthValue);
         return true;
@@ -1070,8 +1092,10 @@ internal sealed class QuicTlsTranscriptProgress
         out ClientHelloKeyShareDisposition keyShareDisposition,
         out QuicTlsNamedGroup peerNamedGroup,
         out ReadOnlyMemory<byte> peerKeyShare,
+        out QuicTlsSignatureOffers signatureOffers,
         out QuicTransportParameters? transportParameters)
     {
+        signatureOffers = default;
         keyShareDisposition = default;
         peerNamedGroup = default;
         peerKeyShare = default;
@@ -1120,7 +1144,7 @@ internal sealed class QuicTlsTranscriptProgress
             }
             else if (extensionType == SignatureAlgorithmsExtensionType)
             {
-                if (foundSignatureAlgorithms || !TryParseClientHelloSignatureAlgorithms(extensionValue))
+                if (foundSignatureAlgorithms || !TryParseClientHelloSignatureAlgorithms(extensionValue, out signatureOffers))
                 {
                     return false;
                 }
@@ -1129,7 +1153,7 @@ internal sealed class QuicTlsTranscriptProgress
             }
             else if (extensionType == SignatureAlgorithmsCertExtensionType)
             {
-                if (foundSignatureAlgorithmsCert || !TryParseClientHelloSignatureAlgorithms(extensionValue))
+                if (foundSignatureAlgorithmsCert || !TryParseClientHelloSignatureAlgorithms(extensionValue, out _))
                 {
                     return false;
                 }
@@ -1349,8 +1373,9 @@ internal sealed class QuicTlsTranscriptProgress
         return foundTls13 && index == extensionValue.Length;
     }
 
-    private static bool TryParseClientHelloSignatureAlgorithms(ReadOnlySpan<byte> extensionValue)
+    private static bool TryParseClientHelloSignatureAlgorithms(ReadOnlySpan<byte> extensionValue, out QuicTlsSignatureOffers offers)
     {
+        offers = default;
         int index = 0;
         if (!TryReadUInt16(extensionValue, ref index, out ushort signatureSchemesLength)
             || signatureSchemesLength == 0
@@ -1360,22 +1385,25 @@ internal sealed class QuicTlsTranscriptProgress
             return false;
         }
 
-        bool foundSupportedSignatureScheme = false;
-        int signatureSchemesEnd = index + signatureSchemesLength;
-        while (index < signatureSchemesEnd)
-        {
-            if (!TryReadUInt16(extensionValue, ref index, out ushort signatureScheme))
-            {
-                return false;
-            }
+        offers = ReadSignatureOffers(extensionValue[index..]);
+        return offers != QuicTlsSignatureOffers.None;
+    }
 
-            if (signatureScheme == EcdsaSecp256r1Sha256SignatureScheme)
+    private static QuicTlsSignatureOffers ReadSignatureOffers(ReadOnlySpan<byte> schemes)
+    {
+        QuicTlsSignatureOffers offers = QuicTlsSignatureOffers.None;
+        int index = 0;
+        while (TryReadUInt16(schemes, ref index, out ushort scheme))
+        {
+            offers |= scheme switch
             {
-                foundSupportedSignatureScheme = true;
-            }
+                EcdsaSecp256r1Sha256SignatureScheme => QuicTlsSignatureOffers.EcdsaP256,
+                (ushort)QuicTlsSignatureScheme.RsaPssRsaeSha256 => QuicTlsSignatureOffers.RsaPss,
+                _ => QuicTlsSignatureOffers.None,
+            };
         }
 
-        return index == extensionValue.Length && foundSupportedSignatureScheme;
+        return offers;
     }
 
     private static bool TryParseServerHelloKeyShare(
@@ -1416,8 +1444,10 @@ internal sealed class QuicTlsTranscriptProgress
         bool reportEarlyDataDisposition,
         QuicTransportParameterRole receiverRole,
         out QuicTransportParameters? transportParameters,
-        out bool? earlyDataAccepted)
+        out bool? earlyDataAccepted,
+        out byte[]? selectedApplicationProtocol)
     {
+        selectedApplicationProtocol = null;
         transportParameters = null;
         earlyDataAccepted = reportEarlyDataDisposition ? false : null;
         bool foundTransportParameters = false;
@@ -1483,6 +1513,9 @@ internal sealed class QuicTlsTranscriptProgress
                 {
                     return false;
                 }
+
+                // The validated ProtocolNameList contains exactly one length-prefixed name.
+                selectedApplicationProtocol = extensionValue[(UInt16Length + 1)..].ToArray();
             }
             else if (extensionType == SupportedGroupsExtensionType)
             {
@@ -1829,7 +1862,17 @@ internal sealed class QuicTlsTranscriptProgress
         QuicTlsNamedGroup? NamedGroup = null,
         ReadOnlyMemory<byte> KeyShare = default,
         bool PreSharedKeySelected = false,
-        bool? EarlyDataAccepted = null);
+        bool? EarlyDataAccepted = null,
+        ReadOnlyMemory<byte> SelectedApplicationProtocol = default,
+        QuicTlsSignatureOffers SignatureOffers = default);
+}
+
+[Flags]
+internal enum QuicTlsSignatureOffers
+{
+    None = 0,
+    EcdsaP256 = 1,
+    RsaPss = 2,
 }
 
 /// <summary>
@@ -1868,6 +1911,8 @@ internal readonly record struct QuicTlsTranscriptStep(
     uint? TicketAgeAdd = null,
     uint? TicketMaxEarlyDataSize = null,
     ReadOnlyMemory<byte> TicketBytes = default,
-    ushort? AlertDescription = null);
+    ushort? AlertDescription = null,
+    ReadOnlyMemory<byte> SelectedApplicationProtocol = default,
+    QuicTlsSignatureOffers SignatureOffers = default);
 
 #pragma warning restore S109

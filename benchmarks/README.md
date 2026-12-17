@@ -15,6 +15,8 @@ sender-adjacent stream state, and send-priority ordering:
 - `QuicEndpointBindingBenchmarks` covers registration, retirement and path changes on a shared endpoint.
 - `QuicApplicationFrameTypeBenchmarks` measures classification of 1-RTT frame types and full-width decoding for errors.
 - `QuicCertificatePolicyBenchmarks` measures one-shot certificate decisions and cancellation independently of platform chain building.
+- `QuicReadNotificationBenchmarks` covers producer coalescing and owner detachment for stream capacity and receive credit.
+- `QuicAdaptiveAdmissionBenchmarks` exercises the stage-one and unified adaptive collectors for packet planning.
 - `QuicStreamWriteOwnershipBenchmarks` measures registration and cancellation, full and partial reservations, contiguous raw range sizing, and stream-scoped notice checks.
 - `QuicStreamDeliveryBenchmarks` measures ordered and FIN-first delivery, retirement, abandoned reads and delayed reset handling.
 - `QuicPeerStreamOpeningBenchmarks` exercises sequential and sparse openings, peer reset before data and lookups of implicitly opened streams.
@@ -24,6 +26,7 @@ sender-adjacent stream state, and send-priority ordering:
 - `QuicPathSelectionBenchmarks` measures non-probing packet selection across reordered protected traffic.
 - `QuicStreamMemoryBenchmarks` compares submission of array slices and caller-managed stream memory.
 - `QuicObserverBenchmarks` covers diagnostic and capacity effect production before consumer dispatch.
+- `QuicLocalSignatureBenchmarks` exercises per-handshake provider handles and client and server CertificateVerify encoding for ECDSA and RSA-PSS.
 - `QuicTlsClientSignatureBenchmarks` exercises managed ClientHello encoding and RSA server proof verification with and without an initial certificate request.
 - `QuicMetricDeliveryBenchmarks` measures the producer with and without an application send histogram subscription.
 - `QuicBlockedNoticeBenchmarks` exercises reminder scheduling under repeated flow control feedback.

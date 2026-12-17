@@ -1,0 +1,35 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-LISTENER-LIFETIME-0001",
+  "artifact_type": "work_item",
+  "title": "Separate listener creation cancellation from listener ownership",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0796",
+    "REQ-QUIC-CRT-0797",
+    "REQ-QUIC-CRT-0798",
+    "REQ-QUIC-CRT-0799",
+    "REQ-QUIC-CRT-0800",
+    "REQ-QUIC-CRT-0801"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-LISTENER-LIFETIME",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-LISTENER-LIFETIME-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-LISTENER-LIFETIME-0001"
+  ],
+  "summary": "Separate listener creation cancellation from listener ownership",
+  "planned_changes": "Keep a running endpoint available when the token passed to the completed public listen operation is canceled. Preserve accept cancellation and explicit shutdown.",
+  "verification_plan": "Run REQ_QUIC_CRT_0796 in Release with the non-performance correctness suite.",
+  "out_of_scope": [
+    "Automatic graceful disposal of all accepted application sessions",
+    "Changing the internal RunAsync lifetime token",
+    "Changing the client connect timeout"
+  ]
+}

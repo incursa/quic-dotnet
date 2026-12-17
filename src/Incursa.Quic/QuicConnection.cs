@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Incursa LLC.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using System.Net;
+using System.Net.Security;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 
 namespace Incursa.Quic;
@@ -25,6 +28,9 @@ public sealed class QuicConnection : IAsyncDisposable
     private Action<QuicConnection, QuicStreamCapacityChangedArgs>? streamCapacityCallback;
     private int resumptionOutcome = (int)QuicResumptionOutcome.NotAttempted;
     private int disposed;
+    private byte[]? negotiatedProtocol;
+    private byte[]? authenticatedLeaf;
+    private X509Certificate2? remoteCertificate;
 
     internal QuicConnection(QuicConnectionRuntime runtime, QuicConnectionOptions options, IAsyncDisposable? lifetimeOwner = null)
     {
@@ -35,6 +41,53 @@ public sealed class QuicConnection : IAsyncDisposable
     }
 
     internal QuicConnectionRuntime Runtime => runtime;
+
+    /// <summary>Gets the current remote endpoint. Each read returns a detached snapshot.</summary>
+    public IPEndPoint RemoteEndPoint
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
+            return runtime.CopyRemoteEndPoint();
+        }
+    }
+
+    /// <summary>Gets the protocol negotiated during establishment, or the default value before establishment.</summary>
+    public SslApplicationProtocol NegotiatedApplicationProtocol
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
+            byte[]? protocol = Volatile.Read(ref negotiatedProtocol);
+            return protocol is { Length: > 0 } ? new SslApplicationProtocol(protocol) : default;
+        }
+    }
+
+    /// <summary>Gets the authenticated peer leaf, or null when the peer provided no certificate.</summary>
+    /// <remarks>The connection owns this public certificate. Do not dispose it. Copy it for use beyond the connection lifetime.</remarks>
+    public X509Certificate2? RemoteCertificate
+    {
+        get
+        {
+            lock (closeGate)
+            {
+                ObjectDisposedException.ThrowIf(disposed != 0, this);
+                return authenticatedLeaf is null ? null : remoteCertificate ??= X509CertificateLoader.LoadCertificate(authenticatedLeaf);
+            }
+        }
+    }
+
+    internal void PublishPeerIdentity()
+    {
+        lock (closeGate)
+        {
+            if (disposed == 0 && negotiatedProtocol is null)
+            {
+                authenticatedLeaf = runtime.TlsBridgeDriver.AuthenticatedPeerLeaf;
+                Volatile.Write(ref negotiatedProtocol, runtime.TlsBridgeDriver.NegotiatedApplicationProtocol.ToArray());
+            }
+        }
+    }
 
     /// <summary>
     /// Gets whether the current runtime supports the repository's managed QUIC loopback slice.
@@ -329,6 +382,7 @@ public sealed class QuicConnection : IAsyncDisposable
             }
             finally
             {
+                remoteCertificate?.Dispose();
                 if (lifetimeOwner is not null)
                 {
                     await lifetimeOwner.DisposeAsync().ConfigureAwait(false);

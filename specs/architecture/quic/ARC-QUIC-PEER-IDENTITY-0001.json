@@ -1,0 +1,39 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-PEER-IDENTITY-0001",
+  "artifact_type": "architecture",
+  "title": "Publish established QUIC peer identity",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0756",
+    "REQ-QUIC-CRT-0757",
+    "REQ-QUIC-CRT-0758",
+    "REQ-QUIC-CRT-0759",
+    "REQ-QUIC-CRT-0760",
+    "REQ-QUIC-CRT-0761",
+    "REQ-QUIC-CRT-0762",
+    "REQ-QUIC-CRT-0763"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PEER-IDENTITY",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Expose the negotiated application protocol, active remote endpoint and accepted peer leaf without giving the application ownership of transport state.",
+  "design_summary": "Record the actual server ALPN selection at the TLS boundary. Publish only the approved peer certificate on establishment. Publish a new immutable endpoint snapshot on path change and return independent mutable endpoint values. Dispose the connection-owned public leaf independently from caller credentials.",
+  "key_components": [
+    "QuicConnection",
+    "QuicConnectionRuntime.Paths",
+    "QuicTlsKeySchedule",
+    "QuicTlsTransportBridgeDriver"
+  ],
+  "edge_cases_and_constraints": [
+    "Reject an unoffered selection",
+    "Validate the selected protocol vector",
+    "Identify the current peer",
+    "Isolate mutable endpoint values",
+    "Expose an accepted public leaf",
+    "Bound remote certificate lifetime"
+  ]
+}

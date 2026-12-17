@@ -3,15 +3,12 @@
 
 using System.Net.Security;
 using System.Security.Authentication;
-using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
 namespace Incursa.Quic;
 
 internal static class QuicServerConnectionOptionsValidator
 {
-    private const int EcdsaP256KeySize = 256;
-
     public static QuicServerConnectionSettings Capture(
         QuicServerConnectionOptions options,
         string parameterName,
@@ -42,7 +39,7 @@ internal static class QuicServerConnectionOptionsValidator
 
         if (authenticationOptions.ServerCertificate is not X509Certificate2 serverCertificate)
         {
-            throw new NotSupportedException("ServerAuthenticationOptions.ServerCertificate must be an X509Certificate2 with an ECDsa P-256 private key for this slice.");
+            throw new NotSupportedException("ServerAuthenticationOptions.ServerCertificate must be an X509Certificate2 with a supported signing private key.");
         }
 
         if (authenticationOptions.ServerCertificateSelectionCallback is not null)
@@ -92,27 +89,7 @@ internal static class QuicServerConnectionOptionsValidator
             throw new NotSupportedException("Only EncryptionPolicy.RequireEncryption is supported by this slice.");
         }
 
-        using ECDsa? signingKey = serverCertificate.GetECDsaPrivateKey();
-        if (signingKey is null || signingKey.KeySize != EcdsaP256KeySize)
-        {
-            throw new NotSupportedException("ServerAuthenticationOptions.ServerCertificate must carry an ECDsa P-256 private key for this slice.");
-        }
-
-        byte[] certificateDer = serverCertificate.Export(X509ContentType.Cert);
-        ECParameters privateParameters;
-        try
-        {
-            privateParameters = signingKey.ExportParameters(true);
-        }
-        catch (CryptographicException ex)
-        {
-            throw new NotSupportedException("ServerAuthenticationOptions.ServerCertificate must carry an exportable ECDsa P-256 private key for this slice.", ex);
-        }
-
-        if (privateParameters.D is null || privateParameters.Q.X is null || privateParameters.Q.Y is null)
-        {
-            throw new NotSupportedException("ServerAuthenticationOptions.ServerCertificate must carry a complete ECDsa P-256 private key for this slice.");
-        }
+        var credential = new QuicTlsSigningCredential(serverCertificate);
 
         if (options.EnableEarlyData && !options.EnableResumptionTickets)
         {
@@ -121,8 +98,7 @@ internal static class QuicServerConnectionOptionsValidator
 
         return new QuicServerConnectionSettings(
             options,
-            certificateDer,
-            privateParameters.D.ToArray(),
+            credential,
             options.SelectedCipherSuite,
             options.EnableResumptionTickets,
             options.EnableEarlyData);
@@ -131,8 +107,7 @@ internal static class QuicServerConnectionOptionsValidator
 
 internal sealed record QuicServerConnectionSettings(
     QuicServerConnectionOptions Options,
-    byte[] ServerLeafCertificateDer,
-    byte[] ServerLeafSigningPrivateKey,
+    QuicTlsSigningCredential ServerCredential,
     QuicTlsCipherSuite? SelectedCipherSuite = null,
     bool EnableResumptionTickets = false,
     bool EnableEarlyData = false);

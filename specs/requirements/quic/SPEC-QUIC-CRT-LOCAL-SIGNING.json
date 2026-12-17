@@ -1,0 +1,308 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-LOCAL-SIGNING",
+  "artifact_type": "specification",
+  "title": "Use local TLS signing credentials without private key export",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-LOCAL-SIGNING-0001",
+    "WI-QUIC-LOCAL-SIGNING-0001",
+    "VER-QUIC-LOCAL-SIGNING-0001"
+  ],
+  "capability": "local-signing",
+  "purpose": "Support explicit P-256 and RSA signing credentials via key handles on the managed client and listener. Extend the verification-only scope of CRT-0669 only for the newly configured roles.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0775",
+      "title": "Use provider-backed private keys",
+      "statement": "A supported local signing key MUST be usable without exporting private parameters.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicServerConnectionOptionsValidator.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.2.3",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0775.cs::Provider"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0775",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0776",
+      "title": "Sign RSA server proofs",
+      "statement": "An RSA encryption server certificate with a supported private key MUST sign TLS 1.3 CertificateVerify using RSA-PSS-RSAE-SHA256 when offered.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicServerConnectionOptionsValidator.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.2.3",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0775.cs::RsaServer"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0776",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0777",
+      "title": "Authenticate an RSA client proof",
+      "statement": "A managed listener that explicitly requests client credentials MUST accept a valid requested RSA-PSS-RSAE-SHA256 client proof for policy evaluation.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicServerConnectionOptionsValidator.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.2.3",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0775.cs::RsaClient"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0777",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0778",
+      "title": "Constrain server signing to the offer",
+      "statement": "The server MUST refuse to sign with a scheme missing from the peer signature_algorithms extension.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicServerConnectionOptionsValidator.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.2.3",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0775.cs::ServerOffer"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0778",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0779",
+      "title": "Select the local role for each signing operation",
+      "statement": "Local proof generation MUST use the TLS 1.3 CertificateVerify context string for the signing endpoint's role, with the transcript hash supplied for that handshake.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicServerConnectionOptionsValidator.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.2.3",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0775.cs::Context"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0779",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0780",
+      "title": "Reject a missing signing key",
+      "statement": "A configured local leaf without a usable private key MUST be rejected before transport use.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicServerConnectionOptionsValidator.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.2.3",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0775.cs::Keyless"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0780",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0781",
+      "title": "Reject unsupported local curves",
+      "statement": "A signing identity using a curve other than P-256 MUST NOT be used for an ECDSA P-256 proof.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicServerConnectionOptionsValidator.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.2.3",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0775.cs::Curve"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0781",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0782",
+      "title": "Keep caller credentials alive",
+      "statement": "Disposal of a connection MUST NOT invalidate the local certificate supplied by its caller.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicServerConnectionOptionsValidator.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.2.3",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0775.cs::Borrowed"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0782",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0783",
+      "title": "Isolate concurrent signing operations",
+      "statement": "Concurrent handshakes using a shared local certificate MUST each produce proof bound to their own transcript without transferring key ownership to another handshake.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicServerConnectionOptionsValidator.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.2.3",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0775.cs::Concurrent"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0783",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0784",
+      "title": "Advertise only implemented client proof schemes",
+      "statement": "Repeated generation of an initial CertificateRequest MUST advertise the supported client verification schemes without duplicating entries.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-LOCAL-SIGNING-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/cddceafc69b410fa09cf3fddc8bb6109c923a7fa/src/Incursa.Quic/QuicServerConnectionOptionsValidator.cs",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.2.3",
+          "https://www.rfc-editor.org/rfc/rfc8446#section-4.4.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0775.cs::Offered"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0784",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

@@ -29,7 +29,8 @@ public sealed class QuicListener : IAsyncDisposable
     public static bool IsSupported => QuicRuntimeSupport.IsSupported;
 
     /// <summary>
-    /// Creates and starts a listener.
+    /// Creates and starts a listener. The cancellation token applies only to creation.
+    /// After this operation returns, dispose the listener to stop it.
     /// </summary>
     public static ValueTask<QuicListener> ListenAsync(QuicListenerOptions options, CancellationToken cancellationToken = default)
     {
@@ -72,7 +73,8 @@ public sealed class QuicListener : IAsyncDisposable
 
         try
         {
-            host.RunAsync(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            host.RunAsync();
             return ValueTask.FromResult(new QuicListener(host));
         }
         catch
