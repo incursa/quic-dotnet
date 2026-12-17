@@ -1,0 +1,37 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-POST-HANDSHAKE-REQUEST-0001",
+  "artifact_type": "verification",
+  "title": "Prohibited post-handshake client authentication",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0687",
+    "REQ-QUIC-CRT-0688",
+    "REQ-QUIC-CRT-0689",
+    "REQ-QUIC-CRT-0690",
+    "REQ-QUIC-CRT-0691",
+    "REQ-QUIC-CRT-0692",
+    "REQ-QUIC-CRT-0693"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-POST-HANDSHAKE-REQUEST",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-POST-HANDSHAKE-REQUEST-0001",
+    "WI-QUIC-POST-HANDSHAKE-REQUEST-0001"
+  ],
+  "scope": "Prohibited post-handshake client authentication",
+  "verification_method": "Run REQ_QUIC_CRT_0687, RFC9001 section 6 and TLS signature benchmarks.",
+  "procedure": [
+    "Split a request at every boundary and check termination only on complete input.",
+    "Exercise unknown messages followed by a request and compare the KeyUpdate path.",
+    "Vary declared body size and record the error on the connection."
+  ],
+  "expected_result": "The connection closes with PROTOCOL_VIOLATION, sending no client authentication flight.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0687.cs",
+    "benchmarks/QuicTlsClientSignatureBenchmarks.cs"
+  ],
+  "status_summary": "A complete 1-RTT request produces PROTOCOL_VIOLATION and closes the connection without client authentication. Tests vary fragment boundaries, preceding unknown input, body sizes and repeated events, and retain the separate KeyUpdate error."
+}

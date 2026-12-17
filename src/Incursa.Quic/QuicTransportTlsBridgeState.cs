@@ -343,6 +343,9 @@ internal sealed class QuicTransportTlsBridgeState
 
                 return TryRecordFatalAlert(QuicTransportErrorCode.ProtocolViolation, $"TLS alert {update.AlertDescription.Value}.");
 
+            case QuicTlsUpdateKind.ProhibitedCertificateRequest:
+                return TryRecordFatalAlert(QuicTransportErrorCode.ProtocolViolation, "TLS post-handshake authentication was prohibited.");
+
             case QuicTlsUpdateKind.ProhibitedKeyUpdateViolation:
                 return TryRecordFatalAlert(QuicTransportErrorCode.KeyUpdateError, "TLS KeyUpdate was prohibited.");
 
@@ -705,7 +708,8 @@ internal sealed class QuicTransportTlsBridgeState
         else if (update.TranscriptPhase == QuicTlsTranscriptPhase.PeerTransportParametersStaged)
         {
             if (StagedPeerTransportParameters is null
-                || update.HandshakeMessageType is not (QuicTlsHandshakeMessageType.Certificate
+                || update.HandshakeMessageType is not (QuicTlsHandshakeMessageType.CertificateRequest
+                    or QuicTlsHandshakeMessageType.Certificate
                     or QuicTlsHandshakeMessageType.CertificateVerify))
             {
                 return false;

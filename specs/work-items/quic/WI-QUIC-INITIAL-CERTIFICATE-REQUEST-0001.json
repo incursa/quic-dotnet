@@ -1,0 +1,42 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-INITIAL-CERTIFICATE-REQUEST-0001",
+  "artifact_type": "work_item",
+  "title": "Initial TLS server request for a client certificate",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0673",
+    "REQ-QUIC-CRT-0674",
+    "REQ-QUIC-CRT-0675",
+    "REQ-QUIC-CRT-0676",
+    "REQ-QUIC-CRT-0677",
+    "REQ-QUIC-CRT-0678",
+    "REQ-QUIC-CRT-0679",
+    "REQ-QUIC-CRT-0680",
+    "REQ-QUIC-CRT-0681",
+    "REQ-QUIC-CRT-0682",
+    "REQ-QUIC-CRT-0683",
+    "REQ-QUIC-CRT-0684",
+    "REQ-QUIC-CRT-0685",
+    "REQ-QUIC-CRT-0686"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-INITIAL-CERTIFICATE-REQUEST",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-INITIAL-CERTIFICATE-REQUEST-0001"
+  ],
+  "summary": "Initial TLS server request for a client certificate",
+  "planned_changes": "Continue a full TLS handshake without client credentials when the peer requests client authentication and accepts an empty response.",
+  "verification_plan": "Run REQ_QUIC_CRT_0673 and the TLS signature benchmarks, then check the no-credential flight against a native server.",
+  "out_of_scope": [
+    "Client credential selection and signing",
+    "Post-handshake authentication"
+  ]
+}

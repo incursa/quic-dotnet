@@ -100,6 +100,7 @@ internal sealed class QuicConnectionLifecycleTimerState
             QuicConnectionTimerKind.ApplicationSendDelay => TimerState.ApplicationSendDelay,
             QuicConnectionTimerKind.AckDelay => TimerState.AckDelay,
             QuicConnectionTimerKind.PathMtuProbe => TimerState.PathMtuProbe,
+            QuicConnectionTimerKind.KeepAlive => TimerState.KeepAlive,
             QuicConnectionTimerKind.FlowControlBlocked => TimerState.FlowControlBlocked,
             _ => throw new ArgumentOutOfRangeException(nameof(timerKind)),
         };

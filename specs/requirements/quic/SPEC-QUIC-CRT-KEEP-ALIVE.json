@@ -1,0 +1,382 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-KEEP-ALIVE",
+  "artifact_type": "specification",
+  "title": "Established QUIC keep-alive",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-KEEP-ALIVE-0001",
+    "WI-QUIC-KEEP-ALIVE-0001",
+    "VER-QUIC-KEEP-ALIVE-0001"
+  ],
+  "capability": "keep-alive",
+  "purpose": "Honor the interval chosen by each endpoint and maintain idle paths with a protected PING without overriding negotiated idle expiry.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0648",
+      "title": "Disable keep-alive by default",
+      "statement": "The connection MUST leave the keep-alive deadline unarmed for an unspecified, zero or infinite interval.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-KEEP-ALIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-KEEP-ALIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-KEEP-ALIVE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/src/Incursa.Quic/QuicConnectionOptions.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0648.cs::Disabled"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0648",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0649",
+      "title": "Reject invalid keep-alive intervals",
+      "statement": "Setting KeepAliveInterval to a negative value other than Timeout.InfiniteTimeSpan MUST raise ArgumentOutOfRangeException without changing the option.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-KEEP-ALIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-KEEP-ALIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-KEEP-ALIVE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/src/Incursa.Quic/QuicConnectionOptions.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0648.cs::Invalid"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0649",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0650",
+      "title": "Start only after confirmation",
+      "statement": "A positive keep-alive interval MUST first arm a deadline on handshake confirmation for an active connection with 1-RTT keys, rounding sub-millisecond intervals up to one millisecond.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-KEEP-ALIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-KEEP-ALIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-KEEP-ALIVE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/src/Incursa.Quic/QuicConnectionOptions.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0648.cs::Confirmed"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0650",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0651",
+      "title": "Use the selected connection options",
+      "statement": "Each host MUST snapshot the selected keep-alive interval for its own connection, including a server interval returned by the listener callback.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-KEEP-ALIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-KEEP-ALIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-KEEP-ALIVE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/src/Incursa.Quic/QuicConnectionOptions.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0648.cs::Roles"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0651",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0652",
+      "title": "Postpone probes for successful traffic",
+      "statement": "Processing a peer packet or sending an ack-eliciting packet MUST defer the next keep-alive opportunity by the configured interval.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-KEEP-ALIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-KEEP-ALIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-KEEP-ALIVE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.1.2",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0648.cs::Activity"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0652",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0653",
+      "title": "Send a protected PING on the active path",
+      "statement": "A current due keep-alive on an otherwise idle sendable connection MUST emit one protected 1-RTT PING on the active path.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-KEEP-ALIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-KEEP-ALIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-KEEP-ALIVE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-19.2",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0648.cs::Protected"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0653",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0654",
+      "title": "Account for a keep-alive in recovery",
+      "statement": "The sender MUST account for the keep-alive as ordinary ack-eliciting application flight without a recovery-probe exception or retransmittable application data.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-KEEP-ALIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-KEEP-ALIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-KEEP-ALIVE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-13.3",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0648.cs::Flight"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0654",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0655",
+      "title": "Respect send constraints at keep-alive expiry",
+      "statement": "If ordinary transmission is unavailable the owner MUST defer the keep-alive attempt without spending a packet number or repeatedly firing at the same instant.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-KEEP-ALIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-KEEP-ALIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-KEEP-ALIVE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/src/Incursa.Quic/QuicConnectionOptions.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0648.cs::Blocked"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0655",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0656",
+      "title": "Ignore obsolete keep-alive events",
+      "statement": "Early, duplicate or superseded keep-alive callbacks MUST leave the current schedule and send state intact.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-KEEP-ALIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-KEEP-ALIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-KEEP-ALIVE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/src/Incursa.Quic/QuicConnectionOptions.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0648.cs::Stale"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0656",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0657",
+      "title": "Give idle expiry priority",
+      "statement": "A keep-alive callback MUST suppress its PING when the negotiated idle deadline has been reached.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-KEEP-ALIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-KEEP-ALIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-KEEP-ALIVE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0648.cs::Idle"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0657",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0658",
+      "title": "Keep idle restart independent of keep-alive",
+      "statement": "Successive unanswered keep-alives MUST NOT restart the negotiated idle period more than once following a received packet.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-KEEP-ALIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-KEEP-ALIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-KEEP-ALIVE-0001"
+        ],
+        "upstream_refs": [
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0648.cs::Unanswered"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0658",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0659",
+      "title": "Retire keep-alive on termination",
+      "statement": "Leaving active operation MUST cancel the keep-alive generation so that a late expiration cannot emit traffic.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-KEEP-ALIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-KEEP-ALIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-KEEP-ALIVE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/src/Incursa.Quic/QuicConnectionOptions.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0648.cs::Terminal"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0659",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0660",
+      "title": "Bound deadline arithmetic",
+      "statement": "A delayed callback or extreme interval MUST yield at most one keep-alive opportunity per turn without arithmetic wraparound or replay of missed periods.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-KEEP-ALIVE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-KEEP-ALIVE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-KEEP-ALIVE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/62da5fda9f5c96339593bd69dc851bd212501f7d/src/Incursa.Quic/QuicConnectionOptions.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.1.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0648.cs::TimeBounds"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0660",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

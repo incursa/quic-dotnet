@@ -137,6 +137,7 @@ internal static class QuicCapturedInteropReplayTestSupport
             diagnosticsSink: diagnosticsSink,
             tlsRole: QuicTlsRole.Client);
 
+        Assert.True(clientRuntime.TlsBridgeDriver.TryConfigureEcdsaOnlyReplay());
         Assert.True(clientRuntime.TryConfigureInitialPacketProtection(initialDestinationConnectionId));
         Assert.True(clientRuntime.TrySetBootstrapOutboundPath(pathIdentity));
         Assert.True(clientRuntime.TrySetHandshakeSourceConnectionId(clientSourceConnectionId));

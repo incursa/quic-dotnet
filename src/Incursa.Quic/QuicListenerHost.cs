@@ -1883,6 +1883,7 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
             ApplyReturnedOptions(selectedOptions, returnedOptions);
             ApplyReturnedInitialReceiveLimits(runtime, selectedOptions);
             ApplyReturnedInitialIncomingStreamLimits(runtime, selectedOptions);
+            runtime.ConfigureKeepAlive(selectedOptions.KeepAliveInterval);
             runtime.ConfigureAdaptiveRuntimePolicy(selectedOptions);
             connection.UpdateStreamCapacityCallback(selectedOptions.StreamCapacityCallback);
 

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-KEEP-ALIVE-0001",
+  "artifact_type": "verification",
+  "title": "Established QUIC keep-alive",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0648",
+    "REQ-QUIC-CRT-0649",
+    "REQ-QUIC-CRT-0650",
+    "REQ-QUIC-CRT-0651",
+    "REQ-QUIC-CRT-0652",
+    "REQ-QUIC-CRT-0653",
+    "REQ-QUIC-CRT-0654",
+    "REQ-QUIC-CRT-0655",
+    "REQ-QUIC-CRT-0656",
+    "REQ-QUIC-CRT-0657",
+    "REQ-QUIC-CRT-0658",
+    "REQ-QUIC-CRT-0659",
+    "REQ-QUIC-CRT-0660"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-KEEP-ALIVE",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-API",
+    "SPEC-QUIC-RFC9000",
+    "ARC-QUIC-KEEP-ALIVE-0001",
+    "WI-QUIC-KEEP-ALIVE-0001"
+  ],
+  "scope": "Established QUIC keep-alive",
+  "verification_method": "Run REQ_QUIC_CRT_0648 and the deadline scheduler benchmark. Check an idle connection against a native peer.",
+  "procedure": [
+    "Check defaults, negative inputs, role selection and confirmation with an instrumented clock.",
+    "Inspect the protected PING, its path, flight accounting and independent idle and recovery state.",
+    "Exercise stale generations, blocked output, terminal cancellation and randomized time boundaries."
+  ],
+  "expected_result": "Only a confirmed, sendable, idle connection emits a single protected PING for a due interval. An unresponsive peer still times out.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0648.cs",
+    "benchmarks/QuicDeadlineSchedulerBenchmarks.cs"
+  ],
+  "status_summary": "The timer suite checks handshake gating, both option bags, authenticated packet activity, the decrypted PING, ordinary flight and loss handling, congestion, stale events, idle precedence and termination. A managed listener with an idle native peer exchanged keep-alives beyond the negotiated timeout and then delivered stream data and FIN."
+}

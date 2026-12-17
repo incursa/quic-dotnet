@@ -145,6 +145,8 @@ internal static class QuicMetrics
     }
 
     private static readonly Meter Meter = new(MeterName);
+    internal static readonly ObservableCounter<long> OmittedMeasurements = Meter.CreateObservableCounter(
+        "incursa.quic.runtime.measurements.omitted", () => QuicMetricDelivery.TotalOmitted, unit: "measurements");
     private static readonly QuicApplicationSendQueueCause[] ApplicationSendQueueCauses =
     [
         QuicApplicationSendQueueCause.PendingRetransmission,
@@ -277,8 +279,8 @@ internal static class QuicMetrics
 
         TagList tags = default;
         tags.Add("role", GetRoleTag(role));
-        ConnectionsStarted.Add(1, in tags);
-        ConnectionsActive.Add(1, in tags);
+        QuicMetricDelivery.Add(ConnectionsStarted, 1, in tags);
+        QuicMetricDelivery.Add(ConnectionsActive, 1, in tags);
     }
 
     internal static void RecordConnectionClosed(QuicTlsRole role, QuicConnectionTerminalState? terminalState)
@@ -287,7 +289,7 @@ internal static class QuicMetrics
         {
             TagList activeTags = default;
             activeTags.Add("role", GetRoleTag(role));
-            ConnectionsActive.Add(-1, in activeTags);
+            QuicMetricDelivery.Add(ConnectionsActive, -1, in activeTags);
         }
 
         if (!ConnectionsClosed.Enabled)
@@ -298,7 +300,7 @@ internal static class QuicMetrics
         TagList tags = default;
         tags.Add("role", GetRoleTag(role));
         tags.Add("close_reason", terminalState.HasValue ? FormatCloseReason(terminalState.Value.Origin) : "disposed");
-        ConnectionsClosed.Add(1, in tags);
+        QuicMetricDelivery.Add(ConnectionsClosed, 1, in tags);
     }
 
     internal static void RecordStreamOpened(QuicTlsRole role, ulong streamId, QuicStreamType streamType)
@@ -309,8 +311,8 @@ internal static class QuicMetrics
         }
 
         TagList tags = CreateStreamTags(role, streamId, streamType);
-        StreamsOpened.Add(1, in tags);
-        StreamsActive.Add(1, in tags);
+        QuicMetricDelivery.Add(StreamsOpened, 1, in tags);
+        QuicMetricDelivery.Add(StreamsActive, 1, in tags);
     }
 
     internal static void RecordStreamClosed(QuicTlsRole role, ulong streamId, QuicStreamType streamType)
@@ -318,7 +320,7 @@ internal static class QuicMetrics
         if (StreamsActive.Enabled)
         {
             TagList activeTags = CreateStreamTags(role, streamId, streamType);
-            StreamsActive.Add(-1, in activeTags);
+            QuicMetricDelivery.Add(StreamsActive, -1, in activeTags);
         }
 
         if (!StreamsClosed.Enabled)
@@ -327,7 +329,7 @@ internal static class QuicMetrics
         }
 
         TagList closedTags = CreateStreamTags(role, streamId, streamType);
-        StreamsClosed.Add(1, in closedTags);
+        QuicMetricDelivery.Add(StreamsClosed, 1, in closedTags);
     }
 
     internal static void RecordDatagramReceived(QuicTlsRole role, int datagramLength)
@@ -364,7 +366,7 @@ internal static class QuicMetrics
         TagList tags = default;
         tags.Add("role", GetRoleTag(role));
         tags.Add("packet_type", NormalizePacketType(packetType));
-        PacketsDropped.Add(1, in tags);
+        QuicMetricDelivery.Add(PacketsDropped, 1, in tags);
     }
 
     internal static void RecordRuntimeDetectedPacketLoss(
@@ -385,7 +387,7 @@ internal static class QuicMetrics
             QuicPacketNumberSpace.ApplicationData => "application_data",
             _ => "unknown",
         });
-        RuntimeDetectedPacketLosses.Add(1, in tags);
+        QuicMetricDelivery.Add(RuntimeDetectedPacketLosses, 1, in tags);
     }
 
     internal static void RecordFlowControlBlocked(QuicTlsRole role)
@@ -418,7 +420,7 @@ internal static class QuicMetrics
 
         TagList tags = default;
         tags.Add("role", GetRoleTag(role));
-        AntiAmplificationBlocked.Add(1, in tags);
+        QuicMetricDelivery.Add(AntiAmplificationBlocked, 1, in tags);
     }
 
     internal static void RecordProbeTimeout(QuicTlsRole role, QuicPacketNumberSpace packetNumberSpace)
@@ -431,7 +433,7 @@ internal static class QuicMetrics
         TagList tags = default;
         tags.Add("role", GetRoleTag(role));
         tags.Add("packet_type", FormatPacketNumberSpace(packetNumberSpace));
-        ProbeTimeoutCount.Add(1, in tags);
+        QuicMetricDelivery.Add(ProbeTimeoutCount, 1, in tags);
     }
 
     internal static void RecordAeadOpenFailure(QuicAeadAlgorithm algorithm)
@@ -443,7 +445,7 @@ internal static class QuicMetrics
 
         TagList tags = default;
         tags.Add("algorithm", FormatAeadAlgorithm(algorithm));
-        AeadOpenFailures.Add(1, in tags);
+        QuicMetricDelivery.Add(AeadOpenFailures, 1, in tags);
     }
 
     internal static void RecordUdpError(QuicTlsRole role, string direction, SocketError socketError)
@@ -457,7 +459,7 @@ internal static class QuicMetrics
         tags.Add("role", GetRoleTag(role));
         tags.Add("direction", NormalizeUdpDirection(direction));
         tags.Add("socket_error", NormalizeSocketError(socketError));
-        UdpErrors.Add(1, in tags);
+        QuicMetricDelivery.Add(UdpErrors, 1, in tags);
     }
 
     internal static void RecordRtt(QuicTlsRole role, ulong rttMicros)
@@ -469,7 +471,7 @@ internal static class QuicMetrics
 
         TagList tags = default;
         tags.Add("role", GetRoleTag(role));
-        Rtt.Record(rttMicros / MicrosecondsPerMillisecond, in tags);
+        QuicMetricDelivery.Record(Rtt, rttMicros / MicrosecondsPerMillisecond, in tags);
     }
 
     internal static void RecordRuntimeShardWorkItemEnqueued(int shardIndex, in QuicConnectionRuntimeShardWorkItem workItem)
@@ -480,7 +482,7 @@ internal static class QuicMetrics
         }
 
         TagList workItemTags = CreateRuntimeShardWorkItemTags(shardIndex, in workItem);
-        RuntimeShardWorkItemsEnqueued.Add(1, in workItemTags);
+        QuicMetricDelivery.Add(RuntimeShardWorkItemsEnqueued, 1, in workItemTags);
     }
 
     internal static void RecordRuntimeShardWorkItemDequeued(
@@ -498,13 +500,13 @@ internal static class QuicMetrics
         if (RuntimeShardWorkItemsDequeued.Enabled)
         {
             TagList workItemTags = CreateRuntimeShardWorkItemTags(registration.ShardIndex, in workItem);
-            RuntimeShardWorkItemsDequeued.Add(1, in workItemTags);
+            QuicMetricDelivery.Add(RuntimeShardWorkItemsDequeued, 1, in workItemTags);
         }
 
         if (RuntimeShardQueueDelay.Enabled && workItem.EnqueuedTimestamp != 0)
         {
             TagList queueDelayTags = CreateRuntimeShardWorkItemTags(registration.ShardIndex, in workItem);
-            RuntimeShardQueueDelay.Record(
+            QuicMetricDelivery.Record(RuntimeShardQueueDelay,
                 Stopwatch.GetElapsedTime(workItem.EnqueuedTimestamp).TotalMilliseconds,
                 in queueDelayTags);
         }
@@ -579,11 +581,11 @@ internal static class QuicMetrics
         observationTags.Add(
             "burst_limit_reached",
             observation.BurstLimitReached ? "true" : "false");
-        ApplicationSendPressureShadowObservations.Add(1, in observationTags);
-        ApplicationSendPressureShadowQueueDelay.Record(
+        QuicMetricDelivery.Add(ApplicationSendPressureShadowObservations, 1, in observationTags);
+        QuicMetricDelivery.Record(ApplicationSendPressureShadowQueueDelay,
             observation.QueueDelayEwmaMicros / MicrosecondsPerMillisecond,
             in observationTags);
-        ApplicationSendPressureShadowDistinctStreams.Record(
+        QuicMetricDelivery.Record(ApplicationSendPressureShadowDistinctStreams,
             observation.DistinctQueuedStreamCount,
             in observationTags);
 
@@ -593,7 +595,7 @@ internal static class QuicMetrics
             transitionTags.Add("role", GetRoleTag(role));
             transitionTags.Add("from", FormatApplicationSendPressureMode(observation.PreviousMode));
             transitionTags.Add("to", FormatApplicationSendPressureMode(observation.Mode));
-            ApplicationSendPressureShadowTransitions.Add(1, in transitionTags);
+            QuicMetricDelivery.Add(ApplicationSendPressureShadowTransitions, 1, in transitionTags);
         }
     }
 
@@ -629,7 +631,7 @@ internal static class QuicMetrics
         }
 
         TagList tags = CreateRuntimeShardWorkItemTags(shardIndex, in workItem);
-        RuntimeShardServiceTime.Record(Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds, in tags);
+        QuicMetricDelivery.Record(RuntimeShardServiceTime, Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds, in tags);
     }
 
     internal static void RecordRuntimeShardPhaseTime(
@@ -645,7 +647,7 @@ internal static class QuicMetrics
 
         TagList tags = CreateRuntimeShardWorkItemTags(shardIndex, in workItem);
         tags.Add(RuntimeShardPhaseTagName, phase);
-        RuntimeShardPhaseTime.Record(Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds, in tags);
+        QuicMetricDelivery.Record(RuntimeShardPhaseTime, Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds, in tags);
     }
 
     internal static void RecordApplicationPacketReceivePhaseTime(
@@ -661,7 +663,7 @@ internal static class QuicMetrics
         TagList tags = default;
         tags.Add(PacketReceiveRoleTagName, role == QuicTlsRole.Server ? "server" : "client");
         tags.Add(PacketReceivePhaseTagName, phase);
-        ApplicationPacketReceivePhaseTime.Record(
+        QuicMetricDelivery.Record(ApplicationPacketReceivePhaseTime,
             Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds,
             in tags);
     }
@@ -679,7 +681,7 @@ internal static class QuicMetrics
         TagList tags = default;
         tags.Add(ApplicationSendPhaseRoleTagName, GetRoleTag(role));
         tags.Add(ApplicationSendPhaseTagName, phase);
-        ApplicationSendPhaseTime.Record(
+        QuicMetricDelivery.Record(ApplicationSendPhaseTime,
             Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds,
             in tags);
     }
@@ -699,11 +701,11 @@ internal static class QuicMetrics
         TagList tags = default;
         tags.Add(RuntimeShardIndexTagName, shardIndex);
         tags.Add(RuntimeShardWakeCompletionTagName, completedSynchronously ? "sync" : "async");
-        RuntimeShardWakeups.Add(1, in tags);
-        RuntimeShardWorkItemsPerWake.Record(productiveWorkItems, in tags);
+        QuicMetricDelivery.Add(RuntimeShardWakeups, 1, in tags);
+        QuicMetricDelivery.Record(RuntimeShardWorkItemsPerWake, productiveWorkItems, in tags);
         if (productiveWorkItems == 0)
         {
-            RuntimeShardEmptyWakeups.Add(1, in tags);
+            QuicMetricDelivery.Add(RuntimeShardEmptyWakeups, 1, in tags);
         }
     }
 
@@ -721,7 +723,7 @@ internal static class QuicMetrics
         TagList tags = default;
         tags.Add(RuntimeShardIndexTagName, shardIndex);
         tags.Add(RuntimeShardPacketRunBoundaryTagName, boundary);
-        RuntimeShardPacketRunLength.Record(packetCount, in tags);
+        QuicMetricDelivery.Record(RuntimeShardPacketRunLength, packetCount, in tags);
     }
 
     internal static void RecordApplicationSendBatchStreams(QuicTlsRole role, int streamCount, bool combinedWrite)
@@ -734,7 +736,7 @@ internal static class QuicMetrics
         TagList tags = default;
         tags.Add("role", GetRoleTag(role));
         tags.Add("batch_kind", combinedWrite ? "combined_write" : "single_write");
-        ApplicationSendBatchStreams.Record(streamCount, in tags);
+        QuicMetricDelivery.Record(ApplicationSendBatchStreams, streamCount, in tags);
     }
 
     internal static void RecordApplicationSendRecoveryFlush(
@@ -764,14 +766,14 @@ internal static class QuicMetrics
         tags.Add("outcome", FormatApplicationSendRecoveryFlushOutcome(outcome));
         tags.Add("blocked_reason", FormatSendPolicyBlockedReason(blockedReason));
 
-        ApplicationSendRecoveryFlushes.Add(1, in tags);
-        ApplicationSendRecoveryCongestionWindow.Record(ToInt64Saturating(snapshot.CongestionWindowBytes), in tags);
-        ApplicationSendRecoveryBytesInFlight.Record(ToInt64Saturating(snapshot.BytesInFlightBytes), in tags);
-        ApplicationSendRecoveryAvailableBytes.Record(ToInt64Saturating(ComputeAvailableSendBytes(snapshot)), in tags);
-        ApplicationSendRecoveryBudgetDatagrams.Record(Math.Max(0, budget.MaxDatagrams), in tags);
-        ApplicationSendRecoveryFlushedDatagrams.Record(Math.Max(0, flushedDatagrams), in tags);
-        ApplicationSendRecoveryQueueBefore.Record(Math.Max(0, queuedWritesBefore), in tags);
-        ApplicationSendRecoveryQueueAfter.Record(Math.Max(0, queuedWritesAfter), in tags);
+        QuicMetricDelivery.Add(ApplicationSendRecoveryFlushes, 1, in tags);
+        QuicMetricDelivery.Record(ApplicationSendRecoveryCongestionWindow, ToInt64Saturating(snapshot.CongestionWindowBytes), in tags);
+        QuicMetricDelivery.Record(ApplicationSendRecoveryBytesInFlight, ToInt64Saturating(snapshot.BytesInFlightBytes), in tags);
+        QuicMetricDelivery.Record(ApplicationSendRecoveryAvailableBytes, ToInt64Saturating(ComputeAvailableSendBytes(snapshot)), in tags);
+        QuicMetricDelivery.Record(ApplicationSendRecoveryBudgetDatagrams, Math.Max(0, budget.MaxDatagrams), in tags);
+        QuicMetricDelivery.Record(ApplicationSendRecoveryFlushedDatagrams, Math.Max(0, flushedDatagrams), in tags);
+        QuicMetricDelivery.Record(ApplicationSendRecoveryQueueBefore, Math.Max(0, queuedWritesBefore), in tags);
+        QuicMetricDelivery.Record(ApplicationSendRecoveryQueueAfter, Math.Max(0, queuedWritesAfter), in tags);
     }
 
     internal static string FormatApplicationSendRecoveryFlushOutcome(
@@ -818,8 +820,8 @@ internal static class QuicMetrics
         tags.Add("role", GetRoleTag(role));
         tags.Add("packet_kind", ackOnlyPacket ? "standalone" : "piggybacked");
         tags.Add("queued_application_data", queuedApplicationWrites > 0 ? "present" : "empty");
-        ApplicationAckSends.Add(1, in tags);
-        ApplicationAckQueuedWrites.Record(Math.Max(0, queuedApplicationWrites), in tags);
+        QuicMetricDelivery.Add(ApplicationAckSends, 1, in tags);
+        QuicMetricDelivery.Record(ApplicationAckQueuedWrites, Math.Max(0, queuedApplicationWrites), in tags);
     }
 
     internal static void RecordApplicationImmediateAckTrigger(
@@ -862,8 +864,8 @@ internal static class QuicMetrics
         tags.Add("role", GetRoleTag(role));
         tags.Add("trigger", FormatImmediateAckTrigger(trigger));
         tags.Add("packet_relation", packetRelation);
-        ApplicationImmediateAckTriggers.Add(1, in tags);
-        ApplicationImmediateAckPacketNumberDistance.Record(ToInt64Saturating(distance), in tags);
+        QuicMetricDelivery.Add(ApplicationImmediateAckTriggers, 1, in tags);
+        QuicMetricDelivery.Record(ApplicationImmediateAckPacketNumberDistance, ToInt64Saturating(distance), in tags);
     }
 
     internal static string FormatImmediateAckTrigger(QuicImmediateAckTrigger trigger)
@@ -920,7 +922,7 @@ internal static class QuicMetrics
 
         TagList tags = CreateRuntimeShardWorkItemTags(shardIndex, in workItem);
         tags.Add("flush_kind", flushKind);
-        RuntimeFollowOnFlushItems.Add(count, in tags);
+        QuicMetricDelivery.Add(RuntimeFollowOnFlushItems, count, in tags);
     }
 
     internal static void RecordRuntimePressureSnapshot(int shardIndex, QuicConnectionRuntime runtime)
@@ -969,7 +971,7 @@ internal static class QuicMetrics
         tags.Add(RuntimeShardIndexTagName, shardIndex);
         if (DelayedApplicationSends.Enabled)
         {
-            DelayedApplicationSends.Record(runtime.DelayedApplicationSendCount, in tags);
+            QuicMetricDelivery.Record(DelayedApplicationSends, runtime.DelayedApplicationSendCount, in tags);
         }
 
         if (applicationSendCauseRetentionEnabled)
@@ -981,12 +983,12 @@ internal static class QuicMetrics
             {
                 if (ApplicationSendRetainedBuffers.Enabled)
                 {
-                    ApplicationSendRetainedBuffers.Record(snapshot.RetainedBufferCount, in tags);
+                    QuicMetricDelivery.Record(ApplicationSendRetainedBuffers, snapshot.RetainedBufferCount, in tags);
                 }
 
                 if (ApplicationSendRetainedBytes.Enabled)
                 {
-                    ApplicationSendRetainedBytes.Record(snapshot.RetainedByteCount, in tags);
+                    QuicMetricDelivery.Record(ApplicationSendRetainedBytes, snapshot.RetainedByteCount, in tags);
                 }
             }
 
@@ -997,18 +999,18 @@ internal static class QuicMetrics
             QuicRetentionSnapshot snapshot = runtime.CaptureApplicationSendRetentionSnapshot();
             if (ApplicationSendRetainedBuffers.Enabled)
             {
-                ApplicationSendRetainedBuffers.Record(snapshot.RetainedBufferCount, in tags);
+                QuicMetricDelivery.Record(ApplicationSendRetainedBuffers, snapshot.RetainedBufferCount, in tags);
             }
 
             if (ApplicationSendRetainedBytes.Enabled)
             {
-                ApplicationSendRetainedBytes.Record(snapshot.RetainedByteCount, in tags);
+                QuicMetricDelivery.Record(ApplicationSendRetainedBytes, snapshot.RetainedByteCount, in tags);
             }
         }
 
         if (RetainedSentPackets.Enabled)
         {
-            RetainedSentPackets.Record(runtime.RetainedSentPacketCount, in tags);
+            QuicMetricDelivery.Record(RetainedSentPackets, runtime.RetainedSentPacketCount, in tags);
         }
 
         if (sentPacketRetentionEnabled && sentPacketNumberSpanEnabled)
@@ -1031,13 +1033,13 @@ internal static class QuicMetrics
             }
             else if (SentPacketStorageCapacity.Enabled)
             {
-                SentPacketStorageCapacity.Record(runtime.SentPacketStorageCapacity, in tags);
+                QuicMetricDelivery.Record(SentPacketStorageCapacity, runtime.SentPacketStorageCapacity, in tags);
             }
         }
 
         if (PendingRetransmissions.Enabled)
         {
-            PendingRetransmissions.Record(runtime.PendingRetransmissionCount, in tags);
+            QuicMetricDelivery.Record(PendingRetransmissions, runtime.PendingRetransmissionCount, in tags);
         }
 
         if (retransmissionRetentionEnabled)
@@ -1045,17 +1047,17 @@ internal static class QuicMetrics
             QuicRetentionSnapshot snapshot = runtime.CaptureRetransmissionRetentionSnapshot();
             if (PendingRetransmissionBuffers.Enabled)
             {
-                PendingRetransmissionBuffers.Record(snapshot.RetainedBufferCount, in tags);
+                QuicMetricDelivery.Record(PendingRetransmissionBuffers, snapshot.RetainedBufferCount, in tags);
             }
 
             if (PendingRetransmissionBytes.Enabled)
             {
-                PendingRetransmissionBytes.Record(snapshot.RetainedByteCount, in tags);
+                QuicMetricDelivery.Record(PendingRetransmissionBytes, snapshot.RetainedByteCount, in tags);
             }
 
             if (PendingRetransmissionOldestAge.Enabled && snapshot.OldestAgeMilliseconds.HasValue)
             {
-                PendingRetransmissionOldestAge.Record(snapshot.OldestAgeMilliseconds.Value, in tags);
+                QuicMetricDelivery.Record(PendingRetransmissionOldestAge, snapshot.OldestAgeMilliseconds.Value, in tags);
             }
         }
 
@@ -1064,22 +1066,22 @@ internal static class QuicMetrics
             QuicReceiveRetentionSnapshot snapshot = runtime.CaptureReceiveRetentionSnapshot();
             if (ReceiveRetainedBuffers.Enabled)
             {
-                ReceiveRetainedBuffers.Record(snapshot.RetainedBufferCount, in tags);
+                QuicMetricDelivery.Record(ReceiveRetainedBuffers, snapshot.RetainedBufferCount, in tags);
             }
 
             if (ReceiveRetainedBytes.Enabled)
             {
-                ReceiveRetainedBytes.Record(snapshot.RetainedBufferBytes, in tags);
+                QuicMetricDelivery.Record(ReceiveRetainedBytes, snapshot.RetainedBufferBytes, in tags);
             }
 
             if (ReceiveBufferedBytes.Enabled)
             {
-                ReceiveBufferedBytes.Record(snapshot.BufferedBytes, in tags);
+                QuicMetricDelivery.Record(ReceiveBufferedBytes, snapshot.BufferedBytes, in tags);
             }
 
             if (ReceiveBufferedStreams.Enabled)
             {
-                ReceiveBufferedStreams.Record(snapshot.BufferedStreamCount, in tags);
+                QuicMetricDelivery.Record(ReceiveBufferedStreams, snapshot.BufferedStreamCount, in tags);
             }
         }
     }
@@ -1094,13 +1096,13 @@ internal static class QuicMetrics
                 snapshot.GetPacketNumberSpace(QuicPacketNumberSpace.ApplicationData);
             if (applicationData.RetainedPacketCount > 0)
             {
-                SentPacketNumberSpan.Record((long)applicationData.PacketNumberSpan, in shardTags);
+                QuicMetricDelivery.Record(SentPacketNumberSpan, (long)applicationData.PacketNumberSpan, in shardTags);
             }
         }
 
         if (SentPacketStorageCapacity.Enabled)
         {
-            SentPacketStorageCapacity.Record(snapshot.Capacity, in shardTags);
+            QuicMetricDelivery.Record(SentPacketStorageCapacity, snapshot.Capacity, in shardTags);
         }
     }
 
@@ -1110,17 +1112,17 @@ internal static class QuicMetrics
     {
         if (RetainedSentPacketBuffers.Enabled)
         {
-            RetainedSentPacketBuffers.Record(snapshot.RetainedBufferCount, in shardTags);
+            QuicMetricDelivery.Record(RetainedSentPacketBuffers, snapshot.RetainedBufferCount, in shardTags);
         }
 
         if (RetainedSentPacketBytes.Enabled)
         {
-            RetainedSentPacketBytes.Record(snapshot.RetainedByteCount, in shardTags);
+            QuicMetricDelivery.Record(RetainedSentPacketBytes, snapshot.RetainedByteCount, in shardTags);
         }
 
         if (RetainedSentPacketOldestAge.Enabled && snapshot.OldestAgeMilliseconds.HasValue)
         {
-            RetainedSentPacketOldestAge.Record(snapshot.OldestAgeMilliseconds.Value, in shardTags);
+            QuicMetricDelivery.Record(RetainedSentPacketOldestAge, snapshot.OldestAgeMilliseconds.Value, in shardTags);
         }
     }
 
@@ -1147,17 +1149,17 @@ internal static class QuicMetrics
         tags.Add(QueueCauseTagName, FormatApplicationSendQueueCause(queueCause));
         if (ApplicationSendCauseRetainedBuffers.Enabled)
         {
-            ApplicationSendCauseRetainedBuffers.Record(snapshot.RetainedBufferCount, in tags);
+            QuicMetricDelivery.Record(ApplicationSendCauseRetainedBuffers, snapshot.RetainedBufferCount, in tags);
         }
 
         if (ApplicationSendCauseRetainedBytes.Enabled)
         {
-            ApplicationSendCauseRetainedBytes.Record(snapshot.RetainedByteCount, in tags);
+            QuicMetricDelivery.Record(ApplicationSendCauseRetainedBytes, snapshot.RetainedByteCount, in tags);
         }
 
         if (ApplicationSendCauseOldestAge.Enabled && snapshot.OldestAgeMilliseconds.HasValue)
         {
-            ApplicationSendCauseOldestAge.Record(snapshot.OldestAgeMilliseconds.Value, in tags);
+            QuicMetricDelivery.Record(ApplicationSendCauseOldestAge, snapshot.OldestAgeMilliseconds.Value, in tags);
         }
     }
 
@@ -1189,7 +1191,7 @@ internal static class QuicMetrics
         tags.Add("role", GetRoleTag(role));
         tags.Add("action", actionKind == QuicConnectionStreamActionKind.Finish ? "finish" : "write");
         tags.Add("outcome", outcome);
-        StreamWriteCompletion.Record(Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds, in tags);
+        QuicMetricDelivery.Record(StreamWriteCompletion, Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds, in tags);
     }
 
     private static TagList CreateRuntimeShardWorkItemTags(

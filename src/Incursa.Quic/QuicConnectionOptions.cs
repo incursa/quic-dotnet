@@ -19,6 +19,7 @@ public abstract class QuicConnectionOptions
     private static readonly TimeSpan DefaultHandshakeTimeout = TimeSpan.FromSeconds(10);
 
     private QuicReceiveWindowSizes initialReceiveWindowSizes = new();
+    private TimeSpan keepAliveInterval;
     private int maxDatagramFrameSize;
     private int maxInboundDatagramQueueSize;
 
@@ -131,13 +132,28 @@ public abstract class QuicConnectionOptions
     }
 
     /// <summary>
-    /// Gets or sets the keep-alive interval.
+    /// Gets or sets the inactivity interval before sending a keep-alive PING.
     /// </summary>
     /// <remarks>
     /// Keep-alive traffic is only a liveness aid for an established connection. It is separate from session
     /// resumption and does not make replay-sensitive 0-RTT application data safe.
     /// </remarks>
-    public TimeSpan KeepAliveInterval { get; set; }
+    /// <value>Zero or <see cref="Timeout.InfiniteTimeSpan"/> disables keep-alive. Positive intervals
+    /// below one millisecond are scheduled at one millisecond.</value>
+    /// <exception cref="ArgumentOutOfRangeException">The interval is negative and is not infinite.</exception>
+    public TimeSpan KeepAliveInterval
+    {
+        get => keepAliveInterval;
+        set
+        {
+            if (value < TimeSpan.Zero && value != Timeout.InfiniteTimeSpan)
+            {
+                throw new ArgumentOutOfRangeException(nameof(value));
+            }
+
+            keepAliveInterval = value;
+        }
+    }
 
     /// <summary>
     /// Gets or sets the maximum number of inbound bidirectional streams.

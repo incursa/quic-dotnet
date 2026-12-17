@@ -348,6 +348,7 @@ internal sealed partial class QuicConnectionRuntime
                 break;
 
             case QuicTlsUpdateKind.FatalAlert:
+            case QuicTlsUpdateKind.ProhibitedCertificateRequest:
                 stateChanged |= HandleFatalTlsSignal(
                     tlsStateUpdatedEvent.ObservedAtTicks,
                     tlsState.FatalAlertCode ?? QuicTransportErrorCode.ProtocolViolation,
@@ -2372,6 +2373,7 @@ internal sealed partial class QuicConnectionRuntime
         // Only a fresh, successfully processed packet counts as peer activity.
         ulong receivedAtMicros = GetElapsedMicros(nowTicks);
         idleTimeoutState?.RecordPeerPacketProcessed(receivedAtMicros);
+        DeferKeepAlive(nowTicks);
         QuicImmediateAckTrigger immediateAckTrigger = sendRuntime.FlowController.RecordIncomingPacket(
             packetNumberSpace,
             packetNumber,
@@ -3028,10 +3030,7 @@ internal sealed partial class QuicConnectionRuntime
             isProbePacket: probePacket,
             packetProtectionLevel: encryptionLevel);
 
-        if (idleTimeoutState is not null)
-        {
-            idleTimeoutState.RecordAckElicitingPacketSent(sentAtMicros);
-        }
+        RecordAckElicitingActivity(sentAtMicros);
     }
 
     private bool HandleAckDelayTimerExpired(long nowTicks, ref QuicConnectionEffectAccumulator effects)

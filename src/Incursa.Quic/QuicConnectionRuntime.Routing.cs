@@ -616,6 +616,7 @@ internal sealed partial class QuicConnectionRuntime
         QuicConnectionLocalCloseRequestedEvent localCloseRequestedEvent,
         long nowTicks)
     {
+        using var measurements = QuicMetricDelivery.Enter(this);
         if (phase is QuicConnectionPhase.Closing or QuicConnectionPhase.Draining or QuicConnectionPhase.Discarded)
         {
             return default;
@@ -711,6 +712,7 @@ internal sealed partial class QuicConnectionRuntime
         in QuicConnectionTransitionResult result,
         bool includeReply)
     {
+        using var measurements = QuicMetricDelivery.Enter(this);
         QuicPendingPeerClose pending = result.PendingPeerClose
             ?? throw new InvalidOperationException("No peer close is pending.");
         QuicConnectionEffectAccumulator effects = result.PendingEffects;
@@ -979,7 +981,7 @@ internal sealed partial class QuicConnectionRuntime
 
         if (timerExpiredEvent.TimerKind is QuicConnectionTimerKind.Recovery or QuicConnectionTimerKind.AckDelay
             or QuicConnectionTimerKind.ApplicationSendDelay or QuicConnectionTimerKind.PathValidation
-            or QuicConnectionTimerKind.FlowControlBlocked
+            or QuicConnectionTimerKind.FlowControlBlocked or QuicConnectionTimerKind.KeepAlive
             && TimerState.GetDueTicks(timerExpiredEvent.TimerKind) is long dueTicks && nowTicks < dueTicks)
         {
             return false;
@@ -1010,6 +1012,8 @@ internal sealed partial class QuicConnectionRuntime
 
                 AppendLifecycleTimerEffects(ref effects);
                 return true;
+            case QuicConnectionTimerKind.KeepAlive:
+                return HandleKeepAliveExpired(nowTicks, ref effects);
             case QuicConnectionTimerKind.FlowControlBlocked:
                 if (!CanSendOrdinaryPackets)
                 {

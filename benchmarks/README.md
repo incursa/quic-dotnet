@@ -23,6 +23,8 @@ sender-adjacent stream state, and send-priority ordering:
 - `QuicPathSelectionBenchmarks` measures non-probing packet selection across reordered protected traffic.
 - `QuicStreamMemoryBenchmarks` compares submission of array slices and caller-managed stream memory.
 - `QuicObserverBenchmarks` covers diagnostic and capacity effect production before consumer dispatch.
+- `QuicTlsClientSignatureBenchmarks` exercises managed ClientHello encoding and RSA server proof verification with and without an initial certificate request.
+- `QuicMetricDeliveryBenchmarks` measures the producer with and without an application send histogram subscription.
 - `QuicBlockedNoticeBenchmarks` exercises reminder scheduling under repeated flow control feedback.
 - `QuicMigratedDeliveryBenchmarks` measures repair queue migration with exact probes and late receipts.
 - `QuicPacketDeliveryBenchmarks` exercises late acknowledgment, repair cancellation and outstanding copies.

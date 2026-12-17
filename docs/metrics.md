@@ -8,6 +8,12 @@ Incursa exposes standard `System.Diagnostics.Metrics` instruments. The library d
 
 These metrics are diagnostic signals for live behavior and operational visibility. They are not benchmark results and should not be used as a substitute for the BenchmarkDotNet suites under `benchmarks/`.
 
+## Delivery during connection processing
+
+Counter updates and histogram samples recorded while a connection applies a transition reach listeners asynchronously after reduction. A connection queues individual values with their tags and delivers each batch in order. A listener can observe a sample after the connection closes. Wait for the observation when testing a listener. A listener exception cannot interrupt the connection or prevent delivery of later samples.
+
+Each connection retains at most 1,024 samples across active, queued and partially built batches. While that limit is reached, the connection drops new samples. The cumulative observable counter `incursa.quic.runtime.measurements.omitted` reports the number dropped across connections in measurements. Treat deltas and histogram distributions as incomplete when it increases. Instruments recorded outside connection reduction use ordinary synchronous delivery.
+
 ## Meters
 
 - `Incursa.Quic`

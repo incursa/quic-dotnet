@@ -1,0 +1,42 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-SERVER-SIGNATURE-0001",
+  "artifact_type": "work_item",
+  "title": "Client verification of TLS server signatures",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0661",
+    "REQ-QUIC-CRT-0662",
+    "REQ-QUIC-CRT-0663",
+    "REQ-QUIC-CRT-0664",
+    "REQ-QUIC-CRT-0665",
+    "REQ-QUIC-CRT-0666",
+    "REQ-QUIC-CRT-0667",
+    "REQ-QUIC-CRT-0668",
+    "REQ-QUIC-CRT-0669",
+    "REQ-QUIC-CRT-0670",
+    "REQ-QUIC-CRT-0671",
+    "REQ-QUIC-CRT-0672",
+    "REQ-QUIC-CRT-0694"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-SERVER-SIGNATURE",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-SERVER-SIGNATURE-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-SERVER-SIGNATURE-0001"
+  ],
+  "summary": "Client verification of TLS server signatures",
+  "planned_changes": "Authenticate RSA and ECDSA server keys with the negotiated TLS 1.3 handshake proof and retain the independent certificate trust decision.",
+  "verification_plan": "Run REQ_QUIC_CRT_0661, the ECDSA client and server handshake suites and the TLS signature benchmarks. Check a managed client against a native TLS peer.",
+  "out_of_scope": [
+    "Managed server RSA signing",
+    "RSA client credentials",
+    "Additional cipher suites"
+  ]
+}

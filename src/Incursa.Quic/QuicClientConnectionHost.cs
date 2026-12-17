@@ -100,6 +100,7 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
                 diagnosticsSink,
                 tlsKeyLogSecretObserver,
                 applicationDatagramBatchPolicy);
+        runtime.ConfigureKeepAlive(settings.Options.KeepAliveInterval);
         runtime.ConfigureAdaptiveRuntimePolicy(settings.Options);
         connection = new QuicConnection(runtime, settings.Options, this);
         handle = endpoint.AllocateConnectionHandle();

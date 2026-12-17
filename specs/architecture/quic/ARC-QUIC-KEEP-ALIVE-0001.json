@@ -1,0 +1,46 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-KEEP-ALIVE-0001",
+  "artifact_type": "architecture",
+  "title": "Established QUIC keep-alive",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0648",
+    "REQ-QUIC-CRT-0649",
+    "REQ-QUIC-CRT-0650",
+    "REQ-QUIC-CRT-0651",
+    "REQ-QUIC-CRT-0652",
+    "REQ-QUIC-CRT-0653",
+    "REQ-QUIC-CRT-0654",
+    "REQ-QUIC-CRT-0655",
+    "REQ-QUIC-CRT-0656",
+    "REQ-QUIC-CRT-0657",
+    "REQ-QUIC-CRT-0658",
+    "REQ-QUIC-CRT-0659",
+    "REQ-QUIC-CRT-0660"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-KEEP-ALIVE",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-API",
+    "SPEC-QUIC-RFC9000"
+  ],
+  "purpose": "Honor the interval chosen by each endpoint and maintain idle paths with a protected PING without overriding negotiated idle expiry.",
+  "design_summary": "Snapshot the option before processing the handshake. Use the generation-checked connection scheduler. Track the next eligible time separately from the negotiated idle deadline. Keep-alive uses the active path and ordinary 1-RTT protection, congestion and recovery accounting. Cancel on terminal transitions.",
+  "key_components": [
+    "QuicConnectionOptions",
+    "QuicClientConnectionHost",
+    "QuicListenerHost",
+    "QuicConnectionRuntime",
+    "QuicConnectionLifecycleTimerState"
+  ],
+  "edge_cases_and_constraints": [
+    "Disabled and invalid options",
+    "Unconfirmed handshake",
+    "Peer activity and outstanding ordinary packets",
+    "Late or repeated callbacks",
+    "Blocked path, close or concurrent idle expiry"
+  ]
+}

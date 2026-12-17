@@ -4296,7 +4296,8 @@ internal sealed partial class QuicConnectionRuntime
         out ReadOnlyMemory<byte> protectedPacket,
         out Exception? exception,
         byte[]? plaintextPayloadOwner = null,
-        QuicAckFrame? standaloneAck = null)
+        QuicAckFrame? standaloneAck = null,
+        bool keepAlive = false)
     {
         currentPath = default;
         updatedAmplificationState = default;
@@ -4350,6 +4351,18 @@ internal sealed partial class QuicConnectionRuntime
         }
 
         int packetPayloadLength = checked(payload.Length + piggybackedAckFramePayloadLength);
+        if (keepAlive)
+        {
+            ulong length = EstimateProtectedApplicationDataPacketLength(packetPayloadLength);
+            if (!currentPath.MaximumDatagramSizeState.CanSend(length)
+                || !currentPath.AmplificationState.TryConsumeSendBudget(checked((int)length), out _))
+            {
+                piggybackedAckFrame?.Dispose();
+                exception = new InvalidOperationException(amplificationFailureMessage);
+                return false;
+            }
+        }
+
         if (!TryPreflightApplicationDataCongestionBudget(
                 packetPayloadLength,
                 ackOnlyPacket,
@@ -4481,7 +4494,7 @@ internal sealed partial class QuicConnectionRuntime
                 protectedPacket,
                 ackEliciting: !ackOnlyPacket,
                 ackOnlyPacket: ackOnlyPacket,
-                retransmittable: !ackOnlyPacket,
+                retransmittable: !ackOnlyPacket && !keepAlive,
                 probePacket: probePacket,
                 streamId: null,
                 streamIds: streamIds,
@@ -6897,10 +6910,7 @@ internal sealed partial class QuicConnectionRuntime
             packetProtectionLevel: QuicTlsEncryptionLevel.OneRtt,
             oneRttKeyPhase: tlsState.CurrentOneRttKeyPhase);
 
-        if (idleTimeoutState is not null)
-        {
-            idleTimeoutState.RecordAckElicitingPacketSent(sentAtMicros);
-        }
+        RecordAckElicitingActivity(sentAtMicros);
     }
 
     private void TrackRetransmissionPlanSent(
@@ -6952,10 +6962,7 @@ internal sealed partial class QuicConnectionRuntime
                 ? tlsState.CurrentOneRttKeyPhase
                 : null);
 
-        if (idleTimeoutState is not null)
-        {
-            idleTimeoutState.RecordAckElicitingPacketSent(sentAtMicros);
-        }
+        RecordAckElicitingActivity(sentAtMicros);
 
         if (diagnosticsEnabled)
         {
@@ -7135,9 +7142,9 @@ internal sealed partial class QuicConnectionRuntime
             recoveryStateStartedTimestamp);
 
         long idleStateStartedTimestamp = QuicMetrics.GetApplicationSendPhaseStartTimestamp();
-        if (ackEliciting && idleTimeoutState is not null)
+        if (ackEliciting)
         {
-            idleTimeoutState.RecordAckElicitingPacketSent(GetElapsedMicros(lastTransitionTicks));
+            RecordAckElicitingActivity(GetElapsedMicros(lastTransitionTicks));
         }
         QuicMetrics.RecordApplicationSendPhaseTime(
             tlsState.Role,
@@ -7190,10 +7197,7 @@ internal sealed partial class QuicConnectionRuntime
             isProbePacket: probePacket,
             packetProtectionLevel: encryptionLevel);
 
-        if (idleTimeoutState is not null)
-        {
-            idleTimeoutState.RecordAckElicitingPacketSent(GetElapsedMicros(lastTransitionTicks));
-        }
+        RecordAckElicitingActivity(GetElapsedMicros(lastTransitionTicks));
     }
 
     private bool TryBuildOutboundStreamPayload(
