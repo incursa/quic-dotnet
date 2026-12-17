@@ -1,0 +1,43 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-WRITE-CLAIM-0001",
+  "artifact_type": "verification",
+  "title": "Ownership of pending QUIC stream writes",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0695",
+    "REQ-QUIC-CRT-0696",
+    "REQ-QUIC-CRT-0697",
+    "REQ-QUIC-CRT-0698",
+    "REQ-QUIC-CRT-0699",
+    "REQ-QUIC-CRT-0700",
+    "REQ-QUIC-CRT-0701",
+    "REQ-QUIC-CRT-0702",
+    "REQ-QUIC-CRT-0703",
+    "REQ-QUIC-CRT-0704",
+    "REQ-QUIC-CRT-0705",
+    "REQ-QUIC-CRT-0706",
+    "REQ-QUIC-CRT-0707"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-WRITE-CLAIM",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-WRITE-CLAIM-0001",
+    "WI-QUIC-WRITE-CLAIM-0001"
+  ],
+  "scope": "Ownership of pending QUIC stream writes",
+  "verification_method": "Run REQ_QUIC_CRT_0695 in Release with the non-performance correctness suite. Exercise QuicStreamWriteOwnershipBenchmarks in dry mode for implementation coverage.",
+  "procedure": [
+    "Hold the stream bookkeeping monitor while the reducer selects a write. Check that another producer can cancel a separate request and register a replacement. Repeat with blocked retries.",
+    "Drive first selection, backpressure, cancellation, terminal cleanup and post failure at controlled boundaries. Check exactly one result and no gate held during completion.",
+    "Replay stale events and mix retry, cancellation and credit in seeded orders. Verify byte counts, final size, callback count and release after completion consumption."
+  ],
+  "expected_result": "Each live request has one owner. Rejected events have no stream effects. Incomplete work is retried or settled once without holding the request gate during stream processing.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0695.cs",
+    "benchmarks/QuicStreamWriteOwnershipBenchmarks.cs"
+  ],
+  "status_summary": "The Release tests pause the owner at initial and retry selection. Other producers can register or cancel writes without waiting on stream reservation. Cancellation, post rejection, pool reuse and terminal cleanup produce one outcome in controlled and seeded orderings. The benchmark dry run exercises the implementation without establishing performance."
+}

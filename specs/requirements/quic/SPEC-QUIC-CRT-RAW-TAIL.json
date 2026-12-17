@@ -1,0 +1,234 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-RAW-TAIL",
+  "artifact_type": "specification",
+  "title": "Contiguous raw STREAM ranges at a packet boundary",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-RAW-TAIL-0001",
+    "WI-QUIC-RAW-TAIL-0001",
+    "VER-QUIC-RAW-TAIL-0001"
+  ],
+  "capability": "raw-tail",
+  "purpose": "Use space in an outgoing STREAM frame for the next already queued bytes without waiting for another write or altering ACK policy.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0738",
+      "title": "Contiguous raw bytes in one STREAM frame",
+      "statement": "When the default application send planner can fit a nonfinal raw range and part of the next contiguous raw range of the same stream and priority, it MUST select the largest fitting prefix of the second range unless a policy restricts the packet to one source.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RAW-TAIL-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RAW-TAIL-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RAW-TAIL-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-STAGE1-SEND-PATH.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0738.cs::Contiguous"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0738",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0739",
+      "title": "No skipping or crossing queue boundaries",
+      "statement": "A raw STREAM join MUST NOT cross a stream, priority, offset discontinuity, FIN or formatted entry, or skip the next queued entry.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RAW-TAIL-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RAW-TAIL-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RAW-TAIL-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-STAGE1-SEND-PATH.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0738.cs::Isolation"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0739",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0740",
+      "title": "Single-entry packet policy",
+      "statement": "A single-entry batch policy MUST suppress the addition of bytes from a second raw queue entry.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RAW-TAIL-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RAW-TAIL-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RAW-TAIL-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-STAGE1-SEND-PATH.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0738.cs::Single"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0740",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0741",
+      "title": "Payload bound across variable-length fields",
+      "statement": "The length of a joined STREAM frame MUST respect the current payload budget including the encoded stream ID, initial offset and combined length.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RAW-TAIL-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RAW-TAIL-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RAW-TAIL-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-STAGE1-SEND-PATH.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0738.cs::Budget"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0741",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0742",
+      "title": "Retained suffix after partial use",
+      "statement": "After a protected join consumes only a prefix of the next raw entry, the queue MUST retain its unsent bytes in the original buffer at the advanced stream offset.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RAW-TAIL-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RAW-TAIL-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RAW-TAIL-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-STAGE1-SEND-PATH.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0738.cs::Residual"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0742",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0743",
+      "title": "FIN follows the final byte of a joined range",
+      "statement": "A joined STREAM frame MUST carry FIN if and only if the second entry is final and the frame consumes its last byte.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RAW-TAIL-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RAW-TAIL-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RAW-TAIL-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-STAGE1-SEND-PATH.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0738.cs::Final"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0743",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0744",
+      "title": "Failed protection retains both ranges",
+      "statement": "If packet protection or send accounting rejects a planned join, the queue MUST preserve both source buffers and offsets for retry.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RAW-TAIL-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RAW-TAIL-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RAW-TAIL-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-STAGE1-SEND-PATH.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0738.cs::Unsent"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0744",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0745",
+      "title": "Delivery across multiple raw joins",
+      "statement": "For successive joins and fragments of contiguous raw ranges, the decoded frames MUST reconstruct the source once in order with no extra flow-control charge.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RAW-TAIL-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RAW-TAIL-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RAW-TAIL-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-STAGE1-SEND-PATH.json"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0738.cs::Delivery"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0745",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

@@ -27,10 +27,17 @@ Use this map when changing connection transitions. The contracts in [SPEC-QUIC-C
 
 | Coordination point | Contention to exercise |
 | --- | --- |
-| `pendingStreamActionRequestsGate` | Producers register writes and cancellation can remove them. The owner admits retries and settles completions. Check cancellation against selection, credit updates, large write continuation and final completion. |
+| `pendingStreamActionRequestsGate` | Producers register and cancel pending writes. The reducer [claims an exact request](../../specs/verification/quic/VER-QUIC-WRITE-CLAIM-0001.json) under this gate and releases it before stream reservation, packet work, dispatch or completion. On a partial admission, check terminal state and cancellation under the gate before making the remainder visible. Select retry IDs in order and claim each separately. |
 | `QuicConnectionStreamState` | The facade reads buffered bytes and the owner receives data and reserves credit. Account for the shared monitor on read, reservation, reset and reclamation. A detached buffer removes a callback, while the monitor still coordinates both sides. |
 | `scheduledFlowControlCreditGate` and `scheduledPeerStreamCapacityReleaseGate` | Reader progress and stream disposal coalesce credit and capacity notifications with the consumer. Check an update during drain and a failed post. |
 | Stream observer directory, read signal and write gate | Follow registration, notification, cancellation and disposal. Check asynchronous continuations, including a stream already waiting for data at shutdown. |
 | Placement evidence and send policy | Inspect `connectionShardPlacementEvidenceGate`, policy snapshots and application batch policy synchronization with the enabled options. Distinguish producer-only serialization from a gate acquired by the reader. |
+
+### Following a write across path changes
+
+1. Inspect the stream bookkeeping monitor separately from the request gate. [Reserve a credited prefix](../../specs/verification/quic/VER-QUIC-CREDIT-PROGRESS-0001.json) and advance both the stream and connection totals exactly once. Leave FIN with the final byte.
+2. A locally queued prefix can still make progress. [Check for queued data in the blocked scope](../../specs/verification/quic/VER-QUIC-QUEUED-NOTICES-0001.json) before signaling the peer. Keep an earlier reminder deadline and let peer credit wake the writer.
+3. At packet selection, [combine adjacent raw ranges](../../specs/verification/quic/VER-QUIC-RAW-TAIL-0001.json) only when ordering, policy and the current payload budget permit it. Preserve both queue entries until protection and accounting accept the packet. A join creates one new range before the first transmission.
+4. [Exercise concurrent final writes](../../specs/verification/quic/VER-QUIC-MIGRATED-WRITES-0001.json) across promotion and fallback. Check each stream's final offset and delivery separately, including cancellation, an ACK for the old path and close.
 
 For each gate, identify the acquiring threads, the data protected, nested calls and any consumer callback before release. Record proof for each contract in its owning verification artifact. Keep cross-cutting decisions in the [requirements ledger](../../specs/requirements/quic/REQUIREMENT-GAPS.md).

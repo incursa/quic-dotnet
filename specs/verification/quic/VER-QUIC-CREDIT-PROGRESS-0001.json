@@ -1,0 +1,43 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-CREDIT-PROGRESS-0001",
+  "artifact_type": "verification",
+  "title": "Flow control progress for large QUIC writes",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0708",
+    "REQ-QUIC-CRT-0709",
+    "REQ-QUIC-CRT-0710",
+    "REQ-QUIC-CRT-0711",
+    "REQ-QUIC-CRT-0712",
+    "REQ-QUIC-CRT-0713",
+    "REQ-QUIC-CRT-0714",
+    "REQ-QUIC-CRT-0715",
+    "REQ-QUIC-CRT-0716",
+    "REQ-QUIC-CRT-0717",
+    "REQ-QUIC-CRT-0718",
+    "REQ-QUIC-CRT-0719"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-CREDIT-PROGRESS",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-CREDIT-PROGRESS-0001",
+    "WI-QUIC-CREDIT-PROGRESS-0001"
+  ],
+  "scope": "Flow control progress for large QUIC writes",
+  "verification_method": "Run REQ_QUIC_CRT_0708 in Release with the non-performance correctness suite. Exercise QuicStreamWriteOwnershipBenchmarks in dry mode for implementation coverage.",
+  "procedure": [
+    "Exercise both large write paths with one byte of credit, irregular grants, equal limits, stale grants and FIN. Check stream and connection totals at each boundary.",
+    "Observe STREAM_DATA_BLOCKED and DATA_BLOCKED on protected packets at zero credit. Check final offsets on reassembly and cancellation after a prefix.",
+    "Compare the source with all committed bytes under seeded independent stream and connection credit updates. Repeat the large write with a short final chunk."
+  ],
+  "expected_result": "An unfinished large write advances by its available prefix, retries its exact suffix and reserves each byte once. A blocked notice names the exhausted limit. The final size never includes uncommitted bytes.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0708.cs",
+    "tests/Incursa.Quic.Tests/QuicConnectionRuntimeWriteRequestCancellationTests.cs",
+    "benchmarks/QuicStreamWriteOwnershipBenchmarks.cs"
+  ],
+  "status_summary": "Both large write paths use available credit without charging a suffix early. Protected-frame checks and seeded grant sequences verify exact prefixes, final offsets, cancellation and independent stream and connection totals. Short and segmented requests keep all-or-wait semantics. The benchmark dry run exercises the implementation without establishing performance."
+}

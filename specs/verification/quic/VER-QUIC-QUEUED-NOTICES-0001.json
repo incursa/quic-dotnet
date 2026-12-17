@@ -1,0 +1,38 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-QUEUED-NOTICES-0001",
+  "artifact_type": "verification",
+  "title": "Blocking notices behind queued stream data",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0720",
+    "REQ-QUIC-CRT-0721",
+    "REQ-QUIC-CRT-0722",
+    "REQ-QUIC-CRT-0723",
+    "REQ-QUIC-CRT-0724",
+    "REQ-QUIC-CRT-0725",
+    "REQ-QUIC-CRT-0726",
+    "REQ-QUIC-CRT-0727"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-QUEUED-NOTICES",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-QUEUED-NOTICES-0001",
+    "WI-QUIC-QUEUED-NOTICES-0001"
+  ],
+  "scope": "Blocking notices behind queued stream data",
+  "verification_method": "Run REQ_QUIC_CRT_0720 in Release with the non-performance correctness suite. Exercise QuicStreamWriteOwnershipBenchmarks in dry mode for implementation coverage.",
+  "procedure": [
+    "Queue stream data behind the application send delay. Submit another write at each flow-control limit and inspect actual protected packets and timer effects.",
+    "Mix same-stream and unrelated writes, expired timers, late credit, blocked retries and cancellation. Assert that stale timers never revive a request.",
+    "Run concurrent native loopback transfers on a fixed path, after failed validation and across partial loss. Count small packets by leading frame separately from end-to-end delivery."
+  ],
+  "expected_result": "Reservation alone does not elicit a blocked notice while data in that scope awaits dispatch. A pending writer can progress without a new application post.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0720.cs",
+    "benchmarks/QuicStreamWriteOwnershipBenchmarks.cs"
+  ],
+  "status_summary": "The Release suite verifies scope-specific suppression, retained deadlines, unrelated stream progress, cancellation and early wakeup. Concurrent native loopback transfers delivered all bytes and FINs on fixed, failed-validation and partially lossy paths. No small STREAM_DATA_BLOCKED packet appeared in the ten runs per scenario. These frame samples do not establish throughput. The benchmark dry run exercises the implementation without establishing performance."
+}

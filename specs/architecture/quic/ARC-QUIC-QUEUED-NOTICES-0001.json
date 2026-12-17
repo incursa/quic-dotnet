@@ -1,0 +1,36 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-QUEUED-NOTICES-0001",
+  "artifact_type": "architecture",
+  "title": "Blocking notices behind queued stream data",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0720",
+    "REQ-QUIC-CRT-0721",
+    "REQ-QUIC-CRT-0722",
+    "REQ-QUIC-CRT-0723",
+    "REQ-QUIC-CRT-0724",
+    "REQ-QUIC-CRT-0725",
+    "REQ-QUIC-CRT-0726",
+    "REQ-QUIC-CRT-0727"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-QUEUED-NOTICES",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Defer peer flow control notices for locally queued data and preserve an independent opportunity to reconsider pending writes.",
+  "design_summary": "When no recovery flight is active, consult the application send queue for the exhausted scope. Recheck deferred notices using the shared flow control deadline. A fragment that consumes the last usable byte returns the suffix to the credit retry set without an immediate extra dispatcher post.",
+  "key_components": [
+    "QuicApplicationSendQueue",
+    "QuicConnectionRuntime.Streams",
+    "QuicConnectionLifecycleTimerState"
+  ],
+  "edge_cases_and_constraints": [
+    "Isolate unrelated stream credit",
+    "Keep a retry deadline",
+    "Retire a deferred notice",
+    "Avoid an empty admission turn"
+  ]
+}

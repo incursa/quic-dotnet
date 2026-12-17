@@ -581,7 +581,8 @@ internal sealed class QuicConnectionStreamState
         out QuicDataBlockedFrame dataBlockedFrame,
         out QuicStreamDataBlockedFrame streamDataBlockedFrame,
         out QuicTransportErrorCode errorCode,
-        out bool blockedByStream)
+        out bool blockedByStream,
+        bool allowPartial = false)
     {
         lock (syncRoot)
         {
@@ -634,6 +635,22 @@ internal sealed class QuicConnectionStreamState
 
             QuicConnectionStreamSendStateSnapshot sendStateBeforeWrite = CaptureSendState(streamIdValue, state);
             ulong writeOffset = state.HighestSentOffset;
+            if (allowPartial && length > 0)
+            {
+                // Choose and reserve the same prefix under the stream monitor. With no
+                // credit, ask for one byte so the normal check identifies the exhausted limit.
+                ulong streamCredit = state.SendLimit > writeOffset ? state.SendLimit - writeOffset : 0;
+                ulong connectionCredit = ConnectionSendLimit > connectionAccountedBytesSent
+                    ? ConnectionSendLimit - connectionAccountedBytesSent
+                    : 0;
+                ulong available = Math.Min(streamCredit, connectionCredit);
+                if (available < (ulong)length)
+                {
+                    length = (int)Math.Max(1UL, available);
+                    fin = false;
+                }
+            }
+
             if (!TryReserveSendCapacityCore(
                     state,
                     streamIdValue,
@@ -652,7 +669,8 @@ internal sealed class QuicConnectionStreamState
 
             preparation = new QuicConnectionStreamWritePreparation(
                 writeOffset,
-                sendStateBeforeWrite);
+                sendStateBeforeWrite,
+                length);
             return QuicConnectionStreamWritePreparationStatus.Reserved;
         }
     }
@@ -2837,7 +2855,8 @@ internal readonly record struct QuicPeerStreamCapacityStateSnapshot(
 
 internal readonly record struct QuicConnectionStreamWritePreparation(
     ulong WriteOffset,
-    QuicConnectionStreamSendStateSnapshot SendStateBeforeWrite);
+    QuicConnectionStreamSendStateSnapshot SendStateBeforeWrite,
+    int ReservedLength);
 
 internal enum QuicConnectionStreamWritePreparationStatus
 {

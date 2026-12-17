@@ -1,0 +1,38 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-RAW-TAIL-0001",
+  "artifact_type": "verification",
+  "title": "Contiguous raw STREAM ranges at a packet boundary",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0738",
+    "REQ-QUIC-CRT-0739",
+    "REQ-QUIC-CRT-0740",
+    "REQ-QUIC-CRT-0741",
+    "REQ-QUIC-CRT-0742",
+    "REQ-QUIC-CRT-0743",
+    "REQ-QUIC-CRT-0744",
+    "REQ-QUIC-CRT-0745"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RAW-TAIL",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-RAW-TAIL-0001",
+    "WI-QUIC-RAW-TAIL-0001"
+  ],
+  "scope": "Contiguous raw STREAM ranges at a packet boundary",
+  "verification_method": "Run REQ_QUIC_CRT_0738 in Release with the non-performance correctness suite. Exercise QuicStreamWriteOwnershipBenchmarks in dry mode for implementation coverage.",
+  "procedure": [
+    "Exercise consecutive and discontiguous entries, stream identity and priority changes, FIN, single-entry policy and protection failure.",
+    "Vary stream, offset, encoded length and payload budgets with a seeded boundary sweep and compare against the encoded length of the next possible byte.",
+    "Open the resulting protected packets, reassemble the original bytes, check the sole FIN, and inspect the queue after partial consumption and exhaustion."
+  ],
+  "expected_result": "Only adjacent raw data on the same stream and priority is joined. The packet fits the budget, each source byte is sent once, and FIN follows the final byte. Failure preserves both owners.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0738.cs",
+    "benchmarks/QuicStreamWriteOwnershipBenchmarks.cs"
+  ],
+  "status_summary": "A seeded size sweep checks maximal prefixes at integer boundaries. The Release tests inspect protected frames, retained buffer identity and offsets, failure before transmission, final size, ordered reconstruction and single-source policy. Concurrent native transfers completed across fixed, failed-validation and partially lossy paths. The benchmark dry run exercises the implementation without establishing performance."
+}
