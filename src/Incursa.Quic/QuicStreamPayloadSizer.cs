@@ -141,10 +141,17 @@ internal static class QuicStreamPayloadSizer
         QuicStreamFrame frame,
         int maximumPayloadBytes,
         out int fragmentDataLength)
+        => TryGetFragmentDataLength(frame, frame.StreamDataLength, maximumPayloadBytes, out fragmentDataLength);
+
+    internal static bool TryGetFragmentDataLength(
+        QuicStreamFrame frame,
+        int availableLength,
+        int maximumPayloadBytes,
+        out int fragmentDataLength)
     {
         fragmentDataLength = default;
 
-        if (maximumPayloadBytes <= 0)
+        if (maximumPayloadBytes <= 0 || availableLength < 0)
         {
             return false;
         }
@@ -154,16 +161,16 @@ internal static class QuicStreamPayloadSizer
                 fragmentFrameType,
                 frame.StreamId.Value,
                 frame.Offset,
-                frame.StreamDataLength,
+                availableLength,
                 out int fullFrameLength)
             && fullFrameLength <= maximumPayloadBytes)
         {
-            fragmentDataLength = frame.StreamDataLength;
+            fragmentDataLength = availableLength;
             return true;
         }
 
         int low = 1;
-        int high = frame.StreamDataLength - 1;
+        int high = availableLength - 1;
         int best = 0;
 
         while (low <= high)

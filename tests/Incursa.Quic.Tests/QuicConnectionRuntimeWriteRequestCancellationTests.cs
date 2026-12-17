@@ -260,10 +260,21 @@ public sealed class QuicConnectionRuntimeWriteRequestCancellationTests
         await cancellation.CancelAsync();
         await Assert.ThrowsAsync<OperationCanceledException>(() => oversizedWrite);
 
+        var state = runtime.StreamRegistry.Bookkeeping;
+        Assert.True(state.TryGetStreamSnapshot(streamId.Value, out var prefix));
+        Assert.True(prefix.UniqueBytesSent > 0);
+        Assert.Equal(prefix.SendLimit, prefix.UniqueBytesSent);
+        Assert.False(prefix.HasFinalSize);
+        Assert.Empty(postedWrites);
+        _ = QuicStreamLifecycleTestSupport.Receive(
+            runtime, QuicStreamLifecycleTestSupport.Credit(streamId.Value, prefix.SendLimit + 1));
+        Assert.Equal(prefix.UniqueBytesSent, state.ConnectionUniqueBytesSent);
+
         ValueTask followupWrite = stream.WriteAsync(new byte[] { 0x42 });
         Assert.Single(postedWrites);
         _ = runtime.Transition(postedWrites.Dequeue());
-        await followupWrite;
+        await followupWrite.AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(prefix.UniqueBytesSent + 1, state.ConnectionUniqueBytesSent);
     }
 
     [Fact]

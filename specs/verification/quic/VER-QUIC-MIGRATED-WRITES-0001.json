@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-MIGRATED-WRITES-0001",
+  "artifact_type": "verification",
+  "title": "Overlapping stream writes through QUIC path changes",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0728",
+    "REQ-QUIC-CRT-0729",
+    "REQ-QUIC-CRT-0730",
+    "REQ-QUIC-CRT-0731",
+    "REQ-QUIC-CRT-0732",
+    "REQ-QUIC-CRT-0733",
+    "REQ-QUIC-CRT-0734",
+    "REQ-QUIC-CRT-0735",
+    "REQ-QUIC-CRT-0736",
+    "REQ-QUIC-CRT-0737"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-MIGRATED-WRITES",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-MIGRATED-WRITES-0001",
+    "WI-QUIC-MIGRATED-WRITES-0001"
+  ],
+  "scope": "Overlapping stream writes through QUIC path changes",
+  "verification_method": "Run REQ_QUIC_CRT_0728 in Release with the non-performance correctness suite. Exercise QuicStreamWriteOwnershipBenchmarks in dry mode for implementation coverage.",
+  "procedure": [
+    "Keep two streams waiting for independent final writes with the connection credit exhausted. Validate or abandon the candidate. Inject credit for one stream at a time and check the protected sends and FIN.",
+    "Deliver pre-migration ACKs before or after selective grants. Check delivery, recovered flight, offsets, canceled writes and both origins of connection close.",
+    "Vary failed validation, promotion, late ACK, credit order and cancellation under a seeded schedule. Check connection credit against the sum of committed per-stream offsets."
+  ],
+  "expected_result": "Only credited live writers progress. FIN and delivery match each stream independently. Failed candidates retain the original route and late acknowledgments cannot release extra credit.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0728.cs",
+    "benchmarks/QuicStreamWriteOwnershipBenchmarks.cs"
+  ],
+  "status_summary": "Two outstanding final writes were exercised through path promotion and validation failure. Protected sends, cancellation, old-path acknowledgments, terminal events and seeded credit permutations preserved per-stream delivery and connection accounting. Concurrent native transfers also completed on both fallback and partial-loss routes. The benchmark dry run exercises the implementation without establishing performance."
+}

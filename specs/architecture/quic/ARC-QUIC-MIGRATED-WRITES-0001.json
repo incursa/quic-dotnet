@@ -1,0 +1,39 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-MIGRATED-WRITES-0001",
+  "artifact_type": "architecture",
+  "title": "Overlapping stream writes through QUIC path changes",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0728",
+    "REQ-QUIC-CRT-0729",
+    "REQ-QUIC-CRT-0730",
+    "REQ-QUIC-CRT-0731",
+    "REQ-QUIC-CRT-0732",
+    "REQ-QUIC-CRT-0733",
+    "REQ-QUIC-CRT-0734",
+    "REQ-QUIC-CRT-0735",
+    "REQ-QUIC-CRT-0736",
+    "REQ-QUIC-CRT-0737"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-MIGRATED-WRITES",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Maintain independent send progress, acknowledgments and completion on streams that are waiting for credit when the peer moves or returns to a validated path.",
+  "design_summary": "Keep write requests and byte offsets scoped to streams on the connection. Move packet accounting and retained data with the active path. Recheck both limits for each live writer before reserving a suffix. Credit and completion belong to their original streams even when packets are repaired.",
+  "key_components": [
+    "QuicConnectionRuntime.Paths",
+    "QuicConnectionRuntime.Streams",
+    "QuicConnectionSendRuntime",
+    "QuicConnectionStreamState"
+  ],
+  "edge_cases_and_constraints": [
+    "Route pending writes after failed validation",
+    "Do not transfer stream credit",
+    "Cancel one waiter independently",
+    "Close while writers await credit"
+  ]
+}

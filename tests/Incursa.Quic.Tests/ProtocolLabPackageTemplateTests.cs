@@ -470,7 +470,7 @@ public sealed class ProtocolLabPackageTemplateTests
             "?? TryPostLocalApiEvent(",
             runtimeStreams);
         Assert.Contains(
-            "StreamId: completion.StreamId",
+            "StreamId: continuation.StreamId",
             runtimeStreams);
         Assert.Contains("QUIC_APPLICATION_SEND_TURN_POLICY_JSON=", rawQuicServer);
         Assert.Contains("QUIC_APPLICATION_SEND_TURN_POLICY_CONTRACT=", rawQuicServer);

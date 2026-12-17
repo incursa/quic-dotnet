@@ -115,6 +115,7 @@ internal sealed partial class QuicConnectionRuntime :
     private long lastRuntimePressureSnapshotTimestamp;
     private int runtimePressureSnapshotSkippedWorkItems;
     private readonly object pendingStreamActionRequestsGate = new();
+    private Exception? streamActionTerminalException;
     private int hasIssuedApplicationDataWrite;
     private int receiveCreditPolicyMode = UnconfiguredReceiveCreditPolicyMode;
     private int applicationSendTurnPolicyMode = UnconfiguredApplicationSendTurnPolicyMode;
@@ -513,10 +514,15 @@ internal sealed partial class QuicConnectionRuntime :
             ReadOnlyMemory<byte> streamData,
             in QuicOversizedWriteAdmissionResolution resolution)
         {
+            ConfigureLargeWriteChunk(streamData);
+            ConfigureOversizedWriteAdmissionEvidence(in resolution);
+        }
+
+        internal void ConfigureLargeWriteChunk(ReadOnlyMemory<byte> streamData)
+        {
             oversizedWrite = true;
             oversizedStreamData = streamData;
             oversizedStreamDataOffset = 0;
-            ConfigureOversizedWriteAdmissionEvidence(in resolution);
         }
 
         internal void ConfigureOversizedWriteAdmissionEvidence(
@@ -663,6 +669,10 @@ internal sealed partial class QuicConnectionRuntime :
                     ownedData.Length);
             }
         }
+
+        internal bool IsQueuedForWriteRetry => queuedForWriteRetry;
+
+        internal CancellationToken RequestCancellation => cancellationRegistration.Token;
 
         internal bool TryMarkQueuedForWriteRetry()
         {
@@ -1276,7 +1286,8 @@ internal sealed partial class QuicConnectionRuntime :
     {
         lock (pendingStreamActionRequestsGate)
         {
-            return pendingStreamActionRequests.TryAdd(requestId, completionSource);
+            return streamActionTerminalException is null && !IsDisposed
+                && pendingStreamActionRequests.TryAdd(requestId, completionSource);
         }
     }
 
@@ -5986,7 +5997,7 @@ internal sealed partial class QuicConnectionRuntime :
         bool suppressTerminalException,
         Action<bool>? completionAction,
         CancellationToken cancellationToken,
-        bool suppressOversizedAdmissionEvidence = false)
+        bool isLargeWriteChunk = false)
         => WriteStreamAsyncCore(
             streamId,
             buffer,
@@ -5995,7 +6006,7 @@ internal sealed partial class QuicConnectionRuntime :
             suppressTerminalException,
             completionAction,
             cancellationToken,
-            suppressOversizedAdmissionEvidence);
+            isLargeWriteChunk);
 
     private ValueTask<bool> WriteStreamAsyncCore(
         ulong streamId,
@@ -6005,7 +6016,7 @@ internal sealed partial class QuicConnectionRuntime :
         bool suppressTerminalException,
         Action<bool>? completionAction,
         CancellationToken cancellationToken,
-        bool suppressOversizedAdmissionEvidence = false)
+        bool isLargeWriteChunk = false)
     {
         ThrowIfDisposed();
 
@@ -6060,7 +6071,7 @@ internal sealed partial class QuicConnectionRuntime :
                     : AwaitTryWriteStreamResultAndCompleteAsync(chunkWriteTask, completionAction);
             }
         }
-        else if (!suppressOversizedAdmissionEvidence
+        else if (!isLargeWriteChunk
             && oversizedWriteAdmissionEvidenceSink is not null
             && OversizedWriteAdmissionObservationMode
                 != QuicOversizedWriteAdmissionObservationMode.Disabled
@@ -6089,6 +6100,11 @@ internal sealed partial class QuicConnectionRuntime :
             completion.ConfigureOversizedStreamData(
                 buffer,
                 in oversizedWriteAdmission);
+        }
+        else if (isLargeWriteChunk)
+        {
+            // Sequential writes retain one submitted chunk, even when a grant admits only a prefix.
+            completion.ConfigureLargeWriteChunk(buffer);
         }
         else if (!isOversizedWrite
             && oversizedWriteAdmission.Observation.LogicalWriteSequence != 0)
@@ -6196,7 +6212,7 @@ internal sealed partial class QuicConnectionRuntime :
                         suppressTerminalException,
                         completionAction: null,
                         cancellationToken,
-                        suppressOversizedAdmissionEvidence: true)
+                        isLargeWriteChunk: true)
                     .ConfigureAwait(false))
                 {
                     completed = false;

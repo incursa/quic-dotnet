@@ -1,0 +1,369 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-WRITE-CLAIM",
+  "artifact_type": "specification",
+  "title": "Ownership of pending QUIC stream writes",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-WRITE-CLAIM-0001",
+    "WI-QUIC-WRITE-CLAIM-0001",
+    "VER-QUIC-WRITE-CLAIM-0001"
+  ],
+  "capability": "write-claim",
+  "purpose": "Let producers submit and cancel independently while the connection owner processes an admitted write. Keep request identity, retry ordering and buffer lifetime stable across handoffs.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0695",
+      "title": "Match a pending send event",
+      "statement": "The connection MUST ignore a stream send event whose stream identifier or write versus finish action differs from the registered request.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0695.cs::Identity"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0695",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0696",
+      "title": "Exclusive write selection",
+      "statement": "While the reducer owns a write, a second delivery of its event MUST NOT reserve additional stream credit.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0695.cs::Exclusive"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0696",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0697",
+      "title": "Independent producer progress",
+      "statement": "A producer MUST be able to register or cancel another stream request while an admitted write waits for stream bookkeeping.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0695.cs::Independent"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0697",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0698",
+      "title": "Independent retry progress",
+      "statement": "The reducer MUST release the pending request gate before preparing each write selected from a retry batch.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0695.cs::RetryGate"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0698",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0699",
+      "title": "Cancellation before selection",
+      "statement": "Cancellation before selection MUST leave the stream offset and final size unchanged when the stale event arrives.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0695.cs::Before"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0699",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0700",
+      "title": "Cancellation after successful admission",
+      "statement": "A successful final admission MUST complete the write successfully even if its cancellation token was signaled during that admission.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0695.cs::Committed"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0700",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0701",
+      "title": "Cancellation while preparing a blocked write",
+      "statement": "A write that becomes blocked after its token was canceled during admission MUST settle as canceled instead of waiting for peer credit.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0695.cs::Blocked"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0701",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0702",
+      "title": "Cancellation before a continuation",
+      "statement": "A canceled unfinished write MUST NOT publish another admission turn after the reducer observes cancellation at handoff.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0695.cs::Handoff"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0702",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0703",
+      "title": "Terminal cleanup during admission",
+      "statement": "A claimed write that still needs credit when terminal cleanup has run MUST settle with the terminal outcome without rejoining the retry queue.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0695.cs::Terminal"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0703",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0704",
+      "title": "Completion outside the directory gate",
+      "statement": "The connection MUST release the pending request gate before invoking the completion action for a successful or failed write.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0695.cs::Completion"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0704",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0705",
+      "title": "Failed continuation dispatch",
+      "statement": "A rejected continuation post MUST fault the still-pending write once without removing another request.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0695.cs::PostFailure"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0705",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0706",
+      "title": "Recycled completion identity",
+      "statement": "A stale continuation MUST NOT use data or completion actions from a subsequently pooled and reused request.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0695.cs::Recycle"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0706",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0707",
+      "title": "Retry and cancellation ordering",
+      "statement": "Across reorderings of credit, cancellation and stale events, a pending write MUST publish exactly one terminal outcome to its completion observer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-CLAIM-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-CLAIM-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-CLAIM-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/docs/testing/connection-owner-map.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0695.cs::Orders"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0707",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

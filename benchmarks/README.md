@@ -15,6 +15,7 @@ sender-adjacent stream state, and send-priority ordering:
 - `QuicEndpointBindingBenchmarks` covers registration, retirement and path changes on a shared endpoint.
 - `QuicApplicationFrameTypeBenchmarks` measures classification of 1-RTT frame types and full-width decoding for errors.
 - `QuicCertificatePolicyBenchmarks` measures one-shot certificate decisions and cancellation independently of platform chain building.
+- `QuicStreamWriteOwnershipBenchmarks` measures registration and cancellation, full and partial reservations, contiguous raw range sizing, and stream-scoped notice checks.
 - `QuicStreamDeliveryBenchmarks` measures ordered and FIN-first delivery, retirement, abandoned reads and delayed reset handling.
 - `QuicPeerStreamOpeningBenchmarks` exercises sequential and sparse openings, peer reset before data and lookups of implicitly opened streams.
 - `QuicStreamControlRuntimeBenchmarks` measures peer credit before data, first reset serialization and delayed stop replay.

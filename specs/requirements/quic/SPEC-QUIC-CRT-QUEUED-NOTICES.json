@@ -1,0 +1,242 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-QUEUED-NOTICES",
+  "artifact_type": "specification",
+  "title": "Blocking notices behind queued stream data",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-QUEUED-NOTICES-0001",
+    "WI-QUIC-QUEUED-NOTICES-0001",
+    "VER-QUIC-QUEUED-NOTICES-0001"
+  ],
+  "capability": "queued-notices",
+  "purpose": "Defer peer flow control notices for locally queued data and preserve an independent opportunity to reconsider pending writes.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0720",
+      "title": "Defer a premature stream notice",
+      "statement": "A sender MUST defer a new STREAM_DATA_BLOCKED notice while unsent application bytes of that stream remain in its send queue.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-BLOCKED-CADENCE.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0720.cs::StreamQueue"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0720",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0721",
+      "title": "Defer a premature connection notice",
+      "statement": "A sender MUST defer a new DATA_BLOCKED notice while reserved application bytes remain queued for the connection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-BLOCKED-CADENCE.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0720.cs::ConnectionQueue"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0721",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0722",
+      "title": "Isolate unrelated stream credit",
+      "statement": "Queued application data on an unrelated stream alone MUST NOT suppress an eligible STREAM_DATA_BLOCKED notice.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-BLOCKED-CADENCE.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0720.cs::Other"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0722",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0723",
+      "title": "Keep a retry deadline",
+      "statement": "When local queuing alone defers a blocking notice, the owner MUST retain a flow control recheck no later than one current probe timeout after deferral.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-BLOCKED-CADENCE.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0720.cs::Deadline"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0723",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0724",
+      "title": "Preserve an earlier recheck",
+      "statement": "Repeated deferrals MUST NOT move an already armed earlier flow control deadline later.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-BLOCKED-CADENCE.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0720.cs::Earliest"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0724",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0725",
+      "title": "Retire a deferred notice",
+      "statement": "Cancellation of a queued credit waiter MUST prevent its deferred timer from producing a notice for that waiter.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-BLOCKED-CADENCE.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0720.cs::Cancel"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0725",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0726",
+      "title": "Avoid an empty admission turn",
+      "statement": "After consuming all available credit in a partial fragment, the sender MUST park its remaining bytes for retry without posting an immediate continuation that cannot reserve data.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-BLOCKED-CADENCE.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0720.cs::NoPost"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0726",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0727",
+      "title": "Honor incoming credit during deferral",
+      "statement": "An increased peer limit MUST allow an eligible queued waiter to resume before its deferred reminder deadline.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-QUEUED-NOTICES-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-BLOCKED-CADENCE.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0720.cs::Resume"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0727",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

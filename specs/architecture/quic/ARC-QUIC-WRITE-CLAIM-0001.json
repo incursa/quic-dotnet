@@ -1,0 +1,44 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-WRITE-CLAIM-0001",
+  "artifact_type": "architecture",
+  "title": "Ownership of pending QUIC stream writes",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0695",
+    "REQ-QUIC-CRT-0696",
+    "REQ-QUIC-CRT-0697",
+    "REQ-QUIC-CRT-0698",
+    "REQ-QUIC-CRT-0699",
+    "REQ-QUIC-CRT-0700",
+    "REQ-QUIC-CRT-0701",
+    "REQ-QUIC-CRT-0702",
+    "REQ-QUIC-CRT-0703",
+    "REQ-QUIC-CRT-0704",
+    "REQ-QUIC-CRT-0705",
+    "REQ-QUIC-CRT-0706",
+    "REQ-QUIC-CRT-0707"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-WRITE-CLAIM",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Let producers submit and cancel independently while the connection owner processes an admitted write. Keep request identity, retry ordering and buffer lifetime stable across handoffs.",
+  "design_summary": "Remove a matching request from the pending directory under its gate. Perform stream admission and completion outside the gate. Republish unfinished work only after checking cancellation and terminal state under the gate. Snapshot continuation data before publication so a recycled completion cannot supply a later post.",
+  "key_components": [
+    "QuicConnectionRuntime",
+    "StreamActionRequestCompletionSource",
+    "QuicConnectionRuntime.Streams"
+  ],
+  "edge_cases_and_constraints": [
+    "Exclusive write selection",
+    "Independent producer progress",
+    "Independent retry progress",
+    "Cancellation while preparing a blocked write",
+    "Cancellation before a continuation",
+    "Terminal cleanup during admission",
+    "Failed continuation dispatch"
+  ]
+}

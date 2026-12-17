@@ -1,0 +1,39 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-RAW-TAIL-0001",
+  "artifact_type": "architecture",
+  "title": "Contiguous raw STREAM ranges at a packet boundary",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0738",
+    "REQ-QUIC-CRT-0739",
+    "REQ-QUIC-CRT-0740",
+    "REQ-QUIC-CRT-0741",
+    "REQ-QUIC-CRT-0742",
+    "REQ-QUIC-CRT-0743",
+    "REQ-QUIC-CRT-0744",
+    "REQ-QUIC-CRT-0745"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RAW-TAIL",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Use space in an outgoing STREAM frame for the next already queued bytes without waiting for another write or altering ACK policy.",
+  "design_summary": "The connection owner examines the first two scheduler entries only after a default single raw range fits. Size a single STREAM frame from the first offset. Respect single-source policy and copy the second range only up to the selected budget. Commit both cursor changes only after the frame is protected and accounted.",
+  "key_components": [
+    "QuicApplicationSendScheduler",
+    "QuicStreamPayloadSizer",
+    "QuicConnectionRuntime.Streams",
+    "QuicApplicationSendQueue"
+  ],
+  "edge_cases_and_constraints": [
+    "No skipping or crossing queue boundaries",
+    "Payload bound across variable-length fields",
+    "Retained suffix after partial use",
+    "FIN follows the final byte of a joined range",
+    "Failed protection retains both ranges",
+    "Delivery across multiple raw joins"
+  ]
+}

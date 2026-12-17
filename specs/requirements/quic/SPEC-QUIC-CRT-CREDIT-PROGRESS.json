@@ -1,0 +1,366 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-CREDIT-PROGRESS",
+  "artifact_type": "specification",
+  "title": "Flow control progress for large QUIC writes",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-CREDIT-PROGRESS-0001",
+    "WI-QUIC-CREDIT-PROGRESS-0001",
+    "VER-QUIC-CREDIT-PROGRESS-0001"
+  ],
+  "capability": "credit-progress",
+  "purpose": "Use the available peer credit for bounded parts of a large logical write, including the last part. Preserve the caller contract on small writes and segmented submissions.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0708",
+      "title": "Use stream credit for a large write",
+      "statement": "When connection credit is sufficient, a large logical write MUST advance by the smaller of its next chunk and the positive remaining stream credit.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-CREDIT.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0708.cs::StreamPrefix"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0708",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0709",
+      "title": "Use remaining connection credit",
+      "statement": "A large write MUST cap each stream reservation at the connection credit remaining after other streams have reserved their bytes.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-CREDIT.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0708.cs::ConnectionPrefix"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0709",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0710",
+      "title": "Hold FIN until the last byte",
+      "statement": "An admission that accepts only a prefix of a final chunk MUST leave the send final size unset until the last byte is admitted.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-CREDIT.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0708.cs::Final"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0710",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0711",
+      "title": "Report the exhausted scope",
+      "statement": "When connection credit is exhausted but stream credit remains, a blocked large write MUST identify the connection limit in its blocking notice.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-CREDIT.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0708.cs::Limit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0711",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0712",
+      "title": "Wait for positive credit",
+      "statement": "A large write with no available credit MUST remain pending without reserving a byte or completing its writable side.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-CREDIT.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0708.cs::Zero"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0712",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0713",
+      "title": "Ignore repeated credit grants",
+      "statement": "Replaying a limit at or below the accepted limit MUST NOT advance a pending suffix a second time.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-CREDIT.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0708.cs::Stale"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0713",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0714",
+      "title": "Cancel the uncommitted suffix",
+      "statement": "After cancellation following a partial reservation, subsequent grants MUST NOT reserve any of the canceled suffix.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-CREDIT.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0708.cs::Cancel"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0714",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0715",
+      "title": "Resume at the accepted offset",
+      "statement": "A new write after cancellation of a large write MUST start at the end of its committed prefix.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-CREDIT.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0708.cs::Follow"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0715",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0716",
+      "title": "Preserve bounded submission semantics",
+      "statement": "An ordinary single-chunk or segmented submission that exceeds remaining credit MUST retain its all-or-wait reservation semantics.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-CREDIT.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0708.cs::Small"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0716",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0717",
+      "title": "Reject invalid fragment lengths",
+      "statement": "A negative fragment length MUST fail without consuming stream or connection credit.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-CREDIT.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0708.cs::Boundary"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0717",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0718",
+      "title": "Preserve the multiplexed cursor",
+      "statement": "A multiplexed admission turn MUST resume at the exact offset reached by a prior credit-limited fragment.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-CREDIT.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0708.cs::Multiplex"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0718",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0719",
+      "title": "Account for independent credit updates",
+      "statement": "For arbitrary interleavings of increasing and stale stream and connection limits, committed bytes of a large write MUST form a contiguous prefix of the source charged exactly once.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CREDIT-PROGRESS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/c80d48eb8879e67a5acedab38a36ef257c31f91f/specs/requirements/quic/SPEC-QUIC-CRT-CREDIT.json",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.1",
+          "https://www.rfc-editor.org/rfc/rfc9000#section-4.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0708.cs::Grants"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0719",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}
