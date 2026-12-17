@@ -148,6 +148,9 @@ public sealed class REQ_QUIC_RFC9000_0177
             openPacket.Key.PacketNumberSpace,
             openPacket.Key.PacketNumber,
             handshakeConfirmed: true));
+        // Exhaust the available credit so a public write cannot queue a sendable prefix.
+        Assert.True(runtime.StreamRegistry.Bookkeeping.TryReserveSendCapacity(
+            (ulong)stream.Id, 0, 8, false, out _, out _, out _));
         outboundEffects.Clear();
 
         byte[] payload = new byte[100];
@@ -219,6 +222,9 @@ public sealed class REQ_QUIC_RFC9000_0177
             openPacket.Key.PacketNumberSpace,
             openPacket.Key.PacketNumber,
             handshakeConfirmed: true));
+        // Exhaust the available credit so a public write cannot queue a sendable prefix.
+        Assert.True(runtime.StreamRegistry.Bookkeeping.TryReserveSendCapacity(
+            (ulong)stream.Id, 0, 1, false, out _, out _, out _));
         outboundEffects.Clear();
 
         byte[] payload = new byte[2];
@@ -284,6 +290,9 @@ public sealed class REQ_QUIC_RFC9000_0177
         AcknowledgeTrackedPackets(runtime);
 
         QuicStream stream = await runtime.OpenOutboundStreamAsync(QuicStreamType.Bidirectional);
+        // Exhaust the available credit so a public write cannot queue a sendable prefix.
+        Assert.True(runtime.StreamRegistry.Bookkeeping.TryReserveSendCapacity(
+            (ulong)stream.Id, 0, 8, false, out _, out _, out _));
         outboundEffects.Clear();
 
         byte[] payload = new byte[100];
@@ -314,6 +323,9 @@ public sealed class REQ_QUIC_RFC9000_0177
         AcknowledgeTrackedPackets(runtime);
 
         QuicStream stream = await runtime.OpenOutboundStreamAsync(QuicStreamType.Bidirectional);
+        // Exhaust the available credit so a public write cannot queue a sendable prefix.
+        Assert.True(runtime.StreamRegistry.Bookkeeping.TryReserveSendCapacity(
+            (ulong)stream.Id, 0, 1, false, out _, out _, out _));
         outboundEffects.Clear();
 
         byte[] payload = new byte[2];
