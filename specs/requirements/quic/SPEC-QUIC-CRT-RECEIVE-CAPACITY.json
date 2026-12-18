@@ -1,0 +1,276 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-RECEIVE-CAPACITY",
+  "artifact_type": "specification",
+  "title": "Size and account for buffered STREAM data",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-RECEIVE-CAPACITY-0001",
+    "WI-QUIC-RECEIVE-CAPACITY-0001",
+    "VER-QUIC-RECEIVE-CAPACITY-0001"
+  ],
+  "capability": "receive-capacity",
+  "purpose": "Describe the capacity requested for an uncovered range separately from the capacity retained from the pool and the number of unread bytes.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0927",
+      "title": "Size a terminal receive segment from its payload",
+      "statement": "For a new receive segment that ends at the validated stream final offset, the storage owner MUST request exactly the length of the uncovered data from the pool, including when an earlier FIN supplied that offset.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-CAPACITY-0001",
+          "VER-QUIC-CRT-0057"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8a3925bcd4d5f628a2dddc939cb140b73a62029b/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicStreamReceiveBufferTests.cs::TerminalTailDoesNotReserveUnusedContinuationCapacity",
+          "tests/Incursa.Quic.Tests/QuicStreamReceiveBufferTests.cs::KnownFinalSizeMakesReorderedTerminalDataUseExactCapacity",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0927.cs::CapacityBoundaries"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0927",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0928",
+      "title": "Reserve space for a nonterminal starting block",
+      "statement": "For a new nonterminal initial or noncontiguous receive segment of 1024 through 4095 bytes, the storage owner MUST request a 4096-byte block.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-CAPACITY-0001",
+          "VER-QUIC-CRT-0057"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8a3925bcd4d5f628a2dddc939cb140b73a62029b/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicStreamReceiveBufferTests.cs::NonTerminalReceiveSegmentRetainsCoalescingCapacity",
+          "tests/Incursa.Quic.Tests/QuicStreamReceiveBufferTests.cs::ReceiveRetentionSnapshotKeepsSparseBlocksSmallAndClearsPartiallyReadSpillOnReset",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0927.cs::CapacityBoundaries"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0928",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0929",
+      "title": "Size a nonterminal tail continuation",
+      "statement": "When a nonterminal append at the buffered tail needs a new segment of 1024 through 8191 bytes, the storage owner MUST request 8192 bytes for that continuation.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-CAPACITY-0001",
+          "VER-QUIC-CRT-0057"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8a3925bcd4d5f628a2dddc939cb140b73a62029b/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicStreamReceiveBufferTests.cs::ReceiveRetentionSnapshotUsesLargerContinuationBlocksForSustainedFrames",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0927.cs::CapacityBoundaries"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0929",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0930",
+      "title": "Preserve the request size outside coalescing ranges",
+      "statement": "For a new nonterminal receive segment below 1024 bytes or at least as large as its applicable block, the storage owner MUST request exactly the uncovered payload length.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8a3925bcd4d5f628a2dddc939cb140b73a62029b/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0927.cs::CapacityBoundaries"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0930",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0931",
+      "title": "Report actual retained receive storage",
+      "statement": "The connection receive snapshot MUST count each owned segment once and sum the physical capacities of its rented buffers, including segments beyond a gap.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8a3925bcd4d5f628a2dddc939cb140b73a62029b/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicStreamReceiveBufferTests.cs::ReceiveRetentionSnapshotTracksBufferCapacityAndUnreadBytes",
+          "tests/Incursa.Quic.Tests/QuicStreamReceiveBufferTests.cs::ReceiveRetentionSnapshotKeepsSparseBlocksSmallAndClearsPartiallyReadSpillOnReset",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0927.cs::CapacityBoundaries"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0931",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0932",
+      "title": "Count unread data once per offset",
+      "statement": "The receive snapshot MUST count each retained unread byte only once per stream offset, including after duplicate and overlapping frame delivery.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8a3925bcd4d5f628a2dddc939cb140b73a62029b/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicStreamReceiveBufferTests.cs::ReceiveRetentionSnapshotTracksMultipleStreamsWithoutDoubleCountingDuplicates",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0927.cs::DuplicateTailRetainsOnlyNewData"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0932",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0933",
+      "title": "Account for partially consumed segments",
+      "statement": "A partial read that leaves a segment buffered MUST reduce the unread count by the delivered length while retaining the segment's entire rented capacity.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8a3925bcd4d5f628a2dddc939cb140b73a62029b/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicStreamReceiveBufferTests.cs::ReceiveRetentionSnapshotTracksBufferCapacityAndUnreadBytes",
+          "tests/Incursa.Quic.Tests/QuicStreamReceiveBufferTests.cs::ReceiveRetentionSnapshotKeepsSparseBlocksSmallAndClearsPartiallyReadSpillOnReset"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0933",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0934",
+      "title": "Count streams with retained data",
+      "statement": "The receive snapshot MUST count exactly the streams with at least one retained unread byte, including streams with only out-of-order bytes.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8a3925bcd4d5f628a2dddc939cb140b73a62029b/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicStreamReceiveBufferTests.cs::ReceiveRetentionSnapshotTracksMultipleStreamsWithoutDoubleCountingDuplicates",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0927.cs::OutOfOrderStreamIsRetainedUntilReset"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0934",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0935",
+      "title": "Release the affected stream's receive storage",
+      "statement": "A completed peer reset MUST remove the affected stream's receive segments and their capacities from the connection snapshot without releasing another stream's storage.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-RECEIVE-CAPACITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8a3925bcd4d5f628a2dddc939cb140b73a62029b/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicStreamReceiveBufferTests.cs::ReceiveRetentionSnapshotTracksMultipleStreamsWithoutDoubleCountingDuplicates",
+          "tests/Incursa.Quic.Tests/QuicStreamReceiveBufferTests.cs::ReceiveRetentionSnapshotKeepsSparseBlocksSmallAndClearsPartiallyReadSpillOnReset",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0927.cs::OutOfOrderStreamIsRetainedUntilReset"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0935",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

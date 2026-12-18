@@ -6,7 +6,10 @@ namespace Incursa.Quic.Tests;
 public sealed class QuicStreamReceiveBufferTests
 {
     [Fact]
-    [Requirement("REQ-QUIC-CRT-0155")]
+    [Requirement("REQ-QUIC-CRT-0931")]
+    [Requirement("REQ-QUIC-CRT-0933")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
     public void ReceiveRetentionSnapshotTracksBufferCapacityAndUnreadBytes()
     {
         QuicConnectionStreamState state = CreateServerReceiveState();
@@ -43,7 +46,9 @@ public sealed class QuicStreamReceiveBufferTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-CRT-0155")]
+    [Requirement("REQ-QUIC-CRT-0928")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
     public void NonTerminalReceiveSegmentRetainsCoalescingCapacity()
     {
         QuicConnectionStreamState state = CreateServerReceiveState();
@@ -56,10 +61,16 @@ public sealed class QuicStreamReceiveBufferTests
         Assert.Equal(
             new QuicReceiveRetentionSnapshot(1, 4 * 1024, payload.Length, 1),
             state.CaptureReceiveRetentionSnapshot());
+        Assert.True(state.TryReadStreamData(0, new byte[payload.Length], out int read, out bool completed, out _, out _, out _));
+        Assert.Equal(payload.Length, read);
+        Assert.False(completed);
+        Assert.Equal(default, state.CaptureReceiveRetentionSnapshot());
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-CRT-0155")]
+    [Requirement("REQ-QUIC-CRT-0927")]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
     public void TerminalTailDoesNotReserveUnusedContinuationCapacity()
     {
         QuicConnectionStreamState state = CreateServerReceiveState(receiveLimit: 8 * 1024);
@@ -82,10 +93,18 @@ public sealed class QuicStreamReceiveBufferTests
                 BufferedBytes: first.Length + tail.Length,
                 BufferedStreamCount: 1),
             state.CaptureReceiveRetentionSnapshot());
+        byte[] delivered = new byte[first.Length + tail.Length];
+        Assert.True(state.TryReadStreamData(0, delivered, out int read, out bool completed, out _, out _, out _));
+        Assert.Equal(delivered.Length, read);
+        Assert.True(completed);
+        Assert.Equal(first.Concat(tail), delivered);
+        Assert.Equal(default, state.CaptureReceiveRetentionSnapshot());
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-CRT-0155")]
+    [Requirement("REQ-QUIC-CRT-0927")]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
     public void KnownFinalSizeMakesReorderedTerminalDataUseExactCapacity()
     {
         QuicConnectionStreamState state = CreateServerReceiveState();
@@ -121,7 +140,9 @@ public sealed class QuicStreamReceiveBufferTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-CRT-0155")]
+    [Requirement("REQ-QUIC-CRT-0929")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
     public void ReceiveRetentionSnapshotUsesLargerContinuationBlocksForSustainedFrames()
     {
         const int payloadLength = 64 * 1024;
@@ -167,7 +188,11 @@ public sealed class QuicStreamReceiveBufferTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-CRT-0155")]
+    [Requirement("REQ-QUIC-CRT-0932")]
+    [Requirement("REQ-QUIC-CRT-0934")]
+    [Requirement("REQ-QUIC-CRT-0935")]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
     public void ReceiveRetentionSnapshotTracksMultipleStreamsWithoutDoubleCountingDuplicates()
     {
         QuicConnectionStreamState state = CreateServerReceiveState();
@@ -209,7 +234,12 @@ public sealed class QuicStreamReceiveBufferTests
     }
 
     [Fact]
-    [Requirement("REQ-QUIC-CRT-0155")]
+    [Requirement("REQ-QUIC-CRT-0928")]
+    [Requirement("REQ-QUIC-CRT-0931")]
+    [Requirement("REQ-QUIC-CRT-0933")]
+    [Requirement("REQ-QUIC-CRT-0935")]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
     public void ReceiveRetentionSnapshotKeepsSparseBlocksSmallAndClearsPartiallyReadSpillOnReset()
     {
         QuicConnectionStreamState state = CreateServerReceiveState();

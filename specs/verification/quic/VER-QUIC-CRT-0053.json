@@ -17,6 +17,7 @@
     "src/Incursa.Quic/QuicMetrics.cs",
     "src/Incursa.Quic.Http3/Http3Metrics.cs",
     "tests/Incursa.Quic.Tests/MetricsTests.cs",
+    "tests/Incursa.Quic.Tests/ScaffoldTests.cs::MetricsGuideDescribesPublishedInstruments",
     "benchmarks/QuicDiagnosticsBenchmarks.cs",
     "docs/metrics.md",
     "dotnet test tests/Incursa.Quic.Tests/Incursa.Quic.Tests.csproj --filter FullyQualifiedName~MetricsTests",
@@ -28,6 +29,7 @@
     "git diff --check"
   ],
   "procedure": [
+    "Enumerate the instruments from both meters and check the name and instrument type of each row in the metrics guide.",
     "Run the focused metrics tests and confirm QUIC connection, stream, datagram, blocked, PTO, RTT, and HTTP/3 request measurements are observed.",
     "Confirm active connection and stream measurements include positive and negative deltas.",
     "Confirm tag keys and values remain bounded and do not include connection IDs, stream IDs, endpoints, peer addresses, paths, exception messages, or raw error text.",

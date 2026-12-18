@@ -1,0 +1,35 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-UDP-ERROR-METRICS-0001",
+  "artifact_type": "architecture",
+  "title": "Bound QUIC UDP error measurements",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0936",
+    "REQ-QUIC-CRT-0937",
+    "REQ-QUIC-CRT-0938",
+    "REQ-QUIC-CRT-0939",
+    "REQ-QUIC-CRT-0940"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-UDP-ERROR-METRICS",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-CRT-EGRESS-FEEDBACK",
+    "SPEC-QUIC-CRT-METRIC-OWNER"
+  ],
+  "purpose": "Specify the dimensions emitted for local UDP errors, including message-size failures on a shared listener.",
+  "design_summary": "Return immediately when the error counter is disabled. When enabled, classify the host, direction and socket error before reporting the observation. Keep unrecognized numeric errors and arbitrary input strings out of measurements. Transport owners handle the failed send separately.",
+  "key_components": [
+    "QuicMetrics.RecordUdpError",
+    "QuicMetrics.NormalizeUdpDirection",
+    "QuicMetrics.NormalizeSocketError",
+    "QuicMetricDelivery"
+  ],
+  "edge_cases_and_constraints": [
+    "The direction fallback is unknown. The unrecognized error fallback is other.",
+    "Do not include endpoint addresses, connection or stream IDs, exception text or native codes.",
+    "A measurement made while the instrument is disabled does not become a later event."
+  ]
+}
