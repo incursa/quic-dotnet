@@ -48,7 +48,10 @@ public sealed class RFC9000_S10P3P1P2_StatelessResetCheck_DeferredFuzzClosure
             byte[] unassociatedFirstPacket = QuicStatelessResetRequirementTestData.FormatDatagram(
                 token,
                 QuicStatelessReset.MinimumDatagramLength + 16 + routeLength);
-            unassociatedFirstPacket[1] ^= 0x7F;
+            // A random reset prefix can match the registered route, especially a one-byte ID.
+            // Make the prefix agree through the penultimate byte and differ on the last.
+            routeConnectionId.CopyTo(unassociatedFirstPacket, 1);
+            unassociatedFirstPacket[routeLength] ^= 0x80;
 
             QuicConnectionIngressResult resetResult = endpoint.ReceiveDatagram(unassociatedFirstPacket, pathIdentity);
 

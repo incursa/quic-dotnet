@@ -196,6 +196,81 @@ public sealed class REQ_QUIC_CRT_0906
         }
     }
 
+    [Fact]
+    [Requirement("REQ-QUIC-CRT-0926")]
+    [Requirement("RFC9000-S14-2-P4-S1-R01")]
+    [Requirement("RFC9000-S14-2-P4-S2-R01")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
+    public void ClientMinimumInitialRejectionEndsEstablishment()
+    {
+        using var runtime = QuicS17P2P5P2TestSupport.CreateClientRuntime();
+        Assert.True(runtime.TryGetInitialOutboundPath(out var configured));
+        var premature = new QuicConnectionLocalDatagramSizeRejectedEvent(0, configured, 1200);
+        Assert.False(runtime.Transition(premature, 0).StateChanged);
+        var parameters = QuicLoopbackEstablishmentTestSupport.CreateSupportedTransportParameters(
+            QuicS17P2P5P2TestSupport.InitialSourceConnectionId);
+        var bootstrap = runtime.Transition(new QuicConnectionHandshakeBootstrapRequestedEvent(1, parameters), 1);
+        var initial = Assert.Single(bootstrap.Effects.OfType<QuicConnectionSendDatagramEffect>());
+        Assert.Equal(1200, initial.Datagram.Length);
+        Assert.Null(runtime.ActivePath);
+        const QuicConnectionTimerKind recovery = QuicConnectionTimerKind.Recovery;
+        long due = Assert.IsType<long>(runtime.TimerState.GetDueTicks(recovery));
+        var expiry = new QuicConnectionTimerExpiredEvent(due, recovery, runtime.TimerState.GetGeneration(recovery));
+        var rejection = new QuicConnectionLocalDatagramSizeRejectedEvent(2, initial.PathIdentity, initial.Datagram.Length);
+
+        var result = runtime.Transition(rejection, 2);
+        Assert.Equal(QuicConnectionPhase.Discarded, runtime.Phase);
+        var terminal = runtime.TerminalState!.Value;
+        Assert.Equal(QuicConnectionCloseOrigin.Local, terminal.Origin);
+        var error = Assert.IsType<QuicException>(QuicClientConnectionHost.MapTerminalState(terminal));
+        Assert.Equal(QuicError.TransportError, error.QuicError);
+        Assert.Equal((long)QuicTransportErrorCode.NoViablePath, error.TransportErrorCode);
+        Assert.Single(result.Effects.OfType<QuicConnectionDiscardConnectionStateEffect>());
+        Assert.Empty(result.Effects.OfType<QuicConnectionSendDatagramEffect>());
+        Assert.Null(runtime.TimerState.GetDueTicks(recovery));
+        Assert.False(runtime.Transition(rejection, 3).StateChanged);
+        Assert.Empty(runtime.Transition(expiry, due).Effects.OfType<QuicConnectionSendDatagramEffect>());
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-CRT-0926")]
+    [Requirement("REQ-QUIC-CRT-0907")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void BootstrapRejectionRequiresMatchingMinimumInitial()
+    {
+        using var runtime = QuicS17P2P5P2TestSupport.CreateBootstrappedClientRuntime();
+        Assert.True(runtime.TryGetInitialOutboundPath(out var path));
+        Assert.Null(runtime.ActivePath);
+        var deadline = runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.Recovery);
+        Assert.NotNull(deadline);
+        foreach (var target in new[]
+        {
+            path,
+            path with { LocalPort = 12346 },
+            path with { RemotePort = 444 },
+            path with { LocalAddress = "198.51.100.21" },
+            path with { RemoteAddress = "203.0.113.11" },
+        })
+        {
+            foreach (int length in new[] { int.MinValue, 0, 1, 1199, 1200, 1201, 1452, int.MaxValue })
+            {
+                if (target == path && length == 1200)
+                {
+                    continue;
+                }
+
+                var feedback = new QuicConnectionLocalDatagramSizeRejectedEvent(1, target, length);
+                Assert.False(runtime.Transition(feedback, 1).StateChanged);
+            }
+        }
+
+        Assert.Equal(QuicConnectionPhase.Establishing, runtime.Phase);
+        Assert.Null(runtime.TerminalState);
+        Assert.Equal(deadline, runtime.TimerState.GetDueTicks(QuicConnectionTimerKind.Recovery));
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(1199)]

@@ -20,7 +20,8 @@
     "REQ-QUIC-CRT-0910",
     "REQ-QUIC-CRT-0911",
     "REQ-QUIC-CRT-0912",
-    "REQ-QUIC-CRT-0913"
+    "REQ-QUIC-CRT-0913",
+    "REQ-QUIC-CRT-0926"
   ],
   "related_artifacts": [
     "SPEC-QUIC-CRT-EGRESS-FEEDBACK",
@@ -29,7 +30,7 @@
     "SPEC-QUIC-CRT-CONGESTION"
   ],
   "purpose": "Apply measured RTT to queued pacing and recover from local UDP size failures without disrupting unrelated connections or using IP fragmentation.",
-  "design_summary": "Read the recovery controller at refill time. Request IPv4 DF and the Linux IPv6 no-fragment option at socket setup. Pass individual message-size failures, including source-selected sends, through the existing connection dispatch route. Ignore feedback from before the current activation. An ordinary rejection above the base size selects a provisional base limit. Failure at the base size or below requires a validated alternative or termination. Retry a size-rejected segmented submission as individual datagrams before drawing a path-size conclusion.",
+  "design_summary": "Read the recovery controller at refill time. Request IPv4 DF and the Linux IPv6 no-fragment option at socket setup. Pass individual message-size failures, including source-selected sends, through the existing connection dispatch route. Ignore feedback from before the current activation. An ordinary rejection above the base size selects a provisional base limit. Failure at the base size or below requires a validated alternative or termination. Retry a size-rejected segmented submission as individual datagrams before drawing a path-size conclusion. Before a client learns an active path, match a rejected minimum-size Initial against the outbound address pair used for the handshake. Return the transport error through the existing connection attempt and cancel recovery.",
   "key_components": [
     "QuicConnectionEndpointHost",
     "QuicListenerHost",
@@ -53,6 +54,7 @@
     "Retire an unusable minimum-size path",
     "Preserve congestion state on a size reduction",
     "Confirm a segmented send rejection individually",
-    "Report the effective provisional size"
+    "Report the effective provisional size",
+    "A different address pair, a larger Initial or a timeout alone cannot prove that the configured client path rejects a 1200-byte UDP payload."
   ]
 }

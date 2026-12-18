@@ -20,7 +20,8 @@
     "REQ-QUIC-CRT-0910",
     "REQ-QUIC-CRT-0911",
     "REQ-QUIC-CRT-0912",
-    "REQ-QUIC-CRT-0913"
+    "REQ-QUIC-CRT-0913",
+    "REQ-QUIC-CRT-0926"
   ],
   "related_artifacts": [
     "SPEC-QUIC-CRT-EGRESS-FEEDBACK",
@@ -35,9 +36,10 @@
   "procedure": [
     "Deliver protected ACKs at multiple RTTs. Drain the burst allowance and fire the resulting send timer immediately before and at eligibility.",
     "Read back the no-fragment option on both hosts. Exercise closed sockets, wildcard send errors, aggregate submission failures and unrelated errors. Validate Linux IP fragmentation and reassembly counter deltas on a constrained link.",
-    "Reject a discovery probe and then an ordinary datagram. Check connection isolation, per-send metrics, path identity, stale feedback, congestion and FIN delivery. Generate size and identity combinations. Reject the minimum with and without a validated alternate path."
+    "Reject a discovery probe and then an ordinary datagram. Check connection isolation, per-send metrics, path identity, stale feedback, congestion and FIN delivery. Generate size and identity combinations. Reject the minimum with and without a validated alternate path.",
+    "Generate the client Initial before receiving a peer packet. Reject it locally for size and check the establishment error, discard and recovery timer. Vary the address pair and length. On IPv4, compare cold and established routes with MTUs of 1228 and 1227 bytes."
   ],
-  "expected_result": "Queued sends use measured recovery timing. Explicit size failures affect the correct connection and preserve the shared listener. A viable path delivers all bytes without fragmentation. A failed minimum with no fallback ends the affected connection.",
+  "expected_result": "Queued sends use measured recovery timing. Explicit size failures affect the correct connection and preserve the shared listener. A viable path delivers all bytes without fragmentation. A failed minimum with no fallback ends the affected connection. A local rejection of the 1200-byte client Initial before an active path exists fails the attempt with NO_VIABLE_PATH without a timeout.",
   "evidence": [
     "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0366.cs",
     "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0857.cs",
@@ -47,5 +49,5 @@
     "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs",
     "benchmarks/QuicTransportSchedulingBenchmarks.cs"
   ],
-  "status_summary": "Protected ACKs at 16, 40 and 80 ms set the expected pacing bounds. Release checks passed for owner isolation, minimum-size fallback and discard, duplicate size feedback, diagnostic counts, the UDP failure counter and retained bytes through FIN. The socket tests inspect the option on supported hosts. Verify Linux IPv6 on a constrained path by checking that both fragmentation and reassembly counters remain unchanged. The scheduling benchmarks ran in dry mode."
+  "status_summary": "Protected ACKs at 16, 40 and 80 ms set the expected pacing bounds. Release checks passed for owner isolation, minimum-size fallback and discard, duplicate size feedback, diagnostic counts, the UDP failure counter and retained bytes through FIN. A client bootstrap regression reproduced a retained Initial timeout on a local rejection before an active path existed. The corrected runtime now returns NO_VIABLE_PATH and ignores an obsolete timer. Generated bootstrap cases retain the timeout for unrelated paths or unsupported lengths. The socket tests inspect the option on supported hosts. Verify Linux IPv6 on a constrained path by checking that both fragmentation and reassembly counters remain unchanged. The scheduling benchmarks ran in dry mode."
 }

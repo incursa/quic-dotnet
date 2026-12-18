@@ -415,6 +415,35 @@
           "requirement_version": 2
         }
       }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0926",
+      "title": "End a connection attempt on a rejected minimum-size Initial",
+      "statement": "Before an active path exists, a local size rejection of the client's 1200-byte Initial datagram on its configured outbound path MUST fail that connection attempt with NO_VIABLE_PATH without waiting for a probe timeout.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs",
+          "RFC 9000 §14.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::ClientMinimumInitialRejectionEndsEstablishment",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::BootstrapRejectionRequiresMatchingMinimumInitial"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0926",
+          "requirement_version": 1
+        }
+      }
     }
   ]
 }

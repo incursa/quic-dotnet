@@ -20,7 +20,8 @@
     "REQ-QUIC-CRT-0910",
     "REQ-QUIC-CRT-0911",
     "REQ-QUIC-CRT-0912",
-    "REQ-QUIC-CRT-0913"
+    "REQ-QUIC-CRT-0913",
+    "REQ-QUIC-CRT-0926"
   ],
   "related_artifacts": [
     "SPEC-QUIC-CRT-EGRESS-FEEDBACK",
@@ -35,8 +36,8 @@
     "VER-QUIC-EGRESS-FEEDBACK-0001"
   ],
   "summary": "Use recovery timing and local UDP size feedback on the sending path",
-  "planned_changes": "Apply measured RTT to queued pacing and recover from local UDP size failures without disrupting unrelated connections or using IP fragmentation.",
-  "verification_plan": "Execute the linked Release tests, including generated boundary cases, and the transport scheduling benchmarks in dry mode. Use reduced-MTU direct and relayed transfers to check integration.",
+  "planned_changes": "Apply measured RTT to queued pacing and recover from local UDP size failures without disrupting unrelated connections or using IP fragmentation. Route a minimum-size Initial rejection to the connecting client before any peer packet arrives.",
+  "verification_plan": "Execute the linked Release tests, including generated boundary cases, and the transport scheduling benchmarks in dry mode. Use reduced-MTU direct and relayed transfers to check integration. Check a rejected first Initial, including its transport code, and unrelated size and path controls.",
   "out_of_scope": [
     "Parsing or trusting incoming ICMP messages",
     "Changing the pacing rate or congestion algorithm",

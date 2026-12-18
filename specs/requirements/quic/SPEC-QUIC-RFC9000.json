@@ -15603,6 +15603,7 @@
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.3.1"
         ],
         "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10P3P1P2-StatelessResetCheck-DeferredFuzzClosure.cs::StatelessResetCheckFuzz_SkipsAfterRoutedPacketAndChecksUnassociatedFirstPacket",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-3-P1-S2-R01.cs::ReceiveDatagram_RoutesPotentialStatelessResetDatagramsWhenThePacketCanBeAssociatedWithAnActiveConnection",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-3-1-P2-S2-R01.cs::ReceiveDatagram_PrefersSuccessfullyProcessedMinimumRoutablePacketOverPotentialStatelessResetTail"
         ]
@@ -15633,6 +15634,7 @@
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-10.3.1"
         ],
         "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10P3P1P2-StatelessResetCheck-DeferredFuzzClosure.cs::StatelessResetCheckFuzz_SkipsAfterRoutedPacketAndChecksUnassociatedFirstPacket",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-3-P1-S2-R01.cs::EndpointHostSendsStatelessResetForAnUnattributedPacket",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-3-P1-S2-R01.cs::ReceiveDatagram_DispatchesPotentialStatelessResetDatagramsIntoTheRuntime",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S10-3-P1-S2-R01.cs::ReceiveDatagram_RoutesPotentialStatelessResetDatagramsWhenThePacketCanBeAssociatedWithAnActiveConnection",

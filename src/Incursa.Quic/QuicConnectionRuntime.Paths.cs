@@ -1145,8 +1145,18 @@ internal sealed partial class QuicConnectionRuntime
         long nowTicks,
         ref QuicConnectionEffectAccumulator effects)
     {
-        if (activePath is not QuicConnectionActivePathRecord current
-            || current.Identity != rejected.PathIdentity
+        if (activePath is not QuicConnectionActivePathRecord current)
+        {
+            // A client sends its first Initial before receiving a packet that establishes the active path.
+            return phase == QuicConnectionPhase.Establishing
+                && tlsState.Role == QuicTlsRole.Client
+                && tlsState.LocalTransportParameters is not null
+                && bootstrapOutboundPathIdentity == rejected.PathIdentity
+                && rejected.DatagramLength == QuicVersionNegotiation.Version1MinimumDatagramPayloadSize
+                && DiscardConnection(nowTicks, QuicConnectionCloseOrigin.Local, CreateNoViablePathCloseMetadata(), ref effects);
+        }
+
+        if (current.Identity != rejected.PathIdentity
             || rejected.ObservedAtTicks < current.ActivatedAtTicks
             || rejected.DatagramLength <= 0
             || (ulong)rejected.DatagramLength > current.MaximumDatagramSizeState.MaximumDatagramSizeBytes)
