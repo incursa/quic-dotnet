@@ -30,7 +30,7 @@ sender-adjacent stream state, and send-priority ordering:
 - `QuicPeerStreamOpeningBenchmarks` exercises sequential and sparse openings, peer reset before data and lookups of implicitly opened streams.
 - `QuicStreamControlRuntimeBenchmarks` measures peer credit before data, first reset serialization and delayed stop replay.
 - `QuicPathValidationRuntimeBenchmarks` covers protected datagram sizing, retry deadlines and outstanding challenge lookup.
-- `QuicTransportSchedulingBenchmarks` exercises repair partitioning, mixed-stream cancellation, pacing delays and sparse credit accounting.
+- `QuicTransportSchedulingBenchmarks` exercises repair partitioning, mixed-stream cancellation, pacing with the recovery RTT, path-size trial eligibility and sparse credit accounting.
 - `QuicPathSelectionBenchmarks` measures non-probing packet selection across reordered protected traffic.
 - `QuicStreamMemoryBenchmarks` compares submission of array slices and caller-managed stream memory.
 - `QuicObserverBenchmarks` covers diagnostic and capacity effect production before consumer dispatch.

@@ -126,7 +126,7 @@ public sealed class REQ_QUIC_RFC9000_S14P3_0001
             packet => packet.PacketNumber == probe.PacketNumber);
     }
 
-    private static byte[] CreateProtectedPeerPacket(
+    internal static byte[] CreateProtectedPeerPacket(
         QuicConnectionRuntime runtime,
         QuicHandshakeFlowCoordinator peerCoordinator,
         ReadOnlySpan<byte> payload)
@@ -140,7 +140,7 @@ public sealed class REQ_QUIC_RFC9000_S14P3_0001
         return protectedPacket;
     }
 
-    private static void AcknowledgeOutstandingApplicationPackets(
+    internal static void AcknowledgeOutstandingApplicationPackets(
         QuicConnectionRuntime runtime,
         QuicHandshakeFlowCoordinator peerCoordinator,
         long startingObservedAtTicks)

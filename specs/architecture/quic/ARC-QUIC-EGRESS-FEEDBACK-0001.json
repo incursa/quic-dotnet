@@ -1,0 +1,58 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-EGRESS-FEEDBACK-0001",
+  "artifact_type": "architecture",
+  "title": "Use recovery timing and local UDP size feedback on the sending path",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0900",
+    "REQ-QUIC-CRT-0901",
+    "REQ-QUIC-CRT-0902",
+    "REQ-QUIC-CRT-0903",
+    "REQ-QUIC-CRT-0904",
+    "REQ-QUIC-CRT-0905",
+    "REQ-QUIC-CRT-0906",
+    "REQ-QUIC-CRT-0907",
+    "REQ-QUIC-CRT-0908",
+    "REQ-QUIC-CRT-0909",
+    "REQ-QUIC-CRT-0910",
+    "REQ-QUIC-CRT-0911",
+    "REQ-QUIC-CRT-0912",
+    "REQ-QUIC-CRT-0913"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-EGRESS-FEEDBACK",
+    "SPEC-QUIC-CRT-PACING",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT-CONGESTION"
+  ],
+  "purpose": "Apply measured RTT to queued pacing and recover from local UDP size failures without disrupting unrelated connections or using IP fragmentation.",
+  "design_summary": "Read the recovery controller at refill time. Request IPv4 DF and the Linux IPv6 no-fragment option at socket setup. Pass individual message-size failures, including source-selected sends, through the existing connection dispatch route. Ignore feedback from before the current activation. An ordinary rejection above the base size selects a provisional base limit. Failure at the base size or below requires a validated alternative or termination. Retry a size-rejected segmented submission as individual datagrams before drawing a path-size conclusion.",
+  "key_components": [
+    "QuicConnectionEndpointHost",
+    "QuicListenerHost",
+    "QuicSocketFragmentationControl",
+    "QuicSocketPacketInformationSender",
+    "QuicConnectionRuntimeEndpoint",
+    "QuicConnectionRuntime.Paths",
+    "QuicConnectionRuntime.Streams"
+  ],
+  "edge_cases_and_constraints": [
+    "Use the recovery RTT for queued data",
+    "Request unfragmented IPv6 sends on Linux",
+    "Verify fragmentation control",
+    "Keep a shared listener alive after a size rejection",
+    "Preserve the packet-information error",
+    "Report a failed datagram once",
+    "Bind local size feedback to the sending connection",
+    "Reject obsolete local feedback",
+    "Reduce an ordinary datagram limit",
+    "Exclude failed discovery probes",
+    "Retire an unusable minimum-size path",
+    "Preserve congestion state on a size reduction",
+    "Confirm a segmented send rejection individually",
+    "Report the effective provisional size"
+  ]
+}

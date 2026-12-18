@@ -1,0 +1,45 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-EGRESS-FEEDBACK-0001",
+  "artifact_type": "work_item",
+  "title": "Use recovery timing and local UDP size feedback on the sending path",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0900",
+    "REQ-QUIC-CRT-0901",
+    "REQ-QUIC-CRT-0902",
+    "REQ-QUIC-CRT-0903",
+    "REQ-QUIC-CRT-0904",
+    "REQ-QUIC-CRT-0905",
+    "REQ-QUIC-CRT-0906",
+    "REQ-QUIC-CRT-0907",
+    "REQ-QUIC-CRT-0908",
+    "REQ-QUIC-CRT-0909",
+    "REQ-QUIC-CRT-0910",
+    "REQ-QUIC-CRT-0911",
+    "REQ-QUIC-CRT-0912",
+    "REQ-QUIC-CRT-0913"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-EGRESS-FEEDBACK",
+    "SPEC-QUIC-CRT-PACING",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT-CONGESTION"
+  ],
+  "design_links": [
+    "ARC-QUIC-EGRESS-FEEDBACK-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-EGRESS-FEEDBACK-0001"
+  ],
+  "summary": "Use recovery timing and local UDP size feedback on the sending path",
+  "planned_changes": "Apply measured RTT to queued pacing and recover from local UDP size failures without disrupting unrelated connections or using IP fragmentation.",
+  "verification_plan": "Execute the linked Release tests, including generated boundary cases, and the transport scheduling benchmarks in dry mode. Use reduced-MTU direct and relayed transfers to check integration.",
+  "out_of_scope": [
+    "Parsing or trusting incoming ICMP messages",
+    "Changing the pacing rate or congestion algorithm",
+    "Configuring sockets outside the QUIC hosts"
+  ]
+}

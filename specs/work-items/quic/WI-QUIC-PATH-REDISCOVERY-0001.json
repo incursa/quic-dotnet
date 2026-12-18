@@ -1,0 +1,43 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-PATH-REDISCOVERY-0001",
+  "artifact_type": "work_item",
+  "title": "Recover stream progress and rediscover a larger QUIC datagram size",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0914",
+    "REQ-QUIC-CRT-0915",
+    "REQ-QUIC-CRT-0916",
+    "REQ-QUIC-CRT-0917",
+    "REQ-QUIC-CRT-0918",
+    "REQ-QUIC-CRT-0919",
+    "REQ-QUIC-CRT-0920",
+    "REQ-QUIC-CRT-0921",
+    "REQ-QUIC-CRT-0922",
+    "REQ-QUIC-CRT-0923",
+    "REQ-QUIC-CRT-0924",
+    "REQ-QUIC-CRT-0925"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PATH-REDISCOVERY",
+    "SPEC-QUIC-CRT-REPAIR",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "design_links": [
+    "ARC-QUIC-PATH-REDISCOVERY-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-PATH-REDISCOVERY-0001"
+  ],
+  "summary": "Recover stream progress and rediscover a larger QUIC datagram size",
+  "planned_changes": "Restore reliable delivery when a previously usable path silently drops larger packets. Allow recovery from a complete interruption without permanently assuming a smaller path.",
+  "verification_plan": "Execute the linked Release tests, including generated boundary cases, and the transport scheduling benchmarks in dry mode. Use reduced-MTU direct and relayed transfers to check integration.",
+  "out_of_scope": [
+    "Inferring a particular link MTU from a timeout",
+    "Periodic path-size searches",
+    "Changing the negotiated peer UDP limit or PTO calculation"
+  ]
+}

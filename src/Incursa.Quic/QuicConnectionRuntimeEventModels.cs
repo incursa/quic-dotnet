@@ -27,6 +27,7 @@ internal enum QuicConnectionEventKind
     IcmpMaximumDatagramSizeReduction = 19,
     DatagramSendRequested = 20,
     CertificatePolicyCompleted = 21,
+    LocalDatagramSizeRejected = 22,
 }
 
 internal enum QuicConnectionEffectKind
@@ -160,6 +161,12 @@ internal sealed record QuicConnectionVersionNegotiationReceivedEvent(
     long ObservedAtTicks,
     ReadOnlyMemory<byte> Datagram)
     : QuicConnectionEvent(QuicConnectionEventKind.VersionNegotiationReceived, ObservedAtTicks);
+
+internal sealed record QuicConnectionLocalDatagramSizeRejectedEvent(
+    long ObservedAtTicks,
+    QuicConnectionPathIdentity PathIdentity,
+    int DatagramLength)
+    : QuicConnectionEvent(QuicConnectionEventKind.LocalDatagramSizeRejected, ObservedAtTicks);
 
 internal sealed record QuicConnectionIcmpMaximumDatagramSizeReductionEvent(
     long ObservedAtTicks,

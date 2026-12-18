@@ -1,0 +1,420 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-EGRESS-FEEDBACK",
+  "artifact_type": "specification",
+  "title": "Use recovery timing and local UDP size feedback on the sending path",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-EGRESS-FEEDBACK-0001",
+    "WI-QUIC-EGRESS-FEEDBACK-0001",
+    "VER-QUIC-EGRESS-FEEDBACK-0001"
+  ],
+  "capability": "egress-feedback",
+  "purpose": "Apply measured RTT to queued pacing and recover from local UDP size failures without disrupting unrelated connections or using IP fragmentation.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0900",
+      "title": "Use the recovery RTT for queued data",
+      "statement": "The queued application pacer MUST compute its next refill from the smoothed RTT of the active recovery controller, including samples accepted from protected acknowledgments.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs",
+          "RFC 9002 §7.7"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0366.cs::ProtectedAckUpdatesPacingDeadline"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0900",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0901",
+      "title": "Request unfragmented IPv6 sends on Linux",
+      "statement": "On Linux, both UDP hosts MUST enable the IPv6 no-fragment option on supported IPv6 sockets before sending QUIC traffic.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicSocketFragmentationControl.cs",
+          "RFC 9000 §14"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0857.cs::Ipv6EndpointUsesSupportedNoFragmentControl",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0857.cs::Ipv6ListenerUsesNoFragmentControlOnLinux"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0901",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0902",
+      "title": "Verify fragmentation control",
+      "statement": "Socket setup MUST report successful fragmentation control only when the requested option is readable and enabled on the open socket.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicSocketFragmentationControl.cs",
+          "RFC 9000 §14"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0857.cs::ClosedSocketsCannotReportSuccessfulSetup",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0857.cs::Ipv6EndpointUsesSupportedNoFragmentControl"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0902",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0903",
+      "title": "Keep a shared listener alive after a size rejection",
+      "statement": "A local message-size failure on one UDP send MUST leave the shared listener able to send on other connections.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicListenerHost.cs",
+          "RFC 9000 §14"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs::OversizeFailureDoesNotStopLaterStreamsOrAnotherConnection",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs::OversizeFailureLeavesSmallerListenerSendsUsable"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0903",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0904",
+      "title": "Preserve the packet-information error",
+      "statement": "The Linux packet-information sender MUST distinguish a local message-size rejection from other unsuccessful sends when selecting a source address.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicSocketPacketInformationSender.cs",
+          "RFC 9000 §14"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::PacketInformationClassifiesOnlyMessageSize"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0904",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0905",
+      "title": "Report a failed datagram once",
+      "statement": "For a size-rejected UDP datagram the sending host MUST record a send error without recording a successful datagram.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicListenerHost.cs",
+          "RFC 9000 §14"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/MetricsTests.cs::RejectedSendRecordsFailureOnly"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0905",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0906",
+      "title": "Bind local size feedback to the sending connection",
+      "statement": "A host MUST route a local size rejection to the owner of the sending connection with the path identity and UDP payload length, without retaining the packet buffer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntimeEndpoint.cs",
+          "RFC 9000 §14"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::RouteToSendingOwner",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs::RejectedConfirmedPathResizesRetainedDataAndDeliversFin"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0906",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0907",
+      "title": "Reject obsolete local feedback",
+      "statement": "The connection owner MUST ignore size feedback for a different path, an earlier activation of the current path or a terminal connection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "RFC 9000 §14"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::LocalDatagramSizeRejectionIgnoresOtherPathsAndTerminalConnections"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0907",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0908",
+      "title": "Reduce an ordinary datagram limit",
+      "statement": "A matching local rejection of a UDP payload larger than 1200 bytes but within the active path limit MUST provisionally reduce that limit to 1200 bytes.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "RFC 9000 §14.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::LocalDatagramSizeRejectionRespectsConfirmedRange",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs::RejectedConfirmedPathResizesRetainedDataAndDeliversFin"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0908",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0909",
+      "title": "Exclude failed discovery probes",
+      "statement": "A local rejection above the ordinary path limit MUST leave that limit unchanged, including after a previous reduction.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "RFC 9000 §14.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::LocalDatagramSizeRejectionRespectsConfirmedRange",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::LocalDatagramSizeRejectionFuzzesPathAndCeiling"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0909",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0910",
+      "title": "Retire an unusable minimum-size path",
+      "statement": "When the socket rejects a single nonempty UDP datagram of at most 1200 bytes for its size on the active path, the owner MUST switch to a viable validated fallback or discard that connection with NO_VIABLE_PATH.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "RFC 9000 §14.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::MinimumRejectionDiscardsOnlyAffectedConnection",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::MinimumRejectionUsesValidatedFallback"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0910",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0911",
+      "title": "Preserve congestion state on a size reduction",
+      "statement": "A reduction on the same path MUST update the congestion controller’s maximum datagram size without resetting the congestion window or removing packet flight charges.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "RFC 9000 §14.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::LocalDatagramSizeRejectionRespectsConfirmedRange",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::TimeoutTrialPreservesRecovery"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0911",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0912",
+      "title": "Confirm a segmented send rejection individually",
+      "statement": "After a segmented UDP submission fails for size, the host MUST base feedback on the outcome of sending individual datagrams, never on the aggregate length.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicListenerHost.cs",
+          "RFC 9000 §14.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::SegmentedFailureRequiresIndividualEvidence"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0912",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0913",
+      "title": "Report the effective provisional size",
+      "statement": "With diagnostics enabled, the owner MUST report each change to a provisional maximum once with the affected path and new limit.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-EGRESS-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "RFC 9000 §14.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::LocalDatagramSizeRejectionFuzzesPathAndCeiling",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs::RejectedConfirmedPathResizesRetainedDataAndDeliversFin",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs::SilentLossTrialChecksDeliveryAndPathState"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0913",
+          "requirement_version": 2
+        }
+      }
+    }
+  ]
+}

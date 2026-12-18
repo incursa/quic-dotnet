@@ -10,6 +10,14 @@ namespace Incursa.Quic.Benchmarks;
 public class QuicTransportSchedulingBenchmarks
 {
     private static readonly QuicConnectionPathIdentity Path = new("192.0.2.1");
+    private readonly QuicRecoveryController recovery = new();
+    private readonly QuicConnectionSendRuntime flight = new();
+    private readonly QuicConnectionActivePathRecord active = new(Path, 0, 0, true, null)
+    {
+        AmplificationState = default(QuicConnectionPathAmplificationState).MarkAddressValidated(),
+        MaximumDatagramSizeState = new QuicConnectionPathMaximumDatagramSizeState(1472).WithDiscoveryProbeSent(),
+    };
+
     private readonly byte[] payload;
 
     /// <summary>Prepares a mixed repair with a variable-width offset and a second stream's FIN.</summary>
@@ -23,6 +31,12 @@ public class QuicTransportSchedulingBenchmarks
         }
 
         payload = buffer[..(written + tail)];
+        const QuicPacketNumberSpace space = QuicPacketNumberSpace.ApplicationData;
+        recovery.GetRttEstimator(space).TryUpdateFromAck(0, 80000, true, true);
+        for (ulong i = 0; i < 32; i++)
+        {
+            flight.TrackSentPacket(new(space, i, i == 31 ? 1472UL : 64UL, i + 1, StreamId: 4));
+        }
     }
 
     /// <summary>Reframe oversized data at a smaller path payload limit.</summary>
@@ -40,10 +54,19 @@ public class QuicTransportSchedulingBenchmarks
     public ulong PacingDelay()
     {
         QuicApplicationPacer pacer = default;
-        pacer.GetDelayMicros(Path, 0, 1200, 12000, 80000);
+        const QuicPacketNumberSpace space = QuicPacketNumberSpace.ApplicationData;
+        pacer.GetDelayMicros(Path, 0, 1200, 12000, recovery.GetRttEstimator(space).SmoothedRttMicros);
         pacer.RecordSend(12000);
-        return pacer.GetDelayMicros(Path, 3200, 1200, 12000, 80000);
+        return pacer.GetDelayMicros(Path, 3200, 1200, 12000, recovery.GetRttEstimator(space).SmoothedRttMicros);
     }
+
+    /// <summary>Check a first timeout and a backed-off timeout with a large packet at the end of the flight.</summary>
+    [Benchmark]
+    [Arguments(0)]
+    [Arguments(2)]
+    public bool SmallerProbeEligibility(int priorTimeouts)
+        => QuicConnectionRuntime.CanTrySmallerPackets(QuicPacketNumberSpace.ApplicationData, priorTimeouts, true, active, false)
+            && flight.HasOutstandingLargeStreamPacket();
 
     /// <summary>Reserve sparse data and fill the gap without a second connection charge.</summary>
     [Benchmark]

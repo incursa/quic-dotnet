@@ -14,6 +14,7 @@ namespace Incursa.Quic.Tests;
 public sealed class REQ_QUIC_RFC9000_S14_0008
 {
     [Fact]
+    [Requirement("REQ-QUIC-RFC9000-0857")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void QuicConnectionEndpointHost_EnablesDontFragmentOnAnIpv4Socket()
@@ -30,6 +31,7 @@ public sealed class REQ_QUIC_RFC9000_S14_0008
     }
 
     [Fact]
+    [Requirement("REQ-QUIC-RFC9000-0857")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void QuicListenerHost_EnablesDontFragmentOnItsIpv4Socket()
@@ -50,16 +52,11 @@ public sealed class REQ_QUIC_RFC9000_S14_0008
     [Fact]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
-    public void TryEnableDontFragmentIfPossible_ReturnsFalseForIpv6SocketsWithoutThrowing()
+    public void TryEnableDontFragmentIfPossible_ReportsFailureForClosedIpv4Sockets()
     {
-        if (!Socket.OSSupportsIPv6)
-        {
-            return;
-        }
-
-        using Socket socket = new(AddressFamily.InterNetworkV6, SocketType.Dgram, ProtocolType.Udp);
-
+        using Socket socket = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        Assert.True(QuicSocketFragmentationControl.TryEnableDontFragmentIfPossible(socket));
+        socket.Dispose();
         Assert.False(QuicSocketFragmentationControl.TryEnableDontFragmentIfPossible(socket));
     }
-
 }

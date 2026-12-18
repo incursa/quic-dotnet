@@ -1,0 +1,45 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-PATH-REDISCOVERY-0001",
+  "artifact_type": "verification",
+  "title": "Recover stream progress and rediscover a larger QUIC datagram size",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0914",
+    "REQ-QUIC-CRT-0915",
+    "REQ-QUIC-CRT-0916",
+    "REQ-QUIC-CRT-0917",
+    "REQ-QUIC-CRT-0918",
+    "REQ-QUIC-CRT-0919",
+    "REQ-QUIC-CRT-0920",
+    "REQ-QUIC-CRT-0921",
+    "REQ-QUIC-CRT-0922",
+    "REQ-QUIC-CRT-0923",
+    "REQ-QUIC-CRT-0924",
+    "REQ-QUIC-CRT-0925"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PATH-REDISCOVERY",
+    "ARC-QUIC-PATH-REDISCOVERY-0001",
+    "WI-QUIC-PATH-REDISCOVERY-0001",
+    "SPEC-QUIC-CRT-REPAIR",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "scope": "Restore reliable delivery when a previously usable path silently drops larger packets. Allow recovery from a complete interruption without permanently assuming a smaller path.",
+  "verification_method": "Execute the linked Release tests, including generated boundary cases, and the transport scheduling benchmarks in dry mode. Use reduced-MTU direct and relayed transfers to check integration.",
+  "procedure": [
+    "Vary backoff, timer cause, packet space, validation, candidate paths, packet kind and size around 1200. Check the probe budget, congestion charges and backoff at the transition.",
+    "Exercise selective loss and total interruption after confirming a larger path. Verify byte order and the final offset. Acknowledging a small packet must not establish a larger limit.",
+    "Expire a pending discovery while busy. Drain the flight with a control ACK, reject duplicate or unrelated acknowledgments and verify that switching paths or closing cancels pending work. Compare the final ordinary packet size with and without a successful larger probe."
+  ],
+  "expected_result": "Eligible STREAM data makes progress at the provisional limit. The recovery probe budget stays unchanged. Only an acknowledged discovery restores the larger limit, and an unrelated acknowledgment cannot start discovery on a fresh path.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs",
+    "benchmarks/QuicTransportSchedulingBenchmarks.cs"
+  ],
+  "status_summary": "Release checks passed for the first three probe timeouts, generated eligibility combinations, deferred and stale timers, unrelated acknowledgments and confirmation of the larger probe. Loopback transfers preserved all bytes through FIN during selective loss and a temporary total outage. The scheduling benchmarks ran in dry mode."
+}

@@ -390,7 +390,7 @@ public sealed class QuicListenerHostSendResilienceTests
         }
     }
 
-    private static QuicListenerHost CreateHost(Func<ReadOnlyMemory<byte>, SocketAddress, int> datagramSender)
+    internal static QuicListenerHost CreateHost(Func<ReadOnlyMemory<byte>, SocketAddress, int> datagramSender)
         => new(
             new IPEndPoint(IPAddress.Loopback, 0),
             [SslApplicationProtocol.Http3],
@@ -398,7 +398,7 @@ public sealed class QuicListenerHostSendResilienceTests
             listenBacklog: 1,
             datagramSender: datagramSender);
 
-    private static QuicConnectionSendDatagramEffect CreateDatagramEffect(QuicListenerHost listenerHost)
+    internal static QuicConnectionSendDatagramEffect CreateDatagramEffect(QuicListenerHost listenerHost)
     {
         IPEndPoint localEndPoint = (IPEndPoint)listenerHost.Socket.LocalEndPoint!;
         QuicConnectionPathIdentity path = new(
@@ -441,7 +441,7 @@ public sealed class QuicListenerHostSendResilienceTests
         Assert.Equal(0, await clientStream.ReadAsync(new byte[1]).AsTask().WaitAsync(TimeSpan.FromSeconds(5)));
     }
 
-    private static async Task AssertSimpleRoundTripAsync(
+    internal static async Task AssertSimpleRoundTripAsync(
         QuicConnection clientConnection,
         QuicConnection serverConnection)
     {
@@ -460,7 +460,7 @@ public sealed class QuicListenerHostSendResilienceTests
         Assert.Equal(0, await clientStream.ReadAsync(request).AsTask().WaitAsync(TimeSpan.FromSeconds(5)));
     }
 
-    private static async Task ReadRequestToEofAsync(QuicStream stream)
+    internal static async Task ReadRequestToEofAsync(QuicStream stream)
     {
         byte[] request = new byte[1];
         Assert.Equal(1, await stream.ReadAsync(request).AsTask().WaitAsync(TimeSpan.FromSeconds(10)));

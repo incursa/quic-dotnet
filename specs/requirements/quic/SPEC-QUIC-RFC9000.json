@@ -8331,7 +8331,7 @@
     {
       "id": "REQ-QUIC-RFC9000-0857",
       "title": "Do not fragment UDP datagrams at the IP layer",
-      "statement": "UDP datagrams MUST not be fragmented at the IP layer.",
+      "statement": "UDP datagrams MUST NOT be fragmented at the IP layer.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -8349,13 +8349,21 @@
           "VER-QUIC-RFC9000-0001"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P1-0004.cs::TryFormatPathValidationDatagramPadding_ExpandsTheProbePayloadWhenBudgetPermits",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P1-0004.cs::TryFormatPathValidationDatagramPadding_RejectsExpansionWhenAmplificationBudgetIsTooSmall"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0857.cs::Ipv6EndpointUsesSupportedNoFragmentControl",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0857.cs::Ipv6ListenerUsesNoFragmentControlOnLinux",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0857.cs::ClosedSocketsCannotReportSuccessfulSetup",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0008.cs::QuicConnectionEndpointHost_EnablesDontFragmentOnAnIpv4Socket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0008.cs::QuicListenerHost_EnablesDontFragmentOnItsIpv4Socket"
         ],
         "upstream_refs": [
           "RFC 9000 Section 14 RFC9000-S14-B7-P7-S1",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-14"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-P7-S1-R-0001",
+          "requirement_version": 2
+        }
       }
     },
     {
@@ -8383,12 +8391,19 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P4-S2-R01.cs::PathValidationFailureWithoutAnyValidatedPathDiscardsTheConnection",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P4-S2-R01.cs::PathValidationFailureDoesNotDiscardWhileAValidatedPathRemainsAvailable"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P4-S2-R01.cs::PathValidationFailureDoesNotDiscardWhileAValidatedPathRemainsAvailable",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::MinimumRejectionDiscardsOnlyAffectedConnection",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::MinimumRejectionUsesValidatedFallback"
         ],
         "upstream_refs": [
           "RFC 9000 section 14.2, RFC9000-S14P2-B4-P4-S2",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N2-P4-S2-R-0001",
+          "requirement_version": 1
+        }
       },
       "notes": [
         "Wording trimmed to the standalone decision point."
@@ -20726,8 +20741,13 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0008.cs::QuicConnectionEndpointHost_EnablesDontFragmentOnAnIpv4Socket",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0008.cs::QuicListenerHost_EnablesDontFragmentOnItsIpv4Socket",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0008.cs::TryEnableDontFragmentIfPossible_ReturnsFalseForIpv6SocketsWithoutThrowing"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0008.cs::TryEnableDontFragmentIfPossible_ReportsFailureForClosedIpv4Sockets"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-P7-S2-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -21227,8 +21247,15 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P4-S1-R01.cs::WriteAsync_SucceedsWhenTheActivePathSupportsTheRFCMinimum",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P4-S1-R01.cs::WriteAsync_FailsWhenTheActivePathDropsBelowTheRFCMinimum",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P4-S1-R01.cs::TrySetActivePathMaximumDatagramSize_LeavesOrdinaryPacketsEnabledAtTheRFCMinimum"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P4-S1-R01.cs::TrySetActivePathMaximumDatagramSize_LeavesOrdinaryPacketsEnabledAtTheRFCMinimum",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::MinimumRejectionDiscardsOnlyAffectedConnection",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::MinimumRejectionUsesValidatedFallback"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N2-P4-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {

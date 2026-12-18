@@ -62,6 +62,18 @@ internal sealed class QuicConnectionRuntimeEndpoint : IAsyncDisposable, IDisposa
 
     public QuicConnectionRuntimeHost Host => host;
 
+    internal void ReportLocalDatagramSizeRejection(
+        QuicConnectionHandle? handle,
+        in QuicConnectionSendDatagramUpdate update)
+    {
+        if (handle is QuicConnectionHandle owner && !update.Datagram.IsEmpty)
+        {
+            // The send buffer belongs to the dispatch turn. Queue only the outcome.
+            _ = host.TryPostEvent(owner, new QuicConnectionLocalDatagramSizeRejectedEvent(
+                clock.Ticks, update.PathIdentity, update.Datagram.Length));
+        }
+    }
+
     // CONTEXT: The endpoint keeps routing, CID ownership, and retained stateless-reset bindings in
     // separate maps because packet routing, CID retirement, and late reset handling each use a different
     // key shape. The split is intentional so unregistering a handle can still preserve a retained

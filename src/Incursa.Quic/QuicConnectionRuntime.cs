@@ -6361,6 +6361,7 @@ internal sealed partial class QuicConnectionRuntime :
                 or QuicConnectionPathValidationSucceededEvent
                 or QuicConnectionPathValidationFailedEvent
                 or QuicConnectionIcmpMaximumDatagramSizeReductionEvent
+                or QuicConnectionLocalDatagramSizeRejectedEvent
                 when terminalState.HasValue => false,
             QuicConnectionPeerHandshakeTranscriptCompletedEvent peerHandshakeTranscriptCompletedEvent
                 => HandlePeerHandshakeTranscriptCompleted(peerHandshakeTranscriptCompletedEvent, nowTicks, ref effects),
@@ -6390,6 +6391,8 @@ internal sealed partial class QuicConnectionRuntime :
                     ref effects),
             QuicConnectionVersionNegotiationReceivedEvent versionNegotiationReceivedEvent
                 => HandleVersionNegotiationReceived(versionNegotiationReceivedEvent, nowTicks, ref effects),
+            QuicConnectionLocalDatagramSizeRejectedEvent rejected
+                => HandleLocalDatagramSizeRejected(rejected, nowTicks, ref effects),
             QuicConnectionIcmpMaximumDatagramSizeReductionEvent icmpMaximumDatagramSizeReductionEvent
                 => HandleIcmpMaximumDatagramSizeReduction(icmpMaximumDatagramSizeReductionEvent, nowTicks, ref effects),
             QuicConnectionPathValidationSucceededEvent pathValidationSucceededEvent

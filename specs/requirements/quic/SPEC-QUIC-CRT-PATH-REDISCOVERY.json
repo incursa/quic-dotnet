@@ -1,0 +1,360 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-PATH-REDISCOVERY",
+  "artifact_type": "specification",
+  "title": "Recover stream progress and rediscover a larger QUIC datagram size",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-PATH-REDISCOVERY-0001",
+    "WI-QUIC-PATH-REDISCOVERY-0001",
+    "VER-QUIC-PATH-REDISCOVERY-0001"
+  ],
+  "capability": "path-rediscovery",
+  "purpose": "Restore reliable delivery when a previously usable path silently drops larger packets. Allow recovery from a complete interruption without permanently assuming a smaller path.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0914",
+      "title": "Bound the start of a smaller-packet trial",
+      "statement": "An application probe timeout with at least two preceding backed-off timeouts MUST select a provisional 1200-byte limit before probing when the validated path and outstanding stream data qualify.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Routing.cs",
+          "RFC 9002 §6.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::TimeoutTrialPreservesRecovery",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs::SilentLossTrialChecksDeliveryAndPathState"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0914",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0915",
+      "title": "Require a confirmed larger path",
+      "statement": "A timeout trial MUST require a confirmed handshake, a validated active path with a confirmed discovery result above 1200 bytes and no competing candidate path.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Routing.cs",
+          "RFC 9002 §6.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::TimeoutTrialEligibility"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0915",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0916",
+      "title": "Require outstanding large stream data",
+      "statement": "A timeout trial MUST require an outstanding ordinary ACK-eliciting, retransmittable application packet carrying STREAM data with a protected size above 1200 bytes.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionSendRuntime.cs",
+          "RFC 9002 §6.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::TimeoutTrialPacketEligibility"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0916",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0917",
+      "title": "Separate loss alarms from size trials",
+      "statement": "The sender MUST NOT start a smaller-packet trial on an early timer callback, a loss alarm or a timeout in another packet number space.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Routing.cs",
+          "RFC 9002 §6.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::TimeoutTrialPreservesRecovery",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::TimeoutTrialEligibility"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0917",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0918",
+      "title": "Maintain timeout accounting",
+      "statement": "A smaller-packet trial MUST preserve the recovery probe budget and advance timeout backoff only on a successful probe transmission.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Routing.cs",
+          "RFC 9002 §6.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::TimeoutTrialPreservesRecovery"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0918",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0919",
+      "title": "Limit rediscovery after a timeout trial",
+      "statement": "A provisional reduction after a timeout MUST allow one new larger discovery probe when the path becomes idle, without resuming ordinary large sends on a smaller acknowledgment.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Routing.cs",
+          "RFC 9000 §14.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs::SilentLossTrialChecksDeliveryAndPathState",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::LastControlAckRearmsDeferredDiscovery"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0919",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0920",
+      "title": "Preserve a busy discovery attempt",
+      "statement": "When the discovery timer expires during queued sends, pending application repairs or ACK-eliciting flight, the sender MUST retain eligibility for that path without a polling timer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Routing.cs",
+          "RFC 9000 §14.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::LastControlAckRearmsDeferredDiscovery",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::BusyDiscoveryDoesNotPoll"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0920",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0921",
+      "title": "Resume discovery on the final control acknowledgment",
+      "statement": "A newly acknowledged application control packet that drains ACK-eliciting flight MUST rearm a deferred or timeout-trial discovery attempt on the same path.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs",
+          "RFC 9000 §14.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::LastControlAckRearmsDeferredDiscovery"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0921",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0922",
+      "title": "Reject unearned discovery",
+      "statement": "A control acknowledgment alone MUST NOT initiate a path size probe when no timeout trial or deferred discovery is pending.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs",
+          "RFC 9000 §14.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::LastControlAckAloneDoesNotStartDiscovery"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0922",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0923",
+      "title": "Retire stale discovery work",
+      "statement": "A change of active path or connection termination MUST cancel the previous activation’s pending discovery opportunity.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Routing.cs",
+          "RFC 9000 §14.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::DiscardDeferredProbeOnPathChangeOrClose"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0923",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0924",
+      "title": "Require proof before restoring a larger limit",
+      "statement": "After a timeout trial the owner MUST restore a larger limit only upon acknowledgment of its tracked discovery probe on the corresponding path.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "RFC 9000 §14.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs::SilentLossTrialChecksDeliveryAndPathState",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::OnlyMatchingProbeAckRaisesLimit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0924",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0925",
+      "title": "Preserve stream delivery during size recovery",
+      "statement": "After switching to smaller packets the sender MUST complete repair of retained STREAM data through its final offset without a further application write.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-REDISCOVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs",
+          "RFC 9000 §14.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs::RejectedConfirmedPathResizesRetainedDataAndDeliversFin",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs::SilentLossTrialChecksDeliveryAndPathState"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0925",
+          "requirement_version": 2
+        }
+      }
+    }
+  ]
+}

@@ -978,7 +978,8 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
                 state.FlowLabelSeed,
                 sendDatagram,
                 state.GetRemoteSocketAddress(sendDatagram.PathIdentity),
-                state.Runtime.ApplicationDatagramBatchPolicy);
+                state.Runtime.ApplicationDatagramBatchPolicy,
+                handle);
             index++;
         }
     }
@@ -1088,7 +1089,8 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
             // Expected during listener shutdown.
         }
         catch (SocketException ex) when (IsPeerPathSendSocketError(ex.SocketErrorCode)
-            || IsTransientSendSocketError(ex.SocketErrorCode))
+            || IsTransientSendSocketError(ex.SocketErrorCode)
+            || ex.SocketErrorCode == SocketError.MessageSize)
         {
             RecordApplicationDatagramBatchOutcome(
                 state.Runtime.ApplicationDatagramBatchPolicy,
@@ -1103,6 +1105,18 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
                 succeeded: false,
                 partialSend: false,
                 lifecycleGuard: false);
+            if (ex.SocketErrorCode == SocketError.MessageSize)
+            {
+                QuicMetrics.RecordUdpError(QuicTlsRole.Server, "send", ex.SocketErrorCode);
+                RetrySizeRejectedBatch(
+                    state.Handle,
+                    state.FlowLabelSeed,
+                    state.GetRemoteSocketAddress(sendDatagrams[0].PathIdentity),
+                    state.Runtime.ApplicationDatagramBatchPolicy,
+                    sendDatagrams);
+                return;
+            }
+
             RecordUdpSendFailure(ex);
             for (int index = 1; index < sendDatagrams.Length; index++)
             {
@@ -1148,6 +1162,21 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
         }
     }
 
+    internal void RetrySizeRejectedBatch(
+        QuicConnectionHandle handle,
+        uint flowLabelSeed,
+        SocketAddress destination,
+        IQuicApplicationDatagramBatchPolicy? policy,
+        ReadOnlySpan<QuicConnectionSendDatagramUpdate> datagrams)
+    {
+        // The segmented submission failed as a unit. Only a single datagram
+        // rejection identifies a payload length that the path cannot carry.
+        foreach (var datagram in datagrams)
+        {
+            SendDatagram(flowLabelSeed, datagram, destination, policy, handle);
+        }
+    }
+
     private void SendDatagram(QuicConnectionHandle handle, QuicConnectionSendDatagramEffect sendDatagramEffect)
         => SendDatagram(handle, new QuicConnectionSendDatagramUpdate(
             sendDatagramEffect.PathIdentity,
@@ -1165,7 +1194,8 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
             state.FlowLabelSeed,
             sendDatagram,
             state.GetRemoteSocketAddress(sendDatagram.PathIdentity),
-            state.Runtime.ApplicationDatagramBatchPolicy);
+            state.Runtime.ApplicationDatagramBatchPolicy,
+            handle);
     }
 
     internal void SendDatagram(QuicConnectionSendDatagramEffect sendDatagramEffect)
@@ -1190,7 +1220,8 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
         QuicConnectionSendDatagramUpdate sendDatagram,
         SocketAddress? remoteSocketAddress = null,
         IQuicApplicationDatagramBatchPolicy?
-            applicationDatagramBatchPolicy = null)
+            applicationDatagramBatchPolicy = null,
+        QuicConnectionHandle? handle = null)
     {
         try
         {
@@ -1300,7 +1331,8 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
                 lifecycleGuard: true);
             // Expected during shutdown.
         }
-        catch (SocketException ex) when (IsPeerPathSendSocketError(ex.SocketErrorCode))
+        catch (SocketException ex) when (IsPeerPathSendSocketError(ex.SocketErrorCode)
+            || ex.SocketErrorCode == SocketError.MessageSize)
         {
             RecordApplicationDatagramBatchOutcome(
                 applicationDatagramBatchPolicy,
@@ -1313,8 +1345,11 @@ internal sealed class QuicListenerHost : IAsyncDisposable, IDisposable
                 succeeded: false,
                 partialSend: false,
                 lifecycleGuard: false);
-            // A shared UDP listener cannot reliably map these ICMP errors back to a live managed
-            // connection. Keep the endpoint alive so unrelated sequential accepts can finish.
+            if (ex.SocketErrorCode == SocketError.MessageSize)
+            {
+                endpoint.ReportLocalDatagramSizeRejection(handle, sendDatagram);
+            }
+
             RecordUdpSendFailure(ex);
         }
         catch (SocketException ex) when (IsTransientSendSocketError(ex.SocketErrorCode))

@@ -41,6 +41,7 @@ internal sealed partial class QuicConnectionRuntime
         ClearDeferredPackets();
         pathState.ReleaseMigrationState(keepReplyPath: phase == QuicConnectionPhase.Closing);
         pendingPathMtuProbeDueTicks = null;
+        pendingPathMtuProbePathIdentity = null;
     }
 
     private void AppendTerminalEffects(ref QuicConnectionEffectAccumulator effects, bool emitClosePacket)

@@ -11,6 +11,29 @@ namespace Incursa.Quic.Tests;
 public class MetricsTests
 {
     [Fact]
+    [Requirement("REQ-QUIC-CRT-0905")]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
+    public void RejectedSendRecordsFailureOnly()
+    {
+        const string sent = "incursa.quic.datagrams.sent";
+        const string errors = "incursa.quic.udp.errors";
+        using var recorder = MetricsRecorder.Start(QuicMetrics.MeterName, sent, errors);
+        using var host = QuicListenerHostSendResilienceTests.CreateHost(
+            (_, _) => throw new SocketException((int)SocketError.MessageSize));
+        recorder.RecordObservableInstruments();
+        double before = recorder.GetLatestMeasurement(sent, "role", "server");
+        host.SendDatagram(QuicListenerHostSendResilienceTests.CreateDatagramEffect(host) with { Datagram = new byte[1472] });
+        recorder.RecordObservableInstruments();
+        Assert.Equal(before, recorder.GetLatestMeasurement(sent, "role", "server"));
+        Assert.Single(recorder.Measurements, measurement =>
+            measurement.InstrumentName == errors
+            && measurement.HasTag("role", "server")
+            && measurement.HasTag("direction", "send")
+            && measurement.HasTag("socket_error", "message_size"));
+    }
+
+    [Fact]
     [Requirement("REQ-QUIC-CRT-0155")]
     public async Task HostedSendReturnsDetachedOwnerWhenObserverThrows()
     {
