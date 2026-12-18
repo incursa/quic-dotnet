@@ -2594,7 +2594,13 @@ internal sealed partial class QuicConnectionRuntime
                 AppendLifecycleTimerEffects(ref effects);
             }
 
-            if (acknowledgedApplicationStreamDataValue && TryArmPathMtuProbeTimer(nowTicks))
+            bool eligiblePathDrained = pendingPathMtuProbePathIdentity is { } deferredPath
+                && !pendingPathMtuProbeDueTicks.HasValue
+                && packetNumberSpace == QuicPacketNumberSpace.ApplicationData
+                && newlyAcknowledgedAckElicitingPacketNumberCount > 0
+                && activePath?.Identity == deferredPath
+                && !sendRuntime.HasAckElicitingPacketsInFlight;
+            if ((acknowledgedApplicationStreamDataValue || eligiblePathDrained) && TryArmPathMtuProbeTimer(nowTicks))
             {
                 stateChanged = true;
                 AppendLifecycleTimerEffects(ref effects);

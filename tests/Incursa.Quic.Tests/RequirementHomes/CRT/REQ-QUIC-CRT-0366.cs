@@ -146,6 +146,61 @@ public sealed class REQ_QUIC_CRT_0366
         Assert.Single(effects!.OfType<QuicConnectionSendDatagramEffect>());
     }
 
+    [Theory]
+    [InlineData(16)]
+    [InlineData(40)]
+    [InlineData(80)]
+    [Requirement("REQ-QUIC-CRT-0900")]
+    [Requirement("REQ-QUIC-CRT-0367")]
+    [Requirement("REQ-QUIC-CRT-0368")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
+    public async Task ProtectedAckUpdatesPacingDeadline(int rttMilliseconds)
+    {
+        const ulong datagram = 1200;
+        const QuicPacketNumberSpace space = QuicPacketNumberSpace.ApplicationData;
+        var (connection, _, _) = await SaturateAsync();
+        using var runtime = connection;
+        var pathRtt = runtime.RecoveryController.GetRttEstimator(space);
+        Assert.False(pathRtt.HasRttSample);
+        Assert.Equal(QuicRttEstimator.DefaultInitialRttMicros, pathRtt.SmoothedRttMicros);
+
+        long sentAt = runtime.TimerState.GetDueTicks(Timer)!.Value;
+        ulong generation = runtime.TimerState.GetGeneration(Timer);
+        var send = runtime.Transition(new QuicConnectionTimerExpiredEvent(sentAt, Timer, generation), sentAt);
+        Assert.Single(send.Effects.OfType<QuicConnectionSendDatagramEffect>());
+        ulong number = runtime.SendRuntime.SentPackets.Values
+            .Where(packet => packet.PacketNumberSpace == space && packet.AckEliciting)
+            .Max(packet => packet.PacketNumber);
+        var ack = QuicFrameTestData.BuildAckFrame(new QuicAckFrame
+        {
+            FrameType = 0x02,
+            LargestAcknowledged = number,
+            AckDelay = 0,
+            FirstAckRange = 0,
+            AdditionalRanges = [],
+        });
+        long receivedAt = sentAt + (System.Diagnostics.Stopwatch.Frequency * rttMilliseconds / 1000);
+        var receive = QuicStreamLifecycleTestSupport.Receive(runtime, ack, receivedAt);
+        Assert.True(receive.StateChanged);
+        ulong sample = (ulong)rttMilliseconds * 1000;
+        Assert.Equal(sample, pathRtt.SmoothedRttMicros);
+
+        // Even an empty allowance earns one full datagram in this interval.
+        ulong window = runtime.SendRuntime.FlowController.CongestionControlState.CongestionWindowBytes;
+        ulong rate = 5 * window;
+        ulong maximumWait = ((datagram * 4 * sample) + rate - 1) / rate;
+        long due = runtime.TimerState.GetDueTicks(Timer)!.Value;
+        Assert.True(due > receivedAt);
+        ulong delay = runtime.GetElapsedMicros(due) - runtime.GetElapsedMicros(receivedAt);
+        Assert.InRange(delay, 1UL, maximumWait + 1);
+        generation = runtime.TimerState.GetGeneration(Timer);
+        var early = runtime.Transition(new QuicConnectionTimerExpiredEvent(due - 1, Timer, generation), due - 1);
+        Assert.Empty(early.Effects.OfType<QuicConnectionSendDatagramEffect>());
+        var wake = runtime.Transition(new QuicConnectionTimerExpiredEvent(due, Timer, generation), due);
+        Assert.Single(wake.Effects.OfType<QuicConnectionSendDatagramEffect>());
+    }
+
     private static async Task<(QuicConnectionRuntime Runtime, QuicStream Stream, int Bytes)> SaturateAsync()
     {
         var runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath(

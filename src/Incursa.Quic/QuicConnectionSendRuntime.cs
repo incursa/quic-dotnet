@@ -158,6 +158,12 @@ internal record struct QuicConnectionSentPacket
     // Validation and MTU probes have independent loss semantics (RFC 9000 sections 9.4 and 14.4).
     internal bool IsPathProbe { readonly get; private init; }
 
+    internal readonly bool IsLargeStreamPacket =>
+        PacketNumberSpace == QuicPacketNumberSpace.ApplicationData
+        && AckEliciting && Retransmittable && !ProbePacket
+        && (StreamId.HasValue || StreamIds is { Length: > 0 })
+        && PayloadBytes > QuicConnectionPathMaximumDatagramSizeState.MinimumAllowedMaximumDatagramSizeBytes;
+
     public bool Retransmittable
     {
         readonly get => HasFlag(RetransmittableFlag);
@@ -555,6 +561,19 @@ internal sealed class QuicConnectionSendRuntime
         rttEstimator.Reset();
         ecnValidationState = new QuicEcnValidationState();
         flowController.CongestionControlState.Reset();
+    }
+
+    internal bool HasOutstandingLargeStreamPacket()
+    {
+        foreach (var packet in sentPackets.Values)
+        {
+            if (packet.IsLargeStreamPacket)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public bool HasAckElicitingPacketsInFlight

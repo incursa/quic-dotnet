@@ -39,6 +39,7 @@ internal static partial class QuicSocketPacketInformationSender
     private const int PacketInformationIpv4AddressOffset = 8;
     private const int PacketInformationIpv6AddressOffset = 0;
     private const int PacketInformationIpv6InterfaceOffset = 16;
+    private static readonly int NativeMessageSizeError = new SocketException((int)SocketError.MessageSize).NativeErrorCode;
     private static readonly int ControlMessageLevelOffset = nuint.Size;
     private static readonly int ControlMessageTypeOffset = nuint.Size + sizeof(int);
     private static readonly nuint ControlMessageHeaderLength = Align((nuint)(nuint.Size + (2 * sizeof(int))));
@@ -54,6 +55,9 @@ internal static partial class QuicSocketPacketInformationSender
 
         return flowLabel == 0 ? 1U : flowLabel;
     }
+
+    internal static bool IsMessageSizeError(int nativeError)
+        => nativeError == NativeMessageSizeError;
 
     internal static bool TrySendTo(
         Socket socket,
@@ -110,7 +114,12 @@ internal static partial class QuicSocketPacketInformationSender
             nint sendResult = SendMessage(socket.Handle, ref messageHeader, flags: 0);
             if (sendResult < 0 || sendResult > int.MaxValue)
             {
-                _ = Marshal.GetLastPInvokeError();
+                int error = Marshal.GetLastPInvokeError();
+                if (sendResult < 0 && IsMessageSizeError(error))
+                {
+                    throw new SocketException((int)SocketError.MessageSize);
+                }
+
                 return false;
             }
 

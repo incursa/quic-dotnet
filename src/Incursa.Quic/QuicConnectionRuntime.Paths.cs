@@ -1140,6 +1140,74 @@ internal sealed partial class QuicConnectionRuntime
         return TrySetActivePathMaximumDatagramSize(maximumDatagramSizeBytes, isProvisional: true);
     }
 
+    private bool HandleLocalDatagramSizeRejected(
+        QuicConnectionLocalDatagramSizeRejectedEvent rejected,
+        long nowTicks,
+        ref QuicConnectionEffectAccumulator effects)
+    {
+        if (activePath is not QuicConnectionActivePathRecord current)
+        {
+            // A client sends its first Initial before receiving a packet that establishes the active path.
+            return phase == QuicConnectionPhase.Establishing
+                && tlsState.Role == QuicTlsRole.Client
+                && tlsState.LocalTransportParameters is not null
+                && bootstrapOutboundPathIdentity == rejected.PathIdentity
+                && rejected.DatagramLength == QuicVersionNegotiation.Version1MinimumDatagramPayloadSize
+                && DiscardConnection(nowTicks, QuicConnectionCloseOrigin.Local, CreateNoViablePathCloseMetadata(), ref effects);
+        }
+
+        if (current.Identity != rejected.PathIdentity
+            || rejected.ObservedAtTicks < current.ActivatedAtTicks
+            || rejected.DatagramLength <= 0
+            || (ulong)rejected.DatagramLength > current.MaximumDatagramSizeState.MaximumDatagramSizeBytes)
+        {
+            return false;
+        }
+
+        if (rejected.DatagramLength <= QuicVersionNegotiation.Version1MinimumDatagramPayloadSize)
+        {
+            // An individual socket send failed even at the base size. Do not cache
+            // this path again when switching to another validated address.
+            recentlyValidatedPaths.Remove(current.Identity);
+            candidatePaths.Remove(current.Identity);
+            activePath = current with { IsValidated = false };
+            if (!TryPromoteFallbackValidatedPath(nowTicks, ref effects)
+                && !TryPromoteValidatedCandidatePath(nowTicks, ref effects))
+            {
+                return DiscardConnection(nowTicks, QuicConnectionCloseOrigin.Local, CreateNoViablePathCloseMetadata(), ref effects);
+            }
+
+            AppendLifecycleTimerEffects(ref effects);
+            return true;
+        }
+
+        ReduceActivePathToBaseSize(current, allowRediscovery: false, ref effects);
+        return true;
+    }
+
+    private void ReduceActivePathToBaseSize(
+        QuicConnectionActivePathRecord current,
+        bool allowRediscovery,
+        ref QuicConnectionEffectAccumulator effects)
+    {
+        const ulong minimum = QuicConnectionPathMaximumDatagramSizeState.MinimumAllowedMaximumDatagramSizeBytes;
+        var reduced = current.MaximumDatagramSizeState.WithProvisionalMaximumDatagramSize(minimum);
+        if (allowRediscovery)
+        {
+            // A timeout can reflect a temporary outage. Permit one larger check
+            // after the repaired flight drains, even if the final ACK is for control data.
+            reduced = reduced with { HasDiscoveryProbeBeenSent = false };
+            pendingPathMtuProbePathIdentity = current.Identity;
+        }
+
+        activePath = current with { MaximumDatagramSizeState = reduced };
+        SyncActivePathMaximumDatagramSize(reduced);
+        if (diagnosticsEnabled)
+        {
+            EmitDiagnostic(ref effects, QuicDiagnostics.PmtuUpdated(current.Identity, minimum, isProvisional: true));
+        }
+    }
+
     private bool HandleIcmpMaximumDatagramSizeReduction(
         QuicConnectionIcmpMaximumDatagramSizeReductionEvent icmpMaximumDatagramSizeReductionEvent,
         long nowTicks,
@@ -1424,6 +1492,8 @@ internal sealed partial class QuicConnectionRuntime
         long nowTicks,
         ref QuicConnectionEffectAccumulator effects)
     {
+        pendingPathMtuProbeDueTicks = null;
+        pendingPathMtuProbePathIdentity = null;
         AppendEffect(ref effects, new QuicConnectionPromoteActivePathEffect(path, RestoreSavedState: preserveRecovery));
 
         // Resetting recovery moved the previous flight into the repair queue.

@@ -5,11 +5,8 @@ using System.Net.Sockets;
 
 namespace Incursa.Quic;
 
-// CONTEXT: IPv4 fragmentation control is best-effort and only meaningful on AF_INET sockets, so
-// the helper returns false for unsupported families instead of trying to normalize the socket.
-// SEE: TryEnableDontFragmentIfPossible
 /// <summary>
-/// Applies best-effort IPv4 fragmentation controls to runtime-owned UDP sockets.
+/// Applies best-effort IP fragmentation controls to runtime-owned UDP sockets.
 /// </summary>
 internal static class QuicSocketFragmentationControl
 {
@@ -17,13 +14,25 @@ internal static class QuicSocketFragmentationControl
     {
         ArgumentNullException.ThrowIfNull(socket);
 
-        if (socket.AddressFamily != AddressFamily.InterNetwork)
-        {
-            return false;
-        }
-
         try
         {
+            if (socket.AddressFamily == AddressFamily.InterNetworkV6 && OperatingSystem.IsLinux())
+            {
+                const int ipProtocolIpv6 = 41;
+                const int ipv6DontFragment = 62;
+                Span<byte> option = stackalloc byte[sizeof(int)];
+                _ = BitConverter.TryWriteBytes(option, 1);
+                socket.SetRawSocketOption(ipProtocolIpv6, ipv6DontFragment, option);
+                option.Clear();
+                return socket.GetRawSocketOption(ipProtocolIpv6, ipv6DontFragment, option) == option.Length
+                    && BitConverter.ToInt32(option) != 0;
+            }
+
+            if (socket.AddressFamily != AddressFamily.InterNetwork)
+            {
+                return false;
+            }
+
             socket.DontFragment = true;
             return socket.DontFragment;
         }

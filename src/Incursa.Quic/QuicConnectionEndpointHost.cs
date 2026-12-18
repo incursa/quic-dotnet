@@ -126,27 +126,24 @@ internal sealed class QuicConnectionEndpointHost : IAsyncDisposable, IDisposable
             },
             (handle, shardIndex, effect) =>
             {
-                _ = handle;
                 _ = shardIndex;
 
-                TryApplyEffect(effect);
+                TryApplyEffect(effect, handle);
 
                 effectObserver?.Invoke(effect);
             },
             hostCancellation,
             (handle, shardIndex, update) =>
             {
-                _ = handle;
                 _ = shardIndex;
-                TrySendDatagram(update);
+                TrySendDatagram(update, handle);
                 effectObserver?.Invoke(update.ToEffect());
             },
             windowsUdpSegmentationEnabled
                 ? (handle, shardIndex, updates) =>
                 {
-                    _ = handle;
                     _ = shardIndex;
-                    TrySendDatagrams(updates);
+                    TrySendDatagrams(updates, handle);
                     foreach (QuicConnectionSendDatagramUpdate update in updates)
                     {
                         effectObserver?.Invoke(update.ToEffect());
@@ -215,6 +212,9 @@ internal sealed class QuicConnectionEndpointHost : IAsyncDisposable, IDisposable
     internal QuicReceiveBufferPoolSnapshot ReceiveBufferPoolSnapshot => receiveBufferPool.Snapshot;
 
     internal bool TryApplyEffect(QuicConnectionEffect effect)
+        => TryApplyEffect(effect, null);
+
+    private bool TryApplyEffect(QuicConnectionEffect effect, QuicConnectionHandle? handle)
     {
         ArgumentNullException.ThrowIfNull(effect);
 
@@ -226,7 +226,7 @@ internal sealed class QuicConnectionEndpointHost : IAsyncDisposable, IDisposable
         return effect switch
         {
             QuicConnectionSendDatagramEffect sendDatagramEffect =>
-                TrySendDatagram(sendDatagramEffect),
+                TrySendDatagram(sendDatagramEffect, handle),
             QuicConnectionPromoteActivePathEffect promoteActivePathEffect =>
                 TryUpdateSocketBinding(promoteActivePathEffect.PathIdentity),
             QuicConnectionUpdateEndpointBindingsEffect updateEndpointBindingsEffect =>
@@ -440,13 +440,13 @@ internal sealed class QuicConnectionEndpointHost : IAsyncDisposable, IDisposable
         }
     }
 
-    private bool TrySendDatagram(QuicConnectionSendDatagramEffect sendDatagramEffect)
+    private bool TrySendDatagram(QuicConnectionSendDatagramEffect sendDatagramEffect, QuicConnectionHandle? handle)
         => TrySendDatagram(new QuicConnectionSendDatagramUpdate(
             sendDatagramEffect.PathIdentity,
             sendDatagramEffect.Datagram,
-            sendDatagramEffect.EcnMarking));
+            sendDatagramEffect.EcnMarking), handle);
 
-    private bool TrySendDatagram(QuicConnectionSendDatagramUpdate sendDatagram)
+    private bool TrySendDatagram(QuicConnectionSendDatagramUpdate sendDatagram, QuicConnectionHandle? handle)
     {
         if (applicationDatagramBatchPolicy?.IsPromoted == true)
         {
@@ -579,18 +579,23 @@ internal sealed class QuicConnectionEndpointHost : IAsyncDisposable, IDisposable
                 succeeded: false,
                 partialSend: false,
                 lifecycleGuard: false);
+            if (ex.SocketErrorCode == SocketError.MessageSize)
+            {
+                endpoint.ReportLocalDatagramSizeRejection(handle, sendDatagram);
+            }
+
             EmitUdpSendError(ex);
         }
 
         return false;
     }
 
-    private void TrySendDatagrams(ReadOnlySpan<QuicConnectionSendDatagramUpdate> sendDatagrams)
+    private void TrySendDatagrams(ReadOnlySpan<QuicConnectionSendDatagramUpdate> sendDatagrams, QuicConnectionHandle handle)
     {
         if (applicationDatagramBatchPolicy is null || applicationDatagramBatchPolicy.IsPromoted)
         {
             DisableUdpSegmentationAfterPromotion();
-            SendDatagramsIndividually(sendDatagrams);
+            SendDatagramsIndividually(sendDatagrams, handle);
             return;
         }
 
@@ -598,23 +603,28 @@ internal sealed class QuicConnectionEndpointHost : IAsyncDisposable, IDisposable
         while (index < sendDatagrams.Length)
         {
             int batchCount = GetSegmentableRunLength(sendDatagrams[index..]);
-            if (batchCount >= QuicSocketUdpSegmentation.MinimumSegmentsPerSend
-                && TrySendSegmentedDatagrams(sendDatagrams.Slice(index, batchCount)))
+            if (batchCount >= QuicSocketUdpSegmentation.MinimumSegmentsPerSend)
             {
+                var batch = sendDatagrams.Slice(index, batchCount);
+                if (!TrySendSegmentedDatagrams(batch))
+                {
+                    SendDatagramsIndividually(batch, handle);
+                }
+
                 index += batchCount;
                 continue;
             }
 
-            _ = TrySendDatagram(sendDatagrams[index]);
+            _ = TrySendDatagram(sendDatagrams[index], handle);
             index++;
         }
     }
 
-    private void SendDatagramsIndividually(ReadOnlySpan<QuicConnectionSendDatagramUpdate> sendDatagrams)
+    private void SendDatagramsIndividually(ReadOnlySpan<QuicConnectionSendDatagramUpdate> sendDatagrams, QuicConnectionHandle handle)
     {
         foreach (QuicConnectionSendDatagramUpdate sendDatagram in sendDatagrams)
         {
-            _ = TrySendDatagram(sendDatagram);
+            _ = TrySendDatagram(sendDatagram, handle);
         }
     }
 

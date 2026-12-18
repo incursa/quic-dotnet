@@ -1124,7 +1124,7 @@ internal sealed partial class QuicConnectionRuntime
             GetElapsedMicros(nowTicks),
             maximum,
             sendRuntime.FlowController.CongestionControlState.CongestionWindowBytes,
-            sendRuntime.RttEstimator.SmoothedRttMicros);
+            recoveryController.GetRttEstimator(QuicPacketNumberSpace.ApplicationData).SmoothedRttMicros);
         return delay == 0 ? null : SaturatingAdd(nowTicks, ConvertMicrosToTicks(delay));
     }
 

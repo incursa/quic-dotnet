@@ -1069,6 +1069,14 @@ internal sealed partial class QuicConnectionRuntime
             return true;
         }
 
+        if (phase == QuicConnectionPhase.Active && activePath is { } path
+            && CanTrySmallerPackets(selectedPacketNumberSpace, recoveryController.ProbeTimeoutBackoffCount,
+                HandshakeConfirmed, path, candidatePaths.Count != 0)
+            && sendRuntime.HasOutstandingLargeStreamPacket())
+        {
+            ReduceActivePathToBaseSize(path, allowRediscovery: true, ref effects);
+        }
+
         bool validationProbe = !recoveryController.HasAnyAckElicitingPacketsInFlight;
         bool sentProbe = validationProbe
             ? TrySendLongHeaderAckProbePacket(selectedPacketNumberSpace, nowTicks, probePacket: true, requireAckFrame: false, ref effects)
@@ -1083,6 +1091,25 @@ internal sealed partial class QuicConnectionRuntime
         _ = TryFlushPendingApplicationSendsAfterRecoveryProgress(nowTicks, ref effects);
         AppendLifecycleTimerEffects(ref effects);
         return true;
+    }
+
+    internal static bool CanTrySmallerPackets(
+        QuicPacketNumberSpace space,
+        int previousTimeouts,
+        bool handshakeConfirmed,
+        in QuicConnectionActivePathRecord path,
+        bool hasCandidatePath)
+    {
+        // Try a smaller recovery probe on the third PTO. Missing ACKs alone
+        // cannot distinguish a size limit from a temporary outage.
+        const int priorTimeoutThreshold = 2;
+        var size = path.MaximumDatagramSizeState;
+        return space == QuicPacketNumberSpace.ApplicationData
+            && previousTimeouts >= priorTimeoutThreshold
+            && handshakeConfirmed && !hasCandidatePath
+            && path.IsValidated && path.AmplificationState.IsAddressValidated
+            && size.HasDiscoveryProbeBeenSent && !size.IsProvisional
+            && size.MaximumDatagramSizeBytes > QuicConnectionPathMaximumDatagramSizeState.MinimumAllowedMaximumDatagramSizeBytes;
     }
 
     private bool HandleKeyUpdateRetentionTimerExpired(ref QuicConnectionEffectAccumulator effects)
@@ -1968,11 +1995,17 @@ internal sealed partial class QuicConnectionRuntime
 
         if (scheduledPathIdentity is not QuicConnectionPathIdentity scheduledPath
             || activePath is not QuicConnectionActivePathRecord currentPath
-            || !EqualityComparer<QuicConnectionPathIdentity>.Default.Equals(currentPath.Identity, scheduledPath)
-            || applicationSendQueue.Count > 0
+            || currentPath.Identity != scheduledPath)
+        {
+            AppendLifecycleTimerEffects(ref effects);
+            return false;
+        }
+
+        if (applicationSendQueue.Count > 0
             || sendRuntime.HasAckElicitingPacketsInFlight
             || sendRuntime.HasPendingRetransmission(QuicPacketNumberSpace.ApplicationData))
         {
+            pendingPathMtuProbePathIdentity = scheduledPath;
             AppendLifecycleTimerEffects(ref effects);
             return false;
         }

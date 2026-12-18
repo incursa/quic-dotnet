@@ -59,7 +59,8 @@
           "RFC 9002 §7.7"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0366.cs::Refill"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0366.cs::Refill",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0366.cs::ProtectedAckUpdatesPacingDeadline"
         ],
         "x_specattest": {
           "project_id": "quic",
@@ -86,7 +87,8 @@
           "RFC 9002 §7.7"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0366.cs::WakeUp"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0366.cs::WakeUp",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0366.cs::ProtectedAckUpdatesPacingDeadline"
         ],
         "x_specattest": {
           "project_id": "quic",

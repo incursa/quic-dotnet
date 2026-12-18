@@ -1,0 +1,53 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-EGRESS-FEEDBACK-0001",
+  "artifact_type": "verification",
+  "title": "Use recovery timing and local UDP size feedback on the sending path",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0900",
+    "REQ-QUIC-CRT-0901",
+    "REQ-QUIC-CRT-0902",
+    "REQ-QUIC-CRT-0903",
+    "REQ-QUIC-CRT-0904",
+    "REQ-QUIC-CRT-0905",
+    "REQ-QUIC-CRT-0906",
+    "REQ-QUIC-CRT-0907",
+    "REQ-QUIC-CRT-0908",
+    "REQ-QUIC-CRT-0909",
+    "REQ-QUIC-CRT-0910",
+    "REQ-QUIC-CRT-0911",
+    "REQ-QUIC-CRT-0912",
+    "REQ-QUIC-CRT-0913",
+    "REQ-QUIC-CRT-0926"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-EGRESS-FEEDBACK",
+    "ARC-QUIC-EGRESS-FEEDBACK-0001",
+    "WI-QUIC-EGRESS-FEEDBACK-0001",
+    "SPEC-QUIC-CRT-PACING",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT-CONGESTION"
+  ],
+  "scope": "Apply measured RTT to queued pacing and recover from local UDP size failures without disrupting unrelated connections or using IP fragmentation.",
+  "verification_method": "Execute the linked Release tests, including generated boundary cases, and the transport scheduling benchmarks in dry mode. Use reduced-MTU direct and relayed transfers to check integration.",
+  "procedure": [
+    "Deliver protected ACKs at multiple RTTs. Drain the burst allowance and fire the resulting send timer immediately before and at eligibility.",
+    "Read back the no-fragment option on both hosts. Exercise closed sockets, wildcard send errors, aggregate submission failures and unrelated errors. Validate Linux IP fragmentation and reassembly counter deltas on a constrained link.",
+    "Reject a discovery probe and then an ordinary datagram. Check connection isolation, per-send metrics, path identity, stale feedback, congestion and FIN delivery. Generate size and identity combinations. Reject the minimum with and without a validated alternate path.",
+    "Generate the client Initial before receiving a peer packet. Reject it locally for size and check the establishment error, discard and recovery timer. Vary the address pair and length. On IPv4, compare cold and established routes with MTUs of 1228 and 1227 bytes."
+  ],
+  "expected_result": "Queued sends use measured recovery timing. Explicit size failures affect the correct connection and preserve the shared listener. A viable path delivers all bytes without fragmentation. A failed minimum with no fallback ends the affected connection. A local rejection of the 1200-byte client Initial before an active path exists fails the attempt with NO_VIABLE_PATH without a timeout.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0366.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0857.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs",
+    "tests/Incursa.Quic.Tests/MetricsTests.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs",
+    "benchmarks/QuicTransportSchedulingBenchmarks.cs"
+  ],
+  "status_summary": "Protected ACKs at 16, 40 and 80 ms set the expected pacing bounds. Release checks passed for owner isolation, minimum-size fallback and discard, duplicate size feedback, diagnostic counts, the UDP failure counter and retained bytes through FIN. A client bootstrap regression reproduced a retained Initial timeout on a local rejection before an active path existed. The corrected runtime now returns NO_VIABLE_PATH and ignores an obsolete timer. Generated bootstrap cases retain the timeout for unrelated paths or unsupported lengths. The socket tests inspect the option on supported hosts. Verify Linux IPv6 on a constrained path by checking that both fragmentation and reassembly counters remain unchanged. The scheduling benchmarks ran in dry mode."
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-PATH-REDISCOVERY-0001",
+  "artifact_type": "architecture",
+  "title": "Recover stream progress and rediscover a larger QUIC datagram size",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0914",
+    "REQ-QUIC-CRT-0915",
+    "REQ-QUIC-CRT-0916",
+    "REQ-QUIC-CRT-0917",
+    "REQ-QUIC-CRT-0918",
+    "REQ-QUIC-CRT-0919",
+    "REQ-QUIC-CRT-0920",
+    "REQ-QUIC-CRT-0921",
+    "REQ-QUIC-CRT-0922",
+    "REQ-QUIC-CRT-0923",
+    "REQ-QUIC-CRT-0924",
+    "REQ-QUIC-CRT-0925"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PATH-REDISCOVERY",
+    "SPEC-QUIC-CRT-REPAIR",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-RFC9002"
+  ],
+  "purpose": "Restore reliable delivery when a previously usable path silently drops larger packets. Allow recovery from a complete interruption without permanently assuming a smaller path.",
+  "design_summary": "At a due application PTO with at least two previous backoffs, require confirmed path discovery and eligible outstanding STREAM traffic before reducing the ordinary limit. This threshold is a local recovery policy. Keep existing loss detection, probe budget, congestion accounting and STREAM repair. Retain one deferred opportunity on the current path if a discovery timer finds outstanding work. A final control ACK can wake that opportunity. Only acknowledgment of a tracked size probe proves the larger limit.",
+  "key_components": [
+    "QuicConnectionRuntime.Routing",
+    "QuicConnectionRuntime.Protocol",
+    "QuicConnectionRuntime.Paths",
+    "QuicConnectionRuntime.Lifecycle",
+    "QuicConnectionSendRuntime"
+  ],
+  "edge_cases_and_constraints": [
+    "Bound the start of a smaller-packet trial",
+    "Require a confirmed larger path",
+    "Require outstanding large stream data",
+    "Separate loss alarms from size trials",
+    "Maintain timeout accounting",
+    "Limit rediscovery after a timeout trial",
+    "Preserve a busy discovery attempt",
+    "Resume discovery on the final control acknowledgment",
+    "Reject unearned discovery",
+    "Retire stale discovery work",
+    "Require proof before restoring a larger limit",
+    "Preserve stream delivery during size recovery"
+  ]
+}
