@@ -95,9 +95,7 @@ internal sealed partial class QuicConnectionRuntime
 
     private readonly record struct PendingWriteContinuation(
         long RequestId,
-        QuicConnectionRuntime.StreamActionRequestCompletionSource Completion,
-        QuicConnectionStreamActionKind ActionKind,
-        ulong StreamId,
+        QuicPendingWrites.Publication Offer,
         ReadOnlyMemory<byte> StreamData,
         ReadOnlyMemory<byte> StreamDataSuffix,
         bool Oversized);
@@ -283,40 +281,24 @@ internal sealed partial class QuicConnectionRuntime
         long nowTicks,
         ref QuicConnectionEffectAccumulator effects)
     {
-        const int inlineRetryCapacity = 32;
-        Span<long> batch = stackalloc long[inlineRetryCapacity];
-        lock (pendingStreamActionRequestsGate)
+        // The immutable view fixes the order for this pass. A canceled or
+        // republished request must still win a claim on this exact offer.
+        var batch = pendingWrites.Retries;
+        if (batch.IsEmpty)
         {
-            int count = pendingStreamWriteRetryRequests.Count;
-            if (count == 0)
-            {
-                return false;
-            }
-
-            // Snapshot IDs only. A producer can still cancel any write we have not selected.
-            batch = count <= batch.Length ? batch[..count] : new long[count];
-            for (int index = 0; index < count; index++)
-            {
-                batch[index] = pendingStreamWriteRetryRequests.Dequeue();
-            }
+            return false;
         }
 
         List<PendingWriteContinuation>? continuations = null;
         bool stateChanged = false;
-        foreach (long requestId in batch)
+        foreach (var (requestId, offer) in batch)
         {
-            StreamActionRequestCompletionSource? completion;
-            lock (pendingStreamActionRequestsGate)
+            if (!pendingWrites.TryWithdraw(requestId, offer))
             {
-                if (!pendingStreamActionRequests.TryGetValue(requestId, out completion)
-                    || !completion.TryClearQueuedForWriteRetry())
-                {
-                    continue;
-                }
-
-                pendingStreamActionRequests.Remove(requestId);
+                continue;
             }
 
+            var completion = offer.Source;
             stateChanged |= AdmitClaimedWrite(
                 nowTicks, requestId, completion, completion.GetOwnedStreamDataMemory(),
                 ReadOnlyMemory<byte>.Empty, ref effects, out PendingWriteContinuation? continuation);
@@ -342,13 +324,7 @@ internal sealed partial class QuicConnectionRuntime
         return stateChanged;
     }
 
-    private bool HasStreamWriteRetries()
-    {
-        lock (pendingStreamActionRequestsGate)
-        {
-            return pendingStreamWriteRetryRequests.Count != 0;
-        }
-    }
+    private bool HasStreamWriteRetries() => !pendingWrites.Retries.IsEmpty;
 
     private bool TryProcessPendingStreamOpenRequest(
         long requestId,
@@ -479,20 +455,9 @@ internal sealed partial class QuicConnectionRuntime
         ref QuicConnectionEffectAccumulator effects)
     {
         var action = finishWrites ? QuicConnectionStreamActionKind.Finish : QuicConnectionStreamActionKind.Write;
-        StreamActionRequestCompletionSource? completion;
-        lock (pendingStreamActionRequestsGate)
+        if (!pendingWrites.TryClaim(requestId, streamId, action, out var completion))
         {
-            if (!pendingStreamActionRequests.TryGetValue(requestId, out completion)
-                || completion.StreamId != streamId
-                || completion.ActionKind != action
-                || completion.IsQueuedForWriteRetry)
-            {
-                return false;
-            }
-
-            // Removal transfers the completion and its memory to this turn. While absent,
-            // the cancellation callback cannot complete it and return its buffers to the pool.
-            pendingStreamActionRequests.Remove(requestId);
+            return false;
         }
 
         if (AdaptiveBackpressureDecisionEnabled && completion.TryMarkAdaptiveBackpressureAdmissionEvaluated())
@@ -506,8 +471,8 @@ internal sealed partial class QuicConnectionRuntime
             if (decision.DelayApplied)
             {
                 PendingWriteContinuation delayed = new(
-                    requestId, completion, action, streamId, streamData, streamDataSuffix, Oversized: false);
-                if (ReturnUnfinishedWrite(requestId, completion, retry: false))
+                    requestId, new(completion), streamData, streamDataSuffix, Oversized: false);
+                if (ReturnUnfinishedWrite(requestId, delayed.Offer, retry: false))
                 {
                     PostWriteContinuation(delayed);
                 }
@@ -555,10 +520,10 @@ internal sealed partial class QuicConnectionRuntime
         // Capture everything the dispatcher will need before another thread can settle the write.
         completion.RecordOversizedWriteContinuationPost(requestId);
         PendingWriteContinuation next = new(
-            requestId, completion, completion.ActionKind, completion.StreamId,
+            requestId, new(completion),
             completion.GetPendingOversizedStreamData(MaximumStreamWriteChunkBytes),
             ReadOnlyMemory<byte>.Empty, Oversized: true);
-        if (ReturnUnfinishedWrite(requestId, completion, retry: false))
+        if (ReturnUnfinishedWrite(requestId, next.Offer, retry: false))
         {
             continuation = next;
         }
@@ -566,27 +531,28 @@ internal sealed partial class QuicConnectionRuntime
         return changed;
     }
 
-    private bool ReturnUnfinishedWrite(long requestId, StreamActionRequestCompletionSource completion, bool retry)
+    private bool ReturnUnfinishedWrite(long requestId, QuicPendingWrites.Publication offer, bool retry)
     {
-        Exception? terminal;
+        var completion = offer.Source;
         CancellationToken token = completion.RequestCancellation;
-        lock (pendingStreamActionRequestsGate)
+        if (!IsDisposed && !token.IsCancellationRequested && pendingWrites.TryPublish(requestId, offer, retry))
         {
-            // A cancellation that found the request absent is visible through its token.
-            // A later callback will find the republished request under this same gate.
-            terminal = streamActionTerminalException;
-            if (terminal is null && !token.IsCancellationRequested && !IsDisposed)
+            // A callback that ran while the reducer owned the request could not
+            // remove it. Recheck after publication, using only captured values.
+            if (!token.IsCancellationRequested)
             {
-                pendingStreamActionRequests.Add(requestId, completion);
-                if (retry && completion.TryMarkQueuedForWriteRetry())
-                {
-                    pendingStreamWriteRetryRequests.Enqueue(requestId, requestId);
-                }
-
                 return true;
             }
+
+            if (pendingWrites.TryWithdraw(requestId, offer))
+            {
+                completion.TrySetCanceled(token);
+            }
+
+            return false;
         }
 
+        var terminal = pendingWrites.Terminal;
         if (terminal is null && token.IsCancellationRequested)
         {
             completion.TrySetCanceled(token);
@@ -605,34 +571,29 @@ internal sealed partial class QuicConnectionRuntime
         bool posted = false;
         try
         {
-            posted = streamWriteDispatcher?.Invoke(
-                continuation.RequestId, continuation.ActionKind, continuation.StreamId,
-                continuation.StreamData, continuation.StreamDataSuffix)
-                ?? TryPostLocalApiEvent(new QuicConnectionStreamActionEvent(
-                    clock.Ticks, continuation.RequestId, continuation.ActionKind,
-                    StreamId: continuation.StreamId, StreamData: continuation.StreamData,
-                    StreamDataSuffix: continuation.StreamDataSuffix));
+            posted = DispatchWrite(continuation.RequestId, continuation.Offer,
+                continuation.StreamData, continuation.StreamDataSuffix);
         }
         catch (Exception caughtException)
         {
             exception = caughtException;
         }
 
-        if (posted || !TryRemovePendingStreamActionRequest(continuation.RequestId, continuation.Completion))
+        if (posted || !pendingWrites.TryWithdraw(continuation.RequestId, continuation.Offer))
         {
             return;
         }
 
         if (continuation.Oversized)
         {
-            continuation.Completion.TrySetException(
+            continuation.Offer.Source.TrySetException(
                 exception ?? new InvalidOperationException(
                     "The connection runtime could not queue the oversized stream write continuation."),
                 QuicOversizedWriteOutcome.ContinuationPostFailed);
         }
         else
         {
-            continuation.Completion.TrySetException(
+            continuation.Offer.Source.TrySetException(
                 exception ?? new InvalidOperationException(
                     "The connection runtime could not queue the adaptive-backpressure continuation."));
         }
@@ -756,7 +717,7 @@ internal sealed partial class QuicConnectionRuntime
             }
             TryEmitFlowControlBlockedSignal(
                 completion, nowTicks, blockedByStream, dataBlockedFrame, streamDataBlockedFrame, ref effects);
-            _ = ReturnUnfinishedWrite(requestId, completion, retry: true);
+            _ = ReturnUnfinishedWrite(requestId, new(completion), retry: true);
             return true;
         }
 
@@ -803,7 +764,7 @@ internal sealed partial class QuicConnectionRuntime
             // The reservation consumed the last available byte. A second immediate
             // admission cannot progress until the owner processes a credit update.
             continueOversizedWrite = false;
-            if (ReturnUnfinishedWrite(requestId, completion, retry: true))
+            if (ReturnUnfinishedWrite(requestId, new(completion), retry: true))
             {
                 ScheduleBlockedRecheck(NextBlockedRecheck(nowTicks), ref effects);
             }
@@ -7824,36 +7785,7 @@ internal sealed partial class QuicConnectionRuntime
     }
 
     private void FailPendingStreamWrites(ulong streamId, Exception error)
-    {
-        List<StreamActionRequestCompletionSource>? failed = null;
-        lock (pendingStreamActionRequestsGate)
-        {
-            foreach (var (id, request) in pendingStreamActionRequests)
-            {
-                if (request.StreamId != streamId
-                    || request.ActionKind is not (QuicConnectionStreamActionKind.Write or QuicConnectionStreamActionKind.Finish))
-                {
-                    continue;
-                }
-
-                pendingStreamActionRequests.Remove(id);
-                if (request.TryClearQueuedForWriteRetry())
-                {
-                    pendingStreamWriteRetryRequests.Remove(id, out _, out _);
-                }
-
-                (failed ??= []).Add(request);
-            }
-        }
-
-        if (failed is not null)
-        {
-            foreach (var request in failed)
-            {
-                request.TrySetException(error);
-            }
-        }
-    }
+        => pendingWrites.FailStream(streamId, error);
 
     private bool TryFlushPendingStreamResets(ref QuicConnectionEffectAccumulator effects)
     {
@@ -7966,43 +7898,7 @@ internal sealed partial class QuicConnectionRuntime
     }
 
     private void CompletePendingStreamActionRequests(Exception completionException)
-    {
-        KeyValuePair<long, QuicConnectionRuntime.StreamActionRequestCompletionSource>[]? pendingRequests = null;
-        int pendingRequestCount = 0;
-        lock (pendingStreamActionRequestsGate)
-        {
-            streamActionTerminalException ??= completionException;
-            if (pendingStreamActionRequests.Count == 0)
-            {
-                return;
-            }
-
-            pendingRequestCount = pendingStreamActionRequests.Count;
-            pendingRequests = ArrayPool<KeyValuePair<long, QuicConnectionRuntime.StreamActionRequestCompletionSource>>.Shared.Rent(pendingRequestCount);
-            int index = 0;
-            foreach (KeyValuePair<long, QuicConnectionRuntime.StreamActionRequestCompletionSource> entry in pendingStreamActionRequests)
-            {
-                pendingRequests[index++] = entry;
-            }
-
-            pendingStreamActionRequests.Clear();
-            pendingStreamWriteRetryRequests.Clear();
-        }
-
-        try
-        {
-            for (int index = 0; index < pendingRequestCount; index++)
-            {
-                pendingRequests[index].Value.TrySetTerminalException(completionException);
-            }
-        }
-        finally
-        {
-            ArrayPool<KeyValuePair<long, QuicConnectionRuntime.StreamActionRequestCompletionSource>>.Shared.Return(
-                pendingRequests!,
-                clearArray: true);
-        }
-    }
+        => pendingWrites.Close(completionException);
 
     private void NotifyStreamObservers(ulong streamId, QuicStreamNotification notification)
     {

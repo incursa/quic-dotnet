@@ -30,11 +30,11 @@
   "scope": "Ownership of pending QUIC stream writes",
   "verification_method": "Run REQ_QUIC_CRT_0695 in Release with the non-performance correctness suite. Exercise QuicStreamWriteOwnershipBenchmarks in dry mode for implementation coverage.",
   "procedure": [
-    "Hold the stream bookkeeping monitor while the reducer selects a write. Check that another producer can cancel a separate request and register a replacement. Repeat with blocked retries.",
-    "Drive first selection, backpressure, cancellation, terminal cleanup and post failure at controlled boundaries. Check exactly one result and no gate held during completion.",
+    "Hold the protocol send section while the reducer selects a write. Check that another producer can cancel a separate request and register a replacement. Repeat with blocked retries.",
+    "Drive first selection, backpressure, cancellation, terminal cleanup and post failure at controlled boundaries. Check exactly one result and no directory ownership needed during callbacks.",
     "Replay stale events and mix retry, cancellation and credit in seeded orders. Verify byte counts, final size, callback count and release after completion consumption."
   ],
-  "expected_result": "Each live request has one owner. Rejected events have no stream effects. Incomplete work is retried or settled once without holding the request gate during stream processing.",
+  "expected_result": "Each live request has one owner. Rejected events have no stream effects. Incomplete work is retried or settled once without retaining a producer lock during stream processing.",
   "evidence": [
     "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0695.cs",
     "benchmarks/QuicStreamWriteOwnershipBenchmarks.cs"

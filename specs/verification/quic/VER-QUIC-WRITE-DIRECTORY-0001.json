@@ -1,0 +1,39 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-WRITE-DIRECTORY-0001",
+  "artifact_type": "verification",
+  "title": "Publish pending stream writes without a producer-owned gate",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0860",
+    "REQ-QUIC-CRT-0861",
+    "REQ-QUIC-CRT-0862",
+    "REQ-QUIC-CRT-0863",
+    "REQ-QUIC-CRT-0864",
+    "REQ-QUIC-CRT-0865",
+    "REQ-QUIC-CRT-0866",
+    "REQ-QUIC-CRT-0867",
+    "REQ-QUIC-CRT-0868",
+    "REQ-QUIC-CRT-0869"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-WRITE-DIRECTORY",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-WRITE-DIRECTORY-0001",
+    "WI-QUIC-WRITE-DIRECTORY-0001"
+  ],
+  "scope": "Publish pending stream writes without a producer-owned gate",
+  "verification_method": "Run REQ_QUIC_CRT_0860 in Release with the non-performance correctness suite. Exercise QuicPendingWriteBenchmarks in dry mode for implementation coverage.",
+  "procedure": [
+    "Pause a producer or completion observer and progress independent posts, selection, reset and cancellation. Reject mixed identities, duplicate selection and obsolete dispatch failure. Verify the directory after terminal races.",
+    "Replay deterministic and seeded combinations of publication, cancellation and grants. Include a dispatcher that consumes synchronously and then returns false or throws. Check the released source and terminal count before reuse."
+  ],
+  "expected_result": "A producer cannot block unrelated selection by holding a request monitor. A dispatch failure affects only the exact offer it attempted. Ordered retries, cancellation, reset and closure account for each completion once.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0860.cs",
+    "benchmarks/QuicPendingWriteBenchmarks.cs"
+  ],
+  "status_summary": "Release regressions passed for ordinary and synchronous dispatch, rejected and throwing posts, stale publication identity, ordered retries, reset and shutdown. Seeded competing removals leave one owner. The publication, selection, cancellation and retry benchmarks ran in dry mode."
+}

@@ -29,7 +29,11 @@
     "VER-QUIC-CONTROL-CLAIM-0001",
     "VER-QUIC-OPEN-CLAIM-0001",
     "VER-QUIC-DATAGRAM-CLAIM-0001",
-    "VER-QUIC-WRITE-WINDOW-0001"
+    "VER-QUIC-WRITE-WINDOW-0001",
+    "VER-QUIC-WRITE-DIRECTORY-0001",
+    "VER-QUIC-SEND-STORAGE-0001",
+    "VER-QUIC-RECEIVE-OBSERVATION-0001",
+    "VER-QUIC-STREAM-WAITERS-0001"
   ],
   "scope": "Establish the exact interval of exclusive connection ownership for a manual transition, an independent reader and a shared shard. Separate effects issued during that interval from work the driver performs after it.",
   "verification_method": "For each driver, enumerate ingress, API events, timers, completion, close and disposal under default and enabled observation settings. Record entry and exit relative to the reducer, the event identity, the consumer and the owner of shared state. Pair structural review with bounded contention tests.",
@@ -56,7 +60,11 @@
     "specs/verification/quic/VER-QUIC-CONTROL-CLAIM-0001.json",
     "specs/verification/quic/VER-QUIC-OPEN-CLAIM-0001.json",
     "specs/verification/quic/VER-QUIC-DATAGRAM-CLAIM-0001.json",
-    "specs/verification/quic/VER-QUIC-WRITE-WINDOW-0001.json"
+    "specs/verification/quic/VER-QUIC-WRITE-WINDOW-0001.json",
+    "specs/verification/quic/VER-QUIC-WRITE-DIRECTORY-0001.json",
+    "specs/verification/quic/VER-QUIC-SEND-STORAGE-0001.json",
+    "specs/verification/quic/VER-QUIC-RECEIVE-OBSERVATION-0001.json",
+    "specs/verification/quic/VER-QUIC-STREAM-WAITERS-0001.json"
   ],
-  "status_summary": "The linked suites supply per-boundary evidence only. Shared stream storage, the pending write gate, read signals, send policy and optional observers require cross-driver review. No aggregate pass is asserted."
+  "status_summary": "The linked suites verify individual transfers of ownership. Receive-side mutation, creation, retirement, optional observer delivery and send policy require separate cross-driver review before the aggregate requirements can pass."
 }

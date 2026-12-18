@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Incursa LLC.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Incursa.Quic;
@@ -14,7 +15,6 @@ internal sealed class QuicConnectionStreamState
     private const ulong MaximumStreamCount = 1UL << 60;
     private const ulong UnidirectionalBit = 0x02;
     private const int StreamIdTypeBitCount = 2;
-    private const int MaximumInitialTrackedStreamCapacity = 128;
     private const int InlineBufferedSegmentCapacity = 2;
     private const int SpilledBufferedSegmentInitialCapacity = InlineBufferedSegmentCapacity * 4;
     private const int MaximumCachedBufferedSegmentCapacity = 64;
@@ -28,8 +28,15 @@ internal sealed class QuicConnectionStreamState
     private static List<BufferedSegment>? secondaryCachedBufferedSegmentList;
 
     private readonly bool isServer;
+    // Membership, receive buffers and sparse stream creation share syncRoot. An
+    // established sender only reads the published directory. A live send half
+    // cannot retire until its final data or reset has been acknowledged.
     private readonly object syncRoot = new();
-    private readonly Dictionary<ulong, StreamState> streams;
+    private ImmutableDictionary<ulong, StreamState> streams = ImmutableDictionary<ulong, StreamState>.Empty;
+
+    // Only protocol operations enter this section. Resolve membership first,
+    // and never call an application observer or wait for a reader inside it.
+    private readonly object sendGate = new();
     private QuicRetiredStreamHistory? retired;
 
     private ulong initialLocalBidirectionalReceiveLimit;
@@ -62,7 +69,6 @@ internal sealed class QuicConnectionStreamState
     {
         ValidateLimits(options);
 
-        streams = new Dictionary<ulong, StreamState>(GetInitialTrackedStreamCapacity(options));
         isServer = options.IsServer;
         ConnectionReceiveLimit = options.InitialConnectionReceiveLimit;
         connectionReceiveCreditUpdateThreshold = GetReceiveCreditUpdateThreshold(options.InitialConnectionReceiveLimit);
@@ -139,7 +145,7 @@ internal sealed class QuicConnectionStreamState
                 return false;
             }
 
-            streams.Add(streamId.Value, CreateLocalStreamState(streamId));
+            Volatile.Write(ref streams, streams.Add(streamId.Value, CreateLocalStreamState(streamId)));
 
             if (bidirectional)
             {
@@ -191,7 +197,7 @@ internal sealed class QuicConnectionStreamState
         }
 
         (retired ??= new()).Add(value, state.ReceiveFinalSize, state.PeerCapacityReleaseReported);
-        streams.Remove(value);
+        Volatile.Write(ref streams, streams.Remove(value));
     }
 
     private bool ValidateRetiredReceive(QuicStreamId id, ulong end, bool final, out QuicTransportErrorCode errorCode)
@@ -214,7 +220,7 @@ internal sealed class QuicConnectionStreamState
 
     public bool TryApplyMaxDataFrame(QuicMaxDataFrame frame)
     {
-        lock (syncRoot)
+        lock (sendGate)
         {
             if (frame.MaximumData <= ConnectionSendLimit)
             {
@@ -228,7 +234,7 @@ internal sealed class QuicConnectionStreamState
 
     public bool TryApplyPeerInitialMaxData(ulong initialMaxData)
     {
-        lock (syncRoot)
+        lock (sendGate)
         {
             ValidateFlowControlLimit(initialMaxData);
             if (ConnectionSendLimit == initialMaxData)
@@ -253,7 +259,6 @@ internal sealed class QuicConnectionStreamState
                 }
 
                 peerBidirectionalStreamLimit = frame.MaximumStreams;
-                EnsureTrackedStreamCapacity();
                 return true;
             }
 
@@ -263,7 +268,6 @@ internal sealed class QuicConnectionStreamState
             }
 
             peerUnidirectionalStreamLimit = frame.MaximumStreams;
-            EnsureTrackedStreamCapacity();
             return true;
         }
     }
@@ -279,6 +283,18 @@ internal sealed class QuicConnectionStreamState
 
     internal bool TryPeekPeerStreamCapacityRelease(ulong streamIdValue, out QuicMaxStreamsFrame frame, out bool closed)
     {
+        // Only a fully closed peer stream can change the advertised limit.
+        // Local FIN and half-closed streams need no receive-side bookkeeping.
+        if (Volatile.Read(ref streams).TryGetValue(streamIdValue, out var published))
+        {
+            closed = IsPeerStreamFullyClosed(published);
+            if (!closed || IsLocalInitiated(new QuicStreamId(streamIdValue)))
+            {
+                frame = default;
+                return false;
+            }
+        }
+
         lock (syncRoot)
         {
             frame = default;
@@ -351,6 +367,7 @@ internal sealed class QuicConnectionStreamState
     public bool TryApplyMaxStreamDataFrame(QuicMaxStreamDataFrame frame, out QuicTransportErrorCode errorCode)
     {
         lock (syncRoot)
+        lock (sendGate)
         {
             errorCode = default;
 
@@ -393,6 +410,7 @@ internal sealed class QuicConnectionStreamState
         ulong localUnidirectionalLimit)
     {
         lock (syncRoot)
+        lock (sendGate)
         {
             ValidateFlowControlLimit(localBidirectionalLimit);
             ValidateFlowControlLimit(peerBidirectionalLimit);
@@ -525,7 +543,6 @@ internal sealed class QuicConnectionStreamState
 
             incomingBidirectionalStreamLimit = bidirectionalStreamLimit;
             incomingUnidirectionalStreamLimit = unidirectionalStreamLimit;
-            EnsureTrackedStreamCapacity();
             return true;
         }
     }
@@ -539,16 +556,16 @@ internal sealed class QuicConnectionStreamState
         out QuicStreamDataBlockedFrame streamDataBlockedFrame,
         out QuicTransportErrorCode errorCode)
     {
-        lock (syncRoot)
+        if (!TryGetPublishedStream(streamIdValue, out var state) || !state.HasSendPart)
         {
-            QuicStreamId streamId = new(streamIdValue);
-            if (!TryResolveSendCapableStream(streamId, allowImplicitPeerOpen: false, out StreamState? state, out errorCode))
-            {
-                dataBlockedFrame = default;
-                streamDataBlockedFrame = default;
-                return false;
-            }
+            dataBlockedFrame = default;
+            streamDataBlockedFrame = default;
+            errorCode = QuicTransportErrorCode.StreamStateError;
+            return false;
+        }
 
+        lock (sendGate)
+        {
             return TryReserveSendCapacityCore(
                 state,
                 streamIdValue,
@@ -584,42 +601,19 @@ internal sealed class QuicConnectionStreamState
         out bool blockedByStream,
         bool allowPartial = false)
     {
-        lock (syncRoot)
+        blockedByStream = false;
+        preparation = default;
+        dataBlockedFrame = default;
+        streamDataBlockedFrame = default;
+        errorCode = default;
+        if (!Volatile.Read(ref streams).TryGetValue(streamIdValue, out var state)
+            && !TryMaterializeWriteTarget(streamIdValue, out state, out errorCode))
         {
-            blockedByStream = false;
-            preparation = default;
-            dataBlockedFrame = default;
-            streamDataBlockedFrame = default;
-            errorCode = default;
+            return QuicConnectionStreamWritePreparationStatus.Unavailable;
+        }
 
-            QuicStreamId streamId = new(streamIdValue);
-            if (!TryGetCreatedStream(streamIdValue, out StreamState? state))
-            {
-                if (!IsLocalInitiated(streamId))
-                {
-                    return QuicConnectionStreamWritePreparationStatus.Unavailable;
-                }
-
-                if (!TryPeekLocalStream(streamId.IsBidirectional, out QuicStreamId nextStreamId, out _))
-                {
-                    errorCode = QuicTransportErrorCode.StreamLimitError;
-                    return QuicConnectionStreamWritePreparationStatus.Unavailable;
-                }
-
-                if (nextStreamId.Value != streamIdValue)
-                {
-                    return QuicConnectionStreamWritePreparationStatus.Unavailable;
-                }
-
-                if (!TryOpenLocalStream(streamId.IsBidirectional, out QuicStreamId committedStreamId, out _)
-                    || committedStreamId.Value != streamIdValue
-                    || !TryGetCreatedStream(streamIdValue, out state))
-                {
-                    errorCode = QuicTransportErrorCode.StreamStateError;
-                    return QuicConnectionStreamWritePreparationStatus.Unavailable;
-                }
-            }
-
+        lock (sendGate)
+        {
             if (!state.HasSendPart || state.SendState == QuicStreamSendState.None)
             {
                 return QuicConnectionStreamWritePreparationStatus.NotWritable;
@@ -637,7 +631,7 @@ internal sealed class QuicConnectionStreamState
             ulong writeOffset = state.HighestSentOffset;
             if (allowPartial && length > 0)
             {
-                // Choose and reserve the same prefix under the stream monitor. With no
+                // Choose and reserve the same prefix in one send operation. With no
                 // credit, ask for one byte so the normal check identifies the exhausted limit.
                 ulong streamCredit = state.SendLimit > writeOffset ? state.SendLimit - writeOffset : 0;
                 ulong connectionCredit = ConnectionSendLimit > connectionAccountedBytesSent
@@ -672,6 +666,45 @@ internal sealed class QuicConnectionStreamState
                 sendStateBeforeWrite,
                 length);
             return QuicConnectionStreamWritePreparationStatus.Reserved;
+        }
+    }
+
+    private bool TryMaterializeWriteTarget(
+        ulong value, [NotNullWhen(true)] out StreamState? state, out QuicTransportErrorCode errorCode)
+    {
+        lock (syncRoot)
+        {
+            errorCode = default;
+            if (TryGetCreatedStream(value, out state))
+            {
+                return true;
+            }
+
+            QuicStreamId id = new(value);
+            if (!IsLocalInitiated(id))
+            {
+                return false;
+            }
+
+            if (!TryPeekLocalStream(id.IsBidirectional, out var next, out _))
+            {
+                errorCode = QuicTransportErrorCode.StreamLimitError;
+                return false;
+            }
+
+            if (next.Value != value)
+            {
+                return false;
+            }
+
+            if (!TryOpenLocalStream(id.IsBidirectional, out var opened, out _)
+                || opened.Value != value || !TryGetCreatedStream(value, out state))
+            {
+                errorCode = QuicTransportErrorCode.StreamStateError;
+                return false;
+            }
+
+            return true;
         }
     }
 
@@ -725,14 +758,10 @@ internal sealed class QuicConnectionStreamState
             return false;
         }
 
-        if (state.SendState == QuicStreamSendState.Ready)
+        var sending = state.SendState == QuicStreamSendState.Ready ? QuicStreamSendState.Send : state.SendState;
+        if (sending != QuicStreamSendState.DataSent && endExclusive > state.SendLimit)
         {
-            state.SendState = QuicStreamSendState.Send;
-        }
-
-        if (state.SendState != QuicStreamSendState.DataSent
-            && endExclusive > state.SendLimit)
-        {
+            state.PublishSend(sending, state.SendFinalSize);
             blockedByStream = true;
             streamDataBlockedFrame = new QuicStreamDataBlockedFrame(streamIdValue, state.SendLimit);
             return false;
@@ -745,6 +774,7 @@ internal sealed class QuicConnectionStreamState
             : 0;
         if (additionalCredit > remainingConnectionSendCapacity)
         {
+            state.PublishSend(sending, state.SendFinalSize);
             dataBlockedFrame = new QuicDataBlockedFrame(ConnectionSendLimit);
             return false;
         }
@@ -756,125 +786,125 @@ internal sealed class QuicConnectionStreamState
             connectionUniqueBytesSent += additionalBytes;
         }
 
-        if (fin && !state.SendFinalSize.HasValue)
-        {
-            state.SendFinalSize = endExclusive;
-        }
-
-        if (fin)
-        {
-            state.SendState = QuicStreamSendState.DataSent;
-        }
-
         connectionAccountedBytesSent += additionalCredit;
         state.HighestSentOffset = Math.Max(state.HighestSentOffset, endExclusive);
+        state.PublishSend(fin ? QuicStreamSendState.DataSent : sending, fin ? endExclusive : state.SendFinalSize);
         return true;
     }
 
     public bool TryReceiveStreamFrame(QuicStreamFrame frame, out QuicTransportErrorCode errorCode, QuicApplicationDataEpoch epoch = QuicApplicationDataEpoch.OneRtt)
     {
-        lock (syncRoot)
+        QuicReceiveObservations observations = default;
+        try
         {
-            errorCode = default;
-            if (retired?.Contains(frame.StreamId.Value) == true)
+            lock (syncRoot)
             {
-                return ValidateRetiredReceive(frame.StreamId, frame.Offset + (ulong)frame.StreamDataLength, frame.IsFin, out errorCode);
-            }
+                errorCode = default;
+                if (retired?.Contains(frame.StreamId.Value) == true)
+                {
+                    return ValidateRetiredReceive(frame.StreamId, frame.Offset + (ulong)frame.StreamDataLength, frame.IsFin, out errorCode);
+                }
 
-            if (!TryResolveReceiveCapableStream(frame.StreamId, out StreamState? state, out errorCode))
-            {
-                return false;
-            }
+                if (!TryResolveReceiveCapableStream(frame.StreamId, out StreamState? state, out errorCode))
+                {
+                    return false;
+                }
 
-            ulong endExclusive = frame.Offset + (ulong)frame.StreamDataLength;
-            if (state.ReceiveState is QuicStreamReceiveState.ResetRecvd or QuicStreamReceiveState.ResetRead)
-            {
+                ulong endExclusive = frame.Offset + (ulong)frame.StreamDataLength;
+                if (state.ReceiveState is QuicStreamReceiveState.ResetRecvd or QuicStreamReceiveState.ResetRead)
+                {
+                    if (ViolatesKnownReceiveFinalSize(state, frame.Offset, endExclusive, frame.StreamDataLength, frame.IsFin))
+                    {
+                        errorCode = QuicTransportErrorCode.FinalSizeError;
+                        return false;
+                    }
+
+                    return true;
+                }
+
                 if (ViolatesKnownReceiveFinalSize(state, frame.Offset, endExclusive, frame.StreamDataLength, frame.IsFin))
                 {
                     errorCode = QuicTransportErrorCode.FinalSizeError;
                     return false;
                 }
 
+                ulong? proposedFinalSize = frame.IsFin ? endExclusive : state.ReceiveFinalSize;
+                if (frame.IsFin && !state.ReceiveFinalSize.HasValue && endExclusive < state.HighestReceivedOffset)
+                {
+                    errorCode = QuicTransportErrorCode.FinalSizeError;
+                    return false;
+                }
+
+                if (proposedFinalSize.HasValue && proposedFinalSize.Value > state.ReceiveLimit)
+                {
+                    errorCode = QuicTransportErrorCode.FlowControlError;
+                    return false;
+                }
+
+                if (endExclusive > state.ReceiveLimit)
+                {
+                    errorCode = QuicTransportErrorCode.FlowControlError;
+                    return false;
+                }
+
+                if (state.ReceiveState is QuicStreamReceiveState.DataRecvd or QuicStreamReceiveState.DataRead)
+                {
+                    return true;
+                }
+
+                ulong additionalBytes = state.ReceivedRanges.MeasureAdditionalCoverage(frame.Offset, endExclusive);
+                ulong newAccountedBytes = Math.Max(state.AccountedBytes, endExclusive);
+                ulong additionalAccountedBytes = newAccountedBytes - state.AccountedBytes;
+
+                if (additionalAccountedBytes > ConnectionReceiveLimit - connectionAccountedBytesReceived)
+                {
+                    errorCode = QuicTransportErrorCode.FlowControlError;
+                    return false;
+                }
+
+                state.ReceivedRanges.Add(frame.Offset, endExclusive);
+                state.HighestReceivedOffset = Math.Max(state.HighestReceivedOffset, endExclusive);
+                state.AccountedBytes = newAccountedBytes;
+                connectionAccountedBytesReceived += additionalAccountedBytes;
+
+                if (proposedFinalSize.HasValue)
+                {
+                    state.ReceiveFinalSize = proposedFinalSize.Value;
+                }
+
+                if (frame.StreamDataLength > 0 && additionalBytes > 0 && !state.ReadAbandoned)
+                {
+                    InsertReadableBytes(
+                        state,
+                        frame.Offset,
+                        frame.StreamData,
+                        proposedFinalSize,
+                        ref observations);
+                }
+
+                if (additionalBytes > 0)
+                {
+                    if (epoch == QuicApplicationDataEpoch.ZeroRtt)
+                    {
+                        state.ReceivedZeroRttData = true;
+                    }
+                    else
+                    {
+                        state.ReceivedOneRttData = true;
+                    }
+                }
+
+                UpdateReceiveState(state);
+                if (!state.ReadAbandoned)
+                {
+                    TryRetire(frame.StreamId.Value, state);
+                }
                 return true;
             }
-
-            if (ViolatesKnownReceiveFinalSize(state, frame.Offset, endExclusive, frame.StreamDataLength, frame.IsFin))
-            {
-                errorCode = QuicTransportErrorCode.FinalSizeError;
-                return false;
-            }
-
-            ulong? proposedFinalSize = frame.IsFin ? endExclusive : state.ReceiveFinalSize;
-            if (frame.IsFin && !state.ReceiveFinalSize.HasValue && endExclusive < state.HighestReceivedOffset)
-            {
-                errorCode = QuicTransportErrorCode.FinalSizeError;
-                return false;
-            }
-
-            if (proposedFinalSize.HasValue && proposedFinalSize.Value > state.ReceiveLimit)
-            {
-                errorCode = QuicTransportErrorCode.FlowControlError;
-                return false;
-            }
-
-            if (endExclusive > state.ReceiveLimit)
-            {
-                errorCode = QuicTransportErrorCode.FlowControlError;
-                return false;
-            }
-
-            if (state.ReceiveState is QuicStreamReceiveState.DataRecvd or QuicStreamReceiveState.DataRead)
-            {
-                return true;
-            }
-
-            ulong additionalBytes = state.ReceivedRanges.MeasureAdditionalCoverage(frame.Offset, endExclusive);
-            ulong newAccountedBytes = Math.Max(state.AccountedBytes, endExclusive);
-            ulong additionalAccountedBytes = newAccountedBytes - state.AccountedBytes;
-
-            if (additionalAccountedBytes > ConnectionReceiveLimit - connectionAccountedBytesReceived)
-            {
-                errorCode = QuicTransportErrorCode.FlowControlError;
-                return false;
-            }
-
-            state.ReceivedRanges.Add(frame.Offset, endExclusive);
-            state.HighestReceivedOffset = Math.Max(state.HighestReceivedOffset, endExclusive);
-            state.AccountedBytes = newAccountedBytes;
-            connectionAccountedBytesReceived += additionalAccountedBytes;
-
-            if (proposedFinalSize.HasValue)
-            {
-                state.ReceiveFinalSize = proposedFinalSize.Value;
-            }
-
-            if (frame.StreamDataLength > 0 && additionalBytes > 0 && !state.ReadAbandoned)
-            {
-                InsertReadableBytes(
-                    state,
-                    frame.Offset,
-                    frame.StreamData,
-                    proposedFinalSize);
-            }
-
-            if (additionalBytes > 0)
-            {
-                if (epoch == QuicApplicationDataEpoch.ZeroRtt)
-                {
-                    state.ReceivedZeroRttData = true;
-                }
-                else
-                {
-                    state.ReceivedOneRttData = true;
-                }
-            }
-
-            UpdateReceiveState(state);
-            if (!state.ReadAbandoned)
-            {
-                TryRetire(frame.StreamId.Value, state);
-            }
-            return true;
+        }
+        finally
+        {
+            observations.Publish();
         }
     }
 
@@ -895,12 +925,7 @@ internal sealed class QuicConnectionStreamState
         QuicResetStreamFrame frame,
         out QuicMaxDataFrame maxDataFrame,
         out QuicTransportErrorCode errorCode)
-    {
-        lock (syncRoot)
-        {
-            return TryReceiveResetStreamFrame(frame, out maxDataFrame, out errorCode, suppressResetSignalWhenDataRecvd: false);
-        }
-    }
+        => TryReceiveResetStreamFrame(frame, out maxDataFrame, out errorCode, suppressResetSignalWhenDataRecvd: false);
 
     internal bool TryReceiveResetStreamFrame(
         QuicResetStreamFrame frame,
@@ -908,79 +933,87 @@ internal sealed class QuicConnectionStreamState
         out QuicTransportErrorCode errorCode,
         bool suppressResetSignalWhenDataRecvd)
     {
-        lock (syncRoot)
+        QuicReceiveObservations observations = default;
+        try
         {
-            maxDataFrame = default;
-            errorCode = default;
-
-            QuicStreamId streamId = new(frame.StreamId);
-            if (retired?.Contains(streamId.Value) == true)
+            lock (syncRoot)
             {
-                return ValidateRetiredReceive(streamId, frame.FinalSize, true, out errorCode);
-            }
+                maxDataFrame = default;
+                errorCode = default;
 
-            if (!TryResolveReceiveCapableStream(streamId, out StreamState? state, out errorCode))
-            {
-                return false;
-            }
+                QuicStreamId streamId = new(frame.StreamId);
+                if (retired?.Contains(streamId.Value) == true)
+                {
+                    return ValidateRetiredReceive(streamId, frame.FinalSize, true, out errorCode);
+                }
 
-            if (state.ReceiveFinalSize.HasValue && state.ReceiveFinalSize.Value != frame.FinalSize)
-            {
-                errorCode = QuicTransportErrorCode.FinalSizeError;
-                return false;
-            }
+                if (!TryResolveReceiveCapableStream(streamId, out StreamState? state, out errorCode))
+                {
+                    return false;
+                }
 
-            if (frame.FinalSize < state.HighestReceivedOffset)
-            {
-                errorCode = QuicTransportErrorCode.FinalSizeError;
-                return false;
-            }
+                if (state.ReceiveFinalSize.HasValue && state.ReceiveFinalSize.Value != frame.FinalSize)
+                {
+                    errorCode = QuicTransportErrorCode.FinalSizeError;
+                    return false;
+                }
 
-            if (frame.FinalSize > state.ReceiveLimit)
-            {
-                errorCode = QuicTransportErrorCode.FlowControlError;
-                return false;
-            }
+                if (frame.FinalSize < state.HighestReceivedOffset)
+                {
+                    errorCode = QuicTransportErrorCode.FinalSizeError;
+                    return false;
+                }
 
-            ulong newAccountedBytes = Math.Max(state.AccountedBytes, frame.FinalSize);
-            ulong additionalAccountedBytes = newAccountedBytes - state.AccountedBytes;
-            if (additionalAccountedBytes > ConnectionReceiveLimit - connectionAccountedBytesReceived)
-            {
-                errorCode = QuicTransportErrorCode.FlowControlError;
-                return false;
-            }
+                if (frame.FinalSize > state.ReceiveLimit)
+                {
+                    errorCode = QuicTransportErrorCode.FlowControlError;
+                    return false;
+                }
 
-            if (suppressResetSignalWhenDataRecvd && state.ReceiveState == QuicStreamReceiveState.DataRecvd)
-            {
+                ulong newAccountedBytes = Math.Max(state.AccountedBytes, frame.FinalSize);
+                ulong additionalAccountedBytes = newAccountedBytes - state.AccountedBytes;
+                if (additionalAccountedBytes > ConnectionReceiveLimit - connectionAccountedBytesReceived)
+                {
+                    errorCode = QuicTransportErrorCode.FlowControlError;
+                    return false;
+                }
+
+                if (suppressResetSignalWhenDataRecvd && state.ReceiveState == QuicStreamReceiveState.DataRecvd)
+                {
+                    return true;
+                }
+
+                if (state.ReceiveState is QuicStreamReceiveState.ResetRecvd or QuicStreamReceiveState.ResetRead)
+                {
+                    return true;
+                }
+
+                // Bytes below ReadOffset were credited on read. The unread final extent,
+                // including gaps, can never become readable after this reset.
+                if (!state.AbandonedReadSettled)
+                {
+                    CreditUnreadExtent(state, frame.FinalSize, out maxDataFrame);
+                }
+
+                ReleaseBufferedSegments(state, ref observations);
+                DecreaseBufferedReadableBytes(state, state.BufferedReadableBytes);
+                state.ReceiveFinalSize = frame.FinalSize;
+                state.HighestReceivedOffset = Math.Max(state.HighestReceivedOffset, frame.FinalSize);
+                state.AccountedBytes = newAccountedBytes;
+                connectionAccountedBytesReceived += additionalAccountedBytes;
+                state.ReceiveState = QuicStreamReceiveState.ResetRecvd;
+                if (!state.LocalStopSendingFrameSent)
+                {
+                    state.ReceiveAbortErrorCode = frame.ApplicationProtocolErrorCode;
+                    state.HasReceiveAbortErrorCode = true;
+                }
+
                 return true;
             }
-
-            if (state.ReceiveState is QuicStreamReceiveState.ResetRecvd or QuicStreamReceiveState.ResetRead)
-            {
-                return true;
-            }
-
-            // Bytes below ReadOffset were credited on read. The unread final extent,
-            // including gaps, can never become readable after this reset.
-            if (!state.AbandonedReadSettled)
-            {
-                CreditUnreadExtent(state, frame.FinalSize, out maxDataFrame);
-            }
-
-            ReleaseBufferedSegments(state);
-            DecreaseBufferedReadableBytes(state, state.BufferedReadableBytes);
-            state.ReceiveFinalSize = frame.FinalSize;
-            state.HighestReceivedOffset = Math.Max(state.HighestReceivedOffset, frame.FinalSize);
-            state.AccountedBytes = newAccountedBytes;
-            connectionAccountedBytesReceived += additionalAccountedBytes;
-            state.ReceiveState = QuicStreamReceiveState.ResetRecvd;
-            if (!state.LocalStopSendingFrameSent)
-            {
-                state.ReceiveAbortErrorCode = frame.ApplicationProtocolErrorCode;
-                state.HasReceiveAbortErrorCode = true;
-            }
-
-            return true;
+        }
+        finally
+        {
+            observations.Publish(QuicBufferReleaseReason.Reset);
         }
     }
 
@@ -990,6 +1023,7 @@ internal sealed class QuicConnectionStreamState
         out QuicTransportErrorCode errorCode)
     {
         lock (syncRoot)
+        lock (sendGate)
         {
             finalSize = 0;
             errorCode = default;
@@ -1007,8 +1041,7 @@ internal sealed class QuicConnectionStreamState
             }
 
             finalSize = state.SendFinalSize ?? state.HighestSentOffset;
-            state.SendFinalSize = finalSize;
-            state.SendState = QuicStreamSendState.ResetSent;
+            state.PublishSend(QuicStreamSendState.ResetSent, finalSize);
             return true;
         }
     }
@@ -1026,6 +1059,7 @@ internal sealed class QuicConnectionStreamState
         out bool notifyDeliveredStream)
     {
         lock (syncRoot)
+        lock (sendGate)
         {
             notifyDeliveredStream = false;
             resetStreamFrame = default;
@@ -1051,8 +1085,7 @@ internal sealed class QuicConnectionStreamState
             }
 
             ulong finalSize = state.SendFinalSize ?? state.HighestSentOffset;
-            state.SendFinalSize = finalSize;
-            state.SendState = QuicStreamSendState.ResetSent;
+            state.PublishSend(QuicStreamSendState.ResetSent, finalSize);
             state.SendAbortErrorCode = frame.ApplicationProtocolErrorCode;
             state.HasSendAbortErrorCode = true;
             resetStreamFrame = new QuicResetStreamFrame(frame.StreamId, frame.ApplicationProtocolErrorCode, finalSize);
@@ -1064,32 +1097,40 @@ internal sealed class QuicConnectionStreamState
     // A reset can settle a gap, so credit the unread extent only at a terminal event.
     internal bool TrySettleAbandonedRead(ulong id, bool abandon, out QuicMaxDataFrame connectionCredit)
     {
-        lock (syncRoot)
+        QuicReceiveObservations observations = default;
+        try
         {
-            connectionCredit = default;
-            if (!streams.TryGetValue(id, out StreamState? state) || !state.HasReceivePart
-                || state.ReceiveState is QuicStreamReceiveState.ResetRecvd or QuicStreamReceiveState.ResetRead)
+            lock (syncRoot)
             {
-                return false;
-            }
+                connectionCredit = default;
+                if (!streams.TryGetValue(id, out StreamState? state) || !state.HasReceivePart
+                    || state.ReceiveState is QuicStreamReceiveState.ResetRecvd or QuicStreamReceiveState.ResetRead)
+                {
+                    return false;
+                }
 
-            if (abandon && !state.ReadAbandoned)
-            {
-                state.ReadAbandoned = true;
-                ReleaseBufferedSegments(state);
-                DecreaseBufferedReadableBytes(state, state.BufferedReadableBytes);
-            }
+                if (abandon && !state.ReadAbandoned)
+                {
+                    state.ReadAbandoned = true;
+                    ReleaseBufferedSegments(state, ref observations);
+                    DecreaseBufferedReadableBytes(state, state.BufferedReadableBytes);
+                }
 
-            if (!state.ReadAbandoned || state.AbandonedReadSettled
-                || state.ReceiveState is not (QuicStreamReceiveState.DataRecvd or QuicStreamReceiveState.DataRead))
-            {
-                return false;
-            }
+                if (!state.ReadAbandoned || state.AbandonedReadSettled
+                    || state.ReceiveState is not (QuicStreamReceiveState.DataRecvd or QuicStreamReceiveState.DataRead))
+                {
+                    return false;
+                }
 
-            state.AbandonedReadSettled = true;
-            CreditUnreadExtent(state, state.ReceiveFinalSize!.Value, out connectionCredit);
-            TryRetire(id, state);
-            return true;
+                state.AbandonedReadSettled = true;
+                CreditUnreadExtent(state, state.ReceiveFinalSize!.Value, out connectionCredit);
+                TryRetire(id, state);
+                return true;
+            }
+        }
+        finally
+        {
+            observations.Publish(QuicBufferReleaseReason.Reset);
         }
     }
 
@@ -1177,132 +1218,140 @@ internal sealed class QuicConnectionStreamState
                 nameof(maximumSourceSegments));
         }
 
-        lock (syncRoot)
+        QuicReceiveObservations observations = default;
+        try
         {
-            bytesWritten = 0;
-            sourceSegmentsRead = 0;
-            completed = false;
-            maxDataFrame = default;
-            maxStreamDataFrame = default;
-            errorCode = default;
-
-            if (!TryGetCreatedStream(streamIdValue, out StreamState? state) || !state.HasReceivePart)
+            lock (syncRoot)
             {
-                return false;
-            }
+                bytesWritten = 0;
+                sourceSegmentsRead = 0;
+                completed = false;
+                maxDataFrame = default;
+                maxStreamDataFrame = default;
+                errorCode = default;
 
-            if (state.ReceiveState is QuicStreamReceiveState.ResetRecvd or QuicStreamReceiveState.ResetRead)
-            {
-                return false;
-            }
-
-            if (destination.IsEmpty || GetBufferedSegmentCount(state) == 0)
-            {
-                completed = state.ReceiveFinalSize.HasValue && state.ReadOffset == state.ReceiveFinalSize.Value;
-                return false;
-            }
-
-            ulong expectedOffset = state.ReadOffset;
-            int destinationIndex = 0;
-
-            while (destinationIndex < destination.Length
-                && sourceSegmentsRead < maximumSourceSegments
-                && GetBufferedSegmentCount(state) > 0)
-            {
-                BufferedSegment entry = GetBufferedSegment(state, 0);
-                if (entry.Offset > expectedOffset)
+                if (!TryGetCreatedStream(streamIdValue, out StreamState? state) || !state.HasReceivePart)
                 {
-                    break;
+                    return false;
                 }
 
-                if (entry.Offset < expectedOffset)
+                if (state.ReceiveState is QuicStreamReceiveState.ResetRecvd or QuicStreamReceiveState.ResetRead)
                 {
-                    int skip = (int)(expectedOffset - entry.Offset);
-                    if (skip >= entry.Length)
+                    return false;
+                }
+
+                if (destination.IsEmpty || GetBufferedSegmentCount(state) == 0)
+                {
+                    completed = state.ReceiveFinalSize.HasValue && state.ReadOffset == state.ReceiveFinalSize.Value;
+                    return false;
+                }
+
+                ulong expectedOffset = state.ReadOffset;
+                int destinationIndex = 0;
+
+                while (destinationIndex < destination.Length
+                    && sourceSegmentsRead < maximumSourceSegments
+                    && GetBufferedSegmentCount(state) > 0)
+                {
+                    BufferedSegment entry = GetBufferedSegment(state, 0);
+                    if (entry.Offset > expectedOffset)
                     {
-                        DecreaseBufferedReadableBytes(state, entry.Length);
-                        RemoveBufferedSegmentAt(state, 0);
-                        continue;
+                        break;
                     }
 
-                    entry = entry.Slice(skip);
+                    if (entry.Offset < expectedOffset)
+                    {
+                        int skip = (int)(expectedOffset - entry.Offset);
+                        if (skip >= entry.Length)
+                        {
+                            DecreaseBufferedReadableBytes(state, entry.Length);
+                            RemoveBufferedSegmentAt(state, 0, ref observations);
+                            continue;
+                        }
+
+                        entry = entry.Slice(skip);
+                    }
+
+                    int bytesToCopy = Math.Min(entry.Length, destination.Length - destinationIndex);
+                    entry.DataSpan[..bytesToCopy].CopyTo(destination[destinationIndex..]);
+                    sourceSegmentsRead++;
+                    destinationIndex += bytesToCopy;
+                    expectedOffset += (ulong)bytesToCopy;
+                    DecreaseBufferedReadableBytes(state, bytesToCopy);
+
+                    if (bytesToCopy == entry.Length)
+                    {
+                        RemoveBufferedSegmentAt(state, 0, ref observations);
+                    }
+                    else
+                    {
+                        SetBufferedSegment(state, 0, entry.Slice(bytesToCopy));
+                        break;
+                    }
                 }
 
-                int bytesToCopy = Math.Min(entry.Length, destination.Length - destinationIndex);
-                entry.DataSpan[..bytesToCopy].CopyTo(destination[destinationIndex..]);
-                sourceSegmentsRead++;
-                destinationIndex += bytesToCopy;
-                expectedOffset += (ulong)bytesToCopy;
-                DecreaseBufferedReadableBytes(state, bytesToCopy);
-
-                if (bytesToCopy == entry.Length)
+                if (destinationIndex == 0)
                 {
-                    RemoveBufferedSegmentAt(state, 0);
+                    completed = state.ReceiveFinalSize.HasValue && state.ReadOffset == state.ReceiveFinalSize.Value;
+                    return false;
+                }
+
+                state.ReadOffset = expectedOffset;
+                bytesWritten = destinationIndex;
+                UpdateReceiveState(state);
+                completed = state.ReceiveState == QuicStreamReceiveState.DataRead;
+                if (completed)
+                {
+                    TryRetire(streamIdValue, state);
+                }
+
+                ulong consumedBytes = (ulong)destinationIndex;
+                if (!useBatchedReceiveCredit
+                    && state.ConsumedBytesPendingCredit == 0
+                    && connectionConsumedBytesPendingCredit == 0)
+                {
+                    ulong increasedStreamLimit = IncreaseLimit(state.ReceiveLimit, consumedBytes);
+                    if (increasedStreamLimit != state.ReceiveLimit)
+                    {
+                        state.ReceiveLimit = increasedStreamLimit;
+                        maxStreamDataFrame = new QuicMaxStreamDataFrame(streamIdValue, increasedStreamLimit);
+                    }
+
+                    ulong increasedConnectionLimit = IncreaseLimit(ConnectionReceiveLimit, consumedBytes);
+                    if (increasedConnectionLimit != ConnectionReceiveLimit)
+                    {
+                        ConnectionReceiveLimit = increasedConnectionLimit;
+                        maxDataFrame = new QuicMaxDataFrame(increasedConnectionLimit);
+                    }
+
+                    return true;
+                }
+
+                state.ConsumedBytesPendingCredit = IncreaseLimit(state.ConsumedBytesPendingCredit, consumedBytes);
+                connectionConsumedBytesPendingCredit = IncreaseLimit(connectionConsumedBytesPendingCredit, consumedBytes);
+
+                if (completed)
+                {
+                    // A completed stream cannot consume additional stream credit. Discarding its unpublished
+                    // stream-local credit avoids an unnecessary ack-eliciting MAX_STREAM_DATA packet.
+                    state.ConsumedBytesPendingCredit = 0;
                 }
                 else
                 {
-                    SetBufferedSegment(state, 0, entry.Slice(bytesToCopy));
-                    break;
-                }
-            }
-
-            if (destinationIndex == 0)
-            {
-                completed = state.ReceiveFinalSize.HasValue && state.ReadOffset == state.ReceiveFinalSize.Value;
-                return false;
-            }
-
-            state.ReadOffset = expectedOffset;
-            bytesWritten = destinationIndex;
-            UpdateReceiveState(state);
-            completed = state.ReceiveState == QuicStreamReceiveState.DataRead;
-            if (completed)
-            {
-                TryRetire(streamIdValue, state);
-            }
-
-            ulong consumedBytes = (ulong)destinationIndex;
-            if (!useBatchedReceiveCredit
-                && state.ConsumedBytesPendingCredit == 0
-                && connectionConsumedBytesPendingCredit == 0)
-            {
-                ulong increasedStreamLimit = IncreaseLimit(state.ReceiveLimit, consumedBytes);
-                if (increasedStreamLimit != state.ReceiveLimit)
-                {
-                    state.ReceiveLimit = increasedStreamLimit;
-                    maxStreamDataFrame = new QuicMaxStreamDataFrame(streamIdValue, increasedStreamLimit);
+                    TryPublishStreamReceiveCredit(
+                        streamIdValue,
+                        state,
+                        useBatchedReceiveCredit,
+                        out maxStreamDataFrame);
                 }
 
-                ulong increasedConnectionLimit = IncreaseLimit(ConnectionReceiveLimit, consumedBytes);
-                if (increasedConnectionLimit != ConnectionReceiveLimit)
-                {
-                    ConnectionReceiveLimit = increasedConnectionLimit;
-                    maxDataFrame = new QuicMaxDataFrame(increasedConnectionLimit);
-                }
-
+                TryPublishConnectionReceiveCredit(force: completed || !useBatchedReceiveCredit, out maxDataFrame);
                 return true;
             }
-
-            state.ConsumedBytesPendingCredit = IncreaseLimit(state.ConsumedBytesPendingCredit, consumedBytes);
-            connectionConsumedBytesPendingCredit = IncreaseLimit(connectionConsumedBytesPendingCredit, consumedBytes);
-
-            if (completed)
-            {
-                // A completed stream cannot consume additional stream credit. Discarding its unpublished
-                // stream-local credit avoids an unnecessary ack-eliciting MAX_STREAM_DATA packet.
-                state.ConsumedBytesPendingCredit = 0;
-            }
-            else
-            {
-                TryPublishStreamReceiveCredit(
-                    streamIdValue,
-                    state,
-                    useBatchedReceiveCredit,
-                    out maxStreamDataFrame);
-            }
-
-            TryPublishConnectionReceiveCredit(force: completed || !useBatchedReceiveCredit, out maxDataFrame);
-            return true;
+        }
+        finally
+        {
+            observations.Publish(QuicBufferReleaseReason.Delivered);
         }
     }
 
@@ -1346,6 +1395,7 @@ internal sealed class QuicConnectionStreamState
     private void AcknowledgeStreamFrame(QuicStreamFrame frame)
     {
         lock (syncRoot)
+        lock (sendGate)
         {
             if (!streams.TryGetValue(frame.StreamId.Value, out StreamState? state)
                 || state.SendState is not (QuicStreamSendState.Send or QuicStreamSendState.DataSent))
@@ -1366,7 +1416,7 @@ internal sealed class QuicConnectionStreamState
             if (state.FinAcknowledged && state.SendFinalSize is ulong size
                 && state.AcknowledgedRanges.CoversPrefix(size))
             {
-                state.SendState = QuicStreamSendState.DataRecvd;
+                state.PublishSend(QuicStreamSendState.DataRecvd, state.SendFinalSize);
                 state.AcknowledgedRanges = default;
                 TryRetire(frame.StreamId.Value, state);
             }
@@ -1376,6 +1426,7 @@ internal sealed class QuicConnectionStreamState
     public bool TryAcknowledgeSendCompletion(ulong streamIdValue, bool resetOnly = false)
     {
         lock (syncRoot)
+        lock (sendGate)
         {
             if (!TryGetCreatedStream(streamIdValue, out StreamState? state))
             {
@@ -1385,11 +1436,11 @@ internal sealed class QuicConnectionStreamState
             switch (state.SendState)
             {
                 case QuicStreamSendState.DataSent when !resetOnly:
-                    state.SendState = QuicStreamSendState.DataRecvd;
+                    state.PublishSend(QuicStreamSendState.DataRecvd, state.SendFinalSize);
                     TryRetire(streamIdValue, state);
                     return true;
                 case QuicStreamSendState.ResetSent:
-                    state.SendState = QuicStreamSendState.ResetRecvd;
+                    state.PublishSend(QuicStreamSendState.ResetRecvd, state.SendFinalSize);
                     TryRetire(streamIdValue, state);
                     return true;
                 default:
@@ -1430,33 +1481,39 @@ internal sealed class QuicConnectionStreamState
         }
     }
 
+    internal bool TryGetSendState(ulong streamIdValue, out QuicStreamSendState sendState)
+    {
+        sendState = default;
+        if (!TryGetPublishedStream(streamIdValue, out var state))
+        {
+            return false;
+        }
+
+        sendState = state.SendState;
+        return true;
+    }
+
     public bool TryGetStreamPriority(ulong streamIdValue, out int priority)
     {
-        lock (syncRoot)
+        priority = default;
+        if (!TryGetPublishedStream(streamIdValue, out var state))
         {
-            priority = default;
-            if (!TryGetCreatedStream(streamIdValue, out StreamState? state))
-            {
-                return false;
-            }
-
-            priority = state.Priority;
-            return true;
+            return false;
         }
+
+        priority = Volatile.Read(ref state.Priority);
+        return true;
     }
 
     public bool TrySetStreamPriority(ulong streamIdValue, int priority)
     {
-        lock (syncRoot)
+        if (!TryGetPublishedStream(streamIdValue, out var state))
         {
-            if (!TryGetCreatedStream(streamIdValue, out StreamState? state))
-            {
-                return false;
-            }
-
-            state.Priority = priority;
-            return true;
+            return false;
         }
+
+        Volatile.Write(ref state.Priority, priority);
+        return true;
     }
 
     public bool TryGetStreamSnapshot(ulong streamIdValue, out QuicConnectionStreamSnapshot snapshot)
@@ -1469,18 +1526,19 @@ internal sealed class QuicConnectionStreamState
                 return false;
             }
 
-            ulong? observableFinalSize = state.ReceiveFinalSize ?? state.SendFinalSize;
+            var progress = state.Progress;
+            ulong? observableFinalSize = state.ReceiveFinalSize ?? progress.FinalSize;
 
             snapshot = new QuicConnectionStreamSnapshot(
                 streamIdValue,
                 state.StreamType,
-                state.SendState,
+                progress.State,
                 state.ReceiveState,
                 state.SendLimit,
                 state.ReceiveLimit,
                 observableFinalSize.GetValueOrDefault(),
                 observableFinalSize.HasValue,
-                state.SentRanges.TotalLength,
+                progress.UniqueBytes,
                 state.ReceivedRanges.TotalLength,
                 state.AccountedBytes,
                 state.ReadOffset,
@@ -1599,14 +1657,14 @@ internal sealed class QuicConnectionStreamState
 
     public bool TryCaptureSendState(ulong streamIdValue, out QuicConnectionStreamSendStateSnapshot snapshot)
     {
-        lock (syncRoot)
+        snapshot = default;
+        if (!TryGetPublishedStream(streamIdValue, out var state))
         {
-            snapshot = default;
-            if (!TryGetCreatedStream(streamIdValue, out StreamState? state))
-            {
-                return false;
-            }
+            return false;
+        }
 
+        lock (sendGate)
+        {
             snapshot = CaptureSendState(streamIdValue, state);
             return true;
         }
@@ -1623,14 +1681,15 @@ internal sealed class QuicConnectionStreamState
 
     public bool TryRestoreSendState(QuicConnectionStreamSendStateSnapshot snapshot)
     {
-        lock (syncRoot)
+        if (!TryGetPublishedStream(snapshot.StreamId, out var state))
         {
-            if (!TryGetCreatedStream(snapshot.StreamId, out StreamState? state))
-            {
-                return false;
-            }
+            return false;
+        }
 
-            if (snapshot.HighestSentOffset > state.HighestSentOffset
+        lock (sendGate)
+        {
+            if (IsStreamSendClosedForNewFrames(state.SendState)
+                || snapshot.HighestSentOffset > state.HighestSentOffset
                 || snapshot.SentRanges.TotalLength > state.SentRanges.TotalLength)
             {
                 return false;
@@ -1638,10 +1697,9 @@ internal sealed class QuicConnectionStreamState
 
             connectionUniqueBytesSent -= state.SentRanges.TotalLength - snapshot.SentRanges.TotalLength;
             connectionAccountedBytesSent -= state.HighestSentOffset - snapshot.HighestSentOffset;
-            state.SendState = snapshot.SendState;
-            state.SendFinalSize = snapshot.SendFinalSize;
             state.HighestSentOffset = snapshot.HighestSentOffset;
             state.SentRanges.Restore(snapshot.SentRanges);
+            state.PublishSend(snapshot.SendState, snapshot.SendFinalSize);
             return true;
         }
     }
@@ -1660,41 +1718,6 @@ internal sealed class QuicConnectionStreamState
         ValidateStreamCount(options.InitialIncomingUnidirectionalStreamLimit);
         ValidateStreamCount(options.InitialPeerBidirectionalStreamLimit);
         ValidateStreamCount(options.InitialPeerUnidirectionalStreamLimit);
-    }
-
-    private static int GetInitialTrackedStreamCapacity(QuicConnectionStreamStateOptions options)
-    {
-        ulong incomingCapacity = SaturatingAdd(
-            options.InitialIncomingBidirectionalStreamLimit,
-            options.InitialIncomingUnidirectionalStreamLimit);
-        ulong peerCapacity = SaturatingAdd(
-            options.InitialPeerBidirectionalStreamLimit,
-            options.InitialPeerUnidirectionalStreamLimit);
-        ulong estimatedCapacity = SaturatingAdd(incomingCapacity, peerCapacity);
-        return (int)Math.Min(estimatedCapacity, MaximumInitialTrackedStreamCapacity);
-    }
-
-    private void EnsureTrackedStreamCapacity()
-    {
-        ulong incomingCapacity = SaturatingAdd(
-            incomingBidirectionalStreamLimit,
-            incomingUnidirectionalStreamLimit);
-        ulong peerCapacity = SaturatingAdd(
-            peerBidirectionalStreamLimit,
-            peerUnidirectionalStreamLimit);
-        ulong estimatedCapacity = SaturatingAdd(incomingCapacity, peerCapacity);
-        if (estimatedCapacity == 0)
-        {
-            return;
-        }
-
-        streams.EnsureCapacity((int)Math.Min(estimatedCapacity, MaximumInitialTrackedStreamCapacity));
-    }
-
-    private static ulong SaturatingAdd(ulong left, ulong right)
-    {
-        ulong sum = left + right;
-        return sum < left ? ulong.MaxValue : sum;
     }
 
     private static void ValidateFlowControlLimit(ulong value)
@@ -1835,8 +1858,21 @@ internal sealed class QuicConnectionStreamState
             : ref openedPeerUnidirectionalStreams;
         opened = Math.Max(opened, streamIndex + 1);
         state = CreatePeerStreamState(streamId);
-        streams.Add(streamId.Value, state);
+        Volatile.Write(ref streams, streams.Add(streamId.Value, state));
         return true;
+    }
+
+    private bool TryGetPublishedStream(ulong value, [NotNullWhen(true)] out StreamState? state)
+    {
+        if (Volatile.Read(ref streams).TryGetValue(value, out state))
+        {
+            return true;
+        }
+
+        lock (syncRoot)
+        {
+            return TryGetCreatedStream(value, out state);
+        }
     }
 
     private bool TryGetCreatedStream(ulong value, [NotNullWhen(true)] out StreamState? state)
@@ -1854,7 +1890,7 @@ internal sealed class QuicConnectionStreamState
         }
 
         state = CreatePeerStreamState(id);
-        streams.Add(value, state);
+        Volatile.Write(ref streams, streams.Add(value, state));
         return true;
     }
 
@@ -2057,7 +2093,8 @@ internal sealed class QuicConnectionStreamState
         StreamState state,
         ulong offset,
         ReadOnlySpan<byte> data,
-        ulong? finalOffset)
+        ulong? finalOffset,
+        ref QuicReceiveObservations observations)
     {
         if (data.Length == 0)
         {
@@ -2091,13 +2128,14 @@ internal sealed class QuicConnectionStreamState
                     dataIndex,
                     data.Length,
                     useContinuationBlock: false,
-                    finalOffset));
+                    finalOffset,
+                    ref observations));
             IncreaseBufferedReadableBytes(state, data.Length);
             return;
         }
 
         BufferedSegment lastSegment = GetBufferedSegment(state, bufferedSegmentCount - 1);
-        if (TryAppendBufferedSegment(state, bufferedSegmentCount - 1, lastSegment, currentOffset, data))
+        if (TryAppendBufferedSegment(state, bufferedSegmentCount - 1, lastSegment, currentOffset, data, ref observations))
         {
             IncreaseBufferedReadableBytes(state, data.Length);
             return;
@@ -2113,7 +2151,8 @@ internal sealed class QuicConnectionStreamState
                     dataIndex,
                     data.Length,
                     useContinuationBlock: lastSegment.End == currentOffset,
-                    finalOffset));
+                    finalOffset,
+                    ref observations));
             IncreaseBufferedReadableBytes(state, data.Length);
             return;
         }
@@ -2130,7 +2169,8 @@ internal sealed class QuicConnectionStreamState
                     bufferedSegmentCount - 1,
                     tailSegment,
                     tailSegment.End,
-                    data.Slice(tailDataIndex, tailLength)))
+                    data.Slice(tailDataIndex, tailLength),
+                    ref observations))
             {
                 IncreaseBufferedReadableBytes(state, tailLength);
                 return;
@@ -2144,7 +2184,8 @@ internal sealed class QuicConnectionStreamState
                     tailDataIndex,
                     tailLength,
                     useContinuationBlock: true,
-                    finalOffset));
+                    finalOffset,
+                    ref observations));
             IncreaseBufferedReadableBytes(state, tailLength);
             return;
         }
@@ -2177,7 +2218,8 @@ internal sealed class QuicConnectionStreamState
                         dataIndex,
                         gapLength,
                         useContinuationBlock: false,
-                        finalOffset));
+                        finalOffset,
+                        ref observations));
                     IncreaseBufferedReadableBytes(state, gapLength);
                     dataIndex += gapLength;
                     currentOffset += (ulong)gapLength;
@@ -2212,7 +2254,8 @@ internal sealed class QuicConnectionStreamState
                 dataIndex,
                 tailLength,
                 useContinuationBlock: false,
-                finalOffset));
+                finalOffset,
+                ref observations));
             IncreaseBufferedReadableBytes(state, tailLength);
         }
 
@@ -2333,7 +2376,8 @@ internal sealed class QuicConnectionStreamState
         int index,
         BufferedSegment segment,
         ulong offset,
-        ReadOnlySpan<byte> data)
+        ReadOnlySpan<byte> data,
+        ref QuicReceiveObservations observations)
     {
         int appendOffset = segment.DataOffset + segment.Length;
         if (segment.End != offset
@@ -2345,12 +2389,7 @@ internal sealed class QuicConnectionStreamState
 
         data.CopyTo(segment.Data.AsSpan(appendOffset));
         SetBufferedSegment(state, index, segment with { Length = segment.Length + data.Length });
-        _ = TryObserveReceiveSegment(
-            QuicBufferCopyOperation.ReuseAndCopy,
-            data.Length,
-            requestedCapacityBytes: data.Length,
-            retainedCapacityBytes: segment.Data.Length,
-            trackTerminalRelease: false);
+        observations.Copy(bufferCopyOperationObserver, data.Length, data.Length, segment.Data.Length, reused: true);
         return true;
     }
 
@@ -2429,7 +2468,8 @@ internal sealed class QuicConnectionStreamState
         int dataIndex,
         int length,
         bool useContinuationBlock,
-        ulong? finalOffset)
+        ulong? finalOffset,
+        ref QuicReceiveObservations observations)
     {
         int receiveBlockSize = useContinuationBlock
             ? ContinuationStreamReceiveBlockSize
@@ -2447,65 +2487,21 @@ internal sealed class QuicConnectionStreamState
         data.Slice(dataIndex, length).CopyTo(segmentData);
         retainedReceiveBufferCount++;
         retainedReceiveBufferBytes += segmentData.Length;
-        QuicBufferCopyLifetimeToken lifetimeToken =
-            TryObserveReceiveSegment(
-            QuicBufferCopyOperation.Copy,
-            length,
-            minimumCapacity,
-            segmentData.Length,
-            trackTerminalRelease: true);
+        var lifetime = observations.Copy(bufferCopyOperationObserver, length, minimumCapacity, segmentData.Length);
         return new BufferedSegment(
             offset,
             segmentData,
             DataOffset: 0,
             Length: length,
             OwnsData: true,
-            lifetimeToken);
+            lifetime);
     }
 
-    private QuicBufferCopyLifetimeToken TryObserveReceiveSegment(
-        QuicBufferCopyOperation operation,
-        int copiedBytes,
-        int requestedCapacityBytes,
-        int retainedCapacityBytes,
-        bool trackTerminalRelease)
-    {
-        IQuicBufferCopyOperationObserver? observer =
-            bufferCopyOperationObserver;
-        if (observer is null)
-        {
-            return default;
-        }
-
-        try
-        {
-            return observer.ObserveBufferCopy(
-                QuicBufferCopyPath.ReceiveSegment,
-                operation,
-                QuicBufferCopyDecisionBoundary.ReceiveSegmentInsertion,
-                joinOperationSequence: null,
-                logicalBytes: copiedBytes,
-                copiedBytes,
-                sourceSegmentCount: copiedBytes == 0 ? 0 : 1,
-                requestedCapacityBytes,
-                retainedCapacityBytes,
-                trackTerminalRelease);
-        }
-        catch (Exception)
-        {
-            // Copy evidence is diagnostic-only. A failed observer cannot
-            // interrupt receive insertion or change segment ownership.
-            return default;
-        }
-    }
-
-    private void RemoveBufferedSegmentAt(StreamState state, int index)
+    private void RemoveBufferedSegmentAt(StreamState state, int index, ref QuicReceiveObservations observations)
     {
         BufferedSegment segment = GetBufferedSegment(state, index);
         DecreaseRetainedReceiveBuffers(segment);
-        segment.Release(
-            bufferCopyOperationObserver,
-            QuicBufferReleaseReason.Delivered);
+        segment.Release(ref observations);
         if (state.BufferedSegmentList is { } segments)
         {
             segments.RemoveAt(index);
@@ -2651,16 +2647,14 @@ internal sealed class QuicConnectionStreamState
         ReturnBufferedSegmentList(scratch);
     }
 
-    private void ReleaseBufferedSegments(StreamState state)
+    private void ReleaseBufferedSegments(StreamState state, ref QuicReceiveObservations observations)
     {
         int count = GetBufferedSegmentCount(state);
         for (int index = 0; index < count; index++)
         {
             BufferedSegment segment = GetBufferedSegment(state, index);
             DecreaseRetainedReceiveBuffers(segment);
-            segment.Release(
-                bufferCopyOperationObserver,
-                QuicBufferReleaseReason.Reset);
+            segment.Release(ref observations);
         }
 
         ClearBufferedSegmentStorage(state);
@@ -2715,6 +2709,10 @@ internal sealed class QuicConnectionStreamState
             && GetBufferedSegment(state, 0).End > state.ReadOffset;
     }
 
+    // Publish only the facts read by application snapshots. The range set
+    // and undo information remain private to the protocol sender.
+    private sealed record SendProgress(QuicStreamSendState State, ulong? FinalSize, ulong UniqueBytes);
+
     private sealed class StreamState(
         QuicStreamType streamType,
         bool hasSendPart,
@@ -2728,14 +2726,28 @@ internal sealed class QuicConnectionStreamState
         public QuicStreamType StreamType { get; } = streamType;
         public bool HasSendPart { get; } = hasSendPart;
         public bool HasReceivePart { get; } = hasReceivePart;
-        public QuicStreamSendState SendState { get; set; } = sendState;
-        public QuicStreamReceiveState ReceiveState { get; set; } = receiveState;
+        private SendProgress progress = new(sendState, null, 0);
+
+        public SendProgress Progress => Volatile.Read(ref progress);
+
+        public QuicStreamSendState SendState => Progress.State;
+        public ulong? SendFinalSize => Progress.FinalSize;
+
+        public void PublishSend(QuicStreamSendState next, ulong? finalSize)
+        {
+            var before = Progress;
+            if (before.State != next || before.FinalSize != finalSize || before.UniqueBytes != SentRanges.TotalLength)
+            {
+                Volatile.Write(ref progress, new(next, finalSize, SentRanges.TotalLength));
+            }
+        }
+
+        public volatile QuicStreamReceiveState ReceiveState = receiveState;
         public ulong SendLimit { get; set; } = sendLimit;
         public ulong ReceiveLimit { get; set; } = receiveLimit;
         public ulong ReceiveCreditUpdateThreshold { get; set; } = GetReceiveCreditUpdateThreshold(receiveLimit);
         public ulong ConsumedBytesPendingCredit { get; set; }
-        public int Priority { get; set; } = priority;
-        public ulong? SendFinalSize { get; set; }
+        public int Priority = priority;
         public ulong? ReceiveFinalSize { get; set; }
         public ulong AccountedBytes { get; set; }
         public ulong ReadOffset { get; set; }
@@ -2749,7 +2761,7 @@ internal sealed class QuicConnectionStreamState
         public bool LocalStopSendingFrameSent { get; set; }
         public bool DeliveredStopReported { get; set; }
         public bool ReadAbandoned { get; set; }
-        public bool AbandonedReadSettled { get; set; }
+        public volatile bool AbandonedReadSettled;
         public bool PeerCapacityReleaseReported { get; set; }
         public bool PeerAcceptQueued { get; set; }
         public bool ApplicationReleased { get; set; }
@@ -2773,7 +2785,7 @@ internal sealed class QuicConnectionStreamState
         int DataOffset,
         int Length,
         bool OwnsData,
-        QuicBufferCopyLifetimeToken LifetimeToken)
+        QuicReceiveObservations.Lifetime? Lifetime)
     {
         public BufferedSegment(ulong offset, byte[] data)
             : this(
@@ -2782,7 +2794,7 @@ internal sealed class QuicConnectionStreamState
                 0,
                 data.Length,
                 OwnsData: false,
-                LifetimeToken: default)
+                Lifetime: null)
         {
         }
 
@@ -2798,32 +2810,17 @@ internal sealed class QuicConnectionStreamState
                 DataOffset + bytesConsumed,
                 Length - bytesConsumed,
                 OwnsData,
-                LifetimeToken);
+                Lifetime);
         }
 
-        public void Release(
-            IQuicBufferCopyOperationObserver? observer,
-            QuicBufferReleaseReason reason)
+        public void Release(ref QuicReceiveObservations observations)
         {
             if (OwnsData)
             {
                 QuicBufferPool.ReturnBytes(Data);
-                if (observer is not null && !LifetimeToken.IsEmpty)
+                if (Lifetime is not null)
                 {
-                    try
-                    {
-                        QuicBufferCopyLifetimeToken token =
-                            LifetimeToken;
-                        observer.ObserveBufferRelease(
-                            in token,
-                            reason,
-                            Data.Length);
-                    }
-                    catch (Exception)
-                    {
-                        // Release evidence follows the authoritative return
-                        // and cannot change receive ownership or progress.
-                    }
+                    observations.Add(Lifetime);
                 }
             }
         }

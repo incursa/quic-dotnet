@@ -1,0 +1,289 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-WRITE-DIRECTORY",
+  "artifact_type": "specification",
+  "title": "Publish pending stream writes without a producer-owned gate",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-WRITE-DIRECTORY-0001",
+    "WI-QUIC-WRITE-DIRECTORY-0001",
+    "VER-QUIC-WRITE-DIRECTORY-0001"
+  ],
+  "capability": "write-directory",
+  "purpose": "Allow connection reduction to claim posted writes, retry flow-controlled writes and close the directory without acquiring a producer-held monitor. Preserve completion ownership across a second publication of the same logical write.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0860",
+      "title": "Claim while another producer is paused",
+      "statement": "The connection owner MUST be able to select a pending write without acquiring a monitor shared with write submitters or cancellation callbacks.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9cb433bb6e5cc662d0c1ba6a4474639c49d9060b/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0860.cs::Progress"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0860",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0861",
+      "title": "Keep the result of synchronous selection",
+      "statement": "If a write dispatcher consumes a submission synchronously and then reports rejection, the caller MUST observe the selected outcome.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9cb433bb6e5cc662d0c1ba6a4474639c49d9060b/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0860.cs::Rejected"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0861",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0862",
+      "title": "Recover a failed post before selection",
+      "statement": "A dispatch exception before selection MUST retire that write so a delayed event cannot consume credit or run its completion action.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9cb433bb6e5cc662d0c1ba6a4474639c49d9060b/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0860.cs::Thrown"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0862",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0863",
+      "title": "Scope failed dispatch to its publication",
+      "statement": "A rejected or throwing dispatch MUST NOT remove a later publication of the same logical request.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9cb433bb6e5cc662d0c1ba6a4474639c49d9060b/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0860.cs::Reposted",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0860.cs::OrdinaryInboxPreservesContinuationIdentity"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0863",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0864",
+      "title": "Keep blocked writes out of ordinary selection",
+      "statement": "A queued credit retry MUST be ineligible for an ordinary posted write event even when its stream and action match.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9cb433bb6e5cc662d0c1ba6a4474639c49d9060b/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0860.cs::Eligibility"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0864",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0865",
+      "title": "Preserve retry order and turn boundaries",
+      "statement": "A credit retry pass MUST select only writes eligible at the start of that pass, in ascending request order, skipping any that have since lost eligibility.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9cb433bb6e5cc662d0c1ba6a4474639c49d9060b/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0860.cs::Order"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0865",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0866",
+      "title": "Cover the cancellation gap on handoff",
+      "statement": "A cancellation racing the return of a claimed write MUST either select its republished remainder or be observed by the returning owner before the request is left waiting.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9cb433bb6e5cc662d0c1ba6a4474639c49d9060b/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0860.cs::Cancellation"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0866",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0867",
+      "title": "Detach all targeted writes before reset callbacks",
+      "statement": "A stream reset MUST detach every pending submission and credit retry on that stream before completing the first detached request, while leaving other streams selectable.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9cb433bb6e5cc662d0c1ba6a4474639c49d9060b/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0860.cs::Reset"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0867",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0868",
+      "title": "Seal posted and blocked writes together",
+      "statement": "Connection shutdown MUST close admission and take the set of unclaimed writes and retries in one operation before reporting terminal outcomes.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9cb433bb6e5cc662d0c1ba6a4474639c49d9060b/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0860.cs::Terminal"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0868",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0869",
+      "title": "Preserve a single owner across competing removals",
+      "statement": "Across arbitrary registration, cancellation, retry, dispatch failure and shutdown histories, each pending publication MUST transfer its completion to at most one owner.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DIRECTORY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/9cb433bb6e5cc662d0c1ba6a4474639c49d9060b/src/Incursa.Quic/QuicConnectionRuntime.Streams.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0860.cs::History"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0869",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

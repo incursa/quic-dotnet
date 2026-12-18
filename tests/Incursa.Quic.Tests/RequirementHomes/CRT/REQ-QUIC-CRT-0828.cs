@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Incursa LLC.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
-using System.Runtime.CompilerServices;
 using Control = Incursa.Quic.QuicConnectionStreamActionEvent;
 using Kind = Incursa.Quic.QuicConnectionStreamActionKind;
 
@@ -185,13 +184,16 @@ public sealed class REQ_QUIC_CRT_0828
         using var test = new Fixture();
         using var hold = new ManualResetEventSlim();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var owner = Task.Run(() =>
+        using var pending = new CancellationTokenSource();
+        test.Runtime.SetStreamWriteDispatcher((_, _, _, _, _) =>
         {
-            lock (WriteGate(test.Runtime))
-            {
-                started.TrySetResult();
-                hold.Wait(Limit);
-            }
+            started.TrySetResult();
+            return hold.Wait(Limit);
+        });
+        var owner = Task.Run(async () =>
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                test.Runtime.WriteStreamAsync(4, new byte[1], pending.Token).AsTask());
         });
         try
         {
@@ -211,6 +213,7 @@ public sealed class REQ_QUIC_CRT_0828
         }
         finally
         {
+            pending.Cancel();
             hold.Set();
             await owner.WaitAsync(Limit);
         }
@@ -276,9 +279,6 @@ public sealed class REQ_QUIC_CRT_0828
         Assert.NotNull(captured);
         Assert.Empty(test.Run(captured));
     }
-
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "pendingStreamActionRequestsGate")]
-    private static extern ref object WriteGate(QuicConnectionRuntime runtime);
 
     private sealed class Fixture : IDisposable
     {

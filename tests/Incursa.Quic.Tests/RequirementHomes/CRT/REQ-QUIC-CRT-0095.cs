@@ -23,9 +23,7 @@ public sealed class REQ_QUIC_CRT_0095
                     || field.Name.Contains("gate", StringComparison.OrdinalIgnoreCase)))
             .ToArray();
 
-        Assert.Equal(
-            ["pendingStreamActionRequestsGate"],
-            lockLikeConnectionFields.Select(field => field.Name).Order(StringComparer.Ordinal).ToArray());
+        Assert.Empty(lockLikeConnectionFields);
 
         QuicConnectionRuntimeHost host = new(2);
         QuicConnectionRuntime runtime = new(QuicConnectionStreamStateTestHelpers.CreateState());

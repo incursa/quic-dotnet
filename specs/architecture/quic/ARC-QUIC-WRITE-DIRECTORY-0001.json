@@ -1,0 +1,44 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-WRITE-DIRECTORY-0001",
+  "artifact_type": "architecture",
+  "title": "Publish pending stream writes without a producer-owned gate",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0860",
+    "REQ-QUIC-CRT-0861",
+    "REQ-QUIC-CRT-0862",
+    "REQ-QUIC-CRT-0863",
+    "REQ-QUIC-CRT-0864",
+    "REQ-QUIC-CRT-0865",
+    "REQ-QUIC-CRT-0866",
+    "REQ-QUIC-CRT-0867",
+    "REQ-QUIC-CRT-0868",
+    "REQ-QUIC-CRT-0869"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-WRITE-DIRECTORY",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Allow connection reduction to claim posted writes, retry flow-controlled writes and close the directory without acquiring a producer-held monitor. Preserve completion ownership across a second publication of the same logical write.",
+  "design_summary": "Publish a single immutable directory using compare and exchange. Preserve the direction, stream, action, retry eligibility and exact publication identity beside the pooled source. Only a successful removal transfers the source. Detach matching streams or terminal batches before completing any member. Recheck cancellation across publication so an earlier callback that missed the owned request cannot strand the suffix.",
+  "key_components": [
+    "QuicPendingWrites",
+    "QuicConnectionRuntime",
+    "QuicConnectionRuntime.Streams"
+  ],
+  "edge_cases_and_constraints": [
+    "Claim while another producer is paused",
+    "Keep the result of synchronous selection",
+    "Recover a failed post before selection",
+    "Scope failed dispatch to its publication",
+    "Keep blocked writes out of ordinary selection",
+    "Preserve retry order and turn boundaries",
+    "Cover the cancellation gap on handoff",
+    "Detach all targeted writes before reset callbacks",
+    "Seal posted and blocked writes together",
+    "Preserve a single owner across competing removals"
+  ]
+}

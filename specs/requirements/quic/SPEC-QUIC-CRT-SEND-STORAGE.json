@@ -1,0 +1,261 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-SEND-STORAGE",
+  "artifact_type": "specification",
+  "title": "Separate established stream sends from receive storage",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-SEND-STORAGE-0001",
+    "WI-QUIC-SEND-STORAGE-0001",
+    "VER-QUIC-SEND-STORAGE-0001"
+  ],
+  "capability": "send-storage",
+  "purpose": "Keep established stream writes independent of application reads while respecting shared flow control, final size and stream lifetime.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0870",
+      "title": "Progress a write during an application read",
+      "statement": "A connection owner selecting an established local stream write MUST be able to reserve and queue its bytes while an application reader holds receive storage.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SEND-STORAGE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SEND-STORAGE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SEND-STORAGE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0870.cs::Local"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0870",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0871",
+      "title": "Progress the send half of a peer stream",
+      "statement": "Once a peer bidirectional stream has been materialized, reserving its send half MUST be independent of access to buffered receive data.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SEND-STORAGE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SEND-STORAGE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SEND-STORAGE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0870.cs::Peer"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0871",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0872",
+      "title": "Observe scheduling priority independently",
+      "statement": "A priority change on a live materialized stream MUST become visible to subsequent send selection without acquiring the receive buffer monitor.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SEND-STORAGE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SEND-STORAGE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SEND-STORAGE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0870.cs::Priority"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0872",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0873",
+      "title": "Report exhausted credit during reads",
+      "statement": "While receive storage is occupied, an established write with exhausted credit MUST report the limiting scope without advancing the send offset.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SEND-STORAGE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SEND-STORAGE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SEND-STORAGE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0870.cs::Blocked"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0873",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0874",
+      "title": "Undo one reservation during a read",
+      "statement": "Rollback of an uncommitted established write MUST restore its previous send state and refund only its own credit without waiting on an application reader.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SEND-STORAGE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SEND-STORAGE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SEND-STORAGE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0870.cs::Undo"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0874",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0875",
+      "title": "Publish coherent send progress",
+      "statement": "Each application stream snapshot MUST report a send state, send final size and unique byte count from one completed send update.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SEND-STORAGE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SEND-STORAGE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SEND-STORAGE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0870.cs::Snapshot"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0875",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0876",
+      "title": "Respect reclaimed send identities",
+      "statement": "Once a send identity has been retired, subsequent write, restore and priority operations MUST leave that identity retired and its connection credit unchanged.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SEND-STORAGE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SEND-STORAGE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SEND-STORAGE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0870.cs::Lifetime"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0876",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0877",
+      "title": "Preserve admission on first use",
+      "statement": "An absent write target MUST follow stream creation, direction and ordinal rules before it can consume a send offset.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SEND-STORAGE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SEND-STORAGE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SEND-STORAGE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0870.cs::Opening"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0877",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0878",
+      "title": "Account for interleaved sends on independent streams",
+      "statement": "Across interleaved reservation and rollback histories, the connection MUST account for each retained stream extent exactly once.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SEND-STORAGE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SEND-STORAGE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SEND-STORAGE-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicConnectionStreamState.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0870.cs::History"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0878",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

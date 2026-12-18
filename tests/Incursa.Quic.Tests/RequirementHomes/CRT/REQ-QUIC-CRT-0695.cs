@@ -44,7 +44,7 @@ public sealed class REQ_QUIC_CRT_0695
         await queue.WhileSelected(input, input.RequestId, () =>
         {
             Assert.False(first.IsCompleted);
-            Assert.False(Directory(queue.Runtime).ContainsKey(input.RequestId));
+            Assert.False(Directory(queue.Runtime).Posted.ContainsKey(input.RequestId));
         });
         queue.Run(input);
         await first.WaitAsync(Limit);
@@ -69,7 +69,7 @@ public sealed class REQ_QUIC_CRT_0695
         {
             canceled.Cancel();
             Assert.Equal(1, otherCompleted);
-            Assert.False(Directory(queue.Runtime).ContainsKey(stale.RequestId));
+            Assert.False(Directory(queue.Runtime).Posted.ContainsKey(stale.RequestId));
             replacement = queue.Send(4);
         });
         queue.Run(stale);
@@ -103,7 +103,7 @@ public sealed class REQ_QUIC_CRT_0695
             Assert.False(first.IsCompleted);
         });
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first.WaitAsync(Limit));
-        Assert.Empty(Directory(queue.Runtime));
+        AssertNoPendingWrites(queue.Runtime);
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public sealed class REQ_QUIC_CRT_0695
         var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => write.WaitAsync(Limit));
         Assert.Equal(canceled.Token, error.CancellationToken);
         queue.Grant();
-        Assert.Empty(Directory(queue.Runtime));
+        AssertNoPendingWrites(queue.Runtime);
         Assert.Equal(0UL, queue.Sent);
     }
 
@@ -175,7 +175,7 @@ public sealed class REQ_QUIC_CRT_0695
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => write.WaitAsync(Limit));
         Assert.InRange(queue.Sent, 1UL, 2UL * Chunk);
         Assert.Empty(queue.Posts);
-        Assert.Empty(Directory(queue.Runtime));
+        AssertNoPendingWrites(queue.Runtime);
     }
 
     [Fact]
@@ -190,7 +190,7 @@ public sealed class REQ_QUIC_CRT_0695
         var closed = new ObjectDisposedException(nameof(QuicConnectionRuntime));
         await queue.WhileSelected(input, input.RequestId, () => Drain(queue.Runtime, closed));
         Assert.Same(closed, await Assert.ThrowsAsync<ObjectDisposedException>(() => write.WaitAsync(Limit)));
-        Assert.Empty(Directory(queue.Runtime));
+        AssertNoPendingWrites(queue.Runtime);
         Assert.Equal(0UL, queue.Sent);
     }
 
@@ -203,9 +203,9 @@ public sealed class REQ_QUIC_CRT_0695
         foreach (bool fail in new[] { false, true })
         {
             using var queue = new Writes();
-            bool? locked = null;
+            bool? detached = null;
             Task write = queue.Runtime.WriteStreamAsync(fail ? 100UL : 0UL, Bytes,
-                () => locked = Monitor.IsEntered(RequestGate(queue.Runtime))).AsTask();
+                () => detached = Directory(queue.Runtime).Posted.IsEmpty).AsTask();
             queue.Run(queue.Next());
             if (fail)
             {
@@ -216,7 +216,7 @@ public sealed class REQ_QUIC_CRT_0695
                 await write.WaitAsync(Limit);
             }
 
-            Assert.False(locked);
+            Assert.True(detached);
         }
     }
 
@@ -238,7 +238,7 @@ public sealed class REQ_QUIC_CRT_0695
         queue.Run(queue.Next());
         await other.WaitAsync(Limit);
         Assert.Equal(1, completions);
-        Assert.Empty(Directory(queue.Runtime));
+        AssertNoPendingWrites(queue.Runtime);
     }
 
     [Fact]
@@ -251,7 +251,7 @@ public sealed class REQ_QUIC_CRT_0695
         using var canceled = new CancellationTokenSource();
         Task write = queue.Runtime.WriteStreamAsync(0, new byte[5 * Chunk], canceled.Token).AsTask();
         var first = queue.Next();
-        var completion = Directory(queue.Runtime)[first.RequestId];
+        var completion = Directory(queue.Runtime).Posted[first.RequestId].Source;
         queue.Run(first);
         var delayed = queue.Next();
         canceled.Cancel();
@@ -259,7 +259,7 @@ public sealed class REQ_QUIC_CRT_0695
         ulong before = queue.Sent;
         Task replacement = queue.Send(4);
         var next = queue.Next();
-        Assert.Same(completion, Directory(queue.Runtime)[next.RequestId]);
+        Assert.Same(completion, Directory(queue.Runtime).Posted[next.RequestId].Source);
         queue.Run(delayed);
         Assert.False(replacement.IsCompleted);
         Assert.Equal(before, queue.Sent);
@@ -312,19 +312,21 @@ public sealed class REQ_QUIC_CRT_0695
 
             Assert.Equal(1, settled);
             Assert.Equal(granted ? 4UL : 0UL, queue.Sent);
-            Assert.Empty(Directory(queue.Runtime));
+            AssertNoPendingWrites(queue.Runtime);
         }
     }
 
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "syncRoot")]
-    private static extern ref object StreamGate(QuicConnectionStreamState state);
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "sendGate")]
+    private static extern ref object ReservationGate(QuicConnectionStreamState state);
 
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "pendingStreamActionRequestsGate")]
-    private static extern ref object RequestGate(QuicConnectionRuntime runtime);
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "pendingWrites")]
+    private static extern ref QuicPendingWrites Directory(QuicConnectionRuntime runtime);
 
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "pendingStreamActionRequests")]
-    private static extern ref Dictionary<long, QuicConnectionRuntime.StreamActionRequestCompletionSource> Directory(
-        QuicConnectionRuntime runtime);
+    private static void AssertNoPendingWrites(QuicConnectionRuntime runtime)
+    {
+        Assert.Empty(Directory(runtime).Posted);
+        Assert.Empty(Directory(runtime).Retries);
+    }
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "CompletePendingStreamActionRequests")]
     private static extern void Drain(QuicConnectionRuntime runtime, Exception error);
@@ -376,7 +378,7 @@ public sealed class REQ_QUIC_CRT_0695
         internal Task WhileSelected(QuicConnectionEvent input, long requestId, Action inspect)
         {
             // Stop the reducer just before reservation. Do not depend on how long packet protection takes.
-            lock (StreamGate(Book))
+            lock (ReservationGate(Book))
             {
                 var worker = Task.Run(() => Run(input));
                 Assert.True(SpinWait.SpinUntil(() => IsSelected(requestId) || worker.IsCompleted, Limit));
@@ -387,22 +389,7 @@ public sealed class REQ_QUIC_CRT_0695
         }
 
         private bool IsSelected(long requestId)
-        {
-            object gate = RequestGate(Runtime);
-            if (!Monitor.TryEnter(gate))
-            {
-                return false;
-            }
-
-            try
-            {
-                return !Directory(Runtime).ContainsKey(requestId);
-            }
-            finally
-            {
-                Monitor.Exit(gate);
-            }
-        }
+            => !Directory(Runtime).Posted.ContainsKey(requestId) && !Directory(Runtime).Retries.ContainsKey(requestId);
 
         public void Dispose() => Runtime.Dispose();
     }

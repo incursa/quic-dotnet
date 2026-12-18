@@ -1,0 +1,315 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-STREAM-WAITERS",
+  "artifact_type": "specification",
+  "title": "Hand off stream reads, writes and closure without shared waiter locks",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-STREAM-WAITERS-0001",
+    "WI-QUIC-STREAM-WAITERS-0001",
+    "VER-QUIC-STREAM-WAITERS-0001"
+  ],
+  "capability": "stream-waiters",
+  "purpose": "Keep stream notifications and write completion independent of locks held by application waiters. Preserve cancellation, orderly FIN, and stable outcomes for overlapping callers.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0889",
+      "title": "Wake competing readers for one arrival",
+      "statement": "A data notification MUST let every registered application reader recheck the stream so that already buffered bytes do not wait for a second packet.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-WAITERS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-WAITERS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-WAITERS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicStream.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0889.cs::Readers"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0889",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0890",
+      "title": "Isolate a canceled reader",
+      "statement": "Canceling one application read MUST leave other readers able to receive every remaining byte of the same arrival.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-WAITERS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-WAITERS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-WAITERS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicStream.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0889.cs::Isolated"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0890",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0891",
+      "title": "Keep read notification independent of the waiter",
+      "statement": "A stream notification MUST signal waiting applications without acquiring a monitor on the application wait object.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-WAITERS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-WAITERS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-WAITERS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicStream.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0889.cs::Notify"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0891",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0892",
+      "title": "Resolve every pending read on closure",
+      "statement": "Connection termination MUST wake all registered reads with the connection error while a terminal drain maps the expected termination to end of stream.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-WAITERS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-WAITERS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-WAITERS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicStream.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0889.cs::Terminal"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0892",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0893",
+      "title": "Preserve delayed terminal results",
+      "statement": "A completed direct terminal read MUST retain its own result until consumed even when another read arrives or a prior cancellation registration runs.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-WAITERS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-WAITERS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-WAITERS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicStream.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0889.cs::Direct"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0893",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0894",
+      "title": "Hand a write turn to one successor",
+      "statement": "A completed write MUST hand ownership to the earliest queued eligible writer before a later write or FIN can overtake it, independently of when its result is consumed.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-WAITERS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-WAITERS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-WAITERS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicStream.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0889.cs::Handoff"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0894",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0895",
+      "title": "Remove a canceled write waiter",
+      "statement": "Cancellation before write turn selection MUST remove only the canceled waiter without submitting its bytes.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-WAITERS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-WAITERS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-WAITERS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicStream.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0889.cs::Cancel"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0895",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0896",
+      "title": "Complete the write side independently of receive buffers",
+      "statement": "An explicit write completion on a materialized local stream MUST be able to submit its FIN without acquiring the receive storage monitor.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-WAITERS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-WAITERS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-WAITERS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicStream.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0889.cs::Finish"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0896",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0897",
+      "title": "Settle queued writers during disposal",
+      "statement": "Disposing a stream with a pending write MUST let the current owner settle and release each queued writer without stranding a waiter on a disposed signal.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-WAITERS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-WAITERS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-WAITERS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicStream.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0889.cs::Dispose"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0897",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0898",
+      "title": "Publish a single closure outcome per direction",
+      "statement": "Concurrent and later subscribers to ReadsClosed or WritesClosed MUST observe the first terminal outcome for that direction even if cleanup or a second notification follows.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-WAITERS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-WAITERS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-WAITERS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicStream.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0889.cs::Closure"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0898",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0899",
+      "title": "Conserve writes under contended handoff",
+      "statement": "Across generated write, cancellation and completion interleavings the stream MUST submit each selected payload once and retain no pending turn after the last completion.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-STREAM-WAITERS-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-STREAM-WAITERS-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-STREAM-WAITERS-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicStream.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0889.cs::History"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0899",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}
