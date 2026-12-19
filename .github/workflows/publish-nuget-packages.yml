@@ -116,7 +116,7 @@ jobs:
           artifacts/release/conformance/package-backed-raw-quic-conformance.json
 
       - name: Retain qualified packages and their hash manifest
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: qualified-packages
           path: artifacts/packages/
@@ -157,7 +157,7 @@ jobs:
         run: python3 -I .github/signing/prepare-nuget.py
       - name: Upload the immutable request
         id: request
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ${{ env.CANDIDATE }}
           path: ${{ runner.temp }}/candidate/
