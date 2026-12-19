@@ -13,8 +13,6 @@ This ledger tracks open questions, ambiguities, and follow-up decisions for QUIC
 
 ## Open Gaps
 
-- `runtime-helper-composition` — [REQ-QUIC-CRT-0011](SPEC-QUIC-CRT.json) favors existing helpers. The stream registry uses QuicConnectionStreamState, while the runtime uses QuicConnectionLifecycleTimerState and per-path QuicConnectionPathAmplificationState. Check the differences from QuicConnectionLifecycleState and QuicAntiAmplificationBudget before claiming equivalent coverage. Preserve separate budgets for distinct paths.
-
 - `runtime-observability-scope` — [REQ-QUIC-CRT-0098](SPEC-QUIC-CRT.json) includes timer lateness, phase transitions, path promotions, validation failures and stream-count growth. Verify each signal separately. The [shard](../../verification/quic/VER-QUIC-CRT-0055.json) and [queue](../../verification/quic/VER-QUIC-CRT-0056.json) evidence covers queue pressure and timing. A phase duration alone cannot establish which transition occurred.
 
 - `path-size-discovery-scope` — [Local UDP feedback](SPEC-QUIC-CRT-EGRESS-FEEDBACK.json) covers the active path and the Linux IPv6 no-fragment option. [Rediscovery](SPEC-QUIC-CRT-PATH-REDISCOVERY.json) covers one larger probe after a provisional timeout reduction. Review periodic searches after an explicit size rejection, IPv6 socket controls on other platforms and handling of paths with no usable socket control separately. A timeout alone does not identify an MTU change.
@@ -39,18 +37,6 @@ This ledger tracks open questions, ambiguities, and follow-up decisions for QUIC
   `VER-QUIC-CLOSE-0005` covers the pre-confirmation protection matrix,
   socket dispatch and Initial key retirement. Check remaining state
   owners separately.
-
-- `send-turn-forcing-during-shadow` — `REQ-QUIC-CRT-0173`,
-  `ARC-QUIC-CRT-0063`, `WI-QUIC-CRT-0064`, and `VER-QUIC-CRT-0065`
-  require rejection of a non-legacy forced send-turn mode during shadow
-  operation. In `QuicApplicationSendSchedulerTests`,
-  `AdaptiveRuntimeShadowKeepsTheForcedTurnTreatmentDistinctFromTheShadowRecommendation`
-  accepts `Conservative` with `AdaptiveRuntimeShadowEnabled`. Resolve whether
-  a construction-time campaign treatment can coexist with receive-credit
-  shadow observation, separately from send-turn shadow recommendations in
-  `REQ-QUIC-CRT-0175`. Reconcile the requirement, design, and verification
-  with explicit tests for each supported combination before relying on the
-  recorded pass for this requirement.
 
 - `adaptive-runtime-controller-policy-bundle` is open for the broader
   connection-local adaptive runtime controller. The accepted c16-c24

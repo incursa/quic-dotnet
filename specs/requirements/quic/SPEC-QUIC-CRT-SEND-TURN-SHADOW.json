@@ -30,26 +30,34 @@
     {
       "id": "REQ-QUIC-CRT-0175",
       "title": "Evaluate application-send turn shadow recommendations without changing applied behavior",
-      "statement": "When application_send_turn_planning shadow mode is enabled, the runtime MUST capture a bounded immutable observation at the existing connection-actor send-turn planning boundary, deterministically recommend one value from the closed legacy_current and conservative set for exactly one actor turn, keep legacy_current as the applied policy, expose no recommendation consumer in the scheduler or protocol data plane, and preserve priority, same-stream ordering, congestion, pacing, anti-amplification, flow-control, packet, ownership, cancellation, disposal, recovery, lifecycle, queue, buffer, and terminal-state authority.",
+      "statement": "When application_send_turn_planning shadow mode is enabled, the runtime MUST capture a bounded immutable observation at the existing connection-actor send-turn planning boundary, deterministically recommend one value from the closed legacy_current and conservative set for exactly one actor turn, retain legacy_current as the shadow baseline and record an explicit forced value as the applied identity in the common decision, expose no recommendation consumer in the scheduler or protocol data plane, and preserve priority, same-stream ordering, congestion, pacing, anti-amplification, flow-control, packet, ownership, cancellation, disposal, recovery, lifecycle, queue, buffer, and terminal-state authority.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-CRT-0065"
+          "ARC-QUIC-CRT-0065",
+          "ARC-QUIC-TURN-CONFIG-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-CRT-0066"
+          "WI-QUIC-CRT-0066",
+          "WI-QUIC-TURN-CONFIG-0001"
         ],
         "verified_by": [
-          "VER-QUIC-CRT-0067"
+          "VER-QUIC-CRT-0067",
+          "VER-QUIC-TURN-CONFIG-0001"
         ],
         "upstream_refs": [
           "docs/design/adaptive-runtime-policy-axis-roadmap.md",
           "docs/design/adaptive-runtime-policy-seam-inventory.md",
           "docs/design/adaptive-runtime-policy-observation-schema.md",
           "docs/design/adaptive-runtime-policy-controller-state-machine.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0175.cs::RuntimePublishesAtTheExistingSendTurnBoundaryForEveryForcedValue",
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::SendTurnObservationMatrix",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0175.cs::GuardFallbackRemainsBehaviorNeutral"
         ]
       },
       "notes": [
-        "The first rule may be semantic-neutral and may recommend conservative only as a distinct evidence identity; this requirement does not authorize a new planner implementation.",
+        "The evaluator can recommend conservative while the baseline snapshot records legacy_current. Both construction-time identities use the current legal planner.",
         "A later active or behavior-distinct policy requires a separate reviewed requirement and evidence package."
       ]
     },

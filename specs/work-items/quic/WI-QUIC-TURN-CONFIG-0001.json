@@ -1,0 +1,43 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-TURN-CONFIG-0001",
+  "artifact_type": "work_item",
+  "title": "Separate forced send turns from shadow recommendations",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0950",
+    "REQ-QUIC-CRT-0951",
+    "REQ-QUIC-CRT-0952",
+    "REQ-QUIC-CRT-0953",
+    "REQ-QUIC-CRT-0954",
+    "REQ-QUIC-CRT-0955",
+    "REQ-QUIC-CRT-0956",
+    "REQ-QUIC-CRT-0957",
+    "REQ-QUIC-CRT-0958",
+    "REQ-QUIC-CRT-0959",
+    "REQ-QUIC-CRT-0173",
+    "REQ-QUIC-CRT-0175"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-TURN-CONFIG",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-CRT-SEND-TURN-SHADOW",
+    "ARC-QUIC-CRT-0063"
+  ],
+  "design_links": [
+    "ARC-QUIC-TURN-CONFIG-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-TURN-CONFIG-0001"
+  ],
+  "summary": "Separate forced send turns from shadow recommendations",
+  "planned_changes": "Validate the send-turn selection before applying receive credit or enabling observation. Reconcile construction provenance and the shadow-only design with the common decision.",
+  "verification_plan": "Exercise client and server options with and without credit shadowing. Run scheduler, turn policy, evidence replay and rollback tests together with planner benchmarks.",
+  "out_of_scope": [
+    "Selecting an active scheduling algorithm from observations",
+    "Changing the legal send order or recovery limits",
+    "Changing resource ownership or the public API"
+  ]
+}

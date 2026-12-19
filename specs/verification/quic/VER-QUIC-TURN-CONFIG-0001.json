@@ -1,0 +1,50 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-TURN-CONFIG-0001",
+  "artifact_type": "verification",
+  "title": "Separate forced send turns from shadow recommendations",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0950",
+    "REQ-QUIC-CRT-0951",
+    "REQ-QUIC-CRT-0952",
+    "REQ-QUIC-CRT-0953",
+    "REQ-QUIC-CRT-0954",
+    "REQ-QUIC-CRT-0955",
+    "REQ-QUIC-CRT-0956",
+    "REQ-QUIC-CRT-0957",
+    "REQ-QUIC-CRT-0958",
+    "REQ-QUIC-CRT-0959",
+    "REQ-QUIC-CRT-0173",
+    "REQ-QUIC-CRT-0175"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-TURN-CONFIG",
+    "ARC-QUIC-TURN-CONFIG-0001",
+    "WI-QUIC-TURN-CONFIG-0001",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-CRT-SEND-TURN-SHADOW",
+    "ARC-QUIC-CRT-0063"
+  ],
+  "scope": "Keep construction-time send-turn identity, observations and recommendations distinct. A rejected turn selection must leave the connection ready for corrected options.",
+  "verification_method": "Exercise client and server options with and without credit shadowing. Run scheduler, turn policy, evidence replay and rollback tests together with planner benchmarks.",
+  "procedure": [
+    "Cross default, legacy and conservative modes with both receive-credit shadow settings and each turn observation mode. Check the planner and its provenance.",
+    "Inject invalid enum values, an injected planner, missing or extraneous sinks and conflicting credit modes. Correct each rejected configuration on the same runtime.",
+    "Repeat a force and a turn-observer registration. Verify the first planner and observer, one provenance record and an available credit selection after rejection.",
+    "Drive real queued sends. Compare the neutral snapshot with the independently recorded applied decision."
+  ],
+  "expected_result": "Only an explicit configuration selects a forced identity. Neither observer changes the planner. Rejection preserves a fresh credit slot and cannot publish a replacement.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0175.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.cs",
+    "src/Incursa.Quic/QuicApplicationSendTurnStage1Policy.cs",
+    "src/Incursa.Quic/QuicApplicationSendTurnShadowController.cs",
+    "benchmarks/QuicApplicationSendTurnPolicyBenchmarks.cs",
+    "benchmarks/QuicApplicationSendTurnPlannerBenchmarks.cs"
+  ],
+  "status_summary": "The original runtime failed eight configuration cases. Corrected options now succeed on the same owner after rejection. Release coverage passed for both endpoint roles, both credit shadow settings, all three turn observation settings, and absent, legacy and conservative turn modes. Queued-send evidence distinguished forced values from recommendations. The policy and planner benchmarks ran in dry mode. Broader campaign acceptance remains separate."
+}

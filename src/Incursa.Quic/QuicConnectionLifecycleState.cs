@@ -8,8 +8,7 @@ namespace Incursa.Quic;
 /// </summary>
 internal sealed class QuicConnectionLifecycleState
 {
-    private bool isClosing;
-    private bool isDraining;
+    private QuicConnectionPhase phase = QuicConnectionPhase.Active;
 
     /// <summary>
     /// Initializes a new connection lifecycle state tracker.
@@ -21,29 +20,39 @@ internal sealed class QuicConnectionLifecycleState
     /// <summary>
     /// Gets whether the connection is in the closing state.
     /// </summary>
-    internal bool IsClosing => isClosing;
+    internal bool IsClosing => phase == QuicConnectionPhase.Closing;
 
     /// <summary>
     /// Gets whether the connection is in the draining state.
     /// </summary>
-    internal bool IsDraining => isDraining;
+    internal bool IsDraining => phase == QuicConnectionPhase.Draining;
 
     /// <summary>
     /// Gets whether the connection can still send ordinary packets.
     /// </summary>
-    internal bool CanSendPackets => !isClosing && !isDraining;
+    internal bool CanSendPackets => GetSendingMode(phase) == QuicConnectionSendingMode.Ordinary;
+
+    internal static QuicConnectionSendingMode GetSendingMode(QuicConnectionPhase phase) => phase switch
+    {
+        QuicConnectionPhase.Establishing => QuicConnectionSendingMode.Ordinary,
+        QuicConnectionPhase.Active => QuicConnectionSendingMode.Ordinary,
+        QuicConnectionPhase.Closing => QuicConnectionSendingMode.CloseOnly,
+        QuicConnectionPhase.Draining => QuicConnectionSendingMode.None,
+        QuicConnectionPhase.Discarded => QuicConnectionSendingMode.None,
+        _ => throw new InvalidOperationException($"Unknown connection phase {phase}."),
+    };
 
     /// <summary>
     /// Attempts to enter the closing state.
     /// </summary>
     internal bool TryEnterClosingState()
     {
-        if (isClosing || isDraining)
+        if (!CanSendPackets)
         {
             return false;
         }
 
-        isClosing = true;
+        phase = QuicConnectionPhase.Closing;
         return true;
     }
 
@@ -52,13 +61,12 @@ internal sealed class QuicConnectionLifecycleState
     /// </summary>
     internal bool TryEnterDrainingState()
     {
-        if (isDraining)
+        if (IsDraining)
         {
             return false;
         }
 
-        isClosing = false;
-        isDraining = true;
+        phase = QuicConnectionPhase.Draining;
         return true;
     }
 
@@ -71,7 +79,7 @@ internal sealed class QuicConnectionLifecycleState
     // SEE: QuicStatelessReset and TryEnterDrainingState
     internal bool TryHandlePotentialStatelessReset(ReadOnlySpan<byte> datagram, ReadOnlySpan<byte> candidateTokens)
     {
-        if (isDraining
+        if (IsDraining
             || !QuicStatelessReset.IsPotentialStatelessReset(datagram)
             || !QuicStatelessReset.MatchesAnyStatelessResetToken(datagram, candidateTokens))
         {
