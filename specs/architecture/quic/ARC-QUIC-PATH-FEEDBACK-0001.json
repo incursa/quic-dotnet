@@ -1,0 +1,53 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-PATH-FEEDBACK-0001",
+  "artifact_type": "architecture",
+  "title": "Attribute QUIC packet size feedback to the active path",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-1018",
+    "REQ-QUIC-CRT-1019",
+    "REQ-QUIC-CRT-1020",
+    "REQ-QUIC-CRT-1021",
+    "REQ-QUIC-CRT-1022",
+    "REQ-QUIC-CRT-1023",
+    "REQ-QUIC-CRT-1024",
+    "REQ-QUIC-CRT-1025",
+    "REQ-QUIC-CRT-1026",
+    "REQ-QUIC-CRT-1027",
+    "REQ-QUIC-CRT-1028",
+    "REQ-QUIC-CRT-1029",
+    "REQ-QUIC-CRT-1030",
+    "REQ-QUIC-CRT-1031",
+    "RFC9000-S14-2-1-P2-S1-R01",
+    "RFC9000-S14-2-1-P4-S1-R01",
+    "RFC9000-S14-2-1-P4-S4-R01",
+    "RFC9000-S14-2-1-P5-S2-R01",
+    "RFC9000-S14-2-1-P4-S2-R01",
+    "RFC9000-S14-2-1-P4-S3-R01",
+    "RFC9000-S14-2-1-P5-S1-R01",
+    "REQ-QUIC-RFC9000-S14P3P3-0001"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PATH-FEEDBACK",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT-PATH-RAISE",
+    "SPEC-QUIC-CRT-EGRESS-FEEDBACK"
+  ],
+  "purpose": "Use supplied Packet Too Big information only when the known endpoints and outgoing QUIC headers identify the current connection. Keep path state intact on unrelated, delayed or incomplete feedback.",
+  "design_summary": "The connection owner checks the event time, both endpoint addresses and ports, and the sender's current identifiers before applying a strict decrease. Compare a protected short header at the known destination identifier length. Interpret the visible header form and negotiated fixed bit without treating masked fields as plaintext. A long header carries explicit lengths and the selected version. Preserve discovery state unless the owner accepts the decrease.",
+  "key_components": [
+    "QuicConnectionRuntime",
+    "QuicPathFeedback",
+    "QuicConnectionPathIdentity",
+    "QuicPacketParser",
+    "QuicDiagnostics"
+  ],
+  "edge_cases_and_constraints": [
+    "A matching quote associates a report with the path. It cannot authenticate the sender of the report.",
+    "Ignore a quote that contains no usable connection identifier or omits any required endpoint. Use normal recovery when feedback is unavailable.",
+    "An accepted ceiling stays provisional. Repeating a report cannot restart discovery or inflate the ceiling."
+  ]
+}

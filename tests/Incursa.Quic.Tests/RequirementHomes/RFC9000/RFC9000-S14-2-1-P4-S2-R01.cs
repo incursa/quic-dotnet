@@ -11,7 +11,7 @@ public sealed class REQ_QUIC_RFC9000_S14P2P1_0003
     [Trait("Category", "Positive")]
     public void TryApplyProvisionalIcmpMaximumDatagramSizeReduction_UsesTheQuotedPacketToMatchTheCurrentConnection()
     {
-        QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+        using var runtime = QuicS14P2P1TestSupport.CreateRuntime();
         Assert.True(runtime.ActivePath.HasValue);
         Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1_400));
 
@@ -30,7 +30,7 @@ public sealed class REQ_QUIC_RFC9000_S14P2P1_0003
     [Trait("Category", "Negative")]
     public void TryApplyProvisionalIcmpMaximumDatagramSizeReduction_IgnoresQuotedPacketsThatBelongToDifferentConnections()
     {
-        QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+        using var runtime = QuicS14P2P1TestSupport.CreateRuntime();
         Assert.True(runtime.ActivePath.HasValue);
         Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1_400));
 
@@ -61,7 +61,7 @@ public sealed class REQ_QUIC_RFC9000_S14P2P1_0003
         for (int index = 0; index < cases.Length; index++)
         {
             (byte[]? destinationConnectionId, byte[]? sourceConnectionId, bool expected) = cases[index];
-            QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+            using var runtime = QuicS14P2P1TestSupport.CreateRuntime();
             Assert.True(runtime.ActivePath.HasValue);
             Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1_400));
 

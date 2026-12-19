@@ -1,0 +1,54 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-DATAGRAM-SIZE-0001",
+  "artifact_type": "verification",
+  "title": "Preserve QUIC datagram size boundaries and probe authority",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-RFC9000-S14-0002",
+    "REQ-QUIC-RFC9000-S14-0003",
+    "REQ-QUIC-RFC9000-S14-0005",
+    "REQ-QUIC-RFC9000-S14-0006",
+    "REQ-QUIC-RFC9000-S14-0009",
+    "REQ-QUIC-RFC9000-S14P1-0002",
+    "REQ-QUIC-RFC9000-S14P1-0004",
+    "REQ-QUIC-RFC9000-S14P2-0001",
+    "REQ-QUIC-RFC9000-S14P2-0002",
+    "REQ-QUIC-RFC9000-S14P2-0005",
+    "REQ-QUIC-RFC9000-S14P3-0001",
+    "REQ-QUIC-RFC9000-S14P3-0002",
+    "REQ-QUIC-RFC9000-S14P4-0001",
+    "REQ-QUIC-RFC9000-S14-0010",
+    "REQ-QUIC-RFC9000-S14-0011",
+    "REQ-QUIC-RFC9000-S14P3P2-0001"
+  ],
+  "related_artifacts": [
+    "ARC-QUIC-DATAGRAM-SIZE-0001",
+    "WI-QUIC-DATAGRAM-SIZE-0001",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT-PATH-RAISE",
+    "SPEC-QUIC-CRT-PATH-FEEDBACK"
+  ],
+  "scope": "Separate received length, local and peer limits, the minimum for Initial datagrams and the path's confirmed sending ceiling. Keep discovery based on transmitted probes and their outcomes.",
+  "verification_method": "Observe ingress disposition, the live route, timer deadlines and actual datagram lengths. Run the section 14 proof homes with generated lengths, amplification budgets and peer limits.",
+  "procedure": [
+    "Submit a datagram one byte over the local limit, then an in-range datagram on the same route. Vary payload length and header form.",
+    "Check the separate Initial exception and a valid first packet followed by an invalid member.",
+    "Set peer limits at the floor and above it. Observe transmitted probes and the subsequent path ceiling after a protected ACK.",
+    "Advance the clock past the raise interval after a confirmed search. Check that no periodic confirmation starts."
+  ],
+  "expected_result": "The route survives an ordinary receive-size mismatch. Server Initial handling stays distinct. The confirmed send ceiling never exceeds the peer limit in the tested discovery paths and completion does not arm a periodic confirmation.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0010.cs",
+    "docs/testing/datagram-size-source-map.md",
+    "src/Incursa.Quic/QuicConnectionRuntimeEndpoint.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.Routing.cs",
+    "src/Incursa.Quic/QuicConnectionRuntimeStateModels.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0006.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P4-S2-R01.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0960.cs"
+  ],
+  "status_summary": "Verified ordinary receive mismatches, the server Initial exception, coalesced payload limits, path and peer ceilings, probe outcomes and a completed search without a confirmation timer. The source map pins the SpecAttest clauses individually. The linked tests cover both header forms, exact and changed limits, amplification and generated size boundaries. The search after a reduction has separate timing and eligibility tests."
+}

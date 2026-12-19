@@ -4,7 +4,7 @@
 namespace Incursa.Quic.Tests;
 
 /// <workbench-requirements generated="true" source="workbench quality sync">
-///   <workbench-requirement requirementId="REQ-QUIC-RFC9000-S14P1-0002">Initial packets can even be coalesced with invalid packets, which a receiver will discard.</workbench-requirement>
+///   <workbench-requirement requirementId="REQ-QUIC-RFC9000-S14P1-0002">A receiver MUST preserve a valid, independently delimited Initial packet when a later coalesced packet is invalid.</workbench-requirement>
 /// </workbench-requirements>
 [Requirement("REQ-QUIC-RFC9000-S14P1-0002")]
 public sealed class REQ_QUIC_RFC9000_S14P1_0002

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-PATH-FEEDBACK-0001",
+  "artifact_type": "work_item",
+  "title": "Attribute QUIC packet size feedback to the active path",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-1018",
+    "REQ-QUIC-CRT-1019",
+    "REQ-QUIC-CRT-1020",
+    "REQ-QUIC-CRT-1021",
+    "REQ-QUIC-CRT-1022",
+    "REQ-QUIC-CRT-1023",
+    "REQ-QUIC-CRT-1024",
+    "REQ-QUIC-CRT-1025",
+    "REQ-QUIC-CRT-1026",
+    "REQ-QUIC-CRT-1027",
+    "REQ-QUIC-CRT-1028",
+    "REQ-QUIC-CRT-1029",
+    "REQ-QUIC-CRT-1030",
+    "REQ-QUIC-CRT-1031",
+    "RFC9000-S14-2-1-P2-S1-R01",
+    "RFC9000-S14-2-1-P4-S1-R01",
+    "RFC9000-S14-2-1-P4-S4-R01",
+    "RFC9000-S14-2-1-P5-S2-R01",
+    "RFC9000-S14-2-1-P4-S2-R01",
+    "RFC9000-S14-2-1-P4-S3-R01",
+    "RFC9000-S14-2-1-P5-S1-R01",
+    "REQ-QUIC-RFC9000-S14P3P3-0001"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PATH-FEEDBACK",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT-PATH-RAISE",
+    "SPEC-QUIC-CRT-EGRESS-FEEDBACK"
+  ],
+  "design_links": [
+    "ARC-QUIC-PATH-FEEDBACK-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-PATH-FEEDBACK-0001"
+  ],
+  "summary": "Attribute QUIC packet size feedback to the active path",
+  "planned_changes": "Match the selected connection and complete endpoint identity, including a fresh activation. Check the visible QUIC fields before reducing a path. Treat masked first-byte bits as opaque. Preserve probe and diagnostic behavior and verify changes with real protected packets and generated headers.",
+  "verification_plan": "Use the runtime transition seam and emitted protected packets. Compare the active path, send budget, probe timer, diagnostics and connection after each observation. Exercise both header forms, invalid tuples, identifier changes and probe retirement.",
+  "out_of_scope": [
+    "Collecting raw ICMP messages from sockets, changing kernel PMTU discovery or modifying the public API.",
+    "A universal path-size inference from loss alone."
+  ]
+}

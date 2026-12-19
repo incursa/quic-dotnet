@@ -4,7 +4,7 @@
 namespace Incursa.Quic.Tests;
 
 /// <workbench-requirements generated="true" source="workbench quality sync">
-///   <workbench-requirement requirementId="REQ-QUIC-RFC9000-S14P1-0004">Sending UDP datagrams of this size ensures that the network path supports a reasonable Path Maximum Transmission Unit (PMTU), in both directions.</workbench-requirement>
+///   <workbench-requirement requirementId="REQ-QUIC-RFC9000-S14P1-0004">The sender MUST expand a datagram containing PATH_CHALLENGE to at least 1200 bytes when the anti-amplification limit permits the expansion.</workbench-requirement>
 /// </workbench-requirements>
 [Requirement("REQ-QUIC-RFC9000-S14P1-0004")]
 public sealed class REQ_QUIC_RFC9000_S14P1_0004

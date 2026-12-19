@@ -4,7 +4,7 @@
 namespace Incursa.Quic.Tests;
 
 /// <workbench-requirements generated="true" source="manual">
-///   <workbench-requirement requirementId="REQ-QUIC-RFC9000-S14-0002">The datagram size includes one or more QUIC packet headers and protected payloads, but not the UDP or IP headers.</workbench-requirement>
+///   <workbench-requirement requirementId="REQ-QUIC-RFC9000-S14-0002">The datagram size calculation MUST count all QUIC headers and protected payloads in one UDP payload, excluding the UDP and IP headers.</workbench-requirement>
 /// </workbench-requirements>
 [Requirement("REQ-QUIC-RFC9000-S14-0002")]
 public sealed class REQ_QUIC_RFC9000_S14_0002

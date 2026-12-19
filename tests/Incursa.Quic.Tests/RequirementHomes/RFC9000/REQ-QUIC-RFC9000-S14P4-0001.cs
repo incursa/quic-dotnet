@@ -4,7 +4,7 @@
 namespace Incursa.Quic.Tests;
 
 /// <workbench-requirements generated="true" source="workbench quality sync">
-///   <workbench-requirement requirementId="REQ-QUIC-RFC9000-S14P4-0001">PMTU probes MUST be ack-eliciting packets.</workbench-requirement>
+///   <workbench-requirement requirementId="REQ-QUIC-RFC9000-S14P4-0001">A QUIC sender MUST make each PMTU probe ack-eliciting.</workbench-requirement>
 /// </workbench-requirements>
 [Requirement("REQ-QUIC-RFC9000-S14P4-0001")]
 public sealed class REQ_QUIC_RFC9000_S14P4_0001

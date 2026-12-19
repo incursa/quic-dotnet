@@ -19,6 +19,7 @@ public sealed class REQ_QUIC_CRT_0960
     [Requirement("REQ-QUIC-CRT-0965")]
     [Requirement("REQ-QUIC-CRT-0967")]
     [Requirement("REQ-QUIC-CRT-0969")]
+    [Requirement("REQ-QUIC-RFC9000-S14P3P2-0001")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
     public void LocalRejectionStartsRaiseInterval()
@@ -78,6 +79,7 @@ public sealed class REQ_QUIC_CRT_0960
     [Fact]
     [Requirement("REQ-QUIC-CRT-0964")]
     [Requirement("REQ-QUIC-CRT-0965")]
+    [Requirement("REQ-QUIC-RFC9000-S14P3P2-0001")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void ControlAndDuplicateAcksDoNotStartSearch()
@@ -174,6 +176,7 @@ public sealed class REQ_QUIC_CRT_0960
     [Requirement("REQ-QUIC-CRT-0962")]
     [Requirement("REQ-QUIC-CRT-0963")]
     [Requirement("REQ-QUIC-CRT-0971")]
+    [Requirement("REQ-QUIC-RFC9000-S14P3P2-0001")]
     [CoverageType(RequirementCoverageType.Fuzz)]
     [Trait("Category", "Fuzz")]
     public void RaiseDeadlineBoundaries()

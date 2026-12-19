@@ -1,0 +1,61 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-PATH-FEEDBACK-0001",
+  "artifact_type": "verification",
+  "title": "Attribute QUIC packet size feedback to the active path",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-1018",
+    "REQ-QUIC-CRT-1019",
+    "REQ-QUIC-CRT-1020",
+    "REQ-QUIC-CRT-1021",
+    "REQ-QUIC-CRT-1022",
+    "REQ-QUIC-CRT-1023",
+    "REQ-QUIC-CRT-1024",
+    "REQ-QUIC-CRT-1025",
+    "REQ-QUIC-CRT-1026",
+    "REQ-QUIC-CRT-1027",
+    "REQ-QUIC-CRT-1028",
+    "REQ-QUIC-CRT-1029",
+    "REQ-QUIC-CRT-1030",
+    "REQ-QUIC-CRT-1031",
+    "RFC9000-S14-2-1-P2-S1-R01",
+    "RFC9000-S14-2-1-P4-S1-R01",
+    "RFC9000-S14-2-1-P4-S4-R01",
+    "RFC9000-S14-2-1-P5-S2-R01",
+    "RFC9000-S14-2-1-P4-S2-R01",
+    "RFC9000-S14-2-1-P4-S3-R01",
+    "RFC9000-S14-2-1-P5-S1-R01",
+    "REQ-QUIC-RFC9000-S14P3P3-0001"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PATH-FEEDBACK",
+    "ARC-QUIC-PATH-FEEDBACK-0001",
+    "WI-QUIC-PATH-FEEDBACK-0001",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT-PATH-RAISE",
+    "SPEC-QUIC-CRT-EGRESS-FEEDBACK"
+  ],
+  "scope": "Use supplied Packet Too Big information only when the known endpoints and outgoing QUIC headers identify the current connection. Keep path state intact on unrelated, delayed or incomplete feedback.",
+  "verification_method": "Use the runtime transition seam and emitted protected packets. Compare the active path, send budget, probe timer, diagnostics and connection after each observation. Exercise both header forms, invalid tuples, identifier changes and probe retirement.",
+  "procedure": [
+    "Observe a protected packet with both endpoints known. Submit matching and unrelated reports without changing the live socket.",
+    "Vary all first-byte mask patterns, possible identifier prefix lengths, each identifier position and fixed-bit negotiation. Exercise long-header versions and identifier lengths.",
+    "Change each endpoint, omit a field, replay an observation from before activation, and vary the claimed size around the current ceiling and floor.",
+    "Hold a larger probe outstanding, then compare accepted and ignored feedback followed by the probe ACK. Check diagnostic observations separately."
+  ],
+  "expected_result": "Eligible reports lower the active ceiling and its send budget provisionally. All other reports leave both limits and pending discovery authority unchanged. Diagnostic consumers can distinguish acceptance from rejection.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+    "src/Incursa.Quic/QuicPacketParser.cs",
+    "src/Incursa.Quic/QuicPathFeedback.cs",
+    "src/Incursa.Quic/QuicConnectionRuntimeEventModels.cs",
+    "src/Incursa.Quic/QuicDiagnostics.cs",
+    "docs/testing/datagram-size-source-map.md",
+    "benchmarks/QuicPathFeedbackBenchmarks.cs"
+  ],
+  "status_summary": "Verified with positive and negative path feedback cases and generated short-header flags, connection ID positions, endpoint fields and size bounds. An outgoing protected packet matches despite masked flags. Prior-path and unrelated reports preserve the outstanding probe. Only an eligible reduction changes the sending limit and invalidates an old probe ACK. Both path benchmark suites completed dry runs. These checks exercise supplied feedback, without a claim about operating-system ICMP delivery or performance."
+}

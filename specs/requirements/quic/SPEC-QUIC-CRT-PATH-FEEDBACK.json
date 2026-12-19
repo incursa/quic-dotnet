@@ -1,0 +1,446 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-PATH-FEEDBACK",
+  "artifact_type": "specification",
+  "title": "Attribute QUIC packet size feedback to the active path",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-PATH-FEEDBACK-0001",
+    "WI-QUIC-PATH-FEEDBACK-0001",
+    "VER-QUIC-PATH-FEEDBACK-0001",
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT-PATH-RAISE",
+    "SPEC-QUIC-CRT-EGRESS-FEEDBACK"
+  ],
+  "capability": "path-feedback",
+  "purpose": "Use supplied Packet Too Big information only when the known endpoints and outgoing QUIC headers identify the current connection. Keep path state intact on unrelated, delayed or incomplete feedback.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-1018",
+      "title": "Match both endpoints of a size report",
+      "statement": "The connection owner MUST ignore a supplied Packet Too Big report unless the remote and local IP addresses and UDP ports match its current active path.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::EndpointMismatch",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ValidQuotedHeader",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::NoActivePath"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1018",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1019",
+      "title": "Reject incomplete path attribution",
+      "statement": "Even when the supplied and stored path identities compare equal, the owner MUST reject size feedback if either address is unspecified or either UDP port is outside 1 through 65535.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::IncompleteIdentity",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ValidQuotedHeader"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1019",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1020",
+      "title": "Ignore reports from an earlier path activation",
+      "statement": "The owner MUST ignore a size report observed before activation of the current path even if that path reuses the same endpoint pair.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3.3",
+          "https://www.rfc-editor.org/rfc/rfc8899.html#section-4.6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ActivationBoundary"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1020",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1021",
+      "title": "Match the complete short-header destination ID",
+      "statement": "A quoted short header MUST contain the entire nonempty destination connection ID currently used by the sender at the first byte after the header flags.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ShortHeaderBoundaries",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::DestinationChanges",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ProtectedApplicationPacket"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1021",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1022",
+      "title": "Require an independent connection identifier",
+      "statement": "The owner MUST decline a report whose quote cannot establish any nonempty current QUIC connection identifier.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::MissingConnectionId",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ShortHeaderBoundaries"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1022",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1023",
+      "title": "Interpret short headers before unprotection",
+      "statement": "Matching a protected short-header quote MUST be independent of the five masked bits in the first byte.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3.3",
+          "https://www.rfc-editor.org/rfc/rfc9001.html#section-5.4.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ProtectedFlags",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ProtectedApplicationPacket"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1023",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1024",
+      "title": "Respect negotiated fixed-bit greasing",
+      "statement": "A quote with a cleared QUIC fixed bit MUST be ineligible for size reduction unless the peer has enabled greasing for outgoing packets.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3.3",
+          "https://www.rfc-editor.org/rfc/rfc9287.html#section-3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::FixedBitPolicy",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ProtectedFlags"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1024",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1025",
+      "title": "Check long-header version and kind",
+      "statement": "The owner MUST reject quoted long headers that are malformed, indicate Version Negotiation or carry a version different from the current connection version.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::LongHeaderKind",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ValidQuotedHeader"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1025",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1026",
+      "title": "Match both long-header identifiers",
+      "statement": "For a quoted long header the owner MUST match the destination and source connection identifiers against the current outgoing pair, including each identifier's length.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::LongHeaderIds",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ValidQuotedHeader"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1026",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1027",
+      "title": "Accept only strict decreases above the path floor",
+      "statement": "The owner MUST ignore a reported UDP payload ceiling below 1200 bytes or at least as large as the active ceiling.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::SizeBounds",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::RepeatedReport"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1027",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1028",
+      "title": "Publish a validated reduction",
+      "statement": "An accepted size report MUST set the active path and its send budget to the reported UDP payload ceiling provisionally.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ValidQuotedHeader",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::SizeBounds",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ProtectedApplicationPacket"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1028",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1029",
+      "title": "Isolate rejected reports from discovery",
+      "statement": "A rejected size report MUST preserve the confirmed ceiling, provisional flag, pending probe and its deadline.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::InvalidFeedbackDuringDiscovery",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::RepeatedReport",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ActivationBoundary"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1029",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1030",
+      "title": "Protect a new ceiling from a retired probe",
+      "statement": "After accepting a lower ceiling the owner MUST disregard a later acknowledgment of an outstanding larger probe sent before the report.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3.3",
+          "https://www.rfc-editor.org/rfc/rfc8899.html#section-4.6.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ValidFeedbackDuringDiscovery"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1030",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1031",
+      "title": "Report validation outcome to diagnostics",
+      "statement": "When diagnostics are enabled, the owner MUST report whether it accepted the supplied size reduction without emitting a size update for a rejected report.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::DiagnosticDisposition"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1031",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

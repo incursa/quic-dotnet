@@ -11,7 +11,7 @@ public sealed class REQ_QUIC_RFC9000_1421
     [Trait("Category", "Positive")]
     public void Transition_AcceptsAValidatedReductionAtTheRfcMinimumBoundary()
     {
-        QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+        using var runtime = QuicS14P2P1TestSupport.CreateRuntime();
         Assert.True(runtime.ActivePath.HasValue);
         Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1_400));
 
@@ -37,7 +37,7 @@ public sealed class REQ_QUIC_RFC9000_1421
     [Trait("Category", "Negative")]
     public void TryApplyProvisionalIcmpMaximumDatagramSizeReduction_IgnoresClaimsBelowTheMinimum()
     {
-        QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+        using var runtime = QuicS14P2P1TestSupport.CreateRuntime();
         Assert.True(runtime.ActivePath.HasValue);
         Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1_400));
 
@@ -58,7 +58,7 @@ public sealed class REQ_QUIC_RFC9000_1421
     [Trait("Category", "Edge")]
     public void TryApplyProvisionalIcmpMaximumDatagramSizeReduction_AcceptsAClaimExactlyAtTheRfcMinimum()
     {
-        QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+        using var runtime = QuicS14P2P1TestSupport.CreateRuntime();
         Assert.True(runtime.ActivePath.HasValue);
         Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1_400));
 
@@ -90,7 +90,7 @@ public sealed class REQ_QUIC_RFC9000_1421
 
         foreach (ulong reducedSize in acceptedSizes)
         {
-            QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+            using var runtime = QuicS14P2P1TestSupport.CreateRuntime();
             Assert.True(runtime.ActivePath.HasValue);
             Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1_400));
 
@@ -112,7 +112,7 @@ public sealed class REQ_QUIC_RFC9000_1421
 
         foreach (ulong reducedSize in ignoredSizes)
         {
-            QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+            using var runtime = QuicS14P2P1TestSupport.CreateRuntime();
             Assert.True(runtime.ActivePath.HasValue);
             Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1_400));
 
