@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Incursa LLC.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using System.Diagnostics;
+
 namespace Incursa.Quic;
 
 [Flags]
@@ -102,6 +104,8 @@ internal readonly record struct QuicConnectionPathMaximumDatagramSizeState
 
     internal bool HasDiscoveryProbeBeenSent { get; init; }
 
+    internal long? NextDiscoveryTicks { get; init; }
+
     internal static QuicConnectionPathMaximumDatagramSizeState CreateInitial()
     {
         return new QuicConnectionPathMaximumDatagramSizeState(MinimumAllowedMaximumDatagramSizeBytes);
@@ -124,10 +128,23 @@ internal readonly record struct QuicConnectionPathMaximumDatagramSizeState
         };
     }
 
-    internal QuicConnectionPathMaximumDatagramSizeState WithDiscoveryProbeSent()
+    internal bool IsDiscoveryDue(long nowTicks)
+        => NextDiscoveryTicks is long due ? nowTicks >= due : !HasDiscoveryProbeBeenSent;
+
+    internal QuicConnectionPathMaximumDatagramSizeState DeferDiscovery(long nowTicks)
     {
-        return this with { HasDiscoveryProbeBeenSent = true };
+        // RFC 8899 section 5.1. Reconsider the path on stream progress instead of
+        // arming an idle timer or sending periodic confirmation packets.
+        const int raiseIntervalSeconds = 600;
+        long interval = Stopwatch.Frequency * raiseIntervalSeconds;
+        return this with
+        {
+            NextDiscoveryTicks = nowTicks > long.MaxValue - interval ? long.MaxValue : nowTicks + interval,
+        };
     }
+
+    internal QuicConnectionPathMaximumDatagramSizeState WithDiscoveryProbeSent(long nowTicks)
+        => DeferDiscovery(nowTicks) with { HasDiscoveryProbeBeenSent = true };
 
     internal bool CanSend(ulong datagramSizeBytes, bool isProbePacket = false)
     {

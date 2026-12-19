@@ -248,13 +248,16 @@
       "statement": "A matching local rejection of a UDP payload larger than 1200 bytes but within the active path limit MUST provisionally reduce that limit to 1200 bytes.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-EGRESS-FEEDBACK-0001"
+          "ARC-QUIC-EGRESS-FEEDBACK-0001",
+          "ARC-QUIC-PATH-RAISE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-EGRESS-FEEDBACK-0001"
+          "WI-QUIC-EGRESS-FEEDBACK-0001",
+          "WI-QUIC-PATH-RAISE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-EGRESS-FEEDBACK-0001"
+          "VER-QUIC-EGRESS-FEEDBACK-0001",
+          "VER-QUIC-PATH-RAISE-0001"
         ],
         "upstream_refs": [
           "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
@@ -262,7 +265,11 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0906.cs::LocalDatagramSizeRejectionRespectsConfirmedRange",
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs::RejectedConfirmedPathResizesRetainedDataAndDeliversFin"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs::RejectedConfirmedPathResizesRetainedDataAndDeliversFin",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0960.cs::LocalRejectionStartsRaiseInterval",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0960.cs::RaiseDeadlineBoundaries",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0960.cs::FeedbackCancelsPriorOpportunity",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0960.cs::ReductionDuringProbeIgnoresLateAck"
         ],
         "x_specattest": {
           "project_id": "quic",

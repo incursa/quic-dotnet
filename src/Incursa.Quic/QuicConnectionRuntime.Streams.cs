@@ -4959,12 +4959,12 @@ internal sealed partial class QuicConnectionRuntime
         {
             QuicMetrics.RecordRuntimeDetectedPacketLoss(tlsState.Role, lostPacket.PacketNumberSpace);
             if (lostPacket.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData
-                && pathMtuProbePathsByPacketNumber.Remove(
-                    lostPacket.PacketNumber,
-                    out QuicConnectionPathIdentity pathIdentity))
+                && outstandingPathMtuProbe is { } probe
+                && probe.PacketNumber == lostPacket.PacketNumber)
             {
-                _ = dplpmtudState.TryRegisterProbeLost(pathIdentity, lostPacket.PacketNumber);
-                _ = dplpmtudState.TryRemovePath(pathIdentity);
+                outstandingPathMtuProbe = null;
+                _ = dplpmtudState.TryRegisterProbeLost(probe.Path, lostPacket.PacketNumber);
+                _ = dplpmtudState.TryRemovePath(probe.Path);
             }
 
             if (sendRuntime.SentPackets.TryGetValue(

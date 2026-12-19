@@ -205,7 +205,7 @@ internal sealed partial class QuicConnectionRuntime :
     private readonly QuicConnectionDiagnosticsState diagnosticsState;
     private readonly QuicConnectionApplicationAckState applicationAckState = new();
     private readonly QuicDplpmtudState dplpmtudState = new();
-    private readonly Dictionary<ulong, QuicConnectionPathIdentity> pathMtuProbePathsByPacketNumber = [];
+    private (ulong PacketNumber, QuicConnectionPathIdentity Path)? outstandingPathMtuProbe;
     private readonly QuicTransportTlsBridgeState tlsState;
     private readonly QuicTlsTransportBridgeDriver tlsBridgeDriver;
     private readonly Action<QuicTlsKeyLogSecret>? tlsKeyLogSecretObserver;
@@ -3543,6 +3543,8 @@ internal sealed partial class QuicConnectionRuntime :
 
     public QuicConnectionActivePathRecord? ActivePath => activePath;
 
+    internal bool HasOutstandingPathMtuProbe => outstandingPathMtuProbe.HasValue;
+
     public IReadOnlyDictionary<QuicConnectionPathIdentity, QuicConnectionCandidatePathRecord> CandidatePaths => candidatePaths;
 
     public IReadOnlyDictionary<QuicConnectionPathIdentity, QuicConnectionValidatedPathRecord> RecentlyValidatedPaths => recentlyValidatedPaths;
@@ -6643,6 +6645,7 @@ internal sealed partial class QuicConnectionRuntime :
                 await processing.ConfigureAwait(false);
             }
 
+            CancelPathMtuDiscovery();
             _ = sendRuntime.ReleaseAllOwnedPacketResources(
                 QuicBufferReleaseReason.Disposed);
             peerConnectionIdState.Clear();

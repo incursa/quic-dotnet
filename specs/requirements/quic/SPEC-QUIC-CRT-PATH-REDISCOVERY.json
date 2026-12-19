@@ -162,13 +162,16 @@
       "statement": "A provisional reduction after a timeout MUST allow one new larger discovery probe when the path becomes idle, without resuming ordinary large sends on a smaller acknowledgment.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-PATH-REDISCOVERY-0001"
+          "ARC-QUIC-PATH-REDISCOVERY-0001",
+          "ARC-QUIC-PATH-RAISE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-PATH-REDISCOVERY-0001"
+          "WI-QUIC-PATH-REDISCOVERY-0001",
+          "WI-QUIC-PATH-RAISE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-PATH-REDISCOVERY-0001"
+          "VER-QUIC-PATH-REDISCOVERY-0001",
+          "VER-QUIC-PATH-RAISE-0001"
         ],
         "upstream_refs": [
           "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Routing.cs",
@@ -176,7 +179,8 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs::SilentLossTrialChecksDeliveryAndPathState",
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::LastControlAckRearmsDeferredDiscovery"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::LastControlAckRearmsDeferredDiscovery",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::TimeoutTrialPreservesRecovery"
         ],
         "x_specattest": {
           "project_id": "quic",
@@ -191,13 +195,16 @@
       "statement": "When the discovery timer expires during queued sends, pending application repairs or ACK-eliciting flight, the sender MUST retain eligibility for that path without a polling timer.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-PATH-REDISCOVERY-0001"
+          "ARC-QUIC-PATH-REDISCOVERY-0001",
+          "ARC-QUIC-PATH-RAISE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-PATH-REDISCOVERY-0001"
+          "WI-QUIC-PATH-REDISCOVERY-0001",
+          "WI-QUIC-PATH-RAISE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-PATH-REDISCOVERY-0001"
+          "VER-QUIC-PATH-REDISCOVERY-0001",
+          "VER-QUIC-PATH-RAISE-0001"
         ],
         "upstream_refs": [
           "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Routing.cs",
@@ -205,7 +212,8 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::LastControlAckRearmsDeferredDiscovery",
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::BusyDiscoveryDoesNotPoll"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::BusyDiscoveryDoesNotPoll",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0960.cs::RepeatProbeWaitsForFlightToDrain"
         ],
         "x_specattest": {
           "project_id": "quic",
@@ -276,20 +284,25 @@
       "statement": "A change of active path or connection termination MUST cancel the previous activation’s pending discovery opportunity.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-PATH-REDISCOVERY-0001"
+          "ARC-QUIC-PATH-REDISCOVERY-0001",
+          "ARC-QUIC-PATH-RAISE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-PATH-REDISCOVERY-0001"
+          "WI-QUIC-PATH-REDISCOVERY-0001",
+          "WI-QUIC-PATH-RAISE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-PATH-REDISCOVERY-0001"
+          "VER-QUIC-PATH-REDISCOVERY-0001",
+          "VER-QUIC-PATH-RAISE-0001"
         ],
         "upstream_refs": [
           "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Routing.cs",
           "RFC 9000 §14.3"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::DiscardDeferredProbeOnPathChangeOrClose"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::DiscardDeferredProbeOnPathChangeOrClose",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0960.cs::MigrationRetiresOldProbe",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0960.cs::TerminalTransitionRetiresProbe"
         ],
         "x_specattest": {
           "project_id": "quic",
@@ -304,13 +317,16 @@
       "statement": "After a timeout trial the owner MUST restore a larger limit only upon acknowledgment of its tracked discovery probe on the corresponding path.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-PATH-REDISCOVERY-0001"
+          "ARC-QUIC-PATH-REDISCOVERY-0001",
+          "ARC-QUIC-PATH-RAISE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-PATH-REDISCOVERY-0001"
+          "WI-QUIC-PATH-REDISCOVERY-0001",
+          "WI-QUIC-PATH-RAISE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-PATH-REDISCOVERY-0001"
+          "VER-QUIC-PATH-REDISCOVERY-0001",
+          "VER-QUIC-PATH-RAISE-0001"
         ],
         "upstream_refs": [
           "https://github.com/incursa/quic-dotnet/blob/9ec9a45b368653267e87a6c87aafd3d5440e545b/src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
@@ -318,7 +334,9 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0903.cs::SilentLossTrialChecksDeliveryAndPathState",
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::OnlyMatchingProbeAckRaisesLimit"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0914.cs::OnlyMatchingProbeAckRaisesLimit",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0960.cs::LocalRejectionStartsRaiseInterval",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0960.cs::LostProbeCanBeRetried"
         ],
         "x_specattest": {
           "project_id": "quic",

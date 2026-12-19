@@ -1,0 +1,52 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-PATH-RAISE-0001",
+  "artifact_type": "work_item",
+  "title": "Resume larger datagram searches on active QUIC paths",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0960",
+    "REQ-QUIC-CRT-0961",
+    "REQ-QUIC-CRT-0962",
+    "REQ-QUIC-CRT-0963",
+    "REQ-QUIC-CRT-0964",
+    "REQ-QUIC-CRT-0965",
+    "REQ-QUIC-CRT-0966",
+    "REQ-QUIC-CRT-0967",
+    "REQ-QUIC-CRT-0968",
+    "REQ-QUIC-CRT-0969",
+    "REQ-QUIC-CRT-0970",
+    "REQ-QUIC-CRT-0971",
+    "REQ-QUIC-CRT-0972",
+    "REQ-QUIC-CRT-0973",
+    "REQ-QUIC-CRT-0974",
+    "REQ-QUIC-CRT-0975",
+    "REQ-QUIC-CRT-0908",
+    "REQ-QUIC-CRT-0919",
+    "REQ-QUIC-CRT-0920",
+    "REQ-QUIC-CRT-0923",
+    "REQ-QUIC-CRT-0924"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PATH-RAISE",
+    "SPEC-QUIC-CRT-PATH-REDISCOVERY",
+    "SPEC-QUIC-CRT-EGRESS-FEEDBACK",
+    "SPEC-QUIC-RFC9000"
+  ],
+  "design_links": [
+    "ARC-QUIC-PATH-RAISE-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-PATH-RAISE-0001"
+  ],
+  "summary": "Resume larger datagram searches on active QUIC paths",
+  "planned_changes": "Keep search state with its path, restrict probe acknowledgment to the owned attempt and cancel superseded work. Reuse the existing discovery delay and flight drain trigger.",
+  "verification_plan": "Exercise a confirmed connection with protected acknowledgments, owner timer events, path transitions and controlled monotonic timestamps. Check the permanent discovery benchmark in dry mode.",
+  "out_of_scope": [
+    "Platform-specific delivery of ICMP errors",
+    "Selecting an intermediate size between the base and address-family cap",
+    "Changing the congestion controller or the first timeout recovery threshold"
+  ]
+}

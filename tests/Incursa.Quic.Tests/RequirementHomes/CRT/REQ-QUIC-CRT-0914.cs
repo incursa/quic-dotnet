@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Incursa LLC.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using static Incursa.Quic.Tests.QuicPathMtuTestSupport;
 using static Incursa.Quic.Tests.REQ_QUIC_RFC9000_S14P3_0001;
 using Support = Incursa.Quic.Tests.QuicS8P2PathValidationTestSupport;
 
@@ -21,7 +22,7 @@ public sealed class REQ_QUIC_CRT_0914
     {
         using var runtime = CreateServer(out _);
         var validated = runtime.ActivePath!.Value;
-        var confirmed = new QuicConnectionPathMaximumDatagramSizeState(1472).WithDiscoveryProbeSent();
+        var confirmed = new QuicConnectionPathMaximumDatagramSizeState(1472) { HasDiscoveryProbeBeenSent = true };
         foreach (var space in new[] { QuicPacketNumberSpace.Initial, QuicPacketNumberSpace.Handshake, App })
         {
             for (int state = 0; state < 128; state++)
@@ -233,43 +234,4 @@ public sealed class REQ_QUIC_CRT_0914
         var stale = runtime.Transition(new QuicConnectionTimerExpiredEvent(due, Discovery, generation), due);
         Assert.Empty(stale.Effects.OfType<QuicConnectionSendDatagramEffect>());
     }
-
-    private static QuicConnectionRuntime CreateServer(out QuicHandshakeFlowCoordinator peer)
-    {
-        var runtime = QuicS19P20HandshakeDoneTestSupport.CreateServerRuntimeReadyToEvaluateHandshakeDoneSend();
-        Assert.True(runtime.TlsState.TryApply(new QuicTlsStateUpdate(
-            QuicTlsUpdateKind.OneRttOpenPacketProtectionMaterialAvailable,
-            PacketProtectionMaterial: QuicS9P3TokenEmissionTestSupport.CreateOneRttMaterial())));
-        _ = QuicS19P20HandshakeDoneTestSupport.CompletePeerHandshakeTranscript(runtime, observedAtTicks: 1);
-        byte[] destination = runtime.CurrentPeerDestinationConnectionId.ToArray();
-        peer = new(destination);
-        Assert.True(peer.TrySetDestinationConnectionId(destination));
-        return runtime;
-    }
-
-    private static void StartDiscovery(QuicConnectionRuntime runtime, QuicHandshakeFlowCoordinator peer)
-    {
-        runtime.TrackApplicationPacket(Reserve(runtime), new byte[100], streamId: 0);
-        AcknowledgeOutstandingApplicationPackets(runtime, peer, 2);
-        Assert.NotNull(runtime.TimerState.GetDueTicks(Discovery));
-    }
-
-    private static long DeferWhileBusy(QuicConnectionRuntime runtime)
-    {
-        long first = runtime.TimerState.GetDueTicks(Discovery)!.Value;
-        runtime.TrackApplicationPacket(Reserve(runtime), new byte[50], retransmittable: false);
-        var busy = Fire(runtime, Discovery, first);
-        Assert.DoesNotContain(busy.Effects.OfType<QuicConnectionSendDatagramEffect>(), e => e.Datagram.Length == 1472);
-        Assert.Null(runtime.TimerState.GetDueTicks(Discovery));
-        return first;
-    }
-
-    private static ulong Reserve(QuicConnectionRuntime runtime)
-    {
-        Assert.True(runtime.HandshakeFlowCoordinator.TryReserveApplicationPacketNumber(out ulong number));
-        return number;
-    }
-
-    private static QuicConnectionTransitionResult Fire(QuicConnectionRuntime runtime, QuicConnectionTimerKind kind, long ticks)
-        => runtime.Transition(new QuicConnectionTimerExpiredEvent(ticks, kind, runtime.TimerState.GetGeneration(kind)), ticks);
 }
