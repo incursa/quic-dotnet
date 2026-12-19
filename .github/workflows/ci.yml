@@ -82,6 +82,12 @@ jobs:
           ./scripts/spec-trace/Test-SpecTraceCandidateIdCompatibility.ps1
           ./scripts/Validate-SpecTraceJson.ps1 -Profiles core
 
+      - name: Check QUIC planning tools
+        shell: pwsh
+        run: |
+          ./scripts/spec-trace/Test-QuicWorkCatalog.ps1
+          ./scripts/perf/Test-QuicPerformancePlan.ps1 -ArtifactsRoot $env:RUNNER_TEMP
+
       - name: Assert no SpecTrace CUE artifacts
         shell: pwsh
         run: ./scripts/Assert-No-SpecTraceCue.ps1

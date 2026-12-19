@@ -30,7 +30,10 @@ internal static class QuicApplicationSendTurnPlannerDispatch
     internal static bool ShouldScheduleNext(
         IQuicApplicationSendTurnPlanner? planner,
         in QuicApplicationSendTurnContext context)
-        => planner is null || planner.ShouldScheduleNext(context);
+        => context.RemainingQueuedWriteCount > 0
+            && context.Budget.HasCapacity
+            && context.FlushedDatagramCount < context.Budget.MaxDatagrams
+            && (planner is null || planner.ShouldScheduleNext(context));
 
     internal static QuicApplicationSendPlan SelectQueuedApplicationSendPlan(
         IQuicApplicationSendTurnPlanner? planner,
@@ -54,15 +57,16 @@ internal static class QuicApplicationSendTurnPlannerDispatch
         out QuicStreamFrame firstStreamFrame,
         out Exception? exception)
     {
-        if (planner is not null && !sortedQueuedWrites.IsEmpty)
+        if (planner is not null && !sortedQueuedWrites.IsEmpty && budget.HasCapacity)
         {
+            QuicApplicationSendBatchPolicy.ValidateMode(batchPolicyMode);
             int selectedIndex = planner.SelectFirstQueuedWriteIndex(sortedQueuedWrites, budget);
             if ((uint)selectedIndex >= (uint)sortedQueuedWrites.Length)
             {
                 firstStreamFrame = default;
                 exception = new InvalidOperationException(
                     "The application-send turn planner selected a queued-write index outside the planning snapshot.");
-                return QuicApplicationSendPlan.None(QuicSendPolicyBlockedReason.InvalidQueuedApplicationSend);
+                return QuicApplicationSendPlan.None(QuicSendPolicyBlockedReason.InvalidQueuedApplicationSend, batchPolicyMode);
             }
 
             if (selectedIndex > 0)
@@ -75,7 +79,7 @@ internal static class QuicApplicationSendTurnPlannerDispatch
                         firstStreamFrame = default;
                         exception = new InvalidOperationException(
                             "The application-send turn planner selected a later queued write before an earlier write for the same stream.");
-                        return QuicApplicationSendPlan.None(QuicSendPolicyBlockedReason.InvalidQueuedApplicationSend);
+                        return QuicApplicationSendPlan.None(QuicSendPolicyBlockedReason.InvalidQueuedApplicationSend, batchPolicyMode);
                     }
                 }
 

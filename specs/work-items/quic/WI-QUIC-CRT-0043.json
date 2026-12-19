@@ -13,7 +13,8 @@
     "SPEC-QUIC-INT",
     "SPEC-QUIC-RFC9000",
     "SPEC-QUIC-RFC9001",
-    "SPEC-QUIC-RFC9002"
+    "SPEC-QUIC-RFC9002",
+    "SPEC-QUIC-INT-WORK-CATALOG"
   ],
   "design_links": [
     "ARC-QUIC-CRT-0041"
@@ -22,13 +23,19 @@
     "VER-QUIC-CRT-0043"
   ],
   "addresses": [
-    "REQ-QUIC-API-0001",
-    "REQ-QUIC-API-0011",
-    "REQ-QUIC-INT-0003",
-    "REQ-QUIC-INT-0010"
+    "REQ-QUIC-INT-0047",
+    "REQ-QUIC-INT-0048",
+    "REQ-QUIC-INT-0049",
+    "REQ-QUIC-INT-0050",
+    "REQ-QUIC-INT-0051",
+    "REQ-QUIC-INT-0052",
+    "REQ-QUIC-INT-0053",
+    "REQ-QUIC-INT-0054",
+    "REQ-QUIC-INT-0055",
+    "REQ-QUIC-INT-0056"
   ],
   "planned_changes": "- Record the 2026-04-18 state snapshot, the outstanding strategic gap families, and the isolated stopped worker lane as non-canonical pending work.\n- Partition the remaining work into Program A (post-resumption key lifecycle and 0-RTT truthfulness), Program B (sender/runtime path model), and Program C (stream/public/interop widening gated on A and B).\n- Update `prompts/mission.md` so generic backlog synthesis and trace-metadata reconciliation stay subordinate to the remaining hard-gap programs.\n- Update `scripts/Invoke-QuicInteropAutopilot.ps1` so the planner exposes a repeatable hard-gap lane and suppresses synthesized backlog lanes while the strategic gap set remains open.\n- Refresh the architecture/work-item/verification indexes and generated markdown views so the new planning slice is discoverable from the canonical repo docs.",
-  "verification_plan": "Validate the new canonical JSON artifacts, render their markdown siblings, regenerate the autopilot plan output, and confirm the recommended lane moves away from synthesized `backlog-*` batches while the current strategic gaps remain open.",
+  "verification_plan": "Validate the new canonical JSON artifacts, render their markdown siblings, regenerate the autopilot plan output, and confirm the recommended lane moves away from synthesized `backlog-*` batches while the current strategic gaps remain open. Run scripts/spec-trace/Test-QuicWorkCatalog.ps1. Load only the in-memory catalog functions and supply progress records covering missing prerequisites, completion, manual blocks and active work. Combine maintained and synthetic entries with and without a strategic gap. Check the empty case and verify that the input progress record never changes.",
   "out_of_scope": [
     "merging, deleting, or rewriting the isolated stopped worker branch and worktree",
     "implementing TLS KeyUpdate, 0-RTT receive or anti-replay, PMTU discovery, token emission, or multi-version stateless reset behavior themselves",

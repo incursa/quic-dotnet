@@ -209,6 +209,152 @@ public sealed class QuicApplicationSendSchedulerTests
     }
 
     [Fact]
+    [Requirement("REQ-QUIC-CRT-1034")]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
+    public void NoSelectionWithoutEligibleWork()
+    {
+        var writes = new[] { CreateQueuedWrite(0, 4, 12), CreateQueuedWrite(1, 8, 4) };
+        var original = writes.ToArray();
+        var planner = new RecordingTurnPlanner(selectedWriteIndex: 1);
+        var mode = QuicApplicationSendBatchPolicyMode.SingleEligible;
+        var blocked = QuicQueuedApplicationSendBudget.Blocked(QuicSendPolicyBlockedReason.CongestionLimited);
+        var plan = QuicApplicationSendTurnPlannerDispatch.SelectQueuedApplicationSendPlan(
+            planner, writes, blocked, mode, out _, out var exception);
+
+        Assert.Null(exception);
+        Assert.Equal(QuicApplicationSendPlan.None(blocked.BlockedReason, mode), plan);
+        Assert.Equal(original, writes);
+        Assert.Equal(0, planner.SelectionCount);
+
+        plan = QuicApplicationSendTurnPlannerDispatch.SelectQueuedApplicationSendPlan(
+            planner, [], QuicQueuedApplicationSendBudget.AllowSingleDatagram(64), mode, out _, out exception);
+        Assert.Null(exception);
+        Assert.Equal(QuicApplicationSendPlan.None(QuicSendPolicyBlockedReason.NoQueuedApplicationData, mode), plan);
+        Assert.Equal(0, planner.SelectionCount);
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-CRT-1042")]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
+    public void InvalidModePrecedesSelection()
+    {
+        var writes = new[] { CreateQueuedWrite(0, 4, 1), CreateQueuedWrite(1, 8, 8) };
+        var original = writes.ToArray();
+        var planner = new RecordingTurnPlanner(selectedWriteIndex: 1);
+        var mode = (QuicApplicationSendBatchPolicyMode)byte.MaxValue;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            QuicApplicationSendTurnPlannerDispatch.SelectQueuedApplicationSendPlan(
+                planner, writes, QuicQueuedApplicationSendBudget.AllowSingleDatagram(64), mode, out _, out _));
+        Assert.Equal(0, planner.SelectionCount);
+        Assert.Equal(original, writes);
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-CRT-1035")]
+    [Requirement("REQ-QUIC-CRT-1036")]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public void BurstLimitPrecedesPlanner()
+    {
+        var planner = new RecordingTurnPlanner(selectedWriteIndex: 0);
+        var eligible = new QuicApplicationSendTurnContext(5, 2, 3, QuicQueuedApplicationSendBudget.Allowed(4, 4096));
+        var blocked = QuicQueuedApplicationSendBudget.Blocked(QuicSendPolicyBlockedReason.CongestionLimited);
+        foreach (var end in new[]
+        {
+            eligible with { RemainingQueuedWriteCount = 0 },
+            eligible with { Budget = blocked },
+            eligible with { FlushedDatagramCount = 4 },
+            eligible with { FlushedDatagramCount = 5 },
+        })
+        {
+            Assert.False(QuicApplicationSendTurnPlannerDispatch.ShouldScheduleNext(planner, end));
+            Assert.False(QuicApplicationSendTurnPlannerDispatch.ShouldScheduleNext(null, end));
+        }
+
+        Assert.Equal(0, planner.ContinuationCount);
+        Assert.True(QuicApplicationSendTurnPlannerDispatch.ShouldScheduleNext(planner, eligible));
+        Assert.Equal(1, planner.ContinuationCount);
+        Assert.Equal(0, planner.SelectionCount);
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-CRT-1033")]
+    [Requirement("REQ-QUIC-CRT-1034")]
+    [Requirement("REQ-QUIC-CRT-1041")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void TurnDispatchFollowsTheScheduler()
+    {
+        foreach (var mode in Enum.GetValues<QuicApplicationSendBatchPolicyMode>())
+        {
+            foreach (int size in new[] { 0, 1, 63, 64, 127 })
+            {
+                var writes = new[] { CreateQueuedWrite(0, 4, size, fin: true), CreateQueuedWrite(1, 8, 2) };
+                for (int limit = 0; limit <= writes[0].StreamPayloadLength + writes[1].StreamPayloadLength + 1; limit++)
+                {
+                    var budget = QuicQueuedApplicationSendBudget.AllowSingleDatagram(limit);
+                    var expected = QuicApplicationSendScheduler.SelectQueuedApplicationSendPlan(
+                        writes, budget, mode, out _, out var expectedError);
+                    foreach (var planner in new[] { null, QuicCurrentApplicationSendTurnPlanner.Instance })
+                    {
+                        var plan = QuicApplicationSendTurnPlannerDispatch.SelectQueuedApplicationSendPlan(
+                            planner, writes, budget, mode, out _, out var actualError);
+                        Assert.Equal(expected, plan);
+                        Assert.Equal(expectedError?.GetType(), actualError?.GetType());
+                    }
+                }
+            }
+        }
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-CRT-1037")]
+    [Requirement("REQ-QUIC-CRT-1038")]
+    [Requirement("REQ-QUIC-CRT-1039")]
+    [Requirement("REQ-QUIC-CRT-1040")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void GeneratedTurnSelections()
+    {
+        var random = new Random(1039);
+        foreach (var mode in Enum.GetValues<QuicApplicationSendBatchPolicyMode>())
+        {
+            for (int count = 1; count <= 16; count++)
+            {
+                var queue = Enumerable.Range(0, count)
+                    .Select(n => CreateQueuedWrite(n, (ulong)random.Next(1, 6) * 4, 1))
+                    .ToArray();
+                foreach (int index in Enumerable.Range(-1, count + 2).Append(int.MinValue).Append(int.MaxValue))
+                {
+                    var snapshot = queue.ToArray();
+                    var plan = QuicApplicationSendTurnPlannerDispatch.SelectQueuedApplicationSendPlan(
+                        new RecordingTurnPlanner(index), snapshot, QuicQueuedApplicationSendBudget.AllowSingleDatagram(128),
+                        mode, out _, out var error);
+
+                    if (index < 0 || index >= count || queue.Take(index).Any(w => w.StreamId == queue[index].StreamId))
+                    {
+                        Assert.IsType<InvalidOperationException>(error);
+                        Assert.Equal(QuicApplicationSendPlan.None(QuicSendPolicyBlockedReason.InvalidQueuedApplicationSend, mode), plan);
+                        Assert.Equal(queue, snapshot);
+                    }
+                    else
+                    {
+                        Assert.Null(error);
+                        Assert.Equal(queue[index].StreamId, plan.FirstStreamId);
+                        Assert.Equal(queue.Where((_, i) => i != index).Prepend(queue[index]), snapshot);
+                    }
+                }
+            }
+        }
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-CRT-1033")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
     public void CurrentTurnPlannerMatchesStaticScheduler()
     {
         PendingApplicationSendRequest[] directWrites =
@@ -249,6 +395,9 @@ public sealed class QuicApplicationSendSchedulerTests
     }
 
     [Fact]
+    [Requirement("REQ-QUIC-CRT-1039")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
     public void AlternateTurnPlannerCanReorderOnlyItsQueueSnapshot()
     {
         PendingApplicationSendRequest first = CreateQueuedWrite(sequence: 0, streamId: 4, dataLength: 8);
@@ -276,6 +425,9 @@ public sealed class QuicApplicationSendSchedulerTests
     }
 
     [Fact]
+    [Requirement("REQ-QUIC-CRT-1041")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
     public void AlternateTurnPlannerSelectionStillUsesRuntimeFragmentationRules()
     {
         PendingApplicationSendRequest first = CreateQueuedWrite(sequence: 0, streamId: 4, dataLength: 8);
@@ -303,6 +455,10 @@ public sealed class QuicApplicationSendSchedulerTests
     }
 
     [Fact]
+    [Requirement("REQ-QUIC-CRT-1037")]
+    [Requirement("REQ-QUIC-CRT-1040")]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
     public void AlternateTurnPlannerRejectsSelectionOutsideTheQueueSnapshot()
     {
         PendingApplicationSendRequest[] planningSnapshot =
@@ -326,6 +482,9 @@ public sealed class QuicApplicationSendSchedulerTests
     }
 
     [Fact]
+    [Requirement("REQ-QUIC-CRT-1038")]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
     public void AlternateTurnPlannerCannotOvertakeAnEarlierWriteOnTheSameStream()
     {
         PendingApplicationSendRequest[] planningSnapshot =
@@ -352,6 +511,9 @@ public sealed class QuicApplicationSendSchedulerTests
     }
 
     [Fact]
+    [Requirement("REQ-QUIC-CRT-1036")]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
     public void AlternateTurnPlannerCanStopBeforeRuntimeBudgetIsExhausted()
     {
         QuicApplicationSendTurnContext context = new(4, 3, 1, QuicQueuedApplicationSendBudget.Allowed(4, 4096));
@@ -361,6 +523,9 @@ public sealed class QuicApplicationSendSchedulerTests
     }
 
     [Fact]
+    [Requirement("REQ-QUIC-CRT-1032")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
     public void RuntimeRetainsTheInjectedConnectionLocalTurnPlanner()
     {
         RecordingTurnPlanner planner = new(selectedWriteIndex: 0);
@@ -477,6 +642,9 @@ public sealed class QuicApplicationSendSchedulerTests
     }
 
     [Fact]
+    [Requirement("REQ-QUIC-CRT-1032")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
     public void ListenerFactoryCreatesDistinctTurnPlannersPerConnection()
     {
         int factoryCallCount = 0;
@@ -778,8 +946,13 @@ public sealed class QuicApplicationSendSchedulerTests
     {
         internal int SelectionCount { get; private set; }
 
+        internal int ContinuationCount { get; private set; }
+
         public bool ShouldScheduleNext(in QuicApplicationSendTurnContext context)
-            => shouldScheduleNext;
+        {
+            ContinuationCount++;
+            return shouldScheduleNext;
+        }
 
         public int SelectFirstQueuedWriteIndex(
             ReadOnlySpan<PendingApplicationSendRequest> sortedQueuedWrites,

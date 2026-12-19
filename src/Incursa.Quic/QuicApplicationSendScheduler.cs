@@ -186,7 +186,7 @@ internal static class QuicApplicationSendScheduler
                 batchPolicyMode);
         }
 
-        if (!budget.CanSendQueuedApplicationData || budget.MaxDatagrams <= 0 || budget.MaxPayloadBytes <= 0)
+        if (!budget.HasCapacity)
         {
             return QuicApplicationSendPlan.None(budget.BlockedReason, batchPolicyMode);
         }

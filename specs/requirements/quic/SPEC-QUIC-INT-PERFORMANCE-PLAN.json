@@ -1,0 +1,376 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-INT-PERFORMANCE-PLAN",
+  "artifact_type": "specification",
+  "title": "Separate QUIC performance planning from measured runs",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-INT-0027",
+    "WI-QUIC-INT-0027",
+    "VER-QUIC-INT-0027"
+  ],
+  "capability": "performance-plan",
+  "purpose": "Map a named workload and a Smoke or Confidence lane to its planned benchmarks, optional harness commands and the local lane-summary record. Cover dry-run isolation, selected and skipped components, unsupported arguments and repeatability. This covers plan generation only. Running a lab campaign, measuring performance and applying thresholds belong to separate contracts.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-INT-0034",
+      "title": "Choose the measurement shape by lane",
+      "statement": "The plan MUST select a Dry benchmark job and one harness repetition for Smoke, or a Short job and nine repetitions for Confidence.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INT-0027"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INT-0027"
+        ],
+        "verified_by": [
+          "VER-QUIC-INT-0027"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/perf/Invoke-QuicPerformanceLane.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-MeasurementShapes"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0034",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0035",
+      "title": "Select workloads from the requested surface",
+      "statement": "The plan MUST select benchmarks and harness jobs for the named surface, keeping HTTP/3 and raw QUIC jobs separate.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INT-0027"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INT-0027"
+        ],
+        "verified_by": [
+          "VER-QUIC-INT-0027"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/perf/Invoke-QuicPerformanceLane.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-MeasurementShapes",
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-JobSelection"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0035",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0036",
+      "title": "Respect component exclusions",
+      "statement": "A skipped component MUST contribute no command to the plan.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INT-0027"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INT-0027"
+        ],
+        "verified_by": [
+          "VER-QUIC-INT-0027"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/perf/Invoke-QuicPerformanceLane.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-JobSelection",
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-BenchmarkOnly"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0036",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0037",
+      "title": "Reject unsupported workload inputs",
+      "statement": "The wrapper MUST reject an unsupported lane or surface before creating a run directory.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INT-0027"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INT-0027"
+        ],
+        "verified_by": [
+          "VER-QUIC-INT-0027"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/perf/Invoke-QuicPerformanceLane.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-InvalidSelection"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0037",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0038",
+      "title": "Keep local benchmarking independent",
+      "statement": "A plan with no selected ProtocolLab jobs MUST be usable without a ProtocolLab checkout.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INT-0027"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INT-0027"
+        ],
+        "verified_by": [
+          "VER-QUIC-INT-0027"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/perf/Invoke-QuicPerformanceLane.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-BenchmarkOnly",
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-JobSelection"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0038",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0039",
+      "title": "Preview jobs without an execution checkout",
+      "statement": "In a dry run the wrapper MUST describe the requested ProtocolLab jobs even when their execution checkout is absent.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INT-0027"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INT-0027"
+        ],
+        "verified_by": [
+          "VER-QUIC-INT-0027"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/perf/Invoke-QuicPerformanceLane.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-MeasurementShapes",
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-DryRunIsolation"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0039",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0040",
+      "title": "Do not launch tools from a preview",
+      "statement": "A dry run MUST leave benchmark and harness commands unexecuted.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INT-0027"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INT-0027"
+        ],
+        "verified_by": [
+          "VER-QUIC-INT-0027"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/perf/Invoke-QuicPerformanceLane.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-DryRunIsolation",
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-JobSelection"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0040",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0041",
+      "title": "Preserve the command plan",
+      "statement": "The wrapper MUST write the selected commands, lane, surface and dry-run indicator to the run's machine-readable summary.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INT-0027"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INT-0027"
+        ],
+        "verified_by": [
+          "VER-QUIC-INT-0027"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/perf/Invoke-QuicPerformanceLane.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-MeasurementShapes",
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-BenchmarkOnly"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0041",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0042",
+      "title": "Keep stale observations out of a preview",
+      "statement": "A dry run reusing a harness run ID MUST exclude previous measurements and validation results from both summaries.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INT-0027"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INT-0027"
+        ],
+        "verified_by": [
+          "VER-QUIC-INT-0027"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/perf/Invoke-QuicPerformanceLane.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-DryRunIsolation"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0042",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0043",
+      "title": "Do not gate an unexecuted workload",
+      "statement": "A dry run MUST skip performance comparisons even if a baseline path is provided.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INT-0027"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INT-0027"
+        ],
+        "verified_by": [
+          "VER-QUIC-INT-0027"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/perf/Invoke-QuicPerformanceLane.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-DryRunIsolation"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0043",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0044",
+      "title": "Require the execution checkout for actual jobs",
+      "statement": "Before launching a selected ProtocolLab job outside dry-run mode, the wrapper MUST verify the execution root contains the harness solution and benchmark script.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INT-0027"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INT-0027"
+        ],
+        "verified_by": [
+          "VER-QUIC-INT-0027"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/perf/Invoke-QuicPerformanceLane.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-ExecutionRoot"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0044",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0045",
+      "title": "Identify planned commands without measurements",
+      "statement": "A dry-run summary MUST identify its evidence as a plan so readers can distinguish it from measured performance.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INT-0027"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INT-0027"
+        ],
+        "verified_by": [
+          "VER-QUIC-INT-0027"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/perf/Invoke-QuicPerformanceLane.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-MeasurementShapes",
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-DryRunIsolation"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0045",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0046",
+      "title": "Carry workload parameters into the selected job",
+      "statement": "The plan MUST preserve explicit scenario, connection and stream settings on the corresponding transport job.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-INT-0027"
+        ],
+        "implemented_by": [
+          "WI-QUIC-INT-0027"
+        ],
+        "verified_by": [
+          "VER-QUIC-INT-0027"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/perf/Invoke-QuicPerformanceLane.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/perf/Test-QuicPerformancePlan.ps1::Test-JobSelection"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0046",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

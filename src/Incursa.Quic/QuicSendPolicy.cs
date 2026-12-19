@@ -41,6 +41,8 @@ internal readonly record struct QuicQueuedApplicationSendBudget(
     QuicSendPolicyBlockedReason BlockedReason,
     bool ShouldPrioritizeRetransmission)
 {
+    internal bool HasCapacity => CanSendQueuedApplicationData && MaxDatagrams > 0 && MaxPayloadBytes > 0;
+
     internal static QuicQueuedApplicationSendBudget Allowed(int maxDatagrams, int maxPayloadBytes)
         => maxDatagrams <= 0 || maxPayloadBytes <= 0
             ? Blocked(QuicSendPolicyBlockedReason.InvalidPayloadBudget)

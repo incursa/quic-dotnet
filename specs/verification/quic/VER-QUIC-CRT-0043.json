@@ -15,13 +15,20 @@
     "SPEC-QUIC-RFC9001",
     "SPEC-QUIC-RFC9002",
     "ARC-QUIC-CRT-0041",
-    "WI-QUIC-CRT-0043"
+    "WI-QUIC-CRT-0043",
+    "SPEC-QUIC-INT-WORK-CATALOG"
   ],
   "verifies": [
-    "REQ-QUIC-API-0001",
-    "REQ-QUIC-API-0011",
-    "REQ-QUIC-INT-0003",
-    "REQ-QUIC-INT-0010"
+    "REQ-QUIC-INT-0047",
+    "REQ-QUIC-INT-0048",
+    "REQ-QUIC-INT-0049",
+    "REQ-QUIC-INT-0050",
+    "REQ-QUIC-INT-0051",
+    "REQ-QUIC-INT-0052",
+    "REQ-QUIC-INT-0053",
+    "REQ-QUIC-INT-0054",
+    "REQ-QUIC-INT-0055",
+    "REQ-QUIC-INT-0056"
   ],
   "preconditions": [
     "The working tree is clean or the current edits are limited to the planning, trace, and planner-heuristic files for this slice.",
@@ -35,7 +42,9 @@
     "Run `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/spec-trace/Render-SpecTraceMarkdownFromJson.ps1`.",
     "Run `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/Invoke-QuicInteropAutopilot.ps1 -Mode plan`.",
     "Inspect `.artifacts/interop-autopilot/lane-catalog.json` and confirm the recommended lane is the repeatable hard-gap lane rather than a synthesized `backlog-*` lane while the strategic gap set remains open.",
-    "Confirm the QUIC architecture, work-item, and verification README indexes now list the new artifact IDs."
+    "Confirm the QUIC architecture, work-item, and verification README indexes now list the new artifact IDs.",
+    "Run scripts/spec-trace/Test-QuicWorkCatalog.ps1. Load only the in-memory catalog functions and supply progress records covering missing prerequisites, completion, manual blocks and active work.",
+    "Combine maintained and synthetic entries with and without a strategic gap. Check the empty case and verify that the input progress record never changes."
   ],
   "expected_result": "The planning artifacts validate and render cleanly, the repository records the remaining work split and isolated stopped lane honestly, and the regenerated autopilot plan now prefers a hard-gap program lane instead of the generic synthesized backlog tail.",
   "evidence": [
@@ -49,7 +58,8 @@
     "specs/work-items/quic/WI-QUIC-CRT-0043.json",
     "specs/verification/quic/VER-QUIC-CRT-0043.json",
     ".artifacts/interop-autopilot/lane-catalog.json",
-    ".artifacts/interop-autopilot/orchestration-state.json"
+    ".artifacts/interop-autopilot/orchestration-state.json",
+    "scripts/spec-trace/Test-QuicWorkCatalog.ps1"
   ],
   "supplemental_sections": [
     {
@@ -61,5 +71,5 @@
       "content": "- Synthesized `backlog-*` lanes stay suppressed while the strategic gap set is still open.\n- `trace-metadata-reconciliation` stays a follow-through lane rather than becoming the default frontier.\n- Stream/public/interop widening remains downstream of the hard-gap programs."
     }
   ],
-  "status_summary": "Passed on 2026-04-26. The repo-wide SpecTrace validator still reports unrelated canonical backlog failures, but the rendered markdown and lane-catalog checks for this slice succeeded and the recommended frontier remains `remaining-hard-gap-programs`."
+  "status_summary": "Passed on 2026-04-26. The repo-wide SpecTrace validator still reports unrelated canonical backlog failures, but the rendered markdown and lane-catalog checks for this slice succeeded and the recommended frontier remains `remaining-hard-gap-programs`. In-memory catalog checks verify prerequisite deferral, nonrepeatable completion, eligibility after repeatable completion, active and blocked exclusions, suppression of synthetic backlog during strategic gaps and an empty recommendation. The tests supply progress records and perform no job dispatch."
 }

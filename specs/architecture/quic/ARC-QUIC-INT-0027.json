@@ -10,10 +10,23 @@
   "related_artifacts": [
     "SPEC-QUIC-INT",
     "WI-QUIC-INT-0027",
-    "VER-QUIC-INT-0027"
+    "VER-QUIC-INT-0027",
+    "SPEC-QUIC-INT-PERFORMANCE-PLAN"
   ],
   "satisfies": [
-    "REQ-QUIC-INT-0026"
+    "REQ-QUIC-INT-0034",
+    "REQ-QUIC-INT-0035",
+    "REQ-QUIC-INT-0036",
+    "REQ-QUIC-INT-0037",
+    "REQ-QUIC-INT-0038",
+    "REQ-QUIC-INT-0039",
+    "REQ-QUIC-INT-0040",
+    "REQ-QUIC-INT-0041",
+    "REQ-QUIC-INT-0042",
+    "REQ-QUIC-INT-0043",
+    "REQ-QUIC-INT-0044",
+    "REQ-QUIC-INT-0045",
+    "REQ-QUIC-INT-0046"
   ],
   "key_components": [
     "scripts/perf/Invoke-QuicPerformanceLane.ps1",
@@ -28,7 +41,8 @@
     "Raw QUIC multiplex and duplex surfaces map to explicit ProtocolLab scenarios; raw send core is BDN-only unless the caller supplies a scenario.",
     "Public API stream-transfer comparisons stay BDN-only by default because ProtocolLab raw QUIC and HTTP/3 scenarios are not one-to-one public facade workloads.",
     "Confidence lane output is evidence only and must not fail on hard performance thresholds in this slice.",
-    "The local wrapper records commands and artifact paths so controlled-runner orchestration can reuse the same lane and surface vocabulary later."
+    "The local wrapper records commands and artifact paths so controlled-runner orchestration can reuse the same lane and surface vocabulary later.",
+    "A preview records planned commands without opening previous measurements, applying a performance gate or requiring the execution checkout. Jobs selected for actual execution retain their dependency checks."
   ],
   "risks": [
     "Developers can still overinterpret local confidence results as publishable benchmark claims, so the generated summary and docs must keep report-only wording visible.",

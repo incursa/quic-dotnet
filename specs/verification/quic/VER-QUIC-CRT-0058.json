@@ -35,15 +35,29 @@
     "Prove the runtime still enforces the computed datagram limit before consulting an alternate planner for another send.",
     "Measure direct static selection, null/default dispatch, and explicit current-planner dispatch without per-operation setup.",
     "Run exact local HTTP/3 and public QUIC controls against a detached current-main baseline and reject the seam if stable controls regress materially.",
-    "Run focused ownership, cancellation, disposal, recovery, FIN, and complete Release regression tests before marking the slice passed."
+    "Run focused ownership, cancellation, disposal, recovery, FIN, and complete Release regression tests before marking the slice passed.",
+    "Compare direct and explicit current-policy dispatch. Create two listener connections and check their planner identities.",
+    "Exercise every leading selection, same-stream ordering, invalid indices and zero or exhausted budgets. Preserve the original queue and batch mode.",
+    "Check that fragmentation, FIN handling and payload bounds survive selection. Exercise the static and alternate paths in the permanent planner benchmarks."
   ],
   "expected_result": "The default path preserves exact scheduling behavior and stable control performance, explicit planners are connection-local and actually invoked, runtime send budgets remain non-bypassable, all correctness tests pass, and no public API or protocol behavior changes.",
-  "status_summary": "Passed. Focused scheduler, queue, budget, cancellation, listener-send, and metrics coverage passed 137/137. The full Release suite completed 9,657 passes and four intentional skips with one occurrence of the retained load-sensitive incomplete-content close timeout; the exact test then passed ten isolated reruns out of ten. BenchmarkDotNet Dry and Short passed with zero allocation, and matched final local controls showed no material stable regression. Core SpecTrace validation retained the repository's pre-existing unresolved cross-reference errors; all three new artifacts independently pass the repository schema.",
+  "status_summary": "Passed. Focused scheduler, queue, budget, cancellation, listener-send, and metrics coverage passed 137/137. The full Release suite completed 9,657 passes and four intentional skips with one occurrence of the retained load-sensitive incomplete-content close timeout; the exact test then passed ten isolated reruns out of ten. BenchmarkDotNet Dry and Short passed with zero allocation, and matched final local controls showed no material stable regression. Core SpecTrace validation retained the repository's pre-existing unresolved cross-reference errors; all three new artifacts independently pass the repository schema. Turn dispatch verification covers blocked and empty inputs, exhausted bursts, invalid modes, per-stream order, out-of-range indices, batch policy attribution and generated payload limits. Direct and explicit scheduler controls agree for identical valid inputs. The planner and send priority benchmark fixtures completed dry runs without a performance claim.",
   "related_artifacts": [
     "ARC-QUIC-CRT-0056",
-    "WI-QUIC-CRT-0057"
+    "WI-QUIC-CRT-0057",
+    "SPEC-QUIC-CRT-TURN-DISPATCH"
   ],
   "verifies": [
-    "RFC9000-S13-P2-S2-R01"
+    "REQ-QUIC-CRT-1032",
+    "REQ-QUIC-CRT-1033",
+    "REQ-QUIC-CRT-1034",
+    "REQ-QUIC-CRT-1035",
+    "REQ-QUIC-CRT-1036",
+    "REQ-QUIC-CRT-1037",
+    "REQ-QUIC-CRT-1038",
+    "REQ-QUIC-CRT-1039",
+    "REQ-QUIC-CRT-1040",
+    "REQ-QUIC-CRT-1041",
+    "REQ-QUIC-CRT-1042"
   ]
 }
