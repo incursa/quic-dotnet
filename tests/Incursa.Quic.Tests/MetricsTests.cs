@@ -11,7 +11,89 @@ namespace Incursa.Quic.Tests;
 public class MetricsTests
 {
     [Fact]
+    [Requirement("REQ-QUIC-CRT-0936")]
+    [Requirement("REQ-QUIC-CRT-0937")]
+    [Requirement("REQ-QUIC-CRT-0938")]
+    [Requirement("REQ-QUIC-CRT-0939")]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public void UdpErrorDimensionsAreBounded()
+    {
+        const string name = "incursa.quic.udp.errors";
+        Dictionary<SocketError, string> known = new()
+        {
+            [SocketError.ConnectionReset] = "connection_reset",
+            [SocketError.ConnectionAborted] = "connection_aborted",
+            [SocketError.ConnectionRefused] = "connection_refused",
+            [SocketError.TimedOut] = "timed_out",
+            [SocketError.MessageSize] = "message_size",
+            [SocketError.NetworkDown] = "network_down",
+            [SocketError.NetworkUnreachable] = "network_unreachable",
+            [SocketError.HostUnreachable] = "host_unreachable",
+            [SocketError.NoBufferSpaceAvailable] = "no_buffer_space",
+            [SocketError.Interrupted] = "interrupted",
+            [SocketError.OperationAborted] = "operation_aborted",
+            [SocketError.WouldBlock] = "would_block",
+            [SocketError.AccessDenied] = "access_denied",
+        };
+        SocketError[] errors = [.. Enum.GetValues<SocketError>(), (SocketError)int.MinValue, (SocketError)int.MaxValue];
+        (QuicTlsRole Role, string Label)[] roles = [(QuicTlsRole.Client, "client"), (QuicTlsRole.Server, "server")];
+        (string Input, string Label)[] directions =
+        [
+            ("send", "send"), ("receive", "receive"), ("SEND", "unknown"), ("", "unknown"), ("raw detail", "unknown"),
+        ];
+
+        using var recorder = MetricsRecorder.Start(QuicMetrics.MeterName, name);
+        var expected = new List<(string Role, string Direction, string Error)>();
+        foreach (var role in roles)
+        {
+            foreach (var direction in directions)
+            {
+                foreach (var error in errors)
+                {
+                    QuicMetrics.RecordUdpError(role.Role, direction.Input, error);
+                    expected.Add((role.Label, direction.Label, known.GetValueOrDefault(error, "other")));
+                }
+            }
+        }
+
+        var actual = recorder.Measurements;
+        Assert.Equal(expected.Count, actual.Count);
+        for (int i = 0; i < expected.Count; i++)
+        {
+            var measurement = actual[i];
+            Assert.Equal(name, measurement.InstrumentName);
+            Assert.Equal(1d, measurement.Value);
+            Assert.Equal(3, measurement.Tags.Count);
+            Assert.Equal(expected[i].Role, measurement.Tags["role"]);
+            Assert.Equal(expected[i].Direction, measurement.Tags["direction"]);
+            Assert.Equal(expected[i].Error, measurement.Tags["socket_error"]);
+        }
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-CRT-0940")]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
+    public void UdpErrorEnablementDoesNotReplayEarlierCalls()
+    {
+        const string name = "incursa.quic.udp.errors";
+        QuicMetrics.RecordUdpError(QuicTlsRole.Client, "receive", SocketError.TimedOut);
+
+        using var recorder = MetricsRecorder.Start(QuicMetrics.MeterName, name);
+        recorder.RecordObservableInstruments();
+        Assert.Empty(recorder.Measurements);
+        QuicMetrics.RecordUdpError(QuicTlsRole.Server, "send", SocketError.MessageSize);
+        var measurement = Assert.Single(recorder.Measurements);
+        Assert.Equal(1d, measurement.Value);
+        Assert.True(measurement.HasTag("role", "server"));
+        Assert.True(measurement.HasTag("direction", "send"));
+        Assert.True(measurement.HasTag("socket_error", "message_size"));
+    }
+
+    [Fact]
     [Requirement("REQ-QUIC-CRT-0905")]
+    [Requirement("REQ-QUIC-CRT-0938")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
     public void RejectedSendRecordsFailureOnly()

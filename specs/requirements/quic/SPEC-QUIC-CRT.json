@@ -314,6 +314,9 @@
           "QuicAntiAmplificationBudget.cs",
           "QuicPathValidation.cs",
           "QuicConnectionStreamState.cs"
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0051"
         ]
       },
       "notes": [
@@ -2271,7 +2274,24 @@
     {
       "id": "REQ-QUIC-CRT-0098",
       "title": "Surface runtime observability",
-      "statement": "The runtime SHOULD expose metrics or structured diagnostics for shard queue depth, timer lateness, phase transitions, path promotions, validation failures, and stream-count growth."
+      "statement": "The runtime SHOULD expose metrics or structured diagnostics for shard queue depth, timer lateness, phase transitions, path promotions, validation failures, and stream-count growth.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0052",
+          "ARC-QUIC-CRT-0055"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0055",
+          "WI-QUIC-CRT-0056"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0055",
+          "VER-QUIC-CRT-0056"
+        ]
+      },
+      "notes": [
+        "The shard and application-send checks cover queue depth, work-item timing and queue residence. Assess the other diagnostic signals separately."
+      ]
     },
     {
       "id": "REQ-QUIC-CRT-0155",
@@ -2292,11 +2312,26 @@
           "docs/metrics.md",
           "benchmarks/QuicDiagnosticsBenchmarks.cs",
           "tests/Incursa.Quic.Tests/MetricsTests.cs"
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0052",
+          "ARC-QUIC-CRT-0055"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0053",
+          "WI-QUIC-CRT-0055",
+          "WI-QUIC-CRT-0056"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0053",
+          "VER-QUIC-CRT-0055",
+          "VER-QUIC-CRT-0056"
         ]
       },
       "notes": [
-        "Allowed tag keys are limited to role, direction, initiator, packet_type, close_reason, failure_reason, status_class, size_bucket, requested_size_bucket, shard_index, work_item_kind, action, outcome, flush_kind, and queue_cause. The shard_index key is reserved for a bounded zero-based runtime-shard index. The work_item_kind key is reserved for the bounded values event, packet_received, stream_capacity_release, flow_control_credit_update, stream_open, stream_write, and deadline_wake. The action key is reserved for write and finish. The outcome key is reserved for succeeded, failed, terminal, and canceled. The flush_kind key is reserved for application_send, flow_control, and stream_capacity.",
-        "The queue_cause key is reserved for the bounded values pending_retransmission, oversized_write, small_write_delay, and direct_send_blocked.",
+        "The bounded keys are role, direction, initiator, packet_type, close_reason, failure_reason, status_class, size_bucket, requested_size_bucket, owner, shard_index, work_item_kind, phase, completion, boundary, action, outcome, flush_kind, queue_cause, packet_number_space, algorithm, socket_error, mode, burst_limit_reached, from, to, batch_kind, blocked_reason, packet_kind, queued_application_data, trigger and packet_relation. Use only the per-instrument subsets documented in docs/metrics.md.",
+        "The shard_index value is a bounded zero-based runtime-shard index. The work_item_kind, phase, completion and boundary values identify fixed runtime operations. The queue_cause values are pending_retransmission, oversized_write, small_write_delay and direct_send_blocked.",
+        "Stream writes use write or finish for action and succeeded, failed, terminal or canceled for outcome. Recovery flushes use their own bounded decision outcomes. UDP errors use the direction and socket_error classification in REQ-QUIC-CRT-0936 through REQ-QUIC-CRT-0940.",
         "The metrics surface must not tag by connection ID, stream ID, endpoint, peer address, URL path, exception message, or raw error text.",
         "The metrics surface uses stable meter names, bounded low-cardinality tags, and disabled-listener guards on packet, datagram, byte, and recovery hot paths.",
         "The core transport remains qlog-free; qlog mapping and serialization stay in the sibling adapter boundary.",

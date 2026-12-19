@@ -1,0 +1,45 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-RECEIVE-CAPACITY-0001",
+  "artifact_type": "verification",
+  "title": "Size and account for buffered STREAM data",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0927",
+    "REQ-QUIC-CRT-0928",
+    "REQ-QUIC-CRT-0929",
+    "REQ-QUIC-CRT-0930",
+    "REQ-QUIC-CRT-0931",
+    "REQ-QUIC-CRT-0932",
+    "REQ-QUIC-CRT-0933",
+    "REQ-QUIC-CRT-0934",
+    "REQ-QUIC-CRT-0935"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RECEIVE-CAPACITY",
+    "ARC-QUIC-RECEIVE-CAPACITY-0001",
+    "WI-QUIC-RECEIVE-CAPACITY-0001",
+    "SPEC-QUIC-CRT-RECEIVE-OBSERVATION",
+    "SPEC-QUIC-CRT-BUFFER-OWNER",
+    "SPEC-QUIC-CRT"
+  ],
+  "scope": "Describe the capacity requested for an uncovered range separately from the capacity retained from the pool and the number of unread bytes.",
+  "verification_method": "Run the receive-capacity tests together with stream buffer, receive-observation and shard-ownership tests. Exercise the existing stream receive allocation benchmark cases in dry mode.",
+  "procedure": [
+    "Generate lengths around the 1024, 4096 and 8192 byte boundaries, both with and without a prior full block. Compare the observer request with the physical snapshot and check bytes read.",
+    "Use FIN on data and FIN before data. Verify exact requested lengths even when the pool rounds a returned capacity up.",
+    "Partially overlap the buffered tail and replay an existing range. Verify the number and size of rents, unread byte counts and final delivery.",
+    "Keep out-of-order bytes on one stream and a readable FIN on another. Verify that a gap cannot signal EOF and an undersized reset cannot release either buffer. Reset with the correct final size and drain the surviving stream.",
+    "Partially read a segment and check its physical capacity, then read the tail or reset the stream and check the release."
+  ],
+  "expected_result": "Each uncovered range uses the appropriate request. Retention tracks actual arrays and unread bytes independently, and returns to zero after all data is read or reset.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/QuicStreamReceiveBufferTests.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0927.cs",
+    "benchmarks/QuicByteBufferAllocationBenchmarks.cs",
+    "src/Incursa.Quic/QuicConnectionStreamState.cs"
+  ],
+  "status_summary": "The Release tests checked both new blocks and full-block continuations across generated lengths, FIN on data, FIN before data and open streams. Observer requests and retained capacities matched their separate expectations. Duplicate tails, gaps, partial reads, an invalid reset and a valid reset preserved the expected accounting and data on the other stream. Stream receive allocation benchmarks completed in dry mode."
+}

@@ -13,7 +13,10 @@ This ledger tracks open questions, ambiguities, and follow-up decisions for QUIC
 
 ## Open Gaps
 
-- `bootstrap-minimum-path` — [REQ-QUIC-CRT-0926](SPEC-QUIC-CRT-EGRESS-FEEDBACK.json) covers the locally rejected 1200-byte client Initial before the first peer packet. A larger failed send or silence alone does not establish that the path cannot carry the minimum.
+- `runtime-helper-composition` — [REQ-QUIC-CRT-0011](SPEC-QUIC-CRT.json) favors existing helpers. The stream registry uses QuicConnectionStreamState, while the runtime uses QuicConnectionLifecycleTimerState and per-path QuicConnectionPathAmplificationState. Check the differences from QuicConnectionLifecycleState and QuicAntiAmplificationBudget before claiming equivalent coverage. Preserve separate budgets for distinct paths.
+
+- `runtime-observability-scope` — [REQ-QUIC-CRT-0098](SPEC-QUIC-CRT.json) includes timer lateness, phase transitions, path promotions, validation failures and stream-count growth. Verify each signal separately. The [shard](../../verification/quic/VER-QUIC-CRT-0055.json) and [queue](../../verification/quic/VER-QUIC-CRT-0056.json) evidence covers queue pressure and timing. A phase duration alone cannot establish which transition occurred.
+
 - `path-size-discovery-scope` — [Local UDP feedback](SPEC-QUIC-CRT-EGRESS-FEEDBACK.json) covers the active path and the Linux IPv6 no-fragment option. [Rediscovery](SPEC-QUIC-CRT-PATH-REDISCOVERY.json) covers one larger probe after a provisional timeout reduction. Review periodic searches after an explicit size rejection, IPv6 socket controls on other platforms and handling of paths with no usable socket control separately. A timeout alone does not identify an MTU change.
 
 - `section-14-source-reconciliation` — Review the receive-size guidance in RFC 9000 §14 separately from the server Initial exception in §14.1. Reconcile the SEARCH_COMPLETE confirmation timer and Packet Too Big validation clauses in §14.3 with the corresponding SpecAttest records. Preserve the distinction between a definition, a recommendation and a mandatory behavior when reviewing the translated §14.1–§14.3 statements. Use the source sentence and actor when linking the RFC-derived and repository IDs.

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-UDP-ERROR-METRICS-0001",
+  "artifact_type": "verification",
+  "title": "Bound QUIC UDP error measurements",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0936",
+    "REQ-QUIC-CRT-0937",
+    "REQ-QUIC-CRT-0938",
+    "REQ-QUIC-CRT-0939",
+    "REQ-QUIC-CRT-0940"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-UDP-ERROR-METRICS",
+    "ARC-QUIC-UDP-ERROR-METRICS-0001",
+    "WI-QUIC-UDP-ERROR-METRICS-0001",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-CRT-EGRESS-FEEDBACK",
+    "SPEC-QUIC-CRT-METRIC-OWNER"
+  ],
+  "scope": "Specify the dimensions emitted for local UDP errors, including message-size failures on a shared listener.",
+  "verification_method": "Run the UDP dimension tests and existing metrics and send rejection suites. Inspect the observed counter name, value and complete tag set.",
+  "procedure": [
+    "Record each defined socket error and undefined integer values under both roles. Cross them with send, receive and invalid direction strings.",
+    "Compare each emitted tag set against the three allowed dimensions and the classification table. Ensure an unrecognized value cannot surface in a tag.",
+    "Record before enabling the counter. Attach a listener and distinguish the new event from any stale observations.",
+    "Force a single local size error. Verify the send error without a successful datagram."
+  ],
+  "expected_result": "Each enabled observation has exactly the three bounded dimensions. Invalid inputs use fixed fallbacks. Enabling the counter does not replay earlier calls.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/MetricsTests.cs",
+    "src/Incursa.Quic/QuicMetrics.cs"
+  ],
+  "status_summary": "Release tests checked both host roles, all defined SocketError values, undefined integers, valid directions and invalid input. Each observation had the three expected tags and value one. A newly enabled listener saw no earlier event. A local MessageSize rejection produced one error and left the sent counter unchanged."
+}

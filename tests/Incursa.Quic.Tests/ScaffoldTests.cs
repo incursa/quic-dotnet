@@ -1,7 +1,10 @@
 // Copyright (c) 2026 Incursa LLC.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using System.Diagnostics.Metrics;
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using Incursa.Quic.Http3;
 
 namespace Incursa.Quic.Tests;
 
@@ -35,6 +38,35 @@ public sealed class ScaffoldTests
         Assert.True(File.Exists(Path.Combine(projectDirectory, "PublicAPI.Shipped.txt")));
         Assert.True(File.Exists(Path.Combine(projectDirectory, "PublicAPI.Unshipped.txt")));
         Assert.True(File.Exists(Path.Combine(projectDirectory, "README.md")));
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-CRT-0155")]
+    [CoverageType(RequirementCoverageType.Positive)]
+    [Trait("Category", "Positive")]
+    public void MetricsGuideDescribesPublishedInstruments()
+    {
+        RuntimeHelpers.RunClassConstructor(typeof(QuicMetrics).TypeHandle);
+        RuntimeHelpers.RunClassConstructor(typeof(Http3Metrics).TypeHandle);
+        var published = new List<string>();
+        using var listener = new MeterListener();
+        listener.InstrumentPublished = (instrument, _) =>
+        {
+            if (instrument.Meter.Name is QuicMetrics.MeterName or Http3Metrics.MeterName)
+            {
+                string kind = instrument.GetType().Name.Split('`')[0];
+                published.Add($"{instrument.Name} | {kind}");
+            }
+        };
+        listener.Start();
+
+        string guide = Path.Combine(GetRepoRoot(), "docs", "metrics.md");
+        var documented = File.ReadLines(guide)
+            .Where(line => line.StartsWith("| `incursa.", StringComparison.Ordinal))
+            .Select(line => line.Split('|', StringSplitOptions.TrimEntries))
+            .Select(cells => $"{cells[1].Trim('`')} | {cells[2]}");
+        Assert.NotEmpty(published);
+        Assert.Equal(published.Order(StringComparer.Ordinal), documented.Order(StringComparer.Ordinal));
     }
 
     private static string GetRepoRoot()

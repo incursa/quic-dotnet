@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-RECEIVE-CAPACITY-0001",
+  "artifact_type": "architecture",
+  "title": "Size and account for buffered STREAM data",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0927",
+    "REQ-QUIC-CRT-0928",
+    "REQ-QUIC-CRT-0929",
+    "REQ-QUIC-CRT-0930",
+    "REQ-QUIC-CRT-0931",
+    "REQ-QUIC-CRT-0932",
+    "REQ-QUIC-CRT-0933",
+    "REQ-QUIC-CRT-0934",
+    "REQ-QUIC-CRT-0935"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RECEIVE-CAPACITY",
+    "SPEC-QUIC-CRT-RECEIVE-OBSERVATION",
+    "SPEC-QUIC-CRT-BUFFER-OWNER",
+    "SPEC-QUIC-CRT"
+  ],
+  "purpose": "Describe the capacity requested for an uncovered range separately from the capacity retained from the pool and the number of unread bytes.",
+  "design_summary": "Validate the final offset and trim duplicates before choosing capacity. An existing segment can receive an append without a new rent. For a fresh segment ending at the known final offset, request only its uncovered bytes. Otherwise use a 4 KiB starting block or an 8 KiB contiguous continuation for data in the coalescing range. Record the returned array length separately. Update counts while the connection owns the storage monitor and deliver observation records after leaving it.",
+  "key_components": [
+    "QuicConnectionStreamState.CreateBufferedSegment",
+    "QuicConnectionStreamState.CaptureReceiveRetentionSnapshot",
+    "QuicReceiveObservations",
+    "QuicBufferPool"
+  ],
+  "edge_cases_and_constraints": [
+    "A FIN can precede the bytes that reach its final offset. An empty FIN does not allocate a data segment.",
+    "A pooled array can exceed the request. An unaligned final payload tests this distinction.",
+    "Overlaps count once. Gapped bytes held for later delivery consume storage even before the application can read them.",
+    "A partial read keeps the remaining segment. A reset returns all affected buffers and leaves other streams intact."
+  ]
+}

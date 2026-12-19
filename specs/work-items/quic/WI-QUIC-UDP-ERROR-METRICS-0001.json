@@ -1,0 +1,36 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-UDP-ERROR-METRICS-0001",
+  "artifact_type": "work_item",
+  "title": "Bound QUIC UDP error measurements",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0936",
+    "REQ-QUIC-CRT-0937",
+    "REQ-QUIC-CRT-0938",
+    "REQ-QUIC-CRT-0939",
+    "REQ-QUIC-CRT-0940"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-UDP-ERROR-METRICS",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-CRT-EGRESS-FEEDBACK",
+    "SPEC-QUIC-CRT-METRIC-OWNER"
+  ],
+  "design_links": [
+    "ARC-QUIC-UDP-ERROR-METRICS-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-UDP-ERROR-METRICS-0001"
+  ],
+  "summary": "Bound QUIC UDP error measurements",
+  "planned_changes": "Reconcile the UDP instrument and bounded dimension vocabulary with the metrics contract. Exercise valid directions, unsupported labels, normalized socket codes and disabled listeners without changing the send path.",
+  "verification_plan": "Run the UDP dimension tests and existing metrics and send rejection suites. Inspect the observed counter name, value and complete tag set.",
+  "out_of_scope": [
+    "Adding metrics or changing the instrument name",
+    "Changing connection recovery or send accounting",
+    "Selecting adaptive send policies"
+  ]
+}

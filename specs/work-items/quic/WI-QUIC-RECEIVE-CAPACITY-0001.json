@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-RECEIVE-CAPACITY-0001",
+  "artifact_type": "work_item",
+  "title": "Size and account for buffered STREAM data",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0927",
+    "REQ-QUIC-CRT-0928",
+    "REQ-QUIC-CRT-0929",
+    "REQ-QUIC-CRT-0930",
+    "REQ-QUIC-CRT-0931",
+    "REQ-QUIC-CRT-0932",
+    "REQ-QUIC-CRT-0933",
+    "REQ-QUIC-CRT-0934",
+    "REQ-QUIC-CRT-0935"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-RECEIVE-CAPACITY",
+    "SPEC-QUIC-CRT-RECEIVE-OBSERVATION",
+    "SPEC-QUIC-CRT-BUFFER-OWNER",
+    "SPEC-QUIC-CRT"
+  ],
+  "design_links": [
+    "ARC-QUIC-RECEIVE-CAPACITY-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-RECEIVE-CAPACITY-0001"
+  ],
+  "summary": "Size and account for buffered STREAM data",
+  "planned_changes": "Map receive retention tests to storage requirements. Capture the requested and retained capacities independently, including on a new tail after a partial overlap. Keep the existing pool and wire behavior.",
+  "verification_plan": "Run the receive-capacity tests together with stream buffer, receive-observation and shard-ownership tests. Exercise the existing stream receive allocation benchmark cases in dry mode.",
+  "out_of_scope": [
+    "Changing the pool's array size classes",
+    "Tuning advertised receive windows",
+    "Changing receive observation callbacks"
+  ]
+}
