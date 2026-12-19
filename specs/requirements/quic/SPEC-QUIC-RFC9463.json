@@ -689,6 +689,18 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9463-0001",
+          "ARC-QUIC-RFC9463-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9463-0001",
+          "WI-QUIC-RFC9463-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9463-0001",
+          "VER-QUIC-RFC9463-0002"
+        ],
         "upstream_refs": [
           "RFC 9463 Section 4.1 RFC9463-S4P1-B5-P5-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1",
@@ -773,6 +785,18 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9463-0001",
+          "ARC-QUIC-RFC9463-0002"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9463-0001",
+          "WI-QUIC-RFC9463-0002"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9463-0001",
+          "VER-QUIC-RFC9463-0002"
+        ],
         "upstream_refs": [
           "RFC 9463 Section 4.1 RFC9463-S4P1-B7-P7-S2",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-4.1",
@@ -2598,6 +2622,18 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9463-0001",
+          "ARC-QUIC-RFC9463-0004"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9463-0001",
+          "WI-QUIC-RFC9463-0004"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9463-0001",
+          "VER-QUIC-RFC9463-0004"
+        ],
         "upstream_refs": [
           "RFC 9463 Section 6.1 RFC9463-S6P1-B9-P9-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
@@ -2682,6 +2718,18 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9463-0001",
+          "ARC-QUIC-RFC9463-0004"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9463-0001",
+          "WI-QUIC-RFC9463-0004"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9463-0001",
+          "VER-QUIC-RFC9463-0004"
+        ],
         "upstream_refs": [
           "RFC 9463 Section 6.1 RFC9463-S6P1-B11-P11-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
@@ -2705,6 +2753,18 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9463-0001",
+          "ARC-QUIC-RFC9463-0004"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9463-0001",
+          "WI-QUIC-RFC9463-0004"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9463-0001",
+          "VER-QUIC-RFC9463-0004"
+        ],
         "upstream_refs": [
           "RFC 9463 section 6.1 RFC9463-S6P1-B12-P12-S1",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
@@ -3150,6 +3210,18 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9463-0001",
+          "ARC-QUIC-RFC9463-0004"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9463-0001",
+          "WI-QUIC-RFC9463-0004"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9463-0001",
+          "VER-QUIC-RFC9463-0004"
+        ],
         "upstream_refs": [
           "RFC 9463 Section 6.1 RFC9463-S6P1-B20-P20-S5",
           "https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1"
@@ -3159,7 +3231,12 @@
           "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryOptionTests.cs::TryCreatePreservesServicePriorityAndNonHintServiceParameterKeys",
           "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::CreateRejectsSvcParamsWithoutAlpnOrAddressHints",
           "tests/Incursa.Quic.Tests/EncryptedDnsDiscoveryNeighborDiscoveryOptionTests.cs::EncodeWritesSvcParamsLengthAndAlpn"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9463-S6-N1-P5-N20-S5-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {

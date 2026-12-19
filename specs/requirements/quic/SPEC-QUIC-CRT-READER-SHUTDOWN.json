@@ -1,0 +1,530 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-READER-SHUTDOWN",
+  "artifact_type": "specification",
+  "title": "Serialize dedicated inbox shutdown with connection state reclamation",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-READER-SHUTDOWN-0001",
+    "WI-QUIC-READER-SHUTDOWN-0001",
+    "VER-QUIC-READER-SHUTDOWN-0001",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-API-CLOSE",
+    "VER-QUIC-CONNECTION-OWNER-0001",
+    "VER-QUIC-API-0009",
+    "VER-QUIC-METRIC-OWNER-0001"
+  ],
+  "capability": "reader-shutdown",
+  "purpose": "The lifetime of a runtime with a standalone single-reader inbox. Cover admission, startup, normal completion, cancellation, reader faults, disposal, unprocessed packet leases, stream completion, repeated calls and the terminal result. Preserve the existing shard and manual drivers.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-1059",
+      "title": "Publish reader ownership before dispatch",
+      "statement": "Starting the dedicated inbox MUST establish the reader's lifetime before processing any prequeued event.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::PreloadedReader",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::StartRace"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1059",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1060",
+      "title": "Admit one reader",
+      "statement": "The runtime MUST reject a second dedicated reader without interrupting the first.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::DuplicateStart",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::StartRace"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1060",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1061",
+      "title": "Close admission when disposal begins",
+      "statement": "Once runtime disposal begins, the standalone inbox MUST refuse new events.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::ActiveReader",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::Unstarted",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::StartRace"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1061",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1062",
+      "title": "Join in-flight work",
+      "statement": "Runtime disposal MUST wait for the dedicated reader to release its current event before reclaiming connection-owned stream or packet state.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::ActiveReader",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::PreloadedReader"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1062",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1063",
+      "title": "Join concurrent disposal",
+      "statement": "Every disposal caller MUST wait for the same in-progress cleanup to finish.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::ActiveReader",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::PreloadedReader",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::StartRace",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::ReentrantCloseMeter"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1063",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1064",
+      "title": "Reclaim an unstarted inbox",
+      "statement": "Disposal of an inbox without a reader MUST release every accepted packet buffer without reducing its event.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::Unstarted",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::GeneratedSequences"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1064",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1065",
+      "title": "Keep a refused lease with the producer",
+      "statement": "A failed standalone packet post MUST leave ownership of its datagram buffer with the posting caller.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::RejectedPacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::GeneratedSequences"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1065",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1066",
+      "title": "Close a faulted reader's inbox",
+      "statement": "A reader fault MUST close standalone admission before the reader finishes releasing any remaining events.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::ReaderFailure",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::GeneratedSequences"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1066",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1067",
+      "title": "Report the original reader fault",
+      "statement": "A failed reader MUST report its original failure to the run task and to runtime disposal.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::ReaderFailure",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::GeneratedSequences",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::BrokenCloseMeter"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1067",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1068",
+      "title": "Complete cleanup on reader failure",
+      "statement": "A reader fault MUST NOT prevent runtime disposal from completing pending stream operations and releasing retained transport state.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::ReaderFailure"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1068",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1069",
+      "title": "Preserve the final terminal result",
+      "statement": "If the dedicated reader commits a terminal state before exiting, disposal MUST expose that result through terminal completion.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::TerminalResult"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1069",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1070",
+      "title": "Return accepted packet buffers once",
+      "statement": "The standalone inbox MUST release each accepted datagram lease exactly once across successful dispatch, reader failure, cancellation and disposal.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::ActiveReader",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::CancellationDrain",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::ReaderFailure",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::GeneratedSequences"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1070",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1071",
+      "title": "Keep cancellation ordered",
+      "statement": "Cancelling an independent reader MUST finish processing already accepted events in order while closing admission.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::CancellationDrain"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1071",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1072",
+      "title": "Refuse a disposed reader start",
+      "statement": "A runtime whose disposal has begun MUST reject a new reader without touching reclaimed state.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::Unstarted",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::StartRace"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1072",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1073",
+      "title": "Prevent teardown from starting new work",
+      "statement": "Once the dedicated reader observes runtime disposal, it MUST release remaining ordinary events without running new transitions.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::ActiveReader",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::GeneratedSequences"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1073",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1074",
+      "title": "Preserve pending stream state until the reader exits",
+      "statement": "Disposal MUST leave pending inbound stream requests intact until the dedicated reader has surrendered ownership.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::ActiveReader",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::PreloadedReader"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1074",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1075",
+      "title": "Allow repeated cleanup",
+      "statement": "Repeated disposal of a stopped standalone inbox MUST NOT return an accepted packet lease again.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::Unstarted",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::GeneratedSequences"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1075",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1076",
+      "title": "Isolate shutdown measurements",
+      "statement": "Connection disposal MUST finish without waiting for meter listeners that observe connection cleanup.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-READER-SHUTDOWN-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::ReentrantCloseMeter",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs::BrokenCloseMeter"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1076",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

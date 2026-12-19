@@ -249,8 +249,7 @@ internal sealed partial class QuicConnectionRuntime :
 
     internal uint? RestartVersion { get; private set; }
 
-    private int consumerStarted;
-    private int disposed;
+    private Task? disposalTask;
     private Task? processingTask;
     private bool peerHandshakeTranscriptCompleted;
     private bool handshakeConfirmed;
@@ -3345,7 +3344,7 @@ internal sealed partial class QuicConnectionRuntime :
             flags |= QuicAdaptiveRuntimeLifecycle.Terminal;
         }
 
-        if (Volatile.Read(ref disposed) != 0)
+        if (IsDisposed)
         {
             flags |= QuicAdaptiveRuntimeLifecycle.Disposed;
         }
@@ -3644,9 +3643,9 @@ internal sealed partial class QuicConnectionRuntime :
 
     public ulong TransitionSequence => transitionSequence;
 
-    internal bool IsInboxConsumerRunning => Volatile.Read(ref consumerStarted) != 0;
+    internal bool IsInboxConsumerRunning => Volatile.Read(ref processingTask) is not null;
 
-    internal bool IsDisposed => Volatile.Read(ref disposed) != 0;
+    internal bool IsDisposed => Volatile.Read(ref disposalTask) is not null;
 
     internal bool HasTerminalStreamOperation => IsDisposed || terminalState is not null;
 
@@ -4804,7 +4803,7 @@ internal sealed partial class QuicConnectionRuntime :
         destinationRemainingCount = boundedRemainingCount;
     }
 
-    internal bool HasProcessingTask => processingTask is not null;
+    internal bool HasProcessingTask => IsInboxConsumerRunning;
 
     internal void SetPhaseForTesting(QuicConnectionPhase phase)
     {
@@ -6332,14 +6331,22 @@ internal sealed partial class QuicConnectionRuntime :
     {
         ThrowIfDisposed();
 
-        if (Interlocked.CompareExchange(ref consumerStarted, 1, 0) != 0)
+        // A nonempty inbox can invoke host code before ConsumeInboxAsync first yields.
+        // Publish the join handle before transferring ownership of any event.
+        TaskCompletionSource reader = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (Interlocked.CompareExchange(ref processingTask, reader.Task, null) is not null)
         {
             throw new InvalidOperationException("The connection runtime consumer can only be started once.");
         }
 
-        Task processing = ConsumeInboxAsync(transitionObserver, effectObserver, cancellationToken);
-        processingTask = processing;
-        return processing;
+        if (IsDisposed)
+        {
+            reader.SetResult();
+            throw new ObjectDisposedException(nameof(QuicConnectionRuntime));
+        }
+
+        _ = ForwardCompletionAsync(ConsumeInboxAsync(transitionObserver, effectObserver, cancellationToken), reader);
+        return reader.Task;
     }
 
     public QuicConnectionTransitionResult Transition(QuicConnectionEvent connectionEvent)
@@ -6610,28 +6617,52 @@ internal sealed partial class QuicConnectionRuntime :
         return result;
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
-        if (Interlocked.Exchange(ref disposed, 1) != 0)
+        if (Volatile.Read(ref disposalTask) is { } pending)
         {
-            return;
+            return new ValueTask(pending);
         }
 
+        TaskCompletionSource completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (Interlocked.CompareExchange(ref disposalTask, completion.Task, null) is { } existing)
+        {
+            return new ValueTask(existing);
+        }
+
+        _ = ForwardCompletionAsync(DisposeCoreAsync(), completion);
+        return new ValueTask(completion.Task);
+    }
+
+    private static async Task ForwardCompletionAsync(Task operation, TaskCompletionSource completion)
+    {
+        // Preserve the original fault or cancellation on the handle published before startup.
+        await operation.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        completion.SetFromTask(operation);
+    }
+
+    private async Task DisposeCoreAsync()
+    {
+        inbox.Writer.TryComplete();
         try
         {
-            CancelPendingCertificatePolicy();
-            // A hosted consumer may still be handling an ACK. It owns the sent
-            // packet index until its final work item releases its resources.
-            if (localApiEventDispatcher is not null && Volatile.Read(ref actorShardOutstandingWorkItemCount) > 0)
-            {
-                TaskCompletionSource waiter = new(TaskCreationOptions.RunContinuationsAsynchronously);
-                Interlocked.Exchange(ref shardDrained, waiter);
-                if (Volatile.Read(ref actorShardOutstandingWorkItemCount) > 0)
-                {
-                    await waiter.Task.ConfigureAwait(false);
-                }
-            }
+            await WaitForReaderExitAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            ReleaseAfterReaderExit();
+        }
+    }
 
+    private void ReleaseAfterReaderExit()
+    {
+        // Close listeners can themselves join disposal. Publish their measurements only
+        // after ownership has been released, without requiring listener progress here.
+        using var measurements = QuicMetricDelivery.Enter(this);
+        try
+        {
+            ReleaseQueuedEvents();
+            CancelPendingCertificatePolicy();
             terminalCompletion.TrySetResult(terminalState);
             discardedCompletion.TrySetResult();
             Exception completionException = terminalState is QuicConnectionTerminalState terminalStateValue
@@ -6639,17 +6670,8 @@ internal sealed partial class QuicConnectionRuntime :
                 : new ObjectDisposedException(nameof(QuicConnectionRuntime));
 
             CompletePendingStreamOperations(completionException);
-            inbox.Writer.TryComplete();
-
-            Task? processing = processingTask;
-            if (processing is not null)
-            {
-                await processing.ConfigureAwait(false);
-            }
-
             CancelPathMtuDiscovery();
-            _ = sendRuntime.ReleaseAllOwnedPacketResources(
-                QuicBufferReleaseReason.Disposed);
+            _ = sendRuntime.ReleaseAllOwnedPacketResources(QuicBufferReleaseReason.Disposed);
             peerConnectionIdState.Clear();
             issuedConnectionIdState.Reset();
             ClearDeferredPackets();
@@ -6658,6 +6680,25 @@ internal sealed partial class QuicConnectionRuntime :
         {
             tlsObservations?.Stop();
             QuicMetrics.RecordConnectionClosed(tlsState.Role, terminalState);
+        }
+    }
+
+    private async Task WaitForReaderExitAsync()
+    {
+        // A hosted consumer owns the sent packet index through the last work item.
+        if (localApiEventDispatcher is not null && Volatile.Read(ref actorShardOutstandingWorkItemCount) > 0)
+        {
+            TaskCompletionSource waiter = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Interlocked.Exchange(ref shardDrained, waiter);
+            if (Volatile.Read(ref actorShardOutstandingWorkItemCount) > 0)
+            {
+                await waiter.Task.ConfigureAwait(false);
+            }
+        }
+
+        if (Volatile.Read(ref processingTask) is { } processing)
+        {
+            await processing.ConfigureAwait(false);
         }
     }
 
@@ -6686,6 +6727,12 @@ internal sealed partial class QuicConnectionRuntime :
             {
                 while (reader.TryRead(out QuicConnectionEvent? connectionEvent))
                 {
+                    if (IsDisposed && connectionEvent is not QuicConnectionLocalCloseRequestedEvent)
+                    {
+                        ReleaseConnectionEventResources(connectionEvent);
+                        continue;
+                    }
+
                     bool transitionCompleted = false;
                     bool resourceReleaseCompleted = false;
                     QuicActorServiceDisposition disposition =
@@ -6758,11 +6805,17 @@ internal sealed partial class QuicConnectionRuntime :
         }
         finally
         {
+            inbox.Writer.TryComplete();
             await cancellationRegistration.DisposeAsync().ConfigureAwait(false);
-            while (reader.TryRead(out QuicConnectionEvent? connectionEvent))
-            {
-                ReleaseConnectionEventResources(connectionEvent);
-            }
+            ReleaseQueuedEvents();
+        }
+    }
+
+    private void ReleaseQueuedEvents()
+    {
+        while (inbox.Reader.TryRead(out QuicConnectionEvent? connectionEvent))
+        {
+            ReleaseConnectionEventResources(connectionEvent);
         }
     }
 
@@ -6778,7 +6831,7 @@ internal sealed partial class QuicConnectionRuntime :
     {
         ArgumentNullException.ThrowIfNull(connectionEvent);
 
-        if (Volatile.Read(ref disposed) != 0)
+        if (IsDisposed)
         {
             return false;
         }
@@ -6788,7 +6841,7 @@ internal sealed partial class QuicConnectionRuntime :
 
     private void ThrowIfDisposed()
     {
-        if (Volatile.Read(ref disposed) != 0)
+        if (IsDisposed)
         {
             throw new ObjectDisposedException(nameof(QuicConnectionRuntime));
         }

@@ -25,6 +25,7 @@
     "ARC-QUIC-RFC9220-0015",
     "ARC-QUIC-RFC9220-0016",
     "ARC-QUIC-RFC9220-0017",
+    "ARC-QUIC-RFC9220-0018",
     "WI-QUIC-RFC9220-0001",
     "WI-QUIC-RFC9220-0002",
     "WI-QUIC-RFC9220-0003",
@@ -42,6 +43,7 @@
     "WI-QUIC-RFC9220-0015",
     "WI-QUIC-RFC9220-0016",
     "WI-QUIC-RFC9220-0017",
+    "WI-QUIC-RFC9220-0018",
     "VER-QUIC-RFC9220-0001",
     "VER-QUIC-RFC9220-0002",
     "VER-QUIC-RFC9220-0003",
@@ -58,7 +60,8 @@
     "VER-QUIC-RFC9220-0014",
     "VER-QUIC-RFC9220-0015",
     "VER-QUIC-RFC9220-0016",
-    "VER-QUIC-RFC9220-0017"
+    "VER-QUIC-RFC9220-0017",
+    "VER-QUIC-RFC9220-0018"
   ],
   "requirements": [
     {
@@ -617,6 +620,18 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9220-0003",
+          "ARC-QUIC-RFC9220-0018"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9220-0003",
+          "WI-QUIC-RFC9220-0018"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9220-0003",
+          "VER-QUIC-RFC9220-0018"
+        ],
         "upstream_refs": [
           "RFC 9220 section 3",
           "RFC 6455 section 1.7",
@@ -625,7 +640,8 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_DispatchesTunnelHandlerAndEchoesMessage",
-          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::UnsupportedExtendedConnect_WithWebSocketHandler_Returns501WithoutDispatch"
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::UnsupportedExtendedConnect_WithWebSocketHandler_Returns501WithoutDispatch",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_LocalPeerHarness_ExercisesClientServerLifecycle"
         ]
       },
       "notes": [
@@ -643,6 +659,18 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9220-0004",
+          "ARC-QUIC-RFC9220-0018"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9220-0004",
+          "WI-QUIC-RFC9220-0018"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9220-0004",
+          "VER-QUIC-RFC9220-0018"
+        ],
         "upstream_refs": [
           "RFC 9220 section 3",
           "RFC 6455 section 5.5.1",
@@ -653,7 +681,8 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_CloseFrame_EchoesCloseAndCompletesWrites",
-          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_DispatchesTunnelHandlerAndEchoesMessage"
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_DispatchesTunnelHandlerAndEchoesMessage",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_LocalPeerHarness_ExercisesClientServerLifecycle"
         ]
       },
       "notes": [
@@ -671,6 +700,18 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9220-0005",
+          "ARC-QUIC-RFC9220-0018"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9220-0005",
+          "WI-QUIC-RFC9220-0018"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9220-0005",
+          "VER-QUIC-RFC9220-0018"
+        ],
         "upstream_refs": [
           "RFC 9220 section 3",
           "RFC 6455 section 5.5.2",
@@ -681,7 +722,8 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_PingFrame_EchoesPongAndContinuesTunnel",
-          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ServerReader_AllowsControlFrameBetweenFragments"
+          "tests/Incursa.Quic.Tests/Http3WebSocketMessageReaderTests.cs::ServerReader_AllowsControlFrameBetweenFragments",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_LocalPeerHarness_ExercisesClientServerLifecycle"
         ]
       },
       "notes": [
@@ -775,6 +817,18 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9220-0008",
+          "ARC-QUIC-RFC9220-0018"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9220-0008",
+          "WI-QUIC-RFC9220-0018"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9220-0008",
+          "VER-QUIC-RFC9220-0018"
+        ],
         "upstream_refs": [
           "RFC 9220 section 3",
           "RFC 6455 section 5.5.2",
@@ -785,7 +839,8 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_ServerPing_PreservesTunnelAfterPong",
-          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_PingFrame_EchoesPongAndContinuesTunnel"
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_PingFrame_EchoesPongAndContinuesTunnel",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_LocalPeerHarness_ExercisesClientServerLifecycle"
         ]
       },
       "notes": [
@@ -1060,6 +1115,18 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9220-0016",
+          "ARC-QUIC-RFC9220-0018"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9220-0016",
+          "WI-QUIC-RFC9220-0018"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9220-0016",
+          "VER-QUIC-RFC9220-0018"
+        ],
         "upstream_refs": [
           "RFC 9220 section 3",
           "RFC 6455 section 5.1",
@@ -1068,7 +1135,8 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_Http3Client_OpensClientTunnelAndEchoesMessage",
-          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_Http3Client_RequiresEnableConnectSetting"
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_Http3Client_RequiresEnableConnectSetting",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_LocalPeerHarness_ExercisesClientServerLifecycle"
         ]
       },
       "notes": [
@@ -1086,6 +1154,18 @@
         "fuzz": "deferred"
       },
       "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-RFC9220-0017",
+          "ARC-QUIC-RFC9220-0018"
+        ],
+        "implemented_by": [
+          "WI-QUIC-RFC9220-0017",
+          "WI-QUIC-RFC9220-0018"
+        ],
+        "verified_by": [
+          "VER-QUIC-RFC9220-0017",
+          "VER-QUIC-RFC9220-0018"
+        ],
         "upstream_refs": [
           "RFC 9220 section 3",
           "RFC 6455 section 1.9",
@@ -1094,7 +1174,8 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_Http3Client_CarriesSubprotocolRequestAndAcceptResponseHeaders",
-          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_Http3Client_RejectsAdditionalPseudoHeaders"
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_Http3Client_RejectsAdditionalPseudoHeaders",
+          "tests/Incursa.Quic.Tests/Http3MinimalServerTests.cs::WebSocketExtendedConnect_LocalPeerHarness_ExercisesClientServerLifecycle"
         ]
       },
       "notes": [

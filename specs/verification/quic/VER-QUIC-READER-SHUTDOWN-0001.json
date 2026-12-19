@@ -1,0 +1,60 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-READER-SHUTDOWN-0001",
+  "artifact_type": "verification",
+  "title": "Serialize dedicated inbox shutdown with connection state reclamation",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-1059",
+    "REQ-QUIC-CRT-1060",
+    "REQ-QUIC-CRT-1061",
+    "REQ-QUIC-CRT-1062",
+    "REQ-QUIC-CRT-1063",
+    "REQ-QUIC-CRT-1064",
+    "REQ-QUIC-CRT-1065",
+    "REQ-QUIC-CRT-1066",
+    "REQ-QUIC-CRT-1067",
+    "REQ-QUIC-CRT-1068",
+    "REQ-QUIC-CRT-1069",
+    "REQ-QUIC-CRT-1070",
+    "REQ-QUIC-CRT-1071",
+    "REQ-QUIC-CRT-1072",
+    "REQ-QUIC-CRT-1073",
+    "REQ-QUIC-CRT-1074",
+    "REQ-QUIC-CRT-1075",
+    "REQ-QUIC-CRT-1076"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-READER-SHUTDOWN",
+    "ARC-QUIC-READER-SHUTDOWN-0001",
+    "WI-QUIC-READER-SHUTDOWN-0001",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-API-CLOSE",
+    "VER-QUIC-CONNECTION-OWNER-0001",
+    "VER-QUIC-API-0009",
+    "VER-QUIC-METRIC-OWNER-0001"
+  ],
+  "scope": "The lifetime of a runtime with a standalone single-reader inbox. Cover admission, startup, normal completion, cancellation, reader faults, disposal, unprocessed packet leases, stream completion, repeated calls and the terminal result. Preserve the existing shard and manual drivers.",
+  "verification_method": "Gate dispatch on a preloaded packet and an ordinary packet. Observe pending stream and terminal tasks plus the pool snapshot. Vary startup, cancellation, faults and disposal with bounded generated sequences.",
+  "procedure": [
+    "Post pooled datagrams before startup and release them on shutdown with and without a reader. Try a late post and dispose only the producer lease.",
+    "Hold a callback in its first event. Dispose twice. Inspect the pool, terminal task and stream accept before and after releasing the gate.",
+    "Fault a reader with a queued tail. Check rejection of later posts, eventual cleanup and the error reported by both tasks.",
+    "Cancel after successful admission and verify ordered delivery. Repeat startup and disposal concurrently. Run generated sequences against exact lease counts.",
+    "Attach a listener to the connection close counter. Throw during reader failure and join disposal from a held callback. Verify the original reader failure, one close sample, and independent completion."
+  ],
+  "expected_result": "One owner runs the inbox or reclaims its undelivered tail. No pool lease is stranded or returned twice. Accepted requests observe the committed terminal state or disposal after the dispatch boundary.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1059.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.cs",
+    "src/Incursa.Quic/QuicConnectionRuntimeEventModels.cs",
+    "src/Incursa.Quic/QuicReceiveBufferPool.cs",
+    "docs/testing/connection-owner-map.md",
+    "src/Incursa.Quic/QuicMetricDelivery.cs",
+    "tests/Incursa.Quic.Tests/MetricsTests.cs",
+    "benchmarks/QuicRuntimeInboxBenchmarks.cs"
+  ],
+  "status_summary": "Five baseline failures identified missing ownership during startup, teardown, unstarted queues and reader failure. Two more reproduced replacement of the reader exception by a meter listener and a cyclic wait on disposal. Twelve focused tests, including 64 start races and 96 generated inbox sequences, passed with both metric cases. The broader reader, lifecycle, metrics and ownership selection passed 193 cases. Inbox and observer fixtures ran nine dry cases without a throughput claim."
+}
