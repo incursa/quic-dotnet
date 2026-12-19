@@ -15,7 +15,7 @@ public class QuicTransportSchedulingBenchmarks
     private readonly QuicConnectionActivePathRecord active = new(Path, 0, 0, true, null)
     {
         AmplificationState = default(QuicConnectionPathAmplificationState).MarkAddressValidated(),
-        MaximumDatagramSizeState = new QuicConnectionPathMaximumDatagramSizeState(1472).WithDiscoveryProbeSent(),
+        MaximumDatagramSizeState = new QuicConnectionPathMaximumDatagramSizeState(1472) { HasDiscoveryProbeBeenSent = true },
     };
 
     private readonly byte[] payload;

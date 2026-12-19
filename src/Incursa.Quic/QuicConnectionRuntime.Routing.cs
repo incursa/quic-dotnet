@@ -1030,7 +1030,7 @@ internal sealed partial class QuicConnectionRuntime
             case QuicConnectionTimerKind.KeyUpdateRetention:
                 return HandleKeyUpdateRetentionTimerExpired(ref effects);
             case QuicConnectionTimerKind.PathMtuProbe:
-                return HandlePathMtuProbeTimerExpired(ref effects);
+                return HandlePathMtuProbeTimerExpired(nowTicks, ref effects);
             default:
                 throw new ArgumentOutOfRangeException(nameof(timerExpiredEvent), "TimerKind was not recognized.");
         }
@@ -1074,7 +1074,7 @@ internal sealed partial class QuicConnectionRuntime
                 HandshakeConfirmed, path, candidatePaths.Count != 0)
             && sendRuntime.HasOutstandingLargeStreamPacket())
         {
-            ReduceActivePathToBaseSize(path, allowRediscovery: true, ref effects);
+            ReduceActivePathToBaseSize(path, nowTicks, allowRediscovery: true, ref effects);
         }
 
         bool validationProbe = !recoveryController.HasAnyAckElicitingPacketsInFlight;
@@ -1877,24 +1877,34 @@ internal sealed partial class QuicConnectionRuntime
         return true;
     }
 
-    private bool TrySendPathMtuProbe(ref QuicConnectionEffectAccumulator effects)
+    private bool CanSearchPathMtu(in QuicConnectionActivePathRecord path, long nowTicks, out ulong target)
     {
-        if (activePath is not QuicConnectionActivePathRecord currentPath
-            || !currentPath.IsValidated
-            || !currentPath.AmplificationState.IsAddressValidated
-            || !HandshakeConfirmed
+        target = 0;
+        var size = path.MaximumDatagramSizeState;
+        if (!size.IsDiscoveryDue(nowTicks) || HasOutstandingPathMtuProbe
+            || !path.IsValidated || !path.AmplificationState.IsAddressValidated
+            || !HandshakeConfirmed || phase != QuicConnectionPhase.Active
             || (tlsState.Role == QuicTlsRole.Server && !handshakeDonePacketSent)
-            || !tlsState.OneRttProtectPacketProtectionMaterial.HasValue
-            || currentPath.MaximumDatagramSizeState.HasDiscoveryProbeBeenSent)
+            || !tlsState.OneRttProtectPacketProtectionMaterial.HasValue)
         {
             return false;
         }
 
-        ulong probeSizeBytes = GetPathMtuProbeSize(
-            currentPath.Identity,
-            tlsState.PeerTransportParameters?.MaxUdpPayloadSize
-                ?? QuicTransportParameters.DefaultMaxUdpPayloadSize);
-        if (!currentPath.MaximumDatagramSizeState.CanSend(probeSizeBytes, isProbePacket: true))
+        ulong peerLimit = tlsState.PeerTransportParameters?.MaxUdpPayloadSize
+            ?? QuicTransportParameters.DefaultMaxUdpPayloadSize;
+        if (peerLimit <= size.MaximumDatagramSizeBytes)
+        {
+            return false;
+        }
+
+        target = GetPathMtuProbeSize(path.Identity, peerLimit);
+        return size.CanSend(target, isProbePacket: true);
+    }
+
+    private bool TrySendPathMtuProbe(long nowTicks, ref QuicConnectionEffectAccumulator effects)
+    {
+        if (activePath is not QuicConnectionActivePathRecord currentPath
+            || !CanSearchPathMtu(in currentPath, nowTicks, out ulong probeSizeBytes))
         {
             return false;
         }
@@ -1956,11 +1966,11 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        pathMtuProbePathsByPacketNumber.Add(packetNumber, currentPath.Identity);
+        outstandingPathMtuProbe = (packetNumber, currentPath.Identity);
         activePath = currentPath with
         {
             AmplificationState = updatedAmplificationState,
-            MaximumDatagramSizeState = currentPath.MaximumDatagramSizeState.WithDiscoveryProbeSent(),
+            MaximumDatagramSizeState = currentPath.MaximumDatagramSizeState.WithDiscoveryProbeSent(nowTicks),
         };
 
         TrackApplicationPacket(packetNumber, protectedPacket, retransmittable: false, probePacket: true, pathProbe: true);
@@ -1974,7 +1984,7 @@ internal sealed partial class QuicConnectionRuntime
     {
         if (pendingPathMtuProbeDueTicks.HasValue
             || activePath is not QuicConnectionActivePathRecord currentPath
-            || currentPath.MaximumDatagramSizeState.HasDiscoveryProbeBeenSent)
+            || !CanSearchPathMtu(in currentPath, nowTicks, out _))
         {
             return false;
         }
@@ -1987,7 +1997,7 @@ internal sealed partial class QuicConnectionRuntime
         return true;
     }
 
-    private bool HandlePathMtuProbeTimerExpired(ref QuicConnectionEffectAccumulator effects)
+    private bool HandlePathMtuProbeTimerExpired(long nowTicks, ref QuicConnectionEffectAccumulator effects)
     {
         QuicConnectionPathIdentity? scheduledPathIdentity = pendingPathMtuProbePathIdentity;
         pendingPathMtuProbeDueTicks = null;
@@ -2010,7 +2020,7 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        bool sent = TrySendPathMtuProbe(ref effects);
+        bool sent = TrySendPathMtuProbe(nowTicks, ref effects);
         AppendLifecycleTimerEffects(ref effects);
         return sent;
     }

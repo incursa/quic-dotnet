@@ -1068,6 +1068,18 @@ internal sealed partial class QuicConnectionRuntime
             resetToInitialWindow: false);
     }
 
+    private void CancelPathMtuDiscovery()
+    {
+        pendingPathMtuProbeDueTicks = null;
+        pendingPathMtuProbePathIdentity = null;
+        if (outstandingPathMtuProbe is { } probe)
+        {
+            // The packet remains in flight for recovery. Its ACK can no longer raise a limit.
+            outstandingPathMtuProbe = null;
+            _ = dplpmtudState.TryRemovePath(probe.Path);
+        }
+    }
+
     private bool TryRegisterPathMtuProbeAcknowledged(
         ulong packetNumber,
         out QuicConnectionPathIdentity pathIdentity,
@@ -1075,58 +1087,30 @@ internal sealed partial class QuicConnectionRuntime
     {
         pathIdentity = default;
         maximumDatagramSizeBytes = default;
-        if (!pathMtuProbePathsByPacketNumber.Remove(
-                packetNumber,
-                out pathIdentity)
-            || !dplpmtudState.TryRegisterProbeAcknowledged(pathIdentity, packetNumber))
+        if (outstandingPathMtuProbe is not { } probe || probe.PacketNumber != packetNumber)
         {
             return false;
         }
 
-        maximumDatagramSizeBytes = dplpmtudState
-            .GetPathSnapshot(pathIdentity)
-            .MaximumPacketSizeBytes;
+        outstandingPathMtuProbe = null;
+        pathIdentity = probe.Path;
+        if (activePath?.Identity != pathIdentity
+            || !dplpmtudState.TryRegisterProbeAcknowledged(pathIdentity, packetNumber))
+        {
+            _ = dplpmtudState.TryRemovePath(pathIdentity);
+            return false;
+        }
+
+        maximumDatagramSizeBytes = dplpmtudState.GetPathSnapshot(pathIdentity).MaximumPacketSizeBytes;
         _ = dplpmtudState.TryRemovePath(pathIdentity);
-        return TryApplyDiscoveredPathMaximumDatagramSize(pathIdentity, maximumDatagramSizeBytes);
-    }
-
-    private bool TryApplyDiscoveredPathMaximumDatagramSize(
-        QuicConnectionPathIdentity pathIdentity,
-        ulong maximumDatagramSizeBytes)
-    {
-        if (activePath is QuicConnectionActivePathRecord activePathValue
-            && EqualityComparer<QuicConnectionPathIdentity>.Default.Equals(activePathValue.Identity, pathIdentity))
-        {
-            return TrySetActivePathMaximumDatagramSize(maximumDatagramSizeBytes);
-        }
-
-        if (candidatePaths.TryGetValue(pathIdentity, out QuicConnectionCandidatePathRecord candidatePath))
-        {
-            candidatePaths[pathIdentity] = candidatePath with
-            {
-                MaximumDatagramSizeState = candidatePath.MaximumDatagramSizeState
-                    .WithMaximumDatagramSize(maximumDatagramSizeBytes),
-            };
-            return true;
-        }
-
-        if (recentlyValidatedPaths.TryGetValue(pathIdentity, out QuicConnectionValidatedPathRecord validatedPath))
-        {
-            recentlyValidatedPaths[pathIdentity] = validatedPath with
-            {
-                MaximumDatagramSizeState = validatedPath.MaximumDatagramSizeState
-                    .WithMaximumDatagramSize(maximumDatagramSizeBytes),
-            };
-            return true;
-        }
-
-        return false;
+        return TrySetActivePathMaximumDatagramSize(maximumDatagramSizeBytes);
     }
 
     internal bool TryApplyProvisionalIcmpMaximumDatagramSizeReduction(
         QuicConnectionPathIdentity pathIdentity,
         ReadOnlyMemory<byte> quotedPacket,
-        ulong maximumDatagramSizeBytes)
+        ulong maximumDatagramSizeBytes,
+        long? nowTicks = null)
     {
         if (activePath is null
             || !EqualityComparer<QuicConnectionPathIdentity>.Default.Equals(activePath.Value.Identity, pathIdentity)
@@ -1137,7 +1121,8 @@ internal sealed partial class QuicConnectionRuntime
             return false;
         }
 
-        return TrySetActivePathMaximumDatagramSize(maximumDatagramSizeBytes, isProvisional: true);
+        ApplyPathSizeReduction(activePath.Value, maximumDatagramSizeBytes, nowTicks ?? lastTransitionTicks, allowRediscovery: false);
+        return true;
     }
 
     private bool HandleLocalDatagramSizeRejected(
@@ -1181,27 +1166,42 @@ internal sealed partial class QuicConnectionRuntime
             return true;
         }
 
-        ReduceActivePathToBaseSize(current, allowRediscovery: false, ref effects);
+        ReduceActivePathToBaseSize(current, nowTicks, allowRediscovery: false, ref effects);
+        AppendLifecycleTimerEffects(ref effects);
         return true;
     }
 
-    private void ReduceActivePathToBaseSize(
+    private void ApplyPathSizeReduction(
         QuicConnectionActivePathRecord current,
-        bool allowRediscovery,
-        ref QuicConnectionEffectAccumulator effects)
+        ulong ceiling,
+        long nowTicks,
+        bool allowRediscovery)
     {
-        const ulong minimum = QuicConnectionPathMaximumDatagramSizeState.MinimumAllowedMaximumDatagramSizeBytes;
-        var reduced = current.MaximumDatagramSizeState.WithProvisionalMaximumDatagramSize(minimum);
+        CancelPathMtuDiscovery();
+        var reduced = current.MaximumDatagramSizeState.WithProvisionalMaximumDatagramSize(ceiling);
         if (allowRediscovery)
         {
-            // A timeout can reflect a temporary outage. Permit one larger check
-            // after the repaired flight drains, even if the final ACK is for control data.
+            // An outage can look like a size limit. Permit one trial when the repaired flight drains.
             reduced = reduced with { HasDiscoveryProbeBeenSent = false };
             pendingPathMtuProbePathIdentity = current.Identity;
+        }
+        else
+        {
+            reduced = reduced.DeferDiscovery(nowTicks);
         }
 
         activePath = current with { MaximumDatagramSizeState = reduced };
         SyncActivePathMaximumDatagramSize(reduced);
+    }
+
+    private void ReduceActivePathToBaseSize(
+        QuicConnectionActivePathRecord current,
+        long nowTicks,
+        bool allowRediscovery,
+        ref QuicConnectionEffectAccumulator effects)
+    {
+        const ulong minimum = QuicConnectionPathMaximumDatagramSizeState.MinimumAllowedMaximumDatagramSizeBytes;
+        ApplyPathSizeReduction(current, minimum, nowTicks, allowRediscovery);
         if (diagnosticsEnabled)
         {
             EmitDiagnostic(ref effects, QuicDiagnostics.PmtuUpdated(current.Identity, minimum, isProvisional: true));
@@ -1213,13 +1213,15 @@ internal sealed partial class QuicConnectionRuntime
         long nowTicks,
         ref QuicConnectionEffectAccumulator effects)
     {
-        _ = nowTicks;
-        _ = effects;
-
         bool accepted = TryApplyProvisionalIcmpMaximumDatagramSizeReduction(
             icmpMaximumDatagramSizeReductionEvent.PathIdentity,
             icmpMaximumDatagramSizeReductionEvent.QuotedPacket,
-            icmpMaximumDatagramSizeReductionEvent.MaximumDatagramSizeBytes);
+            icmpMaximumDatagramSizeReductionEvent.MaximumDatagramSizeBytes,
+            nowTicks);
+        if (accepted)
+        {
+            AppendLifecycleTimerEffects(ref effects);
+        }
 
         if (diagnosticsEnabled)
         {
@@ -1492,8 +1494,13 @@ internal sealed partial class QuicConnectionRuntime
         long nowTicks,
         ref QuicConnectionEffectAccumulator effects)
     {
-        pendingPathMtuProbeDueTicks = null;
-        pendingPathMtuProbePathIdentity = null;
+        bool hadTimer = pendingPathMtuProbeDueTicks.HasValue;
+        CancelPathMtuDiscovery();
+        if (hadTimer)
+        {
+            AppendLifecycleTimerEffects(ref effects);
+        }
+
         AppendEffect(ref effects, new QuicConnectionPromoteActivePathEffect(path, RestoreSavedState: preserveRecovery));
 
         // Resetting recovery moved the previous flight into the repair queue.

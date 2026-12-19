@@ -1,0 +1,51 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-PATH-RAISE-0001",
+  "artifact_type": "architecture",
+  "title": "Resume larger datagram searches on active QUIC paths",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0960",
+    "REQ-QUIC-CRT-0961",
+    "REQ-QUIC-CRT-0962",
+    "REQ-QUIC-CRT-0963",
+    "REQ-QUIC-CRT-0964",
+    "REQ-QUIC-CRT-0965",
+    "REQ-QUIC-CRT-0966",
+    "REQ-QUIC-CRT-0967",
+    "REQ-QUIC-CRT-0968",
+    "REQ-QUIC-CRT-0969",
+    "REQ-QUIC-CRT-0970",
+    "REQ-QUIC-CRT-0971",
+    "REQ-QUIC-CRT-0972",
+    "REQ-QUIC-CRT-0973",
+    "REQ-QUIC-CRT-0974",
+    "REQ-QUIC-CRT-0975",
+    "REQ-QUIC-CRT-0908",
+    "REQ-QUIC-CRT-0919",
+    "REQ-QUIC-CRT-0920",
+    "REQ-QUIC-CRT-0923",
+    "REQ-QUIC-CRT-0924"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PATH-RAISE",
+    "SPEC-QUIC-CRT-PATH-REDISCOVERY",
+    "SPEC-QUIC-CRT-EGRESS-FEEDBACK",
+    "SPEC-QUIC-RFC9000"
+  ],
+  "purpose": "Let an active sender discover a larger permitted UDP payload again after a size reduction or lost probe. Keep the current limit until a tracked probe provides a positive acknowledgment.",
+  "design_summary": "Carry an earliest search time in the per-path size record. A local or accepted network reduction starts a new interval. Each padded probe also starts an interval in case no usable acknowledgment arrives. Use newly acknowledged stream traffic to check eligibility. Keep only one active probe, retain the busy-path deferral and cancel stale work on path or lifecycle transitions. A matching acknowledgment confirms the ceiling and clears the interval.",
+  "key_components": [
+    "QuicConnectionPathMaximumDatagramSizeState",
+    "QuicConnectionRuntime",
+    "QuicDplpmtudState"
+  ],
+  "edge_cases_and_constraints": [
+    "RFC 8899 section 5.1 defines the 600-second raise interval and permits suppressing idle probes. The connection checks the deadline when traffic progresses. It never wakes up solely to maintain the current size.",
+    "RFC 9000 section 14.3.2 excludes a confirmation timer for QUIC. The short existing discovery timer delays an eligible upward probe until the sending path is quiet.",
+    "Keep the first timeout trial separate from explicit feedback. A timeout can also reflect a total outage.",
+    "The sender must still validate the address, finish the handshake, honor the peer limit and use an ack-eliciting padded packet. An old packet cannot raise the new path limit."
+  ]
+}

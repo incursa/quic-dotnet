@@ -1,0 +1,41 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-SOCKET-CAPACITY-0001",
+  "artifact_type": "work_item",
+  "title": "Request additional UDP receive capacity for clients accepting concurrent bidirectional streams",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0990",
+    "REQ-QUIC-CRT-0991",
+    "REQ-QUIC-CRT-0992",
+    "REQ-QUIC-CRT-0993",
+    "REQ-QUIC-CRT-0994",
+    "REQ-QUIC-CRT-0995",
+    "REQ-QUIC-CRT-0996",
+    "REQ-QUIC-CRT-0997",
+    "REQ-QUIC-CRT-0998",
+    "REQ-QUIC-CRT-0999"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-SOCKET-CAPACITY",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-API",
+    "SPEC-QUIC-INT"
+  ],
+  "design_links": [
+    "ARC-QUIC-SOCKET-CAPACITY-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-SOCKET-CAPACITY-0001"
+  ],
+  "summary": "Request additional UDP receive capacity for clients accepting concurrent bidirectional streams",
+  "planned_changes": "Pass the captured inbound bidirectional stream limit to the endpoint host. Apply one non-shrinking 4 MiB request at creation of eligible receive sockets. Share the existing listener policy and retain its activation threshold.",
+  "verification_plan": "Compare sockets on the same host and verify the peer transport parameters on a live connection. Generate threshold cases and exercise unsupported, rejected and capped option operations. Compare retained and replaced sockets during path promotion.",
+  "out_of_scope": [
+    "Changing public API or machine-wide socket settings",
+    "Resizing managed packet buffers, send queues or protocol windows",
+    "Any minimum effective size or throughput guarantee"
+  ]
+}

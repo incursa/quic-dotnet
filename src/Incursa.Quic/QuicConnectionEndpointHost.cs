@@ -30,6 +30,7 @@ internal sealed class QuicConnectionEndpointHost : IAsyncDisposable, IDisposable
     private readonly Action<QuicConnectionEffect>? effectObserver;
     private readonly IQuicDiagnosticsSink diagnosticsSink;
     private readonly QuicReceiveBufferPool receiveBufferPool;
+    private readonly int maxInboundBidirectionalStreams;
     private readonly object socketGate = new();
     private readonly CancellationTokenSource shutdown = new();
     private readonly uint flowLabelSeed;
@@ -58,7 +59,8 @@ internal sealed class QuicConnectionEndpointHost : IAsyncDisposable, IDisposable
         Action<ReadOnlyMemory<byte>, QuicConnectionIngressResult>? ingressDatagramObserver = null,
         bool observeRoutedDatagrams = true,
         IQuicDiagnosticsSink? diagnosticsSink = null,
-        IQuicApplicationDatagramBatchPolicy? applicationDatagramBatchPolicy = null)
+        IQuicApplicationDatagramBatchPolicy? applicationDatagramBatchPolicy = null,
+        int maxInboundBidirectionalStreams = 0)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
         ArgumentNullException.ThrowIfNull(socket);
@@ -79,6 +81,7 @@ internal sealed class QuicConnectionEndpointHost : IAsyncDisposable, IDisposable
         this.effectObserver = effectObserver;
         this.diagnosticsSink = QuicDiagnostics.ResolveConnectionSink(diagnosticsSink);
         this.applicationDatagramBatchPolicy = applicationDatagramBatchPolicy;
+        this.maxInboundBidirectionalStreams = maxInboundBidirectionalStreams;
         receiveBufferPool = new QuicReceiveBufferPool(
             receiveBufferBytes,
             ownerName: nameof(QuicConnectionEndpointHost),
@@ -1058,25 +1061,25 @@ internal sealed class QuicConnectionEndpointHost : IAsyncDisposable, IDisposable
             && left.LocalPort == right.LocalPort;
     }
 
-    private static Socket CreateSocket(IPEndPoint localEndPoint)
+    private Socket CreateSocket(IPEndPoint localEndPoint)
     {
-        Socket socket = new(localEndPoint.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
-        if (socket.AddressFamily == AddressFamily.InterNetworkV6)
-        {
-            socket.DualMode = true;
-        }
-
-        QuicSocketFragmentationControl.TryEnableDontFragmentIfPossible(socket);
-        QuicSocketPacketInformationControl.TryEnablePacketInformationIfPossible(socket);
-
+        Socket candidate = new(localEndPoint.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
         try
         {
-            socket.Bind(localEndPoint);
-            return socket;
+            if (candidate.AddressFamily == AddressFamily.InterNetworkV6)
+            {
+                candidate.DualMode = true;
+            }
+
+            QuicSocketFragmentationControl.TryEnableDontFragmentIfPossible(candidate);
+            QuicSocketPacketInformationControl.TryEnablePacketInformationIfPossible(candidate);
+            QuicSocketReceiveBuffer.TryIncrease(candidate, maxInboundBidirectionalStreams);
+            candidate.Bind(localEndPoint);
+            return candidate;
         }
         catch
         {
-            socket.Dispose();
+            candidate.Dispose();
             throw;
         }
     }
