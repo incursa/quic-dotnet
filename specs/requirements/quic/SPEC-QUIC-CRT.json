@@ -316,7 +316,18 @@
           "QuicConnectionStreamState.cs"
         ],
         "satisfied_by": [
-          "ARC-QUIC-CRT-0051"
+          "ARC-QUIC-CRT-0051",
+          "ARC-QUIC-PATH-BUDGET-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-BUDGET-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-BUDGET-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::BudgetSequences",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::TerminalSendPermission"
         ]
       },
       "notes": [
@@ -1523,22 +1534,28 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-CRT-0005",
-          "ARC-QUIC-CLOSE-0003"
+          "ARC-QUIC-CLOSE-0003",
+          "ARC-QUIC-PATH-BUDGET-0001"
         ],
         "implemented_by": [
           "WI-QUIC-CRT-0005",
-          "WI-QUIC-CLOSE-0003"
+          "WI-QUIC-CLOSE-0003",
+          "WI-QUIC-PATH-BUDGET-0001"
         ],
         "verified_by": [
           "VER-QUIC-CRT-0005",
-          "VER-QUIC-CLOSE-0003"
+          "VER-QUIC-CLOSE-0003",
+          "VER-QUIC-PATH-BUDGET-0001"
         ],
         "upstream_refs": [
           "RFC 9000 Section 8.1",
           "QuicAntiAmplificationBudget.cs"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0066.cs::LocalCloseDoesNotEmitADatagramWhenTheActivePathHasNoAmplificationBudget"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0066.cs::LocalCloseDoesNotEmitADatagramWhenTheActivePathHasNoAmplificationBudget",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::IndependentPaths",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::BudgetSequences",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::SaturatedTotals"
         ]
       }
     },
@@ -4722,17 +4739,37 @@
     {
       "id": "REQ-QUIC-CRT-0173",
       "title": "Force and identify application-send turn policy campaigns without active selection",
-      "statement": "The runtime MUST expose an internal, connection-construction-time forced-mode contract for the closed application-send turn policy set that retains legacy_current as the default and rollback path, represents conservative as a distinct campaign identity while preserving the current legal planner behavior, configures the mode once before traffic, rejects replacement of an explicitly injected planner and non-legacy forced modes during shadow operation, and preserves queue ordering, congestion, pacing, anti-amplification, flow-control, packet, ownership, cancellation, disposal, recovery, and terminal-state guards.",
+      "statement": "The runtime MUST expose an internal, connection-construction-time forced-mode contract for the closed application-send turn policy set that retains legacy_current as the default and rollback path, represents conservative as a distinct campaign identity while preserving the current legal planner behavior, configures the mode once before traffic, rejects replacement of an explicitly injected planner and conflicting non-legacy receive-credit treatments, permits receive-credit and send-turn shadow observation with legacy receive credit, and preserves queue ordering, congestion, pacing, anti-amplification, flow-control, packet, ownership, cancellation, disposal, recovery, and terminal-state guards.",
       "trace": {
         "upstream_refs": [
           "docs/design/adaptive-runtime-policy-axis-roadmap.md",
           "docs/design/adaptive-runtime-policy-seam-inventory.md",
-          "ARC-QUIC-CRT-0063"
+          "ARC-QUIC-CRT-0063",
+          "docs/design/adaptive-runtime-policy-controller-state-machine.md"
+        ],
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0063",
+          "ARC-QUIC-TURN-CONFIG-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0064",
+          "WI-QUIC-TURN-CONFIG-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0065",
+          "VER-QUIC-TURN-CONFIG-0001"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::SendTurnObservationMatrix",
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::RejectedTurnConfigurationCanRetry",
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::RepeatedForcePreservesProvenance",
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::TurnSinkMatrix",
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::ConflictingCreditSelection",
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::MissingForceDoesNotConsumeCreditMode"
         ]
       },
       "notes": [
-        "This is a measurement-only force seam; it does not authorize active selection or a new planner algorithm.",
-        "Campaign result and epoch provenance integration remains a subsequent bounded slice."
+        "An explicit construction-time value identifies a measurement treatment. Neither a recommendation nor an observer can choose the planner."
       ]
     },
     {

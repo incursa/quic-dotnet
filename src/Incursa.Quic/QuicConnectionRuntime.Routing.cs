@@ -2034,7 +2034,6 @@ internal sealed partial class QuicConnectionRuntime
     {
         System.Diagnostics.Debug.WriteLine($"[QUIC] {nameof(DiscardConnection)} phase={phase}->Discarded origin={origin} reason='{closeMetadata.ReasonPhrase}'");
         phase = QuicConnectionPhase.Discarded;
-        discardedCompletion.TrySetResult();
         ReleaseEstablishmentAndMigrationState();
         lifecycleTimerState.ClearTerminalEndTicks();
         terminalState = new QuicConnectionTerminalState(
@@ -2043,6 +2042,8 @@ internal sealed partial class QuicConnectionRuntime
             closeMetadata,
             nowTicks);
 
+        terminalCompletion.TrySetResult(terminalState);
+        discardedCompletion.TrySetResult();
         Exception terminalException = CreateTerminalException(terminalState.Value);
         CompletePendingStreamOperations(terminalException);
         NotifyAllStreamObservers(terminalException);

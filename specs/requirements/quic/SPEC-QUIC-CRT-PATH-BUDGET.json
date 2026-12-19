@@ -1,0 +1,267 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-PATH-BUDGET",
+  "artifact_type": "specification",
+  "title": "Share path accounting and lifecycle send permissions",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-PATH-BUDGET-0001",
+    "WI-QUIC-PATH-BUDGET-0001",
+    "VER-QUIC-PATH-BUDGET-0001",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-CRT-0051",
+    "SPEC-QUIC-CRT-EGRESS-FEEDBACK"
+  ],
+  "capability": "path-budget",
+  "purpose": "Define where path byte totals and the permission to send are computed. Keep the accounting of independent paths isolated across validation and lifecycle transitions.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0941",
+      "title": "Keep path accounting independent",
+      "statement": "Updating the send or receive totals of one path MUST leave every other path's budget unchanged.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-BUDGET-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-BUDGET-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-BUDGET-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionRuntimeStateModels.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::IndependentPaths"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0941",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0942",
+      "title": "Reject negative byte counts",
+      "statement": "Both budget interfaces MUST reject a negative receive or send length without changing either total, including after address validation.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-BUDGET-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-BUDGET-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-BUDGET-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionRuntimeStateModels.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::BudgetSequences"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0942",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0943",
+      "title": "Count only attributed payload",
+      "statement": "A successful receive registration MUST increase the path's received total by the payload length only when the datagram belongs uniquely to that connection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-BUDGET-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-BUDGET-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-BUDGET-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionRuntimeStateModels.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::BudgetSequences"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0943",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0944",
+      "title": "Bound unvalidated path credit",
+      "statement": "The remaining send budget of an unvalidated path MUST equal three times its received total, capped at the maximum unsigned 64-bit value before subtracting its sent total and clamped to zero.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-BUDGET-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-BUDGET-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-BUDGET-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionRuntimeStateModels.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::BudgetSequences",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::SaturatedTotals"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0944",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0945",
+      "title": "Keep a rejected send uncharged",
+      "statement": "A send request above the remaining path budget MUST fail without changing either byte total.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-BUDGET-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-BUDGET-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-BUDGET-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionRuntimeStateModels.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::BudgetSequences",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::SaturatedTotals"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0945",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0946",
+      "title": "Account for a successful reservation",
+      "statement": "A successful send reservation MUST add the requested byte count to the path's sent total exactly once.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-BUDGET-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-BUDGET-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-BUDGET-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionRuntimeStateModels.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::BudgetSequences"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0946",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0947",
+      "title": "Saturate cumulative path totals",
+      "statement": "Both path byte totals MUST saturate at the maximum unsigned 64-bit value on overflow.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-BUDGET-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-BUDGET-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-BUDGET-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionRuntimeStateModels.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::SaturatedTotals"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0947",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0948",
+      "title": "Lift only the validated address limit",
+      "statement": "Address validation MUST remove that path's amplification cap without clearing its byte totals, including on repeated validation.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-BUDGET-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-BUDGET-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-BUDGET-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionRuntimeStateModels.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::BudgetSequences",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::IndependentPaths"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0948",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0949",
+      "title": "Share terminal send permissions",
+      "statement": "The lifecycle helper and the connection runtime MUST use the same phase rule for ordinary sends, allowing them only in Establishing and Active, allowing only close packets in Closing, and allowing no sends in Draining or Discarded.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-BUDGET-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-BUDGET-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-BUDGET-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionRuntimeStateModels.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs::TerminalSendPermission"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0949",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

@@ -585,6 +585,8 @@ public sealed class DoqStreamLifecycleTests
     [Requirement("REQ-QUIC-RFC9250-0038")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
+    [Requirement("REQ-QUIC-CRT-0986")]
+    [Requirement("REQ-QUIC-CRT-0988")]
     public async Task QueryCancellationAbortsReadSideAndLeavesConnectionUsable()
     {
         if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
@@ -720,6 +722,7 @@ public sealed class DoqStreamLifecycleTests
     [Requirement("RFC9250-S4-3-1-P3-S2-R01")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
+    [Requirement("REQ-QUIC-CRT-0985")]
     public async Task DanglingStreamLimitClosesConnectionWithExcessiveLoad()
     {
         if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
@@ -1540,6 +1543,7 @@ public sealed class DoqStreamLifecycleTests
     [Requirement("REQ-QUIC-RFC9250-0093")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
+    [Requirement("REQ-QUIC-CRT-0984")]
     public async Task ServerRejectsOversizedZeroRttResponseByAmplificationLimit()
     {
         if (!QuicConnection.IsSupported || !QuicListener.IsSupported)

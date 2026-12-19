@@ -2345,17 +2345,23 @@
           "https://www.rfc-editor.org/rfc/rfc9250.html#section-4.4"
         ],
         "satisfied_by": [
-          "ARC-QUIC-RFC9250-0011"
+          "ARC-QUIC-RFC9250-0011",
+          "ARC-QUIC-TERMINAL-RESULT-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9250-0011"
+          "WI-QUIC-RFC9250-0011",
+          "WI-QUIC-TERMINAL-RESULT-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9250-0011"
+          "VER-QUIC-RFC9250-0011",
+          "VER-QUIC-TERMINAL-RESULT-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/DoqFatalProtocolErrorTests.cs::ConnectionFailureAbandonsInProgressQuery",
-          "tests/Incursa.Quic.Tests/DoqFatalProtocolErrorTests.cs::ConnectionFailureSurfacesClearExceptionOnSubsequentQuery"
+          "tests/Incursa.Quic.Tests/DoqFatalProtocolErrorTests.cs::ConnectionFailureSurfacesClearExceptionOnSubsequentQuery",
+          "tests/Incursa.Quic.Tests/DoqFatalProtocolErrorTests.cs::PeerApplicationCloseIsReportedConsistently",
+          "tests/Incursa.Quic.Tests/DoqStreamLifecycleTests.cs::ServerRejectsOversizedZeroRttResponseByAmplificationLimit",
+          "tests/Incursa.Quic.Tests/DoqFatalProtocolErrorTests.cs::ClassifyTerminalOutcomes"
         ]
       }
     },
@@ -4252,13 +4258,16 @@
           "https://www.rfc-editor.org/rfc/rfc9250.html#section-5.3"
         ],
         "satisfied_by": [
-          "ARC-QUIC-RFC9250-0017"
+          "ARC-QUIC-RFC9250-0017",
+          "ARC-QUIC-TERMINAL-RESULT-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9250-0017"
+          "WI-QUIC-RFC9250-0017",
+          "WI-QUIC-TERMINAL-RESULT-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9250-0017"
+          "VER-QUIC-RFC9250-0017",
+          "VER-QUIC-TERMINAL-RESULT-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/DoqFoundationTests.cs::AmplificationLimitEnforcedByDefault",

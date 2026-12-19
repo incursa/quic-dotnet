@@ -1,0 +1,42 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-TERMINAL-RESULT-0001",
+  "artifact_type": "architecture",
+  "title": "Preserve the first QUIC close result for outstanding DNS queries",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0980",
+    "REQ-QUIC-CRT-0981",
+    "REQ-QUIC-CRT-0982",
+    "REQ-QUIC-CRT-0983",
+    "REQ-QUIC-CRT-0984",
+    "REQ-QUIC-CRT-0985",
+    "REQ-QUIC-CRT-0986",
+    "REQ-QUIC-CRT-0987",
+    "REQ-QUIC-CRT-0988",
+    "REQ-QUIC-CRT-0989",
+    "REQ-QUIC-RFC9250-0075",
+    "REQ-QUIC-RFC9250-0093"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-TERMINAL-RESULT",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-RFC9250",
+    "VER-QUIC-RFC9250-0011",
+    "VER-QUIC-RFC9250-0017"
+  ],
+  "purpose": "Make the first terminal outcome observable independently of stream and timer ordering. Preserve a peer protocol close across query cancellation caused by connection failure.",
+  "design_summary": "Publish the first terminal snapshot using an asynchronous completion shared by connection observers. Direct discard also publishes a snapshot. Disposal without an earlier close releases observers with no peer metadata. An unfinished DNS operation uses the captured connection's first result to classify failure. Each monitor and query holds the connection and failure token as one lifetime. Replacing the connection cannot redirect late signals.",
+  "key_components": [
+    "QuicConnectionRuntime",
+    "QuicConnectionTerminalState",
+    "DoqClient"
+  ],
+  "edge_cases_and_constraints": [
+    "The first result is separate from completion of the final discard deadline. Later phase changes cannot rewrite the original close metadata.",
+    "Only a peer application close carrying DOQ_PROTOCOL_ERROR is classified as the remote protocol failure. A transport error with the same number has a different meaning.",
+    "A complete response, caller cancellation, timeout and a stream reset retain their own handling. No observer polls the connection phase."
+  ]
+}

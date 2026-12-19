@@ -18,6 +18,19 @@ public class QuicPathValidationRuntimeBenchmarks
         ExpandedProbes = 7,
     };
 
+    /// <summary>Credit an attributed datagram and reserve the exact path allowance.</summary>
+    [Benchmark]
+    public ulong ReserveAmplificationBudget()
+    {
+        budget.TryRegisterReceivedDatagramPayloadBytes(400, true, out var credited);
+        credited.TryConsumeSendBudget(2400, out var reserved);
+        return reserved.RemainingSendBudget;
+    }
+
+    /// <summary>Reject one excess byte on an unvalidated path.</summary>
+    [Benchmark]
+    public bool RejectAmplificationExcess() => budget.TryConsumeSendBudget(1201, out _);
+
     /// <summary>Choose a protected payload length at the expansion boundary.</summary>
     [Benchmark]
     public int ValidationPayload() => QuicConnectionRuntime.GetValidationPayloadLength(budget, 9, 29);

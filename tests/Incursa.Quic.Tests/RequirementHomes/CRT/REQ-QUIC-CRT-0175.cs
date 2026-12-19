@@ -28,6 +28,7 @@ public sealed class REQ_QUIC_CRT_0175
     [Fact]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
+    [Requirement("REQ-QUIC-CRT-0952")]
     public void GuardFallbackRemainsBehaviorNeutral()
     {
         using QuicConnectionRuntime runtime = new(QuicConnectionStreamStateTestHelpers.CreateState());
@@ -93,6 +94,7 @@ public sealed class REQ_QUIC_CRT_0175
         true)]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
+    [Requirement("REQ-QUIC-CRT-0951")]
     public async Task RuntimePublishesAtTheExistingSendTurnBoundaryForEveryForcedValue(
         int modeValue,
         int forcedModeValue,

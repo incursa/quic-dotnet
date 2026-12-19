@@ -11,7 +11,7 @@
   "design_links": ["ARC-QUIC-CRT-0063"],
   "verification_links": ["VER-QUIC-CRT-0065"],
   "addresses": ["REQ-QUIC-CRT-0173"],
-  "planned_changes": "Add closed internal policy identities, option propagation, one-shot runtime configuration, injected-planner protection, shadow incompatibility checks, and focused tests.",
+  "planned_changes": "Add closed internal policy identities, option propagation, one-shot runtime configuration, injected-planner protection, turn and credit compatibility checks before policy installation, independent shadow observation, and focused tests.",
   "verification_plan": "Build Release, run focused scheduler tests, and preserve the default null planner path.",
   "out_of_scope": ["Active selection", "planner candidate tuning", "campaign schema changes", "ProtocolLab work"]
 }

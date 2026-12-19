@@ -10,7 +10,7 @@
   "related_artifacts": ["ARC-QUIC-CRT-0063", "WI-QUIC-CRT-0064"],
   "verifies": ["REQ-QUIC-CRT-0173"],
   "scope": "Verify only internal forced identity configuration and safety boundaries for the existing planner seam.",
-  "expected_result": "LegacyCurrent retains the null fast path; Conservative installs the current planner; configuration is one-shot; injected planner replacement and non-legacy shadow combinations are rejected.",
+  "expected_result": "LegacyCurrent retains the null fast path and Conservative installs the current planner once. Both allow shadow observation with legacy credit. An injected planner, conflicting credit treatment or invalid turn configuration is rejected before policy changes.",
   "procedure": ["Build tests in Release.", "Run QuicApplicationSendSchedulerTests."],
   "evidence": ["tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs"]
 }

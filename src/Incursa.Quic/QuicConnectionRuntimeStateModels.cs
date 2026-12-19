@@ -153,6 +153,9 @@ internal readonly record struct QuicConnectionPathAmplificationState(
     ulong SentPayloadBytes,
     bool IsAddressValidated)
 {
+    // RFC 9000 section 8.1 limits a server to three times the attributed payload before validation.
+    private const ulong AmplificationFactor = 3;
+
     public ulong RemainingSendBudget => IsAddressValidated
         ? ulong.MaxValue
         : GetRemainingSendBudget();
@@ -210,7 +213,7 @@ internal readonly record struct QuicConnectionPathAmplificationState(
 
     private ulong GetRemainingSendBudget()
     {
-        ulong maximumAllowedBytes = SaturatingMultiply(ReceivedPayloadBytes, 3);
+        ulong maximumAllowedBytes = SaturatingMultiply(ReceivedPayloadBytes, AmplificationFactor);
         return SentPayloadBytes >= maximumAllowedBytes ? 0 : maximumAllowedBytes - SentPayloadBytes;
     }
 

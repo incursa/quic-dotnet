@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-PATH-BUDGET-0001",
+  "artifact_type": "architecture",
+  "title": "Share path accounting and lifecycle send permissions",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0941",
+    "REQ-QUIC-CRT-0942",
+    "REQ-QUIC-CRT-0943",
+    "REQ-QUIC-CRT-0944",
+    "REQ-QUIC-CRT-0945",
+    "REQ-QUIC-CRT-0946",
+    "REQ-QUIC-CRT-0947",
+    "REQ-QUIC-CRT-0948",
+    "REQ-QUIC-CRT-0949",
+    "REQ-QUIC-CRT-0011",
+    "REQ-QUIC-CRT-0066"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PATH-BUDGET",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-CRT-0051",
+    "SPEC-QUIC-CRT-EGRESS-FEEDBACK"
+  ],
+  "purpose": "Define where path byte totals and the permission to send are computed. Keep the accounting of independent paths isolated across validation and lifecycle transitions.",
+  "design_summary": "Use the immutable amplification state of a single path for all byte arithmetic. The mutable budget helper owns one of these values and replaces it only on accepted operations. Connection paths keep independent values across replacement and validation. The connection phase remains authoritative. Use one mapping from phase to ordinary, close-only or no sending for both the lifecycle helper and the runtime. Idle-timeout negotiation uses QuicIdleTimeoutState. QuicConnectionRuntimeEndpoint verifies trailing tokens through QuicStatelessReset. The path owner asks QuicPathValidation for each new challenge and the stream registry owns QuicConnectionStreamState instances.",
+  "key_components": [
+    "QuicConnectionRuntimeStateModels",
+    "QuicAntiAmplificationBudget",
+    "QuicConnectionLifecycleState",
+    "QuicConnectionRuntime"
+  ],
+  "edge_cases_and_constraints": [
+    "Validation lifts only the address limit. Neither address validation nor available bytes authorize a packet in a terminal phase.",
+    "Connection deadlines remain in QuicConnectionLifecycleTimerState. Endpoint reset matching, idle expiration, stream bookkeeping and challenge generation retain their existing owners."
+  ]
+}

@@ -21,7 +21,7 @@
     "The receive-credit and stream-capacity correctness checkpoint remains preserved.",
     "The application-send force and construction-provenance contract remains green.",
     "All adjacent policy axes are fixed at legacy_current.",
-    "The runtime default and applied shadow behavior are legacy_current."
+    "The default planner and neutral snapshot retain legacy_current. The common decision records any forced turn identity."
   ],
   "procedure": [
     "Validate the new requirement, architecture, work-item, and verification artifacts independently.",
@@ -35,7 +35,7 @@
     "Validate raw, construction, normalized, curated, and split joins, checksums, exclusions, and axis attribution.",
     "Run deterministic offline replay and prove force-legacy rollback before requesting multi-host shadow review."
   ],
-  "expected_result": "Every shadow observation produces a versioned deterministic recommendation or conservative fallback with a bounded reason; legacy_current remains applied; no recommendation reaches the scheduler; every forced value retains safety guards; replay is exact; axis provenance and exclusions are append-only; disabled and observe-only paths meet neutrality expectations; and force-legacy rollback restores the null-planner baseline.",
+  "expected_result": "Every shadow observation produces a versioned deterministic recommendation or conservative fallback with a bounded reason; the planner retains its construction-time identity; no recommendation reaches the scheduler; every forced value retains safety guards; replay is exact; axis provenance and exclusions are append-only; disabled and observe-only paths meet neutrality expectations; and force-legacy rollback restores the null-planner baseline.",
   "evidence": [
     "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0175.cs",
     "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0176.cs",

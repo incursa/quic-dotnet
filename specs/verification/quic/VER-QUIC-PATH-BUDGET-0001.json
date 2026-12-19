@@ -1,0 +1,53 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-PATH-BUDGET-0001",
+  "artifact_type": "verification",
+  "title": "Share path accounting and lifecycle send permissions",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0941",
+    "REQ-QUIC-CRT-0942",
+    "REQ-QUIC-CRT-0943",
+    "REQ-QUIC-CRT-0944",
+    "REQ-QUIC-CRT-0945",
+    "REQ-QUIC-CRT-0946",
+    "REQ-QUIC-CRT-0947",
+    "REQ-QUIC-CRT-0948",
+    "REQ-QUIC-CRT-0949",
+    "REQ-QUIC-CRT-0011",
+    "REQ-QUIC-CRT-0066"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PATH-BUDGET",
+    "ARC-QUIC-PATH-BUDGET-0001",
+    "WI-QUIC-PATH-BUDGET-0001",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-CRT-0051",
+    "SPEC-QUIC-CRT-EGRESS-FEEDBACK"
+  ],
+  "scope": "Define where path byte totals and the permission to send are computed. Keep the accounting of independent paths isolated across validation and lifecycle transitions.",
+  "verification_method": "Check both interfaces against an independent arithmetic model. Exercise the runtime's existing close, validation and anti-amplification tests. Run the permanent path benchmarks in dry mode.",
+  "procedure": [
+    "Generate attributed, ambiguous, negative and repeated receive and send operations. Compare both interfaces with a wider unsigned arithmetic model on each transition.",
+    "Exercise maximum totals and the tripling threshold directly. Verify an exact reservation and a rejected excess.",
+    "Switch between independent paths, validate one and confirm the other's state. Verify repeated validation.",
+    "Compare ordinary, close-only and disabled permission across phases. Run reset, close and path validation regression tests."
+  ],
+  "expected_result": "The helper and each path compute the same bounded totals. A failed operation preserves state. Ordinary sends stop on closing and no packets leave draining or discarded connections.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0941.cs",
+    "src/Incursa.Quic/QuicConnectionRuntimeStateModels.cs",
+    "src/Incursa.Quic/QuicAntiAmplificationBudget.cs",
+    "src/Incursa.Quic/QuicConnectionLifecycleState.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.cs",
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0066.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.Routing.cs",
+    "src/Incursa.Quic/QuicConnectionRuntimeEndpoint.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.Paths.cs",
+    "src/Incursa.Quic/QuicConnectionStreamRegistry.cs",
+    "benchmarks/QuicPathValidationRuntimeBenchmarks.cs"
+  ],
+  "status_summary": "Release tests compared 128 sequences of 128 operations with a wider arithmetic model. Exact credit, one-byte excess, cumulative overflow, attribution, validation, independent paths and all five lifecycle phases passed. The path, close, idle and stateless reset regressions passed. The path benchmark dry run exercised the accepted and rejected budgets without a throughput claim."
+}

@@ -238,6 +238,9 @@ internal sealed partial class QuicConnectionRuntime :
     private bool zeroRttPacketSent;
     private bool handshakeDonePacketSent;
     private bool localCloseEffectsPending;
+    // The first close carries the failure reason. Final discard can follow much later.
+    private readonly TaskCompletionSource<QuicConnectionTerminalState?> terminalCompletion =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource discardedCompletion =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool hasSuccessfullyProcessedAnotherPacket;
@@ -2393,8 +2396,24 @@ internal sealed partial class QuicConnectionRuntime :
                 "Receive-delivery quantum policy requires the legacy_current receive-credit policy.");
         }
 
+        if (forcedApplicationSendTurnMode is { } turnMode)
+        {
+            ValidateApplicationSendTurnPolicyMode(turnMode);
+        }
+        else if (options.ApplicationSendTurnPolicyProvenanceSink is not null)
+        {
+            throw new InvalidOperationException(
+                "Application-send turn provenance requires a forced application-send turn policy.");
+        }
+
         if (applicationSendTurnObservationEnabled)
         {
+            if (Volatile.Read(ref applicationSendTurnObservationMode) != UnconfiguredApplicationSendTurnObservationMode)
+            {
+                throw new InvalidOperationException(
+                    "The application-send turn observation mode has already been configured.");
+            }
+
             if (options.ApplicationSendTurnEvidenceSink is null)
             {
                 throw new InvalidOperationException(
@@ -2413,7 +2432,6 @@ internal sealed partial class QuicConnectionRuntime :
                 throw new InvalidOperationException(
                     "Application-send turn observation requires the legacy_current receive-credit policy.");
             }
-
         }
 
         if (actorServiceObservationEnabled)
@@ -2453,13 +2471,6 @@ internal sealed partial class QuicConnectionRuntime :
 
         if (options.AdaptiveRuntimeShadowEnabled)
         {
-            if (options.ApplicationSendTurnPolicyProvenanceSink is not null
-                && forcedApplicationSendTurnMode is null)
-            {
-                throw new InvalidOperationException(
-                    "Application-send turn provenance requires a forced application-send turn policy.");
-            }
-
             if (forcedMode is not null and not QuicReceiveCreditPolicyMode.LegacyCurrent)
             {
                 throw new InvalidOperationException(
@@ -2583,11 +2594,6 @@ internal sealed partial class QuicConnectionRuntime :
             options.ApplicationSendTurnPolicyProvenanceSink?.TryPublish(
                 QuicApplicationSendTurnPolicyProvenance.Create(forcedApplicationSendTurnMode.Value));
         }
-        else if (options.ApplicationSendTurnPolicyProvenanceSink is not null)
-        {
-            throw new InvalidOperationException(
-                "Application-send turn provenance requires a forced application-send turn policy.");
-        }
 
         if (forcedApplicationSendBatchMode is not null)
         {
@@ -2708,11 +2714,16 @@ internal sealed partial class QuicConnectionRuntime :
         }
     }
 
-    internal void ConfigureApplicationSendTurnPolicyMode(QuicApplicationSendTurnPolicyMode mode)
+    private void ValidateApplicationSendTurnPolicyMode(QuicApplicationSendTurnPolicyMode mode)
     {
         if (mode is < QuicApplicationSendTurnPolicyMode.LegacyCurrent or > QuicApplicationSendTurnPolicyMode.Conservative)
         {
             throw new ArgumentOutOfRangeException(nameof(mode));
+        }
+
+        if (Volatile.Read(ref applicationSendTurnPolicyMode) != UnconfiguredApplicationSendTurnPolicyMode)
+        {
+            throw new InvalidOperationException("The application-send turn policy mode has already been configured.");
         }
 
         if (applicationSendTurnPlanner is not null)
@@ -2720,6 +2731,11 @@ internal sealed partial class QuicConnectionRuntime :
             throw new InvalidOperationException(
                 "A forced application-send turn policy cannot replace an explicitly injected planner.");
         }
+    }
+
+    internal void ConfigureApplicationSendTurnPolicyMode(QuicApplicationSendTurnPolicyMode mode)
+    {
+        ValidateApplicationSendTurnPolicyMode(mode);
 
         if (Interlocked.CompareExchange(
                 ref applicationSendTurnPolicyMode,
@@ -3513,15 +3529,7 @@ internal sealed partial class QuicConnectionRuntime :
 
     public QuicConnectionPhase Phase => phase;
 
-    public QuicConnectionSendingMode SendingMode => phase switch
-    {
-        QuicConnectionPhase.Establishing => QuicConnectionSendingMode.Ordinary,
-        QuicConnectionPhase.Active => QuicConnectionSendingMode.Ordinary,
-        QuicConnectionPhase.Closing => QuicConnectionSendingMode.CloseOnly,
-        QuicConnectionPhase.Draining => QuicConnectionSendingMode.None,
-        QuicConnectionPhase.Discarded => QuicConnectionSendingMode.None,
-        _ => throw new InvalidOperationException($"Unknown connection phase {phase}."),
-    };
+    public QuicConnectionSendingMode SendingMode => QuicConnectionLifecycleState.GetSendingMode(phase);
 
     public bool CanSendOrdinaryPackets => SendingMode == QuicConnectionSendingMode.Ordinary;
 
@@ -3542,6 +3550,8 @@ internal sealed partial class QuicConnectionRuntime :
     public QuicConnectionTimerDeadlineState TimerState => lifecycleTimerState.TimerState;
 
     public QuicConnectionTerminalState? TerminalState => terminalState;
+
+    internal Task<QuicConnectionTerminalState?> TerminalCompletion => terminalCompletion.Task;
 
     internal ValueTask WaitForDiscardedAsync(CancellationToken cancellationToken)
     {
@@ -6618,6 +6628,7 @@ internal sealed partial class QuicConnectionRuntime :
                 }
             }
 
+            terminalCompletion.TrySetResult(terminalState);
             discardedCompletion.TrySetResult();
             Exception completionException = terminalState is QuicConnectionTerminalState terminalStateValue
                 ? CreateTerminalException(terminalStateValue)

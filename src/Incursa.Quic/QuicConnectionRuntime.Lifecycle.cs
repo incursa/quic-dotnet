@@ -30,6 +30,7 @@ internal sealed partial class QuicConnectionRuntime
             closeMetadata,
             nowTicks);
 
+        terminalCompletion.TrySetResult(terminalState);
         Exception terminalException = CreateTerminalException(terminalState.Value);
         CompletePendingStreamOperations(terminalException);
         NotifyAllStreamObservers(terminalException);

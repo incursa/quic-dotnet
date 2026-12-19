@@ -1,0 +1,292 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-TURN-CONFIG",
+  "artifact_type": "specification",
+  "title": "Separate forced send turns from shadow recommendations",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-TURN-CONFIG-0001",
+    "WI-QUIC-TURN-CONFIG-0001",
+    "VER-QUIC-TURN-CONFIG-0001",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-CRT-SEND-TURN-SHADOW",
+    "ARC-QUIC-CRT-0063"
+  ],
+  "capability": "turn-config",
+  "purpose": "Keep construction-time send-turn identity, observations and recommendations distinct. A rejected turn selection must leave the connection ready for corrected options.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0950",
+      "title": "Keep forced send turns independent of receive-credit shadowing",
+      "statement": "With the receive-credit policy at its legacy setting, enabling its shadow observer MUST preserve the application's configured send-turn planner identity, including a forced conservative identity.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TURN-CONFIG-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TURN-CONFIG-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TURN-CONFIG-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/docs/design/adaptive-runtime-policy-controller-state-machine.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::SendTurnObservationMatrix"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0950",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0951",
+      "title": "Honor the explicit turn selection in evidence",
+      "statement": "A send-turn decision with an explicit construction-time mode MUST report that mode as the applied value even when the shadow recommendation differs.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TURN-CONFIG-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TURN-CONFIG-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TURN-CONFIG-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/docs/design/adaptive-runtime-policy-controller-state-machine.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0175.cs::RuntimePublishesAtTheExistingSendTurnBoundaryForEveryForcedValue"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0951",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0952",
+      "title": "Keep unforced shadowing behavior neutral",
+      "statement": "Without a forced mode or injected planner, send-turn observation MUST retain the legacy_current scheduling path even on a conservative shadow recommendation.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TURN-CONFIG-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TURN-CONFIG-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TURN-CONFIG-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/docs/design/adaptive-runtime-policy-controller-state-machine.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::SendTurnObservationMatrix",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0175.cs::GuardFallbackRemainsBehaviorNeutral"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0952",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0953",
+      "title": "Reject forced replacement of a planner",
+      "statement": "A forced send-turn configuration MUST reject an injected planner before mutating any other policy on the connection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TURN-CONFIG-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TURN-CONFIG-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TURN-CONFIG-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/docs/design/adaptive-runtime-policy-controller-state-machine.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::RejectedTurnConfigurationCanRetry"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0953",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0954",
+      "title": "Reject invalid forced turn values before mutation",
+      "statement": "An undefined forced send-turn value MUST be rejected before applying any other option so that a corrected configuration can be used on the same connection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TURN-CONFIG-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TURN-CONFIG-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TURN-CONFIG-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/docs/design/adaptive-runtime-policy-controller-state-machine.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::RejectedTurnConfigurationCanRetry"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0954",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0955",
+      "title": "Preserve a committed turn policy",
+      "statement": "Once a send-turn mode is configured, a second forced mode MUST be rejected without changing the original planner or publishing replacement provenance.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TURN-CONFIG-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TURN-CONFIG-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TURN-CONFIG-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/docs/design/adaptive-runtime-policy-controller-state-machine.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::RepeatedForcePreservesProvenance"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0955",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0956",
+      "title": "Require an observation sink for turn observation",
+      "statement": "Send-turn configuration MUST require a turn evidence sink exactly when its observation mode is observe-only or shadow.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TURN-CONFIG-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TURN-CONFIG-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TURN-CONFIG-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/docs/design/adaptive-runtime-policy-controller-state-machine.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::TurnSinkMatrix"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0956",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0957",
+      "title": "Exclude competing credit and turn treatments",
+      "statement": "A forced conservative send-turn policy MUST reject a non-legacy receive-credit treatment without applying either selection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TURN-CONFIG-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TURN-CONFIG-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TURN-CONFIG-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/docs/design/adaptive-runtime-policy-controller-state-machine.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::ConflictingCreditSelection"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0957",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0958",
+      "title": "Require a mode for forced turn provenance",
+      "statement": "An application-send turn provenance sink without a forced turn selection MUST cause configuration to fail before any policy changes or publication.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TURN-CONFIG-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TURN-CONFIG-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TURN-CONFIG-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/docs/design/adaptive-runtime-policy-controller-state-machine.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::MissingForceDoesNotConsumeCreditMode"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0958",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0959",
+      "title": "Keep the first turn observer",
+      "statement": "A second enabled send-turn observer MUST be rejected before changing credit or planner selection, replacing the original observer or publishing construction provenance.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TURN-CONFIG-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TURN-CONFIG-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TURN-CONFIG-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/docs/design/adaptive-runtime-policy-controller-state-machine.md"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::RepeatedObserverPreservesConfiguration"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0959",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

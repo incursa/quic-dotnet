@@ -1,0 +1,41 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-PATH-BUDGET-0001",
+  "artifact_type": "work_item",
+  "title": "Share path accounting and lifecycle send permissions",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-0941",
+    "REQ-QUIC-CRT-0942",
+    "REQ-QUIC-CRT-0943",
+    "REQ-QUIC-CRT-0944",
+    "REQ-QUIC-CRT-0945",
+    "REQ-QUIC-CRT-0946",
+    "REQ-QUIC-CRT-0947",
+    "REQ-QUIC-CRT-0948",
+    "REQ-QUIC-CRT-0949",
+    "REQ-QUIC-CRT-0011",
+    "REQ-QUIC-CRT-0066"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-PATH-BUDGET",
+    "SPEC-QUIC-CRT",
+    "ARC-QUIC-CRT-0051",
+    "SPEC-QUIC-CRT-EGRESS-FEEDBACK"
+  ],
+  "design_links": [
+    "ARC-QUIC-PATH-BUDGET-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-PATH-BUDGET-0001"
+  ],
+  "summary": "Share path accounting and lifecycle send permissions",
+  "planned_changes": "Share the path value's validation, budget and saturating totals with the helper. Consolidate ordinary-send permission while preserving the runtime's closing deadline and discarded state.",
+  "verification_plan": "Check both interfaces against an independent arithmetic model. Exercise the runtime's existing close, validation and anti-amplification tests. Run the permanent path benchmarks in dry mode.",
+  "out_of_scope": [
+    "Changing path selection or the amplification factor",
+    "Changing the close timer or idle expiration rules"
+  ]
+}
