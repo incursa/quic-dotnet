@@ -122,21 +122,24 @@ Use `Invoke-QuicPerformanceLane.ps1` when you want one repeatable local command
 that combines the repo's BenchmarkDotNet developer-feedback suites with the
 ProtocolLab source-reference validation path.
 
-The lanes are intentionally different from controlled infrastructure runs:
+Use `-DryRun` to preview the commands and load shape without launching a
+benchmark or installing ProtocolLab. The summaries mark the result as
+`plan-only`. A preview ignores old aggregates and baseline measurements,
+even if an earlier run used the same ID. The execution root shown in a
+preview can be a planned path. Actual ProtocolLab jobs require a runnable
+checkout. Use `-SkipProtocolLab` to run only the selected local benchmarks.
 
-- `Smoke` is a quick developer check. It runs matching BenchmarkDotNet suites
-  with `Dry` and, when the selected surface maps to ProtocolLab, runs one
-  source-reference ProtocolLab repetition with one second of warmup and one
-  second of measurement.
-- `Confidence` is report-only repeated local evidence. It runs matching
-  BenchmarkDotNet suites with `Short` and, when the selected surface maps to
-  ProtocolLab, runs nine ProtocolLab repetitions with five seconds of warmup
-  and fifteen seconds of measurement. It does not enforce thresholds.
-- Controlled runner evidence is the future hosted lane for well-known compute
-  nodes. It should consume the same lane and surface vocabulary, but it is not
-  implemented by this local wrapper.
+- `Smoke` runs matching BenchmarkDotNet suites with `Dry`. Selected
+  ProtocolLab jobs use one repetition with one second each of warmup and
+  measurement.
+- `Confidence` runs matching suites with `Short`. Selected jobs use nine
+  repetitions with five seconds of warmup and fifteen seconds of measurement.
+  Comparisons are advisory unless `-FailOnPerformanceGate` is set.
 
-Example smoke run for the current raw QUIC multiplex focus:
+Use the [rack controller](../../docs/protocol-lab/rack-lab-controller.md)
+for controlled performance evidence.
+
+To exercise the local raw QUIC multiplex workload, run the following command.
 
 ```powershell
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\perf\Invoke-QuicPerformanceLane.ps1 `

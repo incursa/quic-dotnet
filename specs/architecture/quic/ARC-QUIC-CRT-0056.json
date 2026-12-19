@@ -8,10 +8,21 @@
   "domain": "quic",
   "purpose": "Define an internal construction-time policy seam for bounded same-connection application-send turn planning while preserving the current scheduler as the allocation-free default and keeping congestion, anti-amplification, retransmission, accounting, ownership, and queue mutation authoritative in the runtime.",
   "related_artifacts": [
-    "ARC-QUIC-RFC9000-0088"
+    "ARC-QUIC-RFC9000-0088",
+    "SPEC-QUIC-CRT-TURN-DISPATCH"
   ],
   "satisfies": [
-    "RFC9000-S13-P2-S2-R01"
+    "REQ-QUIC-CRT-1032",
+    "REQ-QUIC-CRT-1033",
+    "REQ-QUIC-CRT-1034",
+    "REQ-QUIC-CRT-1035",
+    "REQ-QUIC-CRT-1036",
+    "REQ-QUIC-CRT-1037",
+    "REQ-QUIC-CRT-1038",
+    "REQ-QUIC-CRT-1039",
+    "REQ-QUIC-CRT-1040",
+    "REQ-QUIC-CRT-1041",
+    "REQ-QUIC-CRT-1042"
   ],
   "key_components": [
     "src/Incursa.Quic/QuicApplicationSendTurnPlanner.cs",
@@ -37,7 +48,8 @@
     "Alternate selection returns one validated index into a read-only rented snapshot; the authoritative queue is mutated only by sequence after successful protection and accounting.",
     "Planner state must not own payload buffers, completion sources, packet reservations, timers, or recovery-visible state.",
     "A listener planner factory must create a distinct planner instance per admitted connection.",
-    "No scheduler policy may broaden ACK lookahead or alter cancellation, disposal, stream write completion, flow control, congestion control, loss recovery, or RFC behavior."
+    "No scheduler policy may broaden ACK lookahead or alter cancellation, disposal, stream write completion, flow control, congestion control, loss recovery, or RFC behavior.",
+    "The runtime screens the budget and batch mode before dispatch. It gives the planner a temporary view of eligible entries. Selected work remains subject to queue order within its stream and the scheduler's normal fragmentation and batching limits."
   ],
   "data_and_state_considerations": "The shipped path stores one nullable reference per connection and performs a predictable null check at policy decision points. Explicit planners are per-connection objects and may retain only bounded planning metadata. Queue snapshots remain pooled and temporary. No public option, static mutable override, payload copy, per-datagram policy object, or cross-connection scheduler state is introduced.",
   "risks": [

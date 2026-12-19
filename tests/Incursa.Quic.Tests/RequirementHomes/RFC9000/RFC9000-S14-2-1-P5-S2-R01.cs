@@ -11,7 +11,7 @@ public sealed class REQ_QUIC_RFC9000_1428
     [Trait("Category", "Negative")]
     public void TryApplyProvisionalIcmpMaximumDatagramSizeReduction_DoesNotMarkThePathProvisionalWhenValidationFails()
     {
-        QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+        using var runtime = QuicS14P2P1TestSupport.CreateRuntime();
         Assert.True(runtime.ActivePath.HasValue);
         Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1_400));
 
@@ -28,7 +28,7 @@ public sealed class REQ_QUIC_RFC9000_1428
     [Trait("Category", "Edge")]
     public void TryApplyProvisionalIcmpMaximumDatagramSizeReduction_AllowsAProvisionalReductionOnTheActivePath()
     {
-        QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+        using var runtime = QuicS14P2P1TestSupport.CreateRuntime();
         Assert.True(runtime.ActivePath.HasValue);
         Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1_400));
 
@@ -48,7 +48,7 @@ public sealed class REQ_QUIC_RFC9000_1428
     [Trait("Category", "Positive")]
     public void Transition_AppliesAProvisionalReductionWhenTheRuntimeReceivesTheICMPEvent()
     {
-        QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+        using var runtime = QuicS14P2P1TestSupport.CreateRuntime();
         Assert.True(runtime.ActivePath.HasValue);
         Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1_400));
 
@@ -84,7 +84,7 @@ public sealed class REQ_QUIC_RFC9000_1428
 
         foreach (ulong reducedSize in reducedSizes)
         {
-            QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+            using var runtime = QuicS14P2P1TestSupport.CreateRuntime();
             Assert.True(runtime.ActivePath.HasValue);
             Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1_400));
 

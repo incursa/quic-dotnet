@@ -20,19 +20,27 @@
       "statement": "An accepted Application Data ACK MUST apply the STREAM ranges retained for each newly delivered packet to the corresponding send halves.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-STREAM-DELIVERY-0001"
+          "ARC-QUIC-STREAM-DELIVERY-0001",
+          "ARC-QUIC-WRITE-DELIVERY-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-STREAM-DELIVERY-0001"
+          "WI-QUIC-STREAM-DELIVERY-0001",
+          "WI-QUIC-WRITE-DELIVERY-0001"
         ],
         "verified_by": [
-          "VER-QUIC-STREAM-DELIVERY-0001"
+          "VER-QUIC-STREAM-DELIVERY-0001",
+          "VER-QUIC-WRITE-DELIVERY-0001"
         ],
         "upstream_refs": [
           "RFC 9000 Section 3.1"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0493.cs::Protected"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0493.cs::Protected",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::EmptyFinRequiresAck",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::AckOrderAndDuplicates",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::FinalDataClosesAdmissionBeforeAck",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::FinWithHoleWaitsForData",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::RepairAcknowledgesFinalRange"
         ],
         "x_specattest": {
           "project_id": "quic",
@@ -47,19 +55,24 @@
       "statement": "When FIN is acknowledged before a lower stream byte, the sender MUST keep the send half in Data Sent until the missing coverage arrives.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-STREAM-DELIVERY-0001"
+          "ARC-QUIC-STREAM-DELIVERY-0001",
+          "ARC-QUIC-WRITE-DELIVERY-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-STREAM-DELIVERY-0001"
+          "WI-QUIC-STREAM-DELIVERY-0001",
+          "WI-QUIC-WRITE-DELIVERY-0001"
         ],
         "verified_by": [
-          "VER-QUIC-STREAM-DELIVERY-0001"
+          "VER-QUIC-STREAM-DELIVERY-0001",
+          "VER-QUIC-WRITE-DELIVERY-0001"
         ],
         "upstream_refs": [
           "RFC 9000 Section 3.1"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0493.cs::Gap"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0493.cs::Gap",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::AckOrderAndDuplicates",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::FinWithHoleWaitsForData"
         ],
         "x_specattest": {
           "project_id": "quic",
@@ -74,19 +87,25 @@
       "statement": "After acknowledgment of every data byte without the separately sent FIN, the sender MUST keep the stream in Data Sent.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-STREAM-DELIVERY-0001"
+          "ARC-QUIC-STREAM-DELIVERY-0001",
+          "ARC-QUIC-WRITE-DELIVERY-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-STREAM-DELIVERY-0001"
+          "WI-QUIC-STREAM-DELIVERY-0001",
+          "WI-QUIC-WRITE-DELIVERY-0001"
         ],
         "verified_by": [
-          "VER-QUIC-STREAM-DELIVERY-0001"
+          "VER-QUIC-STREAM-DELIVERY-0001",
+          "VER-QUIC-WRITE-DELIVERY-0001"
         ],
         "upstream_refs": [
           "RFC 9000 Section 4.5"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0493.cs::SeparateFin"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0493.cs::SeparateFin",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::FinAdmissionPrecedesDelivery",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::EmptyFinRequiresAck",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::AckOrderAndDuplicates"
         ],
         "x_specattest": {
           "project_id": "quic",
@@ -101,19 +120,26 @@
       "statement": "Acknowledgment of the FIN for an empty stream MUST complete its sending half without requiring a nonempty STREAM frame.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-STREAM-DELIVERY-0001"
+          "ARC-QUIC-STREAM-DELIVERY-0001",
+          "ARC-QUIC-WRITE-DELIVERY-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-STREAM-DELIVERY-0001"
+          "WI-QUIC-STREAM-DELIVERY-0001",
+          "WI-QUIC-WRITE-DELIVERY-0001"
         ],
         "verified_by": [
-          "VER-QUIC-STREAM-DELIVERY-0001"
+          "VER-QUIC-STREAM-DELIVERY-0001",
+          "VER-QUIC-WRITE-DELIVERY-0001"
         ],
         "upstream_refs": [
           "RFC 9000 Section 3.1"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0493.cs::EmptyFin"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0493.cs::EmptyFin",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::EmptyFinRequiresAck",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::AckOrderAndDuplicates",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::FinalDataClosesAdmissionBeforeAck",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::FinWithHoleWaitsForData"
         ],
         "x_specattest": {
           "project_id": "quic",
@@ -263,19 +289,23 @@
       "statement": "A STREAM ACK MUST NOT acknowledge a RESET_STREAM transmission while the stream is in Reset Sent.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-STREAM-DELIVERY-0001"
+          "ARC-QUIC-STREAM-DELIVERY-0001",
+          "ARC-QUIC-WRITE-DELIVERY-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-STREAM-DELIVERY-0001"
+          "WI-QUIC-STREAM-DELIVERY-0001",
+          "WI-QUIC-WRITE-DELIVERY-0001"
         ],
         "verified_by": [
-          "VER-QUIC-STREAM-DELIVERY-0001"
+          "VER-QUIC-STREAM-DELIVERY-0001",
+          "VER-QUIC-WRITE-DELIVERY-0001"
         ],
         "upstream_refs": [
           "RFC 9000 Section 3.1"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0493.cs::Reset"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0493.cs::Reset",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::LocalAbortCannotDeliver"
         ],
         "x_specattest": {
           "project_id": "quic",

@@ -7771,6 +7771,7 @@ internal sealed partial class QuicConnectionRuntime
     {
         TryRemoveQueuedApplicationSendsForStream(reset.StreamId, ref effects);
         _ = sendRuntime.TrySuppressRetransmissionForStream(reset.StreamId);
+        streamRegistry.Bookkeeping.FailWriteDelivery(reset.StreamId, writeError);
         FailPendingStreamWrites(reset.StreamId, writeError);
         NotifyStreamObservers(reset.StreamId, new QuicStreamNotification(QuicStreamNotificationKind.WriteAborted, writeError));
 
@@ -7853,6 +7854,7 @@ internal sealed partial class QuicConnectionRuntime
 
     private void CompletePendingStreamOperations(Exception completionException)
     {
+        streamRegistry.Bookkeeping.FailOutstandingWriteDeliveries(completionException);
         streamRegistry.Clear();
         pendingStreamResets = null;
         CompleteInboundStreamQueue(completionException);

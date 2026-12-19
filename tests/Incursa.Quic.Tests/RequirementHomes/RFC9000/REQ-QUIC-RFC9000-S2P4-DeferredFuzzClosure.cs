@@ -81,6 +81,8 @@ public sealed class REQ_QUIC_RFC9000_S2P4_DeferredFuzzClosure
             outboundEffects.Clear();
 
             await stream.CompleteWritesAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(stream.WritesClosed.IsCompleted);
+            QuicStreamLifecycleTestSupport.AcknowledgeStreamPackets(runtime, stream);
             await stream.WritesClosed.WaitAsync(TimeSpan.FromSeconds(5));
 
             QuicConnectionSendDatagramEffect sendEffect = Assert.Single(

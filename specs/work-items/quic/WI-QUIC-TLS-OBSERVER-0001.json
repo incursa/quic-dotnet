@@ -1,0 +1,46 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-TLS-OBSERVER-0001",
+  "artifact_type": "work_item",
+  "title": "Isolate the optional TLS observer from QUIC connection reduction",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-1043",
+    "REQ-QUIC-CRT-1044",
+    "REQ-QUIC-CRT-1045",
+    "REQ-QUIC-CRT-1046",
+    "REQ-QUIC-CRT-1047",
+    "REQ-QUIC-CRT-1048",
+    "REQ-QUIC-CRT-1049",
+    "REQ-QUIC-CRT-1050",
+    "REQ-QUIC-CRT-1051",
+    "REQ-QUIC-CRT-1052",
+    "REQ-QUIC-CRT-1053",
+    "REQ-QUIC-CRT-1054",
+    "REQ-QUIC-CRT-1055",
+    "REQ-QUIC-CRT-1056",
+    "REQ-QUIC-CRT-1057",
+    "REQ-QUIC-CRT-1058"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-TLS-OBSERVER",
+    "SPEC-QUIC-CRT",
+    "VER-QUIC-CONNECTION-OWNER-0001"
+  ],
+  "design_links": [
+    "ARC-QUIC-TLS-OBSERVER-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-TLS-OBSERVER-0001"
+  ],
+  "summary": "Isolate the optional TLS observer from QUIC connection reduction",
+  "planned_changes": "Replace the direct callback in TLS update handling with private, per-connection staging. Commit at the manual, dedicated and shared driver boundaries, before exposing the transition to unrelated host code. Release unclaimed entries during shutdown.",
+  "verification_plan": "Drive owner progress with bounded gates and empty TLS notifications. Run ordering, capacity, stale and duplicate publication checks on synthetic integers. Verify no additional observation data is present in transport effects.",
+  "out_of_scope": [
+    "TLS material generation or export",
+    "Changing TLS policy or the consumer API",
+    "Network performance measurements"
+  ]
+}

@@ -8273,7 +8273,7 @@
         "positive": "required",
         "negative": "required",
         "edge": "optional",
-        "fuzz": "deferred"
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
@@ -8289,7 +8289,9 @@
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0851.cs::RuntimeAcceptsACoalescedServerFlightDuringHandshake",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0851.cs::PacketLengthParsing_DoesNotAcceptAnIncompleteTrailingCoalescedPacket",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P4-R01.cs::ReceiveDatagram_RoutesBasedOnTheFirstPacketEvenWhenTheTrailingPacketTargetsAnotherConnection",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P5-S1-R01.cs::RuntimeProcessesTheTrailingHandshakePacketAfterTheLeadingInitialPacket"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P5-S1-R01.cs::RuntimeProcessesTheTrailingHandshakePacketAfterTheLeadingInitialPacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P4-R01.cs::Fuzz_ReceiveDatagram_RoutesCoalescedDatagramsByTheFirstPacketOnly",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P5-S1-R01.cs::Fuzz_TryGetPacketLength_WalksEachPacketInCoalescedDatagramsSeparately"
         ],
         "upstream_refs": [
           "RFC 9000 section 14 RFC9000-S14-B1-P1-S1",
@@ -8325,7 +8327,12 @@
         "upstream_refs": [
           "RFC 9000 section 14 RFC9000-S14-B2-P2-S2",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-14"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-P2-S2-R-0001",
+          "requirement_version": 2
+        }
       }
     },
     {
@@ -8443,7 +8450,12 @@
         "upstream_refs": [
           "RFC9000-S14P3-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N3-P2-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -12375,23 +12387,33 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-PATH-FEEDBACK-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-PATH-FEEDBACK-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-PATH-FEEDBACK-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P2-S1-R01.cs::Transition_AcceptsAValidatedReductionAtTheRfcMinimumBoundary",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P2-S1-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_IgnoresClaimsBelowTheMinimum",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P2-S1-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_AcceptsAClaimExactlyAtTheRfcMinimum"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P2-S1-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_AcceptsAClaimExactlyAtTheRfcMinimum",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::SizeBounds",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::RepeatedReport"
         ],
         "upstream_refs": [
           "RFC 9000 14.2.1 RFC9000-S14P2P1-B2-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N2-N1-P2-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -12406,22 +12428,36 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-PATH-FEEDBACK-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-PATH-FEEDBACK-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-PATH-FEEDBACK-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P4-S1-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_ValidatesQuotedPacketBeforeReducingTheActivePath",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P4-S1-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_RejectsMismatchedQuotedPackets"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P4-S1-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_RejectsMismatchedQuotedPackets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ShortHeaderBoundaries",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::DestinationChanges",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ProtectedApplicationPacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ProtectedFlags",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::LongHeaderKind",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ValidQuotedHeader"
         ],
         "upstream_refs": [
           "RFC 9000 14.2.1 RFC9000-S14P2P1-B4-P4-S1",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N2-N1-P4-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -12436,23 +12472,35 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-PATH-FEEDBACK-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-PATH-FEEDBACK-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-PATH-FEEDBACK-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P4-S4-R01.cs::Transition_AppliesTheReductionForAWellFormedQuotedPacket",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P4-S4-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_IgnoresMalformedQuotedPackets",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P4-S4-R01.cs::Transition_IgnoresMalformedQuotedPackets"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P4-S4-R01.cs::Transition_IgnoresMalformedQuotedPackets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::InvalidFeedbackDuringDiscovery",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::RepeatedReport",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ActivationBoundary",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::DiagnosticDisposition"
         ],
         "upstream_refs": [
           "RFC 9000 14.2.1 RFC9000-S14P2P1-B4-P4-S4",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N2-N1-P4-S4-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -12467,23 +12515,35 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-PATH-FEEDBACK-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-PATH-FEEDBACK-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-PATH-FEEDBACK-0001"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P5-S2-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_DoesNotMarkThePathProvisionalWhenValidationFails",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P5-S2-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_AllowsAProvisionalReductionOnTheActivePath",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P5-S2-R01.cs::Transition_AppliesAProvisionalReductionWhenTheRuntimeReceivesTheICMPEvent"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P5-S2-R01.cs::Transition_AppliesAProvisionalReductionWhenTheRuntimeReceivesTheICMPEvent",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ValidQuotedHeader",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::SizeBounds",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ProtectedApplicationPacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ValidFeedbackDuringDiscovery"
         ],
         "upstream_refs": [
           "RFC 9000 14.2.1 RFC9000-S14P2P1-B5-P5-S2",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2.1"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N2-N1-P5-S2-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -20598,37 +20658,44 @@
     },
     {
       "id": "REQ-QUIC-RFC9000-S14-0002",
-      "title": "The datagram size includes one or more QUIC packet headers and protected payloads, but not the UDP or IP headers",
-      "statement": "The datagram size includes MUST one or more QUIC packet headers and protected payloads, but not the UDP or IP headers.",
+      "title": "Count complete QUIC packets at the UDP boundary",
+      "statement": "The datagram size calculation MUST count all QUIC headers and protected payloads in one UDP payload, excluding the UDP and IP headers.",
       "coverage": {
         "positive": "required",
         "negative": "required",
         "edge": "required",
-        "fuzz": "deferred"
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-DATAGRAM-SIZE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-DATAGRAM-SIZE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-DATAGRAM-SIZE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §14 RFC9000-S14-B2-P1-S3",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-14"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P5-S1-R01.cs::TryParseLongHeader_IndividuallyExposesEveryPacketInACoalescedDatagram"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P5-S1-R01.cs::TryParseLongHeader_IndividuallyExposesEveryPacketInACoalescedDatagram",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0010.cs::CoalescingDoesNotBypassTheReceiveLimit",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S12-2-P5-S1-R01.cs::Fuzz_TryGetPacketLength_WalksEachPacketInCoalescedDatagramsSeparately",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-0851.cs::PacketLengthParsing_DoesNotAcceptAnIncompleteTrailingCoalescedPacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0010.cs::ChangedRouteLimitTakesEffectWithoutClosing"
         ]
       }
     },
     {
       "id": "REQ-QUIC-RFC9000-S14-0003",
-      "title": "Define maximum datagram size as the largest UDP payload across a path",
-      "statement": "The maximum datagram size MUST be defined as the largest size of UDP payload that can be sent across a network path using a single UDP datagram.",
+      "title": "Express the path ceiling in UDP payload bytes",
+      "statement": "The implementation MUST represent a path's maximum datagram size as the largest UDP payload it considers deliverable in one datagram on that path.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -20637,42 +20704,50 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-DATAGRAM-SIZE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-DATAGRAM-SIZE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-DATAGRAM-SIZE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §14 RFC9000-S14-B3-P2-S1",
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-14"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P2-0002.cs::ConstructorAndUpdate_TrackTheCurrentMaximumDatagramSize"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P2-0002.cs::ConstructorAndUpdate_TrackTheCurrentMaximumDatagramSize",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P2-0002.cs::Constructor_RejectsZeroMaximumDatagramSizes",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P2-0002.cs::Constructor_AllowsTheRFCMinimumMaximumDatagramSize"
         ]
       }
     },
     {
       "id": "REQ-QUIC-RFC9000-S14-0005",
-      "title": "Use PMTUD or DPLPMTUD to discover larger datagram sizes",
-      "statement": "Any maximum datagram size larger than 1200 bytes MUST be discovered using Path Maximum Transmission Unit Discovery (PMTUD) or Datagram Packetization Layer PMTU Discovery (DPLPMTUD).",
+      "title": "Discover a path ceiling above the minimum",
+      "statement": "An endpoint MAY use PMTUD or DPLPMTUD to discover a path ceiling above 1200 UDP payload bytes.",
       "coverage": {
         "positive": "required",
         "negative": "required",
         "edge": "required",
-        "fuzz": "deferred"
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-DATAGRAM-SIZE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-DATAGRAM-SIZE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-DATAGRAM-SIZE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §14 RFC9000-S14-B5-P4-S1",
@@ -20681,38 +20756,46 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S1-R01.cs::CanSend_DeterminesWhetherThePathSupportsADesiredDatagramSize",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S1-R01.cs::CanSend_RejectsADesiredMaximumDatagramSizeAboveTheInitialEstimate",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S1-R01.cs::CanSend_UsesTheRfcMinimumAsTheBoundaryForOrdinaryPackets"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S1-R01.cs::CanSend_UsesTheRfcMinimumAsTheBoundaryForOrdinaryPackets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P3-0001.cs::AcknowledgedPathMtuProbe_RaisesTheActivePathOrdinaryCeiling",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S1-R01.cs::Fuzz_CanSend_TracksTheDiscoveredMaximumDatagramSize",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P3-0001.cs::TryRegisterProbeLost_TracksLossWithoutRaisingTheMaximumPacketSize"
         ]
       }
     },
     {
       "id": "REQ-QUIC-RFC9000-S14-0006",
-      "title": "Avoid exceeding the max_udp_payload_size once known",
-      "statement": "A sender MUST avoid exceeding the max_udp_payload_size transport parameter limit once the value is known.",
+      "title": "Bound outgoing datagrams by the known peer limit",
+      "statement": "Once the peer advertises max_udp_payload_size, the sender MUST keep outgoing UDP payloads, including discovery probes, within that limit.",
       "coverage": {
         "positive": "required",
         "negative": "required",
         "edge": "required",
-        "fuzz": "deferred"
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-DATAGRAM-SIZE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-DATAGRAM-SIZE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-DATAGRAM-SIZE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §14 RFC9000-S14-B6-P5-S2",
-          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14"
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-18.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S1-R01.cs::CanSend_DeterminesWhetherThePathSupportsADesiredDatagramSize",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S1-R01.cs::CanSend_RejectsADesiredMaximumDatagramSizeAboveTheInitialEstimate",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S1-R01.cs::CanSend_UsesTheRfcMinimumAsTheBoundaryForOrdinaryPackets"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0006.cs::ProbeRespectsPeerCeiling",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0006.cs::OrdinaryDataFitsPeerCeiling",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0960.cs::RaiseDeadlineBoundaries",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P3-0001.cs::GetPathMtuProbeSize_UsesAddressFamilySafeEthernetPayloads"
         ]
       }
     },
@@ -20754,8 +20837,8 @@
     },
     {
       "id": "REQ-QUIC-RFC9000-S14-0009",
-      "title": "Treat received datagram size as unauthenticated",
-      "statement": "If an endpoint receives a datagram of a certain size, it MUST NOT assume that the sender sent the datagram at the same size.",
+      "title": "Keep observed datagram sizes separate from path capacity",
+      "statement": "A receiver MUST NOT use the unauthenticated length of a received datagram as proof of its original size or of the capacity of the return path.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -20764,13 +20847,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-DATAGRAM-SIZE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-DATAGRAM-SIZE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-DATAGRAM-SIZE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §14 RFC9000-S14-B8-P7-S3",
@@ -20791,7 +20877,7 @@
         "positive": "required",
         "negative": "required",
         "edge": "required",
-        "fuzz": "deferred"
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
@@ -20810,14 +20896,20 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P1-S1-R01.cs::TryFormatVersion1InitialDatagramPadding_WritesPaddingFramesUpToTheRFCMinimum",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P1-S1-R01.cs::TryFormatVersion1InitialDatagramPadding_RejectsNegativePayloadLengths",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P1-S1-R01.cs::TryFormatVersion1InitialDatagramPadding_AllowsZeroPaddingAtTheMinimumPayloadSize"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P1-S1-R01.cs::TryFormatVersion1InitialDatagramPadding_AllowsZeroPaddingAtTheMinimumPayloadSize",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P1-S1-R01.cs::TryFormatVersion1InitialDatagramPaddingFuzz_WritesExactlyEnoughPaddingToReachTheMinimumPayloadSize"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N1-P1-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
       "id": "REQ-QUIC-RFC9000-S14P1-0002",
-      "title": "Initial packets can even be coalesced with invalid packets, which a receiver will discard",
-      "statement": "Initial packets can even MUST be coalesced with invalid packets, which a receiver will discard.",
+      "title": "Keep a complete Initial separate from an invalid trailing packet",
+      "statement": "A receiver MUST preserve a valid, independently delimited Initial packet when a later coalesced packet is invalid.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -20826,17 +20918,21 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-DATAGRAM-SIZE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-DATAGRAM-SIZE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-DATAGRAM-SIZE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §14.1 RFC9000-S14.1-B2-P1-S2",
-          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.1"
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-12.2"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P1-0002.cs::TryParseLongHeader_AllowsAValidInitialPacketToBeCoalescedWithAnInvalidTrailingPacket",
@@ -20853,7 +20949,7 @@
         "positive": "required",
         "negative": "required",
         "edge": "required",
-        "fuzz": "deferred"
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
@@ -20871,37 +20967,49 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P1-S3-R01.cs::TryFormatVersion1InitialDatagramPadding_AllowsZeroPaddingAtTheMinimumPayloadSize",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P1-S3-R01.cs::TryFormatVersion1InitialDatagramPadding_RejectsNegativePayloadLengths"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P1-S3-R01.cs::TryFormatVersion1InitialDatagramPadding_RejectsNegativePayloadLengths",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P1-S3-R01.cs::Fuzz_TryFormatVersion1InitialDatagramPadding_ExpandsInitialPayloadsToTheMinimumDatagramSize",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P1-S3-R01.cs::TryFormatVersion1InitialDatagramPadding_WritesRepeatedPaddingFrames"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N1-P1-S3-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
       "id": "REQ-QUIC-RFC9000-S14P1-0004",
-      "title": "Sending UDP datagrams of this size ensures that the network path supports a reasonable Path Maximum Transmission Unit (PMTU), in both directions",
-      "statement": "Sending UDP datagrams of MUST this size ensures that the network path supports a reasonable Path Maximum Transmission Unit (PMTU), in both directions.",
+      "title": "Exercise the minimum path size within the validation budget",
+      "statement": "The sender MUST expand a datagram containing PATH_CHALLENGE to at least 1200 bytes when the anti-amplification limit permits the expansion.",
       "coverage": {
         "positive": "required",
         "negative": "optional",
         "edge": "optional",
-        "fuzz": "not_applicable"
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-DATAGRAM-SIZE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-DATAGRAM-SIZE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-DATAGRAM-SIZE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §14.1 RFC9000-S14.1-B3-P2-S1",
-          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.1"
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-8.2.1"
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P1-0004.cs::TryFormatPathValidationDatagramPadding_ExpandsTheProbePayloadWhenBudgetPermits",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P1-0004.cs::TryFormatPathValidationDatagramPadding_RejectsExpansionWhenAmplificationBudgetIsTooSmall"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P1-0004.cs::TryFormatPathValidationDatagramPadding_RejectsExpansionWhenAmplificationBudgetIsTooSmall",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P1-0004.cs::Fuzz_PathValidationDatagramPaddingHonorsDatagramSizeAndBudgetBoundaries"
         ]
       }
     },
@@ -20932,7 +21040,12 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P3-S1-R01.cs::TryBuildProtectedInitialPacket_AllowsAnOversizedDatagramWhenThePayloadGrowsPastTheRFCMinimum",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P3-S1-R01.cs::TryBuildProtectedInitialPacket_RejectsEmptyCryptoPayloads"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N1-P3-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -20963,13 +21076,18 @@
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P4-S1-R01.cs::ReceiveDatagram_DiscardsUndersizedInitialDatagramsEvenWhenTheyMatchARegisteredRoute",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P4-S1-R01.cs::ReceiveDatagram_RoutesSubMinimumHandshakeDatagrams",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P4-S1-R01.cs::ReceiveDatagram_AllowsInitialDatagramsAtTheMinimumSize"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N1-P4-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
       "id": "RFC9000-S14-1-P4-S2-R01",
       "title": "Allow servers to close on undersized Initial packets",
-      "statement": "A server MAY also immediately close the connection by sending a CONNECTION_CLOSE frame with an error code of PROTOCOL_VIOLATION.",
+      "statement": "On receiving an Initial in a UDP payload shorter than 1200 bytes, a server MAY immediately send CONNECTION_CLOSE with PROTOCOL_VIOLATION.",
       "coverage": {
         "positive": "optional",
         "negative": "required",
@@ -20994,7 +21112,12 @@
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P4-S2-R01.cs::ListenerHostClosesUndersizedInitialDatagramsWithProtocolViolation",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P4-S1-R01.cs::ReceiveDatagram_DiscardsUndersizedInitialDatagramsEvenWhenTheyMatchARegisteredRoute",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-1-P4-S1-R01.cs::ReceiveDatagram_AllowsInitialDatagramsAtTheMinimumSize"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N1-P4-S2-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -21005,7 +21128,7 @@
         "positive": "required",
         "negative": "required",
         "edge": "required",
-        "fuzz": "deferred"
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
@@ -21024,14 +21147,20 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S21P1P1P1-0002.cs::CanSend_TracksTheThreeTimesAmplificationCapUntilValidation",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S21P1P1P1-0002.cs::CanSend_RejectsBytesBeyondTheThreeTimesCapBeforeValidation",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S21P1P1P1-0002.cs::CanSend_AllowsUnlimitedBudgetAfterAddressValidation"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S21P1P1P1-0002.cs::CanSend_AllowsUnlimitedBudgetAfterAddressValidation",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S21P1P1P1-0002.cs::CanSendFuzz_EnforcesThreeTimesReceivedPayloadUntilTheAddressIsValidated"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N1-P5-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
       "id": "REQ-QUIC-RFC9000-S14P2-0001",
-      "title": "The UDP payload includes one or more QUIC packet headers and protected payloads",
-      "statement": "The UDP payload includes MUST one or more QUIC packet headers and protected payloads.",
+      "title": "Compose the UDP payload from complete QUIC packets",
+      "statement": "The packet builder MUST include each QUIC header and its protected payload together in the UDP payload.",
       "coverage": {
         "positive": "required",
         "negative": "optional",
@@ -21040,13 +21169,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-DATAGRAM-SIZE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-DATAGRAM-SIZE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-DATAGRAM-SIZE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §14.2 RFC9000-S14.2-B2-P1-S2",
@@ -21060,23 +21192,26 @@
     },
     {
       "id": "REQ-QUIC-RFC9000-S14P2-0002",
-      "title": "The largest UDP payload an endpoint sends at any given time is referred to as the endpoint's maximum datagram size",
-      "statement": "The largest UDP payload MUST an endpoint sends at any given time is referred to as the endpoint's maximum datagram size.",
+      "title": "Use the current ceiling for ordinary traffic",
+      "statement": "The sender MUST apply the current path's UDP payload ceiling to ordinary datagrams before transmission.",
       "coverage": {
         "positive": "required",
         "negative": "required",
         "edge": "required",
-        "fuzz": "deferred"
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-DATAGRAM-SIZE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-DATAGRAM-SIZE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-DATAGRAM-SIZE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §14.2 RFC9000-S14.2-B2-P1-S4",
@@ -21085,7 +21220,9 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P2-0002.cs::ConstructorAndUpdate_TrackTheCurrentMaximumDatagramSize",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P2-0002.cs::Constructor_RejectsZeroMaximumDatagramSizes",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P2-0002.cs::Constructor_AllowsTheRFCMinimumMaximumDatagramSize"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P2-0002.cs::Constructor_AllowsTheRFCMinimumMaximumDatagramSize",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0006.cs::OrdinaryDataFitsPeerCeiling",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S1-R01.cs::Fuzz_CanSend_TracksTheDiscoveredMaximumDatagramSize"
         ]
       }
     },
@@ -21097,7 +21234,7 @@
         "positive": "required",
         "negative": "required",
         "edge": "required",
-        "fuzz": "deferred"
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
@@ -21117,19 +21254,28 @@
           "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.2"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S1-R01.cs::CanSend_DeterminesWhetherThePathSupportsADesiredDatagramSize"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S1-R01.cs::CanSend_DeterminesWhetherThePathSupportsADesiredDatagramSize",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S1-R01.cs::Fuzz_CanSend_TracksTheDiscoveredMaximumDatagramSize",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S1-R01.cs::CanSend_RejectsADesiredMaximumDatagramSizeAboveTheInitialEstimate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S1-R01.cs::CanSend_UsesTheRfcMinimumAsTheBoundaryForOrdinaryPackets",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P3-0001.cs::AcknowledgedPathMtuProbe_RaisesTheActivePathOrdinaryCeiling"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N2-P2-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
       "id": "RFC9000-S14-2-P2-S2-R01",
       "title": "Do not exceed the smallest allowed maximum datagram size without PMTU discovery",
-      "statement": "In the absence of these mechanisms, QUIC endpoints SHOULD NOT send datagrams larger than the smallest allowed maximum datagram size.",
+      "statement": "Without PMTUD or DPLPMTUD, an endpoint SHOULD NOT send UDP datagrams larger than 1200 payload bytes.",
       "coverage": {
         "positive": "required",
         "negative": "required",
         "edge": "required",
-        "fuzz": "deferred"
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
@@ -21148,14 +21294,22 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S2-R01.cs::TryGetVersion1InitialDatagramPaddingLength_ComputesPaddingToTheMinimum",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S2-R01.cs::TryGetVersion1InitialDatagramPaddingLength_RejectsNegativePayloadLengths",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S2-R01.cs::TryGetVersion1InitialDatagramPaddingLength_AllowsPayloadsAtTheRFCMinimum"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S2-R01.cs::TryGetVersion1InitialDatagramPaddingLength_AllowsPayloadsAtTheRFCMinimum",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S2-R01.cs::Fuzz_TryGetVersion1InitialDatagramPaddingLength_PadsOnlyPayloadsBelowTheSmallestAllowedMaximumDatagramSize",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S1-R01.cs::CanSend_RejectsADesiredMaximumDatagramSizeAboveTheInitialEstimate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P2-S1-R01.cs::CanSend_UsesTheRfcMinimumAsTheBoundaryForOrdinaryPackets"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N2-P2-S2-R-0001",
+          "requirement_version": 2
+        }
       }
     },
     {
       "id": "REQ-QUIC-RFC9000-S14P2-0005",
-      "title": "Both DPLPMTUD and PMTUD send datagrams that are larger than the current maximum datagram size, referred to as PMTU probes",
-      "statement": "Both DPLPMTUD and PMTUD MUST send datagrams that are larger than the current maximum datagram size, referred to as PMTU probes.",
+      "title": "Distinguish upward probes from ordinary datagrams",
+      "statement": "An upward PMTU probe MUST target a UDP payload size greater than the current path ceiling.",
       "coverage": {
         "positive": "required",
         "negative": "required",
@@ -21165,15 +21319,18 @@
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
-          "ARC-QUIC-RFC9000-0004"
+          "ARC-QUIC-RFC9000-0004",
+          "ARC-QUIC-DATAGRAM-SIZE-0001"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
-          "WI-QUIC-RFC9000-0004"
+          "WI-QUIC-RFC9000-0004",
+          "WI-QUIC-DATAGRAM-SIZE-0001"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
-          "VER-QUIC-RFC9000-0004"
+          "VER-QUIC-RFC9000-0004",
+          "VER-QUIC-DATAGRAM-SIZE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §14.2 RFC9000-S14.2-B4-P3-S1",
@@ -21215,8 +21372,15 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P2-0006.cs::TryFormatPathValidationDatagramPadding_ExpandsAPathChallengeDatagramToTheRfcMinimum",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P2-0006.cs::TryFormatPathValidationDatagramPadding_RejectsNegativePayloadLengths",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P2-0006.cs::TryFormatPathValidationDatagramPadding_AllowsAnAlreadyExpandedDatagram"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P2-0006.cs::TryFormatPathValidationDatagramPadding_AllowsAnAlreadyExpandedDatagram",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P2-0006.cs::WriteAsync_ProducesOrdinaryPacketsThatFitWithinTheActivePathMaximumDatagramSize",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0006.cs::OrdinaryDataFitsPeerCeiling"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N2-P3-S2-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -21268,7 +21432,7 @@
         "positive": "required",
         "negative": "required",
         "edge": "required",
-        "fuzz": "deferred"
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
@@ -21290,8 +21454,14 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P5-S2-R01.cs::CreateInitialMaximumDatagramSizeState_UsesTheRfcMinimumAndProjectsToTheActivePath",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P5-S2-R01.cs::Constructor_RejectsZeroMaximumDatagramSizes",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P5-S2-R01.cs::PathRecordsCarryMaximumDatagramSizeStateAcrossCopies"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P5-S2-R01.cs::PathRecordsCarryMaximumDatagramSizeStateAcrossCopies",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P5-S2-R01.cs::Fuzz_PathRecordsMaintainIndependentMaximumDatagramSizesPerAddressPair"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N2-P5-S2-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -21302,7 +21472,7 @@
         "positive": "optional",
         "negative": "required",
         "edge": "required",
-        "fuzz": "deferred"
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
@@ -21322,14 +21492,20 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P6-S1-R01.cs::TrySetActivePathMaximumDatagramSize_LeavesOrdinaryPacketsEnabledAtAConservativeEstimateJustAboveTheRfcMinimum",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P6-S1-R01.cs::TrySetActivePathMaximumDatagramSize_ProjectsAConservativeEstimateOntoTheSendRuntime",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P6-S1-R01.cs::TrySetActivePathMaximumDatagramSize_RejectsZeroMaximumDatagramSize"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P6-S1-R01.cs::TrySetActivePathMaximumDatagramSize_RejectsZeroMaximumDatagramSize",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-P6-S1-R01.cs::Fuzz_TrySetActivePathMaximumDatagramSize_AcceptsConservativeEstimatesAtAndAboveTheRfcMinimum"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N2-P6-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
       "id": "RFC9000-S14-2-1-P4-S2-R01",
       "title": "Use the quoted packet to associate ICMP messages with a connection",
-      "statement": "This validation SHOULD use the quoted packet supplied in the payload of an ICMP message to associate the message with a corresponding transport connection.",
+      "statement": "A QUIC endpoint validating ICMP feedback SHOULD associate the report with its connection using the quoted outgoing packet.",
       "coverage": {
         "positive": "required",
         "negative": "optional",
@@ -21338,13 +21514,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-PATH-FEEDBACK-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-PATH-FEEDBACK-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-PATH-FEEDBACK-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §14.2.1 RFC9000-S14.2.1-B5-P4-S2",
@@ -21352,8 +21531,18 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P4-S2-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_UsesTheQuotedPacketToMatchTheCurrentConnection",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P4-S2-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_IgnoresQuotedPacketsThatBelongToDifferentConnections"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P4-S2-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_IgnoresQuotedPacketsThatBelongToDifferentConnections",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ShortHeaderBoundaries",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::DestinationChanges",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ProtectedApplicationPacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::LongHeaderIds",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ValidQuotedHeader"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N2-N1-P4-S2-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -21368,13 +21557,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-PATH-FEEDBACK-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-PATH-FEEDBACK-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-PATH-FEEDBACK-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §14.2.1 RFC9000-S14.2.1-B5-P4-S3",
@@ -21382,8 +21574,20 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P4-S3-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_AcceptsQuotedPacketsThatMatchTheActivePathAddressAndPort",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P4-S3-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_RequiresTheQuotedPacketToMatchTheActivePathAddressAndPort"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P4-S3-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_RequiresTheQuotedPacketToMatchTheActivePathAddressAndPort",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::EndpointMismatch",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ValidQuotedHeader",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::NoActivePath",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::IncompleteIdentity",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::MissingConnectionId",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ShortHeaderBoundaries",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::LongHeaderIds"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N2-N1-P4-S3-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
@@ -21398,13 +21602,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-PATH-FEEDBACK-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-PATH-FEEDBACK-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-PATH-FEEDBACK-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §14.2.1 RFC9000-S14.2.1-B6-P5-S1",
@@ -21412,14 +21619,23 @@
         ],
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P5-S1-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_AllowsAValidatedReductionWithoutAnyIncrease",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P5-S1-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_DoesNotIncreaseTheMaximumDatagramSize"
-        ]
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-2-1-P5-S1-R01.cs::TryApplyProvisionalIcmpMaximumDatagramSizeReduction_DoesNotIncreaseTheMaximumDatagramSize",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::SizeBounds",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::RepeatedReport",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::InvalidFeedbackDuringDiscovery",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ActivationBoundary"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N2-N1-P5-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
       "id": "REQ-QUIC-RFC9000-S14P3-0001",
-      "title": "DPLPMTUD [DPLPMTUD] relies on tracking loss or acknowledgment of QUIC packets that are carried in PMTU probes",
-      "statement": "DPLPMTUD [DPLPMTUD] relies on tracking loss or acknowledgment of QUIC packets that MUST be carried in PMTU probes.",
+      "title": "Use acknowledgment or loss to resolve a PMTU probe",
+      "statement": "The path discovery state MUST resolve a tracked probe from the acknowledgment or loss of the corresponding QUIC packet.",
       "coverage": {
         "positive": "required",
         "negative": "optional",
@@ -21430,17 +21646,20 @@
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
           "ARC-QUIC-RFC9000-0006",
-          "ARC-QUIC-RFC9000-0092"
+          "ARC-QUIC-RFC9000-0092",
+          "ARC-QUIC-DATAGRAM-SIZE-0001"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
           "WI-QUIC-RFC9000-0006",
-          "WI-QUIC-RFC9000-0092"
+          "WI-QUIC-RFC9000-0092",
+          "WI-QUIC-DATAGRAM-SIZE-0001"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
           "VER-QUIC-RFC9000-0006",
-          "VER-QUIC-RFC9000-0092"
+          "VER-QUIC-RFC9000-0092",
+          "VER-QUIC-DATAGRAM-SIZE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §14.3 RFC9000-S14.3-B2-P1-S1",
@@ -21449,35 +21668,39 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P3-0001.cs::TryRegisterProbeAcknowledged_RaisesTheDplpmtudMaximumPacketSize",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P3-0001.cs::TryRegisterProbeLost_TracksLossWithoutRaisingTheMaximumPacketSize",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P3-0001.cs::TryRegisterProbeAcknowledged_IgnoresUntrackedPacketNumbers"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P3-0001.cs::TryRegisterProbeAcknowledged_IgnoresUntrackedPacketNumbers",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P3-0001.cs::AcknowledgedPathMtuProbe_RaisesTheActivePathOrdinaryCeiling"
         ]
       }
     },
     {
       "id": "REQ-QUIC-RFC9000-S14P3-0002",
-      "title": "PMTU probes for DPLPMTUD that use the PADDING frame implement \"Probing using padding data\", as defined in Section 4",
-      "statement": "PMTU probes for DPLPMTUD MUST that use the PADDING frame implement \"Probing using padding data\", as defined in Section 4.1 of [DPLPMTUD].",
+      "title": "Include padding in the discovery probe size",
+      "statement": "A sender using padding for discovery MUST account for packet overhead when computing the padding needed to reach the target UDP payload size.",
       "coverage": {
         "positive": "required",
         "negative": "optional",
         "edge": "optional",
-        "fuzz": "deferred"
+        "fuzz": "required"
       },
       "trace": {
         "satisfied_by": [
           "ARC-QUIC-RFC9000-0001",
           "ARC-QUIC-RFC9000-0006",
-          "ARC-QUIC-RFC9000-0092"
+          "ARC-QUIC-RFC9000-0092",
+          "ARC-QUIC-DATAGRAM-SIZE-0001"
         ],
         "implemented_by": [
           "WI-QUIC-RFC9000-0001",
           "WI-QUIC-RFC9000-0006",
-          "WI-QUIC-RFC9000-0092"
+          "WI-QUIC-RFC9000-0092",
+          "WI-QUIC-DATAGRAM-SIZE-0001"
         ],
         "verified_by": [
           "VER-QUIC-RFC9000-0001",
           "VER-QUIC-RFC9000-0006",
-          "VER-QUIC-RFC9000-0092"
+          "VER-QUIC-RFC9000-0092",
+          "VER-QUIC-DATAGRAM-SIZE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §14.3 RFC9000-S14.3-B2-P1-S2",
@@ -21486,7 +21709,8 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P3-0002.cs::TryTrackPaddingProbe_ComputesPaddingDataForTheTargetProbeSize",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P3-0002.cs::TryTrackPaddingProbe_RejectsPurePaddingWithoutAckElicitingPayload",
-          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P3-0002.cs::TryTrackPaddingProbe_RejectsTargetsThatLeaveNoPaddingData"
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P3-0002.cs::TryTrackPaddingProbe_RejectsTargetsThatLeaveNoPaddingData",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14P3-0002.cs::TryTrackPaddingProbe_FuzzComputesPaddingForProbeSizesWithAckElicitingPayloads"
         ]
       }
     },
@@ -21525,13 +21749,18 @@
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-3-P3-S1-R01.cs::ProbeOutcomeOnOneAddressPairDoesNotMatchAnotherAddressPair",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-3-P3-S1-R01.cs::TryTrackProbe_RejectsProbeSizesThatDoNotExceedTheCurrentPathMaximumPacketSize",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-3-P3-S1-R01.cs::FuzzProbeOutcomesRemainIsolatedPerAddressPair"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N3-P3-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {
       "id": "REQ-QUIC-RFC9000-S14P4-0001",
-      "title": "Make PMTU probes ack-eliciting",
-      "statement": "PMTU probes MUST be ack-eliciting packets.",
+      "title": "Request acknowledgment of discovery probes",
+      "statement": "A QUIC sender MUST make each PMTU probe ack-eliciting.",
       "coverage": {
         "positive": "required",
         "negative": "optional",
@@ -21540,13 +21769,16 @@
       },
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-RFC9000-0001"
+          "ARC-QUIC-RFC9000-0001",
+          "ARC-QUIC-DATAGRAM-SIZE-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-RFC9000-0001"
+          "WI-QUIC-RFC9000-0001",
+          "WI-QUIC-DATAGRAM-SIZE-0001"
         ],
         "verified_by": [
-          "VER-QUIC-RFC9000-0001"
+          "VER-QUIC-RFC9000-0001",
+          "VER-QUIC-DATAGRAM-SIZE-0001"
         ],
         "upstream_refs": [
           "RFC 9000 §14.4 RFC9000-S14.4-B2-P1-S1",
@@ -21586,7 +21818,167 @@
         "x_test_refs": [
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S14-4-P2-S2-R01.cs::TryRegisterLoss_IgnoresProbePacketLossForCongestionControl",
           "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/RFC9000-S9-4-P5-S1-R01.cs::NonProbePacketLossStillReducesCongestionAtTheSameBoundary"
-        ]
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N4-P2-S2-R-0001",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-RFC9000-S14-0010",
+      "title": "Keep the connection on a received size mismatch",
+      "statement": "An endpoint MUST NOT terminate a connection solely because an incoming datagram violates a size constraint, subject to the specific server Initial rule in Section 14.1.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "required",
+        "fuzz": "required"
+      },
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DATAGRAM-SIZE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DATAGRAM-SIZE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DATAGRAM-SIZE-0001"
+        ],
+        "upstream_refs": [
+          "RFC9000:section-14-8",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0010.cs::OversizeDatagramKeepsRoute",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0010.cs::MixedSizesKeepConnection",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0010.cs::CoalescingDoesNotBypassTheReceiveLimit",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0010.cs::ChangedRouteLimitTakesEffectWithoutClosing"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-P8-S4-R-0001",
+          "requirement_version": 2
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-RFC9000-S14-0011",
+      "title": "Permit discard of a datagram outside a receive limit",
+      "statement": "An endpoint MAY discard a received datagram that violates an applicable size constraint.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "required",
+        "fuzz": "required"
+      },
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DATAGRAM-SIZE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DATAGRAM-SIZE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DATAGRAM-SIZE-0001"
+        ],
+        "upstream_refs": [
+          "RFC9000:section-14-8",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0010.cs::OversizeDatagramKeepsRoute",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0010.cs::MixedSizesKeepConnection",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0010.cs::CoalescingDoesNotBypassTheReceiveLimit",
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0010.cs::ChangedRouteLimitTakesEffectWithoutClosing"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-P8-S4-R-0002",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-RFC9000-S14P3P2-0001",
+      "title": "Do not arm a DPLPMTUD confirmation timer in SEARCH_COMPLETE",
+      "statement": "After confirming a path ceiling and entering SEARCH_COMPLETE, a QUIC sender MUST NOT run a DPLPMTUD confirmation timer.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "required",
+        "fuzz": "required"
+      },
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-DATAGRAM-SIZE-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-DATAGRAM-SIZE-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-DATAGRAM-SIZE-0001"
+        ],
+        "upstream_refs": [
+          "RFC9000:section-14.3.2-1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3.2"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/RFC9000/REQ-QUIC-RFC9000-S14-0010.cs::ConfirmedPathNeedsNoConfirmationTimer",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0960.cs::LocalRejectionStartsRaiseInterval",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0960.cs::RaiseDeadlineBoundaries",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0960.cs::ControlAndDuplicateAcksDoNotStartSearch"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N3-N2-P1-S1-R-0001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-RFC9000-S14P3P3-0001",
+      "title": "Validate Packet Too Big information before use",
+      "statement": "An endpoint using DPLPMTUD MUST validate a Packet Too Big report against the transport connection before using the reported size.",
+      "coverage": {
+        "positive": "required",
+        "negative": "required",
+        "edge": "required",
+        "fuzz": "required"
+      },
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-PATH-FEEDBACK-0001"
+        ],
+        "upstream_refs": [
+          "RFC9000:section-14.3.3-1",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-14.3.3"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ProtectedApplicationPacket",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ShortHeaderBoundaries",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::EndpointMismatch",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::InvalidFeedbackDuringDiscovery",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ValidQuotedHeader",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::NoActivePath",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::DestinationChanges",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::ProtectedFlags",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::FixedBitPolicy",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::LongHeaderKind",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1018.cs::IncompleteIdentity"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-RFC9000-S14-N3-N3-P1-S1-R-0001",
+          "requirement_version": 1
+        }
       }
     },
     {

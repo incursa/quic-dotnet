@@ -4,6 +4,7 @@
 using System.Collections.Immutable;
 using System.Threading;
 using System.Threading.Tasks.Sources;
+using static Incursa.Quic.QuicStreamSignals;
 
 namespace Incursa.Quic;
 
@@ -30,12 +31,11 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
     private readonly QuicStreamType type;
     private readonly bool canRead;
     private readonly bool canWrite;
+    private readonly QuicStreamWriteDelivery? writeDelivery;
     private TaskCompletionSource<object?>? readsClosed;
-    private TaskCompletionSource<object?>? writesClosed;
     private TaskCompletionSource<object?>? writeAborted;
-    private static readonly object GracefulClosure = new();
     private object? readClosure;
-    private object? writeClosure;
+    private int writeEnded;
     private TaskCompletionSource<object?>? readGateSignal;
     private TerminalReadCompletionSource? terminalReadCompletionSource;
 
@@ -44,7 +44,7 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
     private ImmutableList<TaskCompletionSource>? writeGateSignal;
     private readonly long? runtimeObserverId;
     private Exception? ReadTerminalException => Volatile.Read(ref readClosure) as Exception;
-    private Exception? WriteTerminalException => Volatile.Read(ref writeClosure) as Exception;
+    private Exception? WriteTerminalException => writeDelivery?.Error;
     private Exception? peerStopException;
     private int disposed;
 
@@ -200,9 +200,13 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
             CompleteReadsClosed();
         }
 
-        if (!canWrite || snapshot.SendState is QuicStreamSendState.DataSent or QuicStreamSendState.DataRecvd or QuicStreamSendState.ResetSent or QuicStreamSendState.ResetRecvd)
+        if (canWrite)
         {
-            CompleteWritesClosed();
+            writeDelivery = bookkeeping.AttachWriteDelivery(streamId);
+            if (snapshot.SendState is QuicStreamSendState.DataSent or QuicStreamSendState.DataRecvd or QuicStreamSendState.ResetSent or QuicStreamSendState.ResetRecvd)
+            {
+                EndWriteAdmission();
+            }
         }
 
         if (runtime is not null)
@@ -294,14 +298,24 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
 
     private bool IsReadsClosed => Volatile.Read(ref readClosure) is not null;
 
-    private bool IsWritesClosed => Volatile.Read(ref writeClosure) is not null;
+    private bool IsWriteAdmissionClosed => Volatile.Read(ref writeEnded) != 0 || writeDelivery is not { IsCompleted: false };
+
+    private void EndWriteAdmission() => Volatile.Write(ref writeEnded, 1);
 
     /// <summary>
     /// Gets a task that completes when the read side is closed.
     /// </summary>
     public Task ReadsClosed => GetReadsClosedTask();
 
-    public Task WritesClosed => GetWritesClosedTask();
+    /// <summary>
+    /// Gets a task that completes when the peer acknowledges all stream data and the FIN,
+    /// or faults if delivery ends early. A stream without a write side returns a completed task.
+    /// </summary>
+    /// <remarks>
+    /// Await this task before closing the connection if the final bytes must reach the peer.
+    /// Acknowledgment confirms transport receipt. The peer application may still be reading the data.
+    /// </remarks>
+    public Task WritesClosed => writeDelivery?.Completion ?? Task.CompletedTask;
 
     public override bool CanRead => Volatile.Read(ref disposed) == 0 && canRead && !IsReadsClosed;
 
@@ -309,7 +323,7 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
 
     public override bool CanTimeout => false;
 
-    public override bool CanWrite => Volatile.Read(ref disposed) == 0 && canWrite && !IsWritesClosed;
+    public override bool CanWrite => Volatile.Read(ref disposed) == 0 && canWrite && !IsWriteAdmissionClosed;
 
     public override long Length => throw new NotSupportedException();
 
@@ -500,7 +514,7 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
                 runtime.AbortStreamReadsAsync(streamId, checked((ulong)errorCode)).GetAwaiter().GetResult();
             }
 
-            if (!IsWritesClosed)
+            if (!IsWriteAdmissionClosed)
             {
                 runtime.AbortStreamWritesAsync(streamId, checked((ulong)errorCode)).GetAwaiter().GetResult();
             }
@@ -539,7 +553,7 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
             throw new InvalidOperationException("This stream does not have a writable side.");
         }
 
-        if (IsWritesClosed)
+        if (IsWriteAdmissionClosed)
         {
             return;
         }
@@ -553,7 +567,7 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
     }
 
     /// <summary>
-    /// Completes the writable side of the stream without closing the readable side.
+    /// Submits FIN without closing the readable side. Await <see cref="WritesClosed"/> for peer acknowledgment.
     /// </summary>
     public ValueTask CompleteWritesAsync(CancellationToken cancellationToken = default)
     {
@@ -564,7 +578,7 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
             throw new InvalidOperationException("This stream does not have a writable side.");
         }
 
-        if (IsWritesClosed)
+        if (IsWriteAdmissionClosed)
         {
             return ValueTask.CompletedTask;
         }
@@ -609,7 +623,7 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
 
             if (state is not (QuicStreamSendState.Ready or QuicStreamSendState.Send))
             {
-                CompleteWritesClosed();
+                EndWriteAdmission();
                 ReleaseWriteGate();
                 return ValueTask.CompletedTask;
             }
@@ -621,7 +635,7 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
             }
 
             completeTask.GetAwaiter().GetResult();
-            CompleteWritesClosed();
+            EndWriteAdmission();
             currentRuntime.TryQueueStreamCapacityRelease(streamId);
             ReleaseWriteGate();
             return ValueTask.CompletedTask;
@@ -638,7 +652,7 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
         try
         {
             await completeTask.ConfigureAwait(false);
-            CompleteWritesClosed();
+            EndWriteAdmission();
             runtime!.TryQueueStreamCapacityRelease(streamId);
         }
         finally
@@ -696,14 +710,15 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
                     {
                         if (await runtime.TryCompleteStreamWritesAsync(streamId).ConfigureAwait(false))
                         {
-                            CompleteWritesClosed();
+                            EndWriteAdmission();
                             runtime.TryQueueStreamCapacityRelease(streamId);
                         }
                     }
                 }
-                catch
+                catch (Exception error)
                 {
-                    // Disposal is best-effort cleanup for this narrow slice.
+                    // Disposal still releases the facade. Keep a failed FIN visible to delivery observers.
+                    writeDelivery?.Complete(error);
                 }
                 finally
                 {
@@ -730,7 +745,11 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
             }
 
             CompleteReadsClosed();
-            CompleteWritesClosed();
+            if (runtime is null)
+            {
+                writeDelivery?.Complete();
+            }
+
             terminalReadCompletionSource?.TryComplete();
             SignalReaders();
             base.Dispose(disposing: true);
@@ -1059,7 +1078,7 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
             }
 
             writeTask.GetAwaiter().GetResult();
-            CompleteWritesClosed();
+            EndWriteAdmission();
             currentRuntime.TryQueueStreamCapacityRelease(streamId);
             ReleaseWriteGate();
             return ValueTask.CompletedTask;
@@ -1078,7 +1097,7 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
         try
         {
             await writeTask.ConfigureAwait(false);
-            CompleteWritesClosed();
+            EndWriteAdmission();
             currentRuntime.TryQueueStreamCapacityRelease(streamId);
         }
         finally
@@ -1198,7 +1217,7 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
         {
             if (completed)
             {
-                CompleteWritesClosed();
+                EndWriteAdmission();
                 runtime!.TryQueueStreamCapacityRelease(streamId);
             }
         }
@@ -1307,7 +1326,7 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
                 Volatile.Read(ref writeAborted)?.TrySetException(peerStopException!);
                 break;
             case QuicStreamNotificationKind.WriteAborted:
-                CompleteWritesClosed(notification.Exception!);
+                writeDelivery?.Complete(notification.Exception!);
                 Volatile.Read(ref writeAborted)?.TrySetException(notification.Exception!);
                 runtime?.TryQueueStreamCapacityRelease(streamId);
                 break;
@@ -1319,10 +1338,7 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
                     SignalReaders();
                 }
 
-                if (canWrite && !IsWritesClosed)
-                {
-                    CompleteWritesClosed(notification.Exception!);
-                }
+                writeDelivery?.Complete(notification.Exception!);
 
                 if (writeAborted is TaskCompletionSource<object?> writeAbortedCompletion
                     && !writeAbortedCompletion.Task.IsCompleted)
@@ -1367,65 +1383,10 @@ public sealed class QuicStream : Stream, IQuicStreamNotificationObserver
         return true;
     }
 
-    private static TaskCompletionSource<object?> GetOrCreateSignal(ref TaskCompletionSource<object?>? slot)
-    {
-        var current = Volatile.Read(ref slot);
-        if (current is not null)
-        {
-            return current;
-        }
-
-        TaskCompletionSource<object?> created = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        return Interlocked.CompareExchange(ref slot, created, null) ?? created;
-    }
-
     private Task GetReadsClosedTask() => ObserveClosure(ref readClosure, ref readsClosed);
-    private Task GetWritesClosedTask() => ObserveClosure(ref writeClosure, ref writesClosed);
 
     private void CompleteReadsClosed(Exception? exception = null)
         => PublishClosure(ref readClosure, ref readsClosed, exception);
-
-    private void CompleteWritesClosed(Exception? exception = null)
-        => PublishClosure(ref writeClosure, ref writesClosed, exception);
-
-    private static Task ObserveClosure(ref object? outcome, ref TaskCompletionSource<object?>? slot)
-    {
-        if (Volatile.Read(ref outcome) is { } completed)
-        {
-            return completed is Exception error ? Task.FromException(error) : Task.CompletedTask;
-        }
-
-        var signal = GetOrCreateSignal(ref slot);
-        if (Volatile.Read(ref outcome) is { } published)
-        {
-            SetClosure(signal, published);
-        }
-
-        return signal.Task;
-    }
-
-    private static void PublishClosure(
-        ref object? outcome, ref TaskCompletionSource<object?>? slot, Exception? error)
-    {
-        object result = error ?? GracefulClosure;
-        object published = Interlocked.CompareExchange(ref outcome, result, null) ?? result;
-        if (Volatile.Read(ref slot) is { } signal)
-        {
-            SetClosure(signal, published);
-        }
-    }
-
-    private static void SetClosure(TaskCompletionSource<object?> signal, object published)
-    {
-        if (published is Exception error)
-        {
-            signal.TrySetException(error);
-        }
-        else
-        {
-            signal.TrySetResult(null);
-        }
-    }
 
     private static void ValidateErrorCode(long errorCode)
     {

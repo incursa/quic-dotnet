@@ -4,7 +4,7 @@
 namespace Incursa.Quic.Tests;
 
 /// <workbench-requirements generated="true" source="manual">
-///   <workbench-requirement requirementId="REQ-QUIC-RFC9000-S14P2-0005">Both DPLPMTUD and PMTUD MUST send datagrams that are larger than the current maximum datagram size, referred to as PMTU probes.</workbench-requirement>
+///   <workbench-requirement requirementId="REQ-QUIC-RFC9000-S14P2-0005">An upward PMTU probe MUST target a UDP payload size greater than the current path ceiling.</workbench-requirement>
 /// </workbench-requirements>
 [Requirement("REQ-QUIC-RFC9000-S14P2-0005")]
 public sealed class REQ_QUIC_RFC9000_S14P2_0005

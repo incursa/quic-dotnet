@@ -32,7 +32,8 @@
           "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicStream.cs"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0889.cs::Readers"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0889.cs::Readers",
+          "tests/Incursa.Quic.Tests/QuicStreamReadLifecycleTests.cs::ReadAsync_OneByteSatisfiesOneOfTwoWaitingReads"
         ],
         "x_specattest": {
           "project_id": "quic",
@@ -263,19 +264,25 @@
       "statement": "Concurrent and later subscribers to ReadsClosed or WritesClosed MUST observe the first terminal outcome for that direction even if cleanup or a second notification follows.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-STREAM-WAITERS-0001"
+          "ARC-QUIC-STREAM-WAITERS-0001",
+          "ARC-QUIC-WRITE-DELIVERY-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-STREAM-WAITERS-0001"
+          "WI-QUIC-STREAM-WAITERS-0001",
+          "WI-QUIC-WRITE-DELIVERY-0001"
         ],
         "verified_by": [
-          "VER-QUIC-STREAM-WAITERS-0001"
+          "VER-QUIC-STREAM-WAITERS-0001",
+          "VER-QUIC-WRITE-DELIVERY-0001"
         ],
         "upstream_refs": [
           "https://github.com/incursa/quic-dotnet/blob/ffd4574c6b1f0b66472830f4bf8410b8ed58dde8/src/Incursa.Quic/QuicStream.cs"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0889.cs::Closure"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0889.cs::Closure",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::DeliveryWinsBeforeClose",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::ConcurrentDeliveryObservers",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::LocalAbortCannotDeliver"
         ],
         "x_specattest": {
           "project_id": "quic",

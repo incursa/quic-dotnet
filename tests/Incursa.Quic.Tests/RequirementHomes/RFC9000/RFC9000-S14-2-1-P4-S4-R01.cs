@@ -11,7 +11,7 @@ public sealed class REQ_QUIC_RFC9000_1426
     [Trait("Category", "Positive")]
     public void Transition_AppliesTheReductionForAWellFormedQuotedPacket()
     {
-        QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+        using var runtime = QuicS14P2P1TestSupport.CreateRuntime();
         Assert.True(runtime.ActivePath.HasValue);
         Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1_400));
 
@@ -36,7 +36,7 @@ public sealed class REQ_QUIC_RFC9000_1426
     [Trait("Category", "Negative")]
     public void TryApplyProvisionalIcmpMaximumDatagramSizeReduction_IgnoresMalformedQuotedPackets()
     {
-        QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+        using var runtime = QuicS14P2P1TestSupport.CreateRuntime();
         Assert.True(runtime.ActivePath.HasValue);
         Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1_400));
 
@@ -54,7 +54,7 @@ public sealed class REQ_QUIC_RFC9000_1426
     [Trait("Category", "Negative")]
     public void Transition_IgnoresMalformedQuotedPackets()
     {
-        QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+        using var runtime = QuicS14P2P1TestSupport.CreateRuntime();
         Assert.True(runtime.ActivePath.HasValue);
         Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1_400));
 
@@ -80,7 +80,7 @@ public sealed class REQ_QUIC_RFC9000_1426
     {
         foreach (byte[] malformedQuotedPacket in CreateMalformedQuotedPackets())
         {
-            QuicConnectionRuntime runtime = QuicS13ApplicationSendDelayTestSupport.CreateFinishedClientRuntimeWithValidatedActivePath();
+            using var runtime = QuicS14P2P1TestSupport.CreateRuntime();
             Assert.True(runtime.ActivePath.HasValue);
             Assert.True(runtime.TrySetActivePathMaximumDatagramSize(1_400));
 

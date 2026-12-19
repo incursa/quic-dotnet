@@ -1,0 +1,54 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-TLS-OBSERVER-0001",
+  "artifact_type": "verification",
+  "title": "Isolate the optional TLS observer from QUIC connection reduction",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-1043",
+    "REQ-QUIC-CRT-1044",
+    "REQ-QUIC-CRT-1045",
+    "REQ-QUIC-CRT-1046",
+    "REQ-QUIC-CRT-1047",
+    "REQ-QUIC-CRT-1048",
+    "REQ-QUIC-CRT-1049",
+    "REQ-QUIC-CRT-1050",
+    "REQ-QUIC-CRT-1051",
+    "REQ-QUIC-CRT-1052",
+    "REQ-QUIC-CRT-1053",
+    "REQ-QUIC-CRT-1054",
+    "REQ-QUIC-CRT-1055",
+    "REQ-QUIC-CRT-1056",
+    "REQ-QUIC-CRT-1057",
+    "REQ-QUIC-CRT-1058"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-TLS-OBSERVER",
+    "ARC-QUIC-TLS-OBSERVER-0001",
+    "WI-QUIC-TLS-OBSERVER-0001",
+    "SPEC-QUIC-CRT",
+    "VER-QUIC-CONNECTION-OWNER-0001"
+  ],
+  "scope": "Handoff of existing, explicitly configured internal TLS observations to a single per-connection callback after a manual, dedicated or shared transition. Cover admission, association with a committed sequence, failure, privacy, bounded retention and cleanup. Use synthetic notifications. No new data collection, change to TLS processing, log format, file creation or public API.",
+  "verification_method": "Drive owner progress with bounded gates and empty TLS notifications. Run ordering, capacity, stale and duplicate publication checks on synthetic integers. Verify no additional observation data is present in transport effects.",
+  "procedure": [
+    "Compare a disabled runtime with a configured runtime. Reduce an empty observation and inspect its effects before dispatch.",
+    "Block one observer and prove a manual transition returns, a dedicated reader consumes a successor and another connection on the shard progresses.",
+    "Vary insertion, publication, duplicate turns, capacity and consumer timing. Inject an exception and verify continued delivery.",
+    "Stop with both active and waiting work. Check retained counts, late input and release of the blocked observer in cleanup."
+  ],
+  "expected_result": "Receipt of optional diagnostics cannot suspend protocol progress. The active observer runs in order and independently from the connection reader. No stale turn or cleared entry triggers a new call.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs",
+    "src/Incursa.Quic/QuicDeferredObserver.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.Observers.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.cs",
+    "src/Incursa.Quic/QuicConnectionRuntimeShard.cs",
+    "docs/testing/connection-owner-map.md",
+    "benchmarks/QuicObserverBenchmarks.cs"
+  ],
+  "status_summary": "Six regressions exposed observer failures or stalled drivers before isolation. Thirteen focused tests verify disabled and terminal inputs, callback failure, manual, dedicated and shared progress, ordered publication, overflow, shutdown and 256 generated turns. The observer and shard benchmark suites exercised 14 dry cases. The inputs are empty updates and synthetic values. These checks make no throughput claim."
+}

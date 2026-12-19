@@ -4,7 +4,7 @@
 namespace Incursa.Quic.Tests;
 
 /// <workbench-requirements generated="true" source="workbench quality sync">
-///   <workbench-requirement requirementId="REQ-QUIC-RFC9000-S14P2-0002">The largest UDP payload an endpoint sends at any given time is referred to as the endpoint's maximum datagram size.</workbench-requirement>
+///   <workbench-requirement requirementId="REQ-QUIC-RFC9000-S14P2-0002">The sender MUST apply the current path's UDP payload ceiling to ordinary datagrams before transmission.</workbench-requirement>
 /// </workbench-requirements>
 [Requirement("REQ-QUIC-RFC9000-S14P2-0002")]
 public sealed class REQ_QUIC_RFC9000_S14P2_0002

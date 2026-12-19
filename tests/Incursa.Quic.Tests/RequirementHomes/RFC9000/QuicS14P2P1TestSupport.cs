@@ -5,6 +5,11 @@ namespace Incursa.Quic.Tests;
 
 internal static class QuicS14P2P1TestSupport
 {
+    internal static readonly QuicConnectionPathIdentity Path = new("203.0.113.11", "198.51.100.20", 443, 12345);
+
+    internal static QuicConnectionRuntime CreateRuntime(IQuicDiagnosticsSink? diagnostics = null)
+        => QuicPathMigrationRecoveryTestSupport.CreateRuntimeWithConfirmedHandshakeAndActivePath(Path, diagnostics);
+
     internal static byte[] BuildQuotedInitialPacket(
         QuicConnectionRuntime runtime,
         byte[]? destinationConnectionId = null,

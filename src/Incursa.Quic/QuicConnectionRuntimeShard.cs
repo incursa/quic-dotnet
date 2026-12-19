@@ -836,6 +836,7 @@ internal sealed class QuicConnectionRuntimeShard : IAsyncDisposable, IDisposable
             }
 
             transitionCompleted = true;
+            runtime.PublishTlsObservations(result.Sequence);
             effectCount = result.EffectCount;
             transitionObserver?.Invoke(workItem.Handle, result);
             runtime.ApplyPendingHostedTimerUpdates(workItem.Handle, deadlineScheduler);

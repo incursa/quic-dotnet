@@ -1110,18 +1110,26 @@ internal sealed partial class QuicConnectionRuntime
         QuicConnectionPathIdentity pathIdentity,
         ReadOnlyMemory<byte> quotedPacket,
         ulong maximumDatagramSizeBytes,
-        long? nowTicks = null)
+        long? nowTicks = null,
+        long? observedAtTicks = null)
     {
-        if (activePath is null
-            || !EqualityComparer<QuicConnectionPathIdentity>.Default.Equals(activePath.Value.Identity, pathIdentity)
+        if (activePath is not QuicConnectionActivePathRecord current
+            || current.Identity != pathIdentity
+            || observedAtTicks < current.ActivatedAtTicks
             || maximumDatagramSizeBytes < QuicConnectionPathMaximumDatagramSizeState.MinimumAllowedMaximumDatagramSizeBytes
-            || maximumDatagramSizeBytes >= activePath.Value.MaximumDatagramSizeState.MaximumDatagramSizeBytes
-            || !TryValidateIcmpQuotedPacket(quotedPacket))
+            || maximumDatagramSizeBytes >= current.MaximumDatagramSizeState.MaximumDatagramSizeBytes
+            || !QuicPathFeedback.HasEndpoints(pathIdentity)
+            || !QuicPathFeedback.MatchesQuote(
+                quotedPacket.Span,
+                CurrentPeerDestinationConnectionId.Span,
+                handshakeFlowCoordinator.SourceConnectionId.Span,
+                versionProfile.SelectedVersion,
+                PeerSupportsGreasedQuicBit))
         {
             return false;
         }
 
-        ApplyPathSizeReduction(activePath.Value, maximumDatagramSizeBytes, nowTicks ?? lastTransitionTicks, allowRediscovery: false);
+        ApplyPathSizeReduction(current, maximumDatagramSizeBytes, nowTicks ?? lastTransitionTicks, allowRediscovery: false);
         return true;
     }
 
@@ -1217,7 +1225,8 @@ internal sealed partial class QuicConnectionRuntime
             icmpMaximumDatagramSizeReductionEvent.PathIdentity,
             icmpMaximumDatagramSizeReductionEvent.QuotedPacket,
             icmpMaximumDatagramSizeReductionEvent.MaximumDatagramSizeBytes,
-            nowTicks);
+            nowTicks,
+            icmpMaximumDatagramSizeReductionEvent.ObservedAtTicks);
         if (accepted)
         {
             AppendLifecycleTimerEffects(ref effects);
@@ -1239,38 +1248,6 @@ internal sealed partial class QuicConnectionRuntime
         }
 
         return accepted;
-    }
-
-    private bool TryValidateIcmpQuotedPacket(ReadOnlyMemory<byte> quotedPacket)
-    {
-        if (quotedPacket.IsEmpty)
-        {
-            return false;
-        }
-
-        if (QuicPacketParser.TryParseLongHeader(quotedPacket.Span, out QuicLongHeaderPacket longHeader))
-        {
-            if (longHeader.IsVersionNegotiation)
-            {
-                return false;
-            }
-
-            if (!CurrentPeerDestinationConnectionId.Span.SequenceEqual(longHeader.DestinationConnectionId))
-            {
-                return false;
-            }
-
-            ReadOnlySpan<byte> sourceConnectionId = handshakeFlowCoordinator.SourceConnectionId.Span;
-            if (!sourceConnectionId.IsEmpty
-                && !sourceConnectionId.SequenceEqual(longHeader.SourceConnectionId))
-            {
-                return false;
-            }
-
-            return true;
-        }
-
-        return QuicPacketParser.TryParseShortHeader(quotedPacket.Span, out _);
     }
 
     private bool TryPromoteValidatedCandidatePath(long nowTicks, ref QuicConnectionEffectAccumulator effects)

@@ -15,13 +15,20 @@
     "SPEC-QUIC-RFC9001",
     "SPEC-QUIC-RFC9002",
     "WI-QUIC-CRT-0043",
-    "VER-QUIC-CRT-0043"
+    "VER-QUIC-CRT-0043",
+    "SPEC-QUIC-INT-WORK-CATALOG"
   ],
   "satisfies": [
-    "REQ-QUIC-API-0001",
-    "REQ-QUIC-API-0011",
-    "REQ-QUIC-INT-0003",
-    "REQ-QUIC-INT-0010"
+    "REQ-QUIC-INT-0047",
+    "REQ-QUIC-INT-0048",
+    "REQ-QUIC-INT-0049",
+    "REQ-QUIC-INT-0050",
+    "REQ-QUIC-INT-0051",
+    "REQ-QUIC-INT-0052",
+    "REQ-QUIC-INT-0053",
+    "REQ-QUIC-INT-0054",
+    "REQ-QUIC-INT-0055",
+    "REQ-QUIC-INT-0056"
   ],
   "key_components": [
     "prompts/mission.md",
@@ -46,7 +53,8 @@
     "The current repo checkout is clean on `main`, but the last stopped worker lane still exists on its isolated worktree and branch and is not treated as merged progress.",
     "Canonical requirement files and the gap ledger remain the owners of normative scope; generated backlog batches are advisory only.",
     "Program C work can proceed only when it does not widen public or interop support claims ahead of Program A or Program B runtime and proof.",
-    "Trace-metadata reconciliation remains a follow-through lane after semantic merges, not a substitute frontier."
+    "Trace-metadata reconciliation remains a follow-through lane after semantic merges, not a substitute frontier.",
+    "The work catalog classifies entries in declared order using the supplied progress record and triage input. Recommending an entry neither changes the record nor starts work."
   ],
   "open_questions": [
     "Should the isolated stopped backlog branch be harvested for any small reusable edits, or should it remain parked until a later explicit cleanup decision?",

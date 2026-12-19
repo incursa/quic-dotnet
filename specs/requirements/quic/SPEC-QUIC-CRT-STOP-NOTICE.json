@@ -101,19 +101,25 @@
       "statement": "A peer stop received after delivery MUST NOT change a successful WritesClosed outcome.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-STOP-NOTICE-0001"
+          "ARC-QUIC-STOP-NOTICE-0001",
+          "ARC-QUIC-WRITE-DELIVERY-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-STOP-NOTICE-0001"
+          "WI-QUIC-STOP-NOTICE-0001",
+          "WI-QUIC-WRITE-DELIVERY-0001"
         ],
         "verified_by": [
-          "VER-QUIC-STOP-NOTICE-0001"
+          "VER-QUIC-STOP-NOTICE-0001",
+          "VER-QUIC-WRITE-DELIVERY-0001"
         ],
         "upstream_refs": [
           "REQ-QUIC-RFC9000-S2P4-0008"
         ],
         "x_test_refs": [
-          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0539.cs::WritesClosed"
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0539.cs::WritesClosed",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::DeliveryWinsBeforeClose",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::ConcurrentDeliveryObservers",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::LocalAbortCannotDeliver"
         ],
         "x_specattest": {
           "project_id": "quic",

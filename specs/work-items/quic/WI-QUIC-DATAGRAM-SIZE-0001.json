@@ -1,0 +1,45 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-DATAGRAM-SIZE-0001",
+  "artifact_type": "work_item",
+  "title": "Preserve QUIC datagram size boundaries and probe authority",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-RFC9000-S14-0002",
+    "REQ-QUIC-RFC9000-S14-0003",
+    "REQ-QUIC-RFC9000-S14-0005",
+    "REQ-QUIC-RFC9000-S14-0006",
+    "REQ-QUIC-RFC9000-S14-0009",
+    "REQ-QUIC-RFC9000-S14P1-0002",
+    "REQ-QUIC-RFC9000-S14P1-0004",
+    "REQ-QUIC-RFC9000-S14P2-0001",
+    "REQ-QUIC-RFC9000-S14P2-0002",
+    "REQ-QUIC-RFC9000-S14P2-0005",
+    "REQ-QUIC-RFC9000-S14P3-0001",
+    "REQ-QUIC-RFC9000-S14P3-0002",
+    "REQ-QUIC-RFC9000-S14P4-0001",
+    "REQ-QUIC-RFC9000-S14-0010",
+    "REQ-QUIC-RFC9000-S14-0011",
+    "REQ-QUIC-RFC9000-S14P3P2-0001"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT-PATH-RAISE",
+    "SPEC-QUIC-CRT-PATH-FEEDBACK"
+  ],
+  "design_links": [
+    "ARC-QUIC-DATAGRAM-SIZE-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-DATAGRAM-SIZE-0001"
+  ],
+  "summary": "Preserve QUIC datagram size boundaries and probe authority",
+  "planned_changes": "Reconcile the transport definitions with section 14 and their source references. Retain the existing packet and probe owners. Verify that received size cannot silently become a send limit, and that local policy does not become a stronger RFC obligation.",
+  "verification_plan": "Observe ingress disposition, the live route, timer deadlines and actual datagram lengths. Run the section 14 proof homes with generated lengths, amplification budgets and peer limits.",
+  "out_of_scope": [
+    "Raw ICMP collection",
+    "A network performance comparison"
+  ]
+}

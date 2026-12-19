@@ -117,6 +117,8 @@ function Resolve-ProtocolLabExecutionRoot {
 
         [string] $RequestedExecutionRoot,
 
+        [switch] $Preview,
+
         [Parameter(Mandatory = $true)]
         [string] $BasePath
     )
@@ -153,6 +155,11 @@ function Resolve-ProtocolLabExecutionRoot {
             (Test-Path -LiteralPath $solutionPath -PathType Leaf)) {
             return $resolvedCandidate
         }
+    }
+
+    if ($Preview) {
+        # Preserve the intended command when there is no local execution checkout.
+        return $candidates[0]
     }
 
     throw "ProtocolLab benchmark execution root was not found. Checked: $($checked -join ', '). Expected scripts\benchmarking\Invoke-ProtocolLabBenchmarkSet.ps1 and Incursa.ProtocolLab.sln. Keep public contracts in -ProtocolLabRoot and pass -ProtocolLabExecutionRoot for the runnable internal checkout."
@@ -566,7 +573,9 @@ function New-PerformanceGateResult {
 
         [double] $LatencyIncreaseThresholdPercent,
 
-        [bool] $ExplicitFailOnPerformanceGate
+        [bool] $ExplicitFailOnPerformanceGate,
+
+        [switch] $Preview
     )
 
     $thresholds = [ordered]@{
@@ -592,6 +601,19 @@ function New-PerformanceGateResult {
     $unavailableReasons = New-Object System.Collections.Generic.List[string]
     $comparisons = New-Object System.Collections.Generic.List[object]
     $extremeRegressions = New-Object System.Collections.Generic.List[object]
+
+    if ($Preview) {
+        return [ordered]@{
+            enabled = $true
+            status = "dry-run"
+            reportOnly = $true
+            baselineAggregatePath = $resolvedBaselineAggregatePath
+            thresholds = $thresholds
+            unavailableReasons = @("A preview produces no measurements.")
+            comparisons = @()
+            extremeRegressions = @()
+        }
+    }
 
     if (-not (Test-Path -LiteralPath $resolvedBaselineAggregatePath -PathType Leaf)) {
         $unavailableReasons.Add("Baseline aggregate was not found: $resolvedBaselineAggregatePath") | Out-Null
@@ -852,18 +874,12 @@ function Add-ProtocolLabAggregateSummary {
 }
 
 function Get-ProtocolLabAggregateHealth {
-    param(
-        [string] $AggregatePath,
-
-        [bool] $IsDryRun
-    )
+    param([string] $AggregatePath)
 
     $reasons = New-Object System.Collections.Generic.List[string]
 
     if (-not (Test-Path -LiteralPath $AggregatePath -PathType Leaf)) {
-        if (-not $IsDryRun) {
-            $reasons.Add("missing aggregate results: $AggregatePath") | Out-Null
-        }
+        $reasons.Add("missing aggregate results: $AggregatePath") | Out-Null
 
         return [pscustomobject]@{
             HasFailures = $reasons.Count -gt 0
@@ -936,8 +952,14 @@ $benchmarkJob = if ($Lane -eq "Smoke") { "Dry" } else { "Short" }
 $durationSeconds = if ($Lane -eq "Smoke") { 1 } else { 15 }
 $warmupSeconds = if ($Lane -eq "Smoke") { 1 } else { 5 }
 $repetitions = if ($Lane -eq "Smoke") { 1 } else { 9 }
-$resolvedProtocolLabRoot = Resolve-FullPath -Path $ProtocolLabRoot -BasePath $repoRoot
-$resolvedProtocolLabExecutionRoot = Resolve-ProtocolLabExecutionRoot -ContractRoot $resolvedProtocolLabRoot -RequestedExecutionRoot $ProtocolLabExecutionRoot -BasePath $repoRoot
+$shouldRunProtocolLab = -not $SkipProtocolLab -and $protocolLabJobs.Count -gt 0
+$resolvedProtocolLabRoot = $null
+$resolvedProtocolLabExecutionRoot = $null
+if ($shouldRunProtocolLab) {
+    $resolvedProtocolLabRoot = Resolve-FullPath -Path $ProtocolLabRoot -BasePath $repoRoot
+    $resolvedProtocolLabExecutionRoot = Resolve-ProtocolLabExecutionRoot -ContractRoot $resolvedProtocolLabRoot `
+        -RequestedExecutionRoot $ProtocolLabExecutionRoot -BasePath $repoRoot -Preview:$DryRun
+}
 $commands = New-Object System.Collections.Generic.List[object]
 $protocolLabRunRecords = New-Object System.Collections.Generic.List[object]
 
@@ -969,7 +991,6 @@ Write-Host "Run root: $runRoot" -ForegroundColor Yellow
 
 $laneStatus = "passed"
 $failureMessage = $null
-$shouldRunProtocolLab = -not $SkipProtocolLab -and $protocolLabJobs.Count -gt 0
 $effectiveFailOnProtocolLabError = if ($PSBoundParameters.ContainsKey("FailOnProtocolLabError")) { [bool]$FailOnProtocolLabError } else { $Surface -ne "CoreProtocolLab" }
 
 try {
@@ -1016,7 +1037,7 @@ if ($shouldRunProtocolLab) {
     $protocolLabScript = Join-Path $repoRoot "scripts\perf\Invoke-ProtocolLabLocalQuicBenchmark.ps1"
     $protocolLabBenchmarkScript = Join-Path $resolvedProtocolLabExecutionRoot "scripts\benchmarking\Invoke-ProtocolLabBenchmarkSet.ps1"
 
-    if (-not (Test-Path -LiteralPath $protocolLabBenchmarkScript -PathType Leaf)) {
+    if (-not $DryRun -and -not (Test-Path -LiteralPath $protocolLabBenchmarkScript -PathType Leaf)) {
         throw "ProtocolLab benchmark set script was not found in execution root: $protocolLabBenchmarkScript"
     }
 
@@ -1105,9 +1126,9 @@ catch {
 }
 
 $protocolLabHealthReasons = New-Object System.Collections.Generic.List[string]
-if ($shouldRunProtocolLab) {
+if ($shouldRunProtocolLab -and -not $DryRun) {
     foreach ($record in $protocolLabRunRecords) {
-        $health = Get-ProtocolLabAggregateHealth -AggregatePath $record.AggregatePath -IsDryRun:$DryRun
+        $health = Get-ProtocolLabAggregateHealth -AggregatePath $record.AggregatePath
         if ($health.HasFailures) {
             foreach ($reason in @($health.Reasons)) {
                 $protocolLabHealthReasons.Add("$($record.Job.Name): $reason") | Out-Null
@@ -1128,7 +1149,8 @@ if ($shouldRunProtocolLab) {
         $aggregateClaimLevel = $null
         $aggregatePublishabilityPolicy = $null
 
-        if (Test-Path -LiteralPath $record.AggregatePath -PathType Leaf) {
+        $hasAggregate = -not $DryRun -and (Test-Path -LiteralPath $record.AggregatePath -PathType Leaf)
+        if ($hasAggregate) {
             $aggregateDocument = Get-Content -LiteralPath $record.AggregatePath -Raw | ConvertFrom-Json
             $aggregateTotals = $aggregateDocument.totals
             $aggregateClaimLevel = Get-ObjectPropertyValue -Object $aggregateDocument -Name "claimLevel"
@@ -1150,7 +1172,7 @@ if ($shouldRunProtocolLab) {
             runRoot = $record.RunRoot
             aggregatePath = $record.AggregatePath
             summaryPath = $record.SummaryPath
-            aggregatePresent = [bool](Test-Path -LiteralPath $record.AggregatePath -PathType Leaf)
+            aggregatePresent = $hasAggregate
             totals = $aggregateTotals
             claimLevel = $aggregateClaimLevel
             publishabilityPolicy = $aggregatePublishabilityPolicy
@@ -1166,7 +1188,7 @@ $performanceGate = New-PerformanceGateResult `
     -CurrentLane $Lane `
     -PrimaryMetricDropThresholdPercent $ExtremePrimaryMetricDropPercent `
     -LatencyIncreaseThresholdPercent $ExtremeLatencyIncreasePercent `
-    -ExplicitFailOnPerformanceGate ([bool]$FailOnPerformanceGate)
+    -ExplicitFailOnPerformanceGate ([bool]$FailOnPerformanceGate) -Preview:$DryRun
 
 if ($performanceGate.enabled -and
     $performanceGate.status -eq "extreme-regression" -and
@@ -1206,7 +1228,7 @@ if ($laneFailureCategories.Count -eq 0) {
 }
 
 $uniqueLaneFailureCategories = @($laneFailureCategories.ToArray() | Select-Object -Unique)
-$evidenceQuality = if ($Lane -eq "Confidence") { "confidence-local" } else { "diagnostic-smoke" }
+$evidenceQuality = if ($DryRun) { "plan-only" } elseif ($Lane -eq "Confidence") { "confidence-local" } else { "diagnostic-smoke" }
 $benchmarkFilters = @($surfaceConfig.BenchmarkFilters)
 $protocolLabSkipped = [bool](-not $shouldRunProtocolLab)
 $protocolLabHealthReasonArray = @($protocolLabHealthReasons.ToArray())
@@ -1267,7 +1289,7 @@ Add-SummaryLine $summary "- Dry run: ``$DryRun``"
 Add-SummaryLine $summary "- Status: ``$laneStatus``"
 Add-SummaryLine $summary "- Failure categories: ``$((@($laneSummaryDocument.failureCategories)) -join ', ')``"
 Add-SummaryLine $summary "- Report-only confidence: ``$($Lane -eq "Confidence")``"
-Add-SummaryLine $summary "- Evidence quality: ``$(if ($Lane -eq "Confidence") { "confidence-local" } else { "diagnostic-smoke" })``"
+Add-SummaryLine $summary "- Evidence quality: ``$evidenceQuality``"
 Add-SummaryLine $summary "- Performance gate: ``$($performanceGate.status)``"
 Add-SummaryLine $summary "- Machine summary: ``$laneSummaryJsonPath``"
 Add-SummaryLine $summary ""
@@ -1375,7 +1397,9 @@ Add-SummaryLine $summary "- Skip raw QUIC ProtocolLab job: ``$SkipRawQuicProtoco
         Add-SummaryLine $summary "- Aggregate results: ``$($record.AggregatePath)``"
         Add-SummaryLine $summary "- Summary: ``$($record.SummaryPath)``"
         Add-SummaryLine $summary ""
-        Add-ProtocolLabAggregateSummary -Lines $summary -AggregatePath $record.AggregatePath
+        if (-not $DryRun) {
+            Add-ProtocolLabAggregateSummary -Lines $summary -AggregatePath $record.AggregatePath
+        }
         Add-SummaryLine $summary ""
     }
 }

@@ -10,7 +10,8 @@
   "related_artifacts": [
     "SPEC-QUIC-INT",
     "ARC-QUIC-INT-0027",
-    "VER-QUIC-INT-0027"
+    "VER-QUIC-INT-0027",
+    "SPEC-QUIC-INT-PERFORMANCE-PLAN"
   ],
   "design_links": [
     "ARC-QUIC-INT-0027"
@@ -19,7 +20,19 @@
     "VER-QUIC-INT-0027"
   ],
   "addresses": [
-    "REQ-QUIC-INT-0026"
+    "REQ-QUIC-INT-0034",
+    "REQ-QUIC-INT-0035",
+    "REQ-QUIC-INT-0036",
+    "REQ-QUIC-INT-0037",
+    "REQ-QUIC-INT-0038",
+    "REQ-QUIC-INT-0039",
+    "REQ-QUIC-INT-0040",
+    "REQ-QUIC-INT-0041",
+    "REQ-QUIC-INT-0042",
+    "REQ-QUIC-INT-0043",
+    "REQ-QUIC-INT-0044",
+    "REQ-QUIC-INT-0045",
+    "REQ-QUIC-INT-0046"
   ],
   "planned_changes": "- Add `scripts/perf/Invoke-QuicPerformanceLane.ps1` with `Smoke` and `Confidence` lanes over raw QUIC multiplex, raw QUIC duplex, raw QUIC send core, and public API stream surfaces.\n- Delegate BenchmarkDotNet execution to the existing benchmark launchers and delegate ProtocolLab execution to the existing source-reference helper.\n- Write `.artifacts/perf-lanes/{runIdPrefix}/summary.md` with git state, exact commands, BDN artifact paths, ProtocolLab run IDs, and threshold-free confidence wording.\n- Update the performance and benchmark documentation so developers can choose the right local lane.\n- Record the deterministic `QuicRuntimeScenarioDriver` concept as the next slice without implementing it here.",
   "out_of_scope": [
@@ -29,5 +42,5 @@
     "Controlled-runner scheduling implementation.",
     "Deterministic runtime scenario-driver implementation."
   ],
-  "verification_plan": "Run PowerShell parser checks for changed scripts, dry-run the Smoke RawQuicMultiplex lane, run a BenchmarkDotNet Dry smoke through the lane, run the actual Smoke RawQuicMultiplex lane, optionally run the report-only Confidence RawQuicMultiplex lane as evidence, validate touched SpecTrace JSON, and run `git diff --check`."
+  "verification_plan": "Run PowerShell parser checks for changed scripts, dry-run the Smoke RawQuicMultiplex lane, run a BenchmarkDotNet Dry smoke through the lane, run the actual Smoke RawQuicMultiplex lane, optionally run the report-only Confidence RawQuicMultiplex lane as evidence, validate touched SpecTrace JSON, and run `git diff --check`. Run scripts/perf/Test-QuicPerformancePlan.ps1 with PowerShell. Check both profiles and their command summaries, component exclusions and invalid selections. Use absent harness roots, an unavailable command and a reused run ID containing an unreadable aggregate. Verify that previews emit no measurements. Confirm real execution still requires its dependencies."
 }

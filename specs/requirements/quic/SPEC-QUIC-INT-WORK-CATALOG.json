@@ -1,0 +1,291 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-INT-WORK-CATALOG",
+  "artifact_type": "specification",
+  "title": "Respect prerequisites and ownership when selecting QUIC work",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-CRT-0041",
+    "WI-QUIC-CRT-0043",
+    "VER-QUIC-CRT-0043"
+  ],
+  "capability": "work-catalog",
+  "purpose": "Evaluate the local catalog function for static and generated work, including prerequisites, prior completion, blocked or active entries and the recommendation. Cover handling of the repeatable transport work item and the absence of eligible work. No job creation, execution, repository changes or supervision is involved.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-INT-0047",
+      "title": "Select the first eligible catalog entry",
+      "statement": "The work catalog MUST recommend the first eligible entry in declared order, considering maintained entries before generated backlog.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0041"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0043"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0043"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/Invoke-QuicInteropAutopilot.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/spec-trace/Test-QuicWorkCatalog.ps1::Test-Recommendation",
+          "scripts/spec-trace/Test-QuicWorkCatalog.ps1::Test-GeneratedWork"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0047",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0048",
+      "title": "Reconsider repeatable transport work",
+      "statement": "After its prerequisite is complete, the repeatable transport entry MUST remain eligible after prior completion unless active or blocked.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0041"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0043"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0043"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/Invoke-QuicInteropAutopilot.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/spec-trace/Test-QuicWorkCatalog.ps1::Test-Recommendation"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0048",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0049",
+      "title": "Keep nonrepeatable completion final",
+      "statement": "The catalog MUST keep a completed nonrepeatable entry out of the eligible set.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0041"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0043"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0043"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/Invoke-QuicInteropAutopilot.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/spec-trace/Test-QuicWorkCatalog.ps1::Test-Recommendation",
+          "scripts/spec-trace/Test-QuicWorkCatalog.ps1::Test-NoRecommendation"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0049",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0050",
+      "title": "Surface manual blocks",
+      "statement": "For an unfinished entry blocked for manual follow-up, the catalog MUST preserve its recorded reason and exclude it from new selection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0041"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0043"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0043"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/Invoke-QuicInteropAutopilot.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/spec-trace/Test-QuicWorkCatalog.ps1::Test-BlockedWork"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0050",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0051",
+      "title": "Do not reassign active work",
+      "statement": "The catalog MUST exclude an active work item from new selection.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0041"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0043"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0043"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/Invoke-QuicInteropAutopilot.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/spec-trace/Test-QuicWorkCatalog.ps1::Test-BlockedWork"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0051",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0052",
+      "title": "Honor prerequisite ordering",
+      "statement": "An entry whose prerequisite is unfinished MUST be marked as waiting for that prerequisite before becoming eligible.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0041"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0043"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0043"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/Invoke-QuicInteropAutopilot.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/spec-trace/Test-QuicWorkCatalog.ps1::Test-Prerequisites"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0052",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0053",
+      "title": "Defer generated work during strategic gaps",
+      "statement": "The catalog MUST suppress synthetic backlog entries while a designated strategic gap is open.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0041"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0043"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0043"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/Invoke-QuicInteropAutopilot.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/spec-trace/Test-QuicWorkCatalog.ps1::Test-GeneratedWork"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0053",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0054",
+      "title": "Reject incomplete backlog candidates",
+      "statement": "The work catalog MUST exclude a generated work candidate unless it is uncovered and unblocked with a nonempty requirement ID, RFC and section prefix.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0041"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0043"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0043"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/Invoke-QuicInteropAutopilot.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/spec-trace/Test-QuicWorkCatalog.ps1::Test-GeneratedWork"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0054",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0055",
+      "title": "Represent an empty recommendation",
+      "statement": "When the catalog contains no eligible entries it MUST return an empty recommendation.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0041"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0043"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0043"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/Invoke-QuicInteropAutopilot.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/spec-trace/Test-QuicWorkCatalog.ps1::Test-NoRecommendation"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0055",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-INT-0056",
+      "title": "Preserve the caller's progress record",
+      "statement": "Constructing a work catalog MUST leave the supplied progress record unchanged.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0041"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0043"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0043"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/scripts/Invoke-QuicInteropAutopilot.ps1"
+        ],
+        "x_test_refs": [
+          "scripts/spec-trace/Test-QuicWorkCatalog.ps1::Test-BlockedWork",
+          "scripts/spec-trace/Test-QuicWorkCatalog.ps1::Test-Recommendation"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-INT-0056",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

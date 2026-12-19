@@ -1,0 +1,324 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-TURN-DISPATCH",
+  "artifact_type": "specification",
+  "title": "Keep QUIC turn selection within the owner's send budget",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-CRT-0056",
+    "WI-QUIC-CRT-0057",
+    "VER-QUIC-CRT-0058"
+  ],
+  "capability": "turn-dispatch",
+  "purpose": "Dispatch queued work within one connection. The runtime supplies the budget, sorted planning snapshot and batch mode. An alternate internal planner can shorten the turn or select one entry. The runtime retains queue and packet ownership.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-1032",
+      "title": "Keep injected selection state connection-local",
+      "statement": "A listener configured with a send-turn planner factory MUST obtain a planner separately for each connection that it admits.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0056"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0057"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0058"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicApplicationSendTurnPlanner.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::ListenerFactoryCreatesDistinctTurnPlannersPerConnection",
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::RuntimeRetainsTheInjectedConnectionLocalTurnPlanner"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1032",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1033",
+      "title": "Keep the default scheduler as the control",
+      "statement": "With no alternate selection, dispatch MUST produce the static scheduler's plan for the same queue snapshot, batch mode and budget.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0056"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0057"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0058"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicApplicationSendTurnPlanner.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::CurrentTurnPlannerMatchesStaticScheduler",
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::TurnDispatchFollowsTheScheduler"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1033",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1034",
+      "title": "Check eligibility before consulting a planner",
+      "statement": "Dispatch MUST bypass the planner when the queue is empty or the runtime budget permits no queued application data.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0056"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0057"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0058"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicApplicationSendTurnPlanner.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::NoSelectionWithoutEligibleWork",
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::TurnDispatchFollowsTheScheduler"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1034",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1035",
+      "title": "Keep the runtime burst cap authoritative",
+      "statement": "The owner MUST end the turn when the runtime datagram budget is exhausted, without invoking a planner continuation.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0056"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0057"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0058"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicApplicationSendTurnPlanner.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::BurstLimitPrecedesPlanner"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1035",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1036",
+      "title": "Honor an early stop",
+      "statement": "When a planner declines another permitted send, dispatch MUST stop the turn without taking ownership of a queued write.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0056"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0057"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0058"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicApplicationSendTurnPlanner.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::AlternateTurnPlannerCanStopBeforeRuntimeBudgetIsExhausted",
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::BurstLimitPrecedesPlanner"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1036",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1037",
+      "title": "Reject an invalid selection index",
+      "statement": "An index outside the supplied queue snapshot MUST produce an invalid-selection result without reordering that snapshot.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0056"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0057"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0058"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicApplicationSendTurnPlanner.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::AlternateTurnPlannerRejectsSelectionOutsideTheQueueSnapshot",
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::GeneratedTurnSelections"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1037",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1038",
+      "title": "Keep FIFO within each stream",
+      "statement": "A selection that would pass an earlier queued write on the same stream MUST fail before the planning order changes.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0056"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0057"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0058"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicApplicationSendTurnPlanner.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::AlternateTurnPlannerCannotOvertakeAnEarlierWriteOnTheSameStream",
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::GeneratedTurnSelections"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1038",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1039",
+      "title": "Limit reordering to the planning snapshot",
+      "statement": "A valid nonzero selection MUST move only the selected record to the head of the temporary snapshot, preserving the relative order of every other entry.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0056"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0057"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0058"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicApplicationSendTurnPlanner.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::AlternateTurnPlannerCanReorderOnlyItsQueueSnapshot",
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::GeneratedTurnSelections"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1039",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1040",
+      "title": "Retain the batch policy on failure",
+      "statement": "An invalid planner selection MUST retain the runtime's batch policy identity in the blocked plan.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0056"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0057"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0058"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicApplicationSendTurnPlanner.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::GeneratedTurnSelections",
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::AlternateTurnPlannerRejectsSelectionOutsideTheQueueSnapshot"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1040",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1041",
+      "title": "Preserve scheduler payload limits",
+      "statement": "After a planner selects an entry, the existing scheduler MUST determine whether to send, fragment or defer it under the supplied payload budget.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0056"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0057"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0058"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicApplicationSendTurnPlanner.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::AlternateTurnPlannerSelectionStillUsesRuntimeFragmentationRules",
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::TurnDispatchFollowsTheScheduler"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1041",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1042",
+      "title": "Validate the mode before selection",
+      "statement": "An unsupported batch mode MUST fail validation before dispatch asks a planner to choose an index.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-CRT-0056"
+        ],
+        "implemented_by": [
+          "WI-QUIC-CRT-0057"
+        ],
+        "verified_by": [
+          "VER-QUIC-CRT-0058"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicApplicationSendTurnPlanner.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicApplicationSendSchedulerTests.cs::InvalidModePrecedesSelection"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1042",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

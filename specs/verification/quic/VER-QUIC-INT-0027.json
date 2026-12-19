@@ -10,10 +10,23 @@
   "related_artifacts": [
     "SPEC-QUIC-INT",
     "ARC-QUIC-INT-0027",
-    "WI-QUIC-INT-0027"
+    "WI-QUIC-INT-0027",
+    "SPEC-QUIC-INT-PERFORMANCE-PLAN"
   ],
   "verifies": [
-    "REQ-QUIC-INT-0026"
+    "REQ-QUIC-INT-0034",
+    "REQ-QUIC-INT-0035",
+    "REQ-QUIC-INT-0036",
+    "REQ-QUIC-INT-0037",
+    "REQ-QUIC-INT-0038",
+    "REQ-QUIC-INT-0039",
+    "REQ-QUIC-INT-0040",
+    "REQ-QUIC-INT-0041",
+    "REQ-QUIC-INT-0042",
+    "REQ-QUIC-INT-0043",
+    "REQ-QUIC-INT-0044",
+    "REQ-QUIC-INT-0045",
+    "REQ-QUIC-INT-0046"
   ],
   "scope": "This artifact verifies the local performance lane wrapper and documentation only. It does not verify runtime protocol behavior, publishable benchmark claims, controlled compute scheduling, or deterministic runtime scenario driving.",
   "procedure": [
@@ -22,10 +35,13 @@
     "Run the Smoke RawQuicMultiplex lane to exercise BenchmarkDotNet Dry and ProtocolLab source-reference smoke behavior.",
     "Run the Confidence RawQuicMultiplex lane once if local time permits; treat the output as report-only evidence.",
     "Validate touched SpecTrace JSON artifacts.",
-    "Run `git diff --check`."
+    "Run `git diff --check`.",
+    "Run scripts/perf/Test-QuicPerformancePlan.ps1 with PowerShell. Check both profiles and their command summaries, component exclusions and invalid selections.",
+    "Use absent harness roots, an unavailable command and a reused run ID containing an unreadable aggregate. Verify that previews emit no measurements. Confirm real execution still requires its dependencies."
   ],
   "expected_result": "The parser checks pass, the dry run records the expected commands and artifacts without executing them, the actual Smoke lane completes through BDN Dry and ProtocolLab source-reference smoke, Confidence remains report-only when run, touched SpecTrace JSON parses, and diff hygiene passes.",
   "evidence": [
+    "scripts/perf/Test-QuicPerformancePlan.ps1",
     "scripts/perf/Invoke-QuicPerformanceLane.ps1",
     "scripts/perf/README.md",
     "benchmarks/README.md",
@@ -43,5 +59,5 @@
     "2026-07-08 local source-backed HTTP/3 exception-pressure smoke: ProtocolLab run codex-h3-64kb-nonthrow-complete-20260708a passed validation and benchmark for incursa-http3/http3.payload.bytes.64kb/h3/c16-s10-r1 with counters captured; exceptionCountDelta=256 and exceptionRateMean=32/sec. This is local shared-host diagnostic evidence, not publishable benchmark evidence.",
     "2026-07-08 diagnostic trace comparison: earlier same-shape local trace codex-h3-64kb-exception-trace-20260708c showed exceptionCountDelta=1365 and exceptionRateMean=80.29/sec with temporary diagnostic instrumentation present; post-change source-backed traces codex-h3-64kb-nonthrow-write-trace-20260708a and codex-h3-64kb-nonthrow-readwrite-trace-20260708a validated successfully and reduced the counter to 273/19.5/sec and then 426/42.6/sec respectively. Trace parsing showed remaining first-chance pressure is still dominated by Incursa.Quic.QuicException: The connection terminated."
   ],
-  "status_summary": "Passed for the local performance lane wrapper and documentation. Smoke is suitable as a quick developer check. Confidence records repeated local evidence but remains report-only and noisy until controlled-runner and deterministic scenario slices are implemented. ProtocolLab source-reference NoRestore is forwarded after the sibling ProtocolLab harness fix. The 2026-07-08 HTTP/3 terminal-flow cleanup has local source-backed ProtocolLab validation and materially lower exception-pressure counters than the pre-change diagnostic sample, but remaining first-chance terminal QuicException pressure is not fully eliminated and should be treated as a follow-up optimization target."
+  "status_summary": "Passed for the local performance lane wrapper and documentation. Smoke is suitable as a quick developer check. Confidence records repeated local evidence but remains report-only and noisy until controlled-runner and deterministic scenario slices are implemented. ProtocolLab source-reference NoRestore is forwarded after the sibling ProtocolLab harness fix. The 2026-07-08 HTTP/3 terminal-flow cleanup has local source-backed ProtocolLab validation and materially lower exception-pressure counters than the pre-change diagnostic sample, but remaining first-chance terminal QuicException pressure is not fully eliminated and should be treated as a follow-up optimization target. Verified the independent command plan in both profiles and with zero, one and two selected jobs. Plans marked plan-only work without a local harness. A stale, unreadable aggregate and baseline do not enter the preview. A real selected job still rejects a missing execution root. This checks plan generation only."
 }

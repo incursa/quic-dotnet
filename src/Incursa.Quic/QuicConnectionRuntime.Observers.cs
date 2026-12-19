@@ -67,6 +67,10 @@ internal sealed partial class QuicConnectionRuntime
     private QuicHostedDiagnostics? hostedDiagnostics;
 
     internal long OmittedDiagnosticCount => hostedDiagnostics?.Omitted ?? 0;
+    internal long? OmittedTlsObservationCount => tlsObservations?.Omitted;
+
+    internal void PublishTlsObservations(ulong sequence)
+        => tlsObservations?.Publish(sequence);
 
     private void AppendStreamCapacityEffect(
         int bidirectionalIncrement,
@@ -97,6 +101,7 @@ internal sealed partial class QuicConnectionRuntime
     private QuicConnectionTransitionResult FinishManualTransition(QuicConnectionTransitionResult result)
     {
         result = CompleteManualHandshakeAndClose(result);
+        PublishTlsObservations(result.Sequence);
         if (diagnosticsEnabled || streamCapacityObserver is not null)
         {
             for (int index = 0; index < result.EffectCount; index++)

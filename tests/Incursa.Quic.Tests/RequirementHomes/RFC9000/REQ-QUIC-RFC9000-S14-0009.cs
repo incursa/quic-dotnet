@@ -4,7 +4,7 @@
 namespace Incursa.Quic.Tests;
 
 /// <workbench-requirements generated="true" source="manual">
-///   <workbench-requirement requirementId="REQ-QUIC-RFC9000-S14-0009">If an endpoint receives a datagram of a certain size, it MUST NOT assume that the sender sent the datagram at the same size.</workbench-requirement>
+///   <workbench-requirement requirementId="REQ-QUIC-RFC9000-S14-0009">A receiver MUST NOT use the unauthenticated length of a received datagram as proof of its original size or of the capacity of the return path.</workbench-requirement>
 /// </workbench-requirements>
 [Requirement("REQ-QUIC-RFC9000-S14-0009")]
 public sealed class REQ_QUIC_RFC9000_S14_0009

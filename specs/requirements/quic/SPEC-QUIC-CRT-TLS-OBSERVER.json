@@ -1,0 +1,460 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-TLS-OBSERVER",
+  "artifact_type": "specification",
+  "title": "Isolate the optional TLS observer from QUIC connection reduction",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-TLS-OBSERVER-0001",
+    "WI-QUIC-TLS-OBSERVER-0001",
+    "VER-QUIC-TLS-OBSERVER-0001",
+    "SPEC-QUIC-CRT",
+    "VER-QUIC-CONNECTION-OWNER-0001"
+  ],
+  "capability": "tls-observer",
+  "purpose": "Handoff of existing, explicitly configured internal TLS observations to a single per-connection callback after a manual, dedicated or shared transition. Cover admission, association with a committed sequence, failure, privacy, bounded retention and cleanup. Use synthetic notifications. No new data collection, change to TLS processing, log format, file creation or public API.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-1043",
+      "title": "Keep observation opt-in",
+      "statement": "Without a configured internal TLS observer, a connection MUST allocate no TLS observation buffer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TLS-OBSERVER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TLS-OBSERVER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TLS-OBSERVER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::Disabled"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1043",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1044",
+      "title": "Do not invoke a TLS observer in reduction",
+      "statement": "A TLS update MUST leave the optional observer uncalled until its connection driver has finished reduction.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TLS-OBSERVER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TLS-OBSERVER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TLS-OBSERVER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::ReductionIsPrivate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::ManualProgress"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1044",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1045",
+      "title": "Keep observation data private",
+      "statement": "The transport MUST keep optional TLS observations out of transition effects and diagnostic events.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TLS-OBSERVER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TLS-OBSERVER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TLS-OBSERVER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::ReductionIsPrivate",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::Disabled"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1045",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1046",
+      "title": "Commit only the current turn",
+      "statement": "The driver MUST discard unpublished observations from any different transition sequence before it delivers the current turn.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TLS-OBSERVER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TLS-OBSERVER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TLS-OBSERVER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::UnpublishedTurn",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::GeneratedTurns"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1046",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1047",
+      "title": "Publish a turn at most once",
+      "statement": "Repeating publication of a completed transition MUST NOT invoke the observer again for the same observation.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TLS-OBSERVER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TLS-OBSERVER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TLS-OBSERVER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::UnpublishedTurn",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::GeneratedTurns"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1047",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1048",
+      "title": "Isolate a manual driver",
+      "statement": "A manual transition MUST return without waiting for a TLS observer to finish.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TLS-OBSERVER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TLS-OBSERVER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TLS-OBSERVER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::ManualProgress"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1048",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1049",
+      "title": "Isolate the dedicated reader",
+      "statement": "A blocked TLS observer MUST leave the dedicated connection reader free to process a later event.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TLS-OBSERVER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TLS-OBSERVER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TLS-OBSERVER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::DedicatedProgress"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1049",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1050",
+      "title": "Keep the shard available",
+      "statement": "A blocked TLS observer MUST leave the shared reader free to process another connection on the shard.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TLS-OBSERVER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TLS-OBSERVER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TLS-OBSERVER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::ShardProgress"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1050",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1051",
+      "title": "Preserve delivery order",
+      "statement": "An enabled connection MUST serialize accepted observer calls in insertion order across published transitions.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TLS-OBSERVER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TLS-OBSERVER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TLS-OBSERVER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::BlockedAndOrdered",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::GeneratedTurns"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1051",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1052",
+      "title": "Bound pending observations",
+      "statement": "A connection MUST retain at most eight pending TLS observations in total across staged and published work, in addition to the active callback.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TLS-OBSERVER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TLS-OBSERVER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TLS-OBSERVER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::BlockedAndOrdered",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::GeneratedTurns"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1052",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1053",
+      "title": "Account for dropped observations",
+      "statement": "The optional observer MUST count excess notifications without evicting earlier accepted work or changing transport state.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TLS-OBSERVER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TLS-OBSERVER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TLS-OBSERVER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::BlockedAndOrdered",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::GeneratedTurns"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1053",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1054",
+      "title": "Isolate observer errors",
+      "statement": "An observer exception MUST leave the connection operational and later accepted callbacks eligible for delivery.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TLS-OBSERVER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TLS-OBSERVER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TLS-OBSERVER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::FailureIsLocal"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1054",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1055",
+      "title": "Stop without joining user code",
+      "statement": "Runtime disposal MUST return without waiting for an already running TLS observer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TLS-OBSERVER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TLS-OBSERVER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TLS-OBSERVER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::DisposeWhileBlocked"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1055",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1056",
+      "title": "Release waiting observations on shutdown",
+      "statement": "Stopping observation MUST clear staged and queued notifications and refuse further capture, without retrying the callback in progress.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TLS-OBSERVER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TLS-OBSERVER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TLS-OBSERVER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::DisposeWhileBlocked",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::StopDropsWaiting"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1056",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1057",
+      "title": "Ignore late TLS observations",
+      "statement": "After terminal state, a queued TLS update MUST NOT start another observation.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TLS-OBSERVER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TLS-OBSERVER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TLS-OBSERVER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::TerminalUpdate"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1057",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1058",
+      "title": "Avoid ambient callback state",
+      "statement": "Hosted TLS observation delivery MUST NOT carry the posting thread's execution context into the observer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-TLS-OBSERVER-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-TLS-OBSERVER-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-TLS-OBSERVER-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/519c4989a223a507aa3ee743f9ca101b57034562/src/Incursa.Quic/QuicConnectionRuntime.Protocol.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1043.cs::NoContextFlow"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1058",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

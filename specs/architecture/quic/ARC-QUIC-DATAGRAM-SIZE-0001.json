@@ -1,0 +1,45 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-DATAGRAM-SIZE-0001",
+  "artifact_type": "architecture",
+  "title": "Preserve QUIC datagram size boundaries and probe authority",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-RFC9000-S14-0002",
+    "REQ-QUIC-RFC9000-S14-0003",
+    "REQ-QUIC-RFC9000-S14-0005",
+    "REQ-QUIC-RFC9000-S14-0006",
+    "REQ-QUIC-RFC9000-S14-0009",
+    "REQ-QUIC-RFC9000-S14P1-0002",
+    "REQ-QUIC-RFC9000-S14P1-0004",
+    "REQ-QUIC-RFC9000-S14P2-0001",
+    "REQ-QUIC-RFC9000-S14P2-0002",
+    "REQ-QUIC-RFC9000-S14P2-0005",
+    "REQ-QUIC-RFC9000-S14P3-0001",
+    "REQ-QUIC-RFC9000-S14P3-0002",
+    "REQ-QUIC-RFC9000-S14P4-0001",
+    "REQ-QUIC-RFC9000-S14-0010",
+    "REQ-QUIC-RFC9000-S14-0011",
+    "REQ-QUIC-RFC9000-S14P3P2-0001"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-RFC9000",
+    "SPEC-QUIC-CRT-PATH-RAISE",
+    "SPEC-QUIC-CRT-PATH-FEEDBACK"
+  ],
+  "purpose": "Separate received length, local and peer limits, the minimum for Initial datagrams and the path's confirmed sending ceiling. Keep discovery based on transmitted probes and their outcomes.",
+  "design_summary": "The endpoint compares the entire received UDP payload to the limit for its route. It can drop an oversized datagram without notifying or terminating the connection. The server's Initial handling is a separate decision. The sender bounds discovery requests by its peer's receive limit. A completed search has no DPLPMTUD confirmation timer. Recovery and a subsequent search after a reduction use separate signals.",
+  "key_components": [
+    "QuicConnectionRuntimeEndpoint",
+    "QuicConnectionRuntime",
+    "QuicConnectionPathMaximumDatagramSizeState",
+    "QuicPacketParser"
+  ],
+  "edge_cases_and_constraints": [
+    "Neither received length nor a second packet in a coalesced datagram proves path capacity.",
+    "An optional server close on an undersized Initial is specific to that type and role.",
+    "A delayed upward search after a reduction requires fresh traffic. It is independent of periodic confirmation."
+  ]
+}
