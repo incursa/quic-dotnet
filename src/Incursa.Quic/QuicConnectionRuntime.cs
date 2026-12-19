@@ -208,7 +208,7 @@ internal sealed partial class QuicConnectionRuntime :
     private (ulong PacketNumber, QuicConnectionPathIdentity Path)? outstandingPathMtuProbe;
     private readonly QuicTransportTlsBridgeState tlsState;
     private readonly QuicTlsTransportBridgeDriver tlsBridgeDriver;
-    private readonly Action<QuicTlsKeyLogSecret>? tlsKeyLogSecretObserver;
+    private readonly QuicDeferredObserver<QuicTlsKeyLogSecret>? tlsObservations;
     private readonly bool enableInitialPeerUsableConnectionId;
     private readonly QuicConnectionStreamActionEvent streamCapacityReleaseEvent;
     private QuicMaxDataFrame? pendingFlowControlConnectionCreditFrame;
@@ -3453,7 +3453,9 @@ internal sealed partial class QuicConnectionRuntime :
         }
 
         dormantDetachedResumptionTicketSnapshot = detachedResumptionTicketSnapshot;
-        this.tlsKeyLogSecretObserver = tlsKeyLogSecretObserver;
+        tlsObservations = tlsKeyLogSecretObserver is null
+            ? null
+            : new QuicDeferredObserver<QuicTlsKeyLogSecret>(tlsKeyLogSecretObserver);
         this.enableInitialPeerUsableConnectionId = enableInitialPeerUsableConnectionId;
         tlsState = new QuicTransportTlsBridgeState(tlsRole);
         tlsBridgeDriver = new QuicTlsTransportBridgeDriver(
@@ -6654,6 +6656,7 @@ internal sealed partial class QuicConnectionRuntime :
         }
         finally
         {
+            tlsObservations?.Stop();
             QuicMetrics.RecordConnectionClosed(tlsState.Role, terminalState);
         }
     }
@@ -6703,6 +6706,7 @@ internal sealed partial class QuicConnectionRuntime :
                         }
 
                         transitionCompleted = true;
+                        PublishTlsObservations(result.Sequence);
                         transitionObserver?.Invoke(result);
 
                         for (int index = 0; index < result.EffectCount; index++)

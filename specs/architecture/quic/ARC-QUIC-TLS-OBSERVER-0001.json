@@ -1,0 +1,45 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-TLS-OBSERVER-0001",
+  "artifact_type": "architecture",
+  "title": "Isolate the optional TLS observer from QUIC connection reduction",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-1043",
+    "REQ-QUIC-CRT-1044",
+    "REQ-QUIC-CRT-1045",
+    "REQ-QUIC-CRT-1046",
+    "REQ-QUIC-CRT-1047",
+    "REQ-QUIC-CRT-1048",
+    "REQ-QUIC-CRT-1049",
+    "REQ-QUIC-CRT-1050",
+    "REQ-QUIC-CRT-1051",
+    "REQ-QUIC-CRT-1052",
+    "REQ-QUIC-CRT-1053",
+    "REQ-QUIC-CRT-1054",
+    "REQ-QUIC-CRT-1055",
+    "REQ-QUIC-CRT-1056",
+    "REQ-QUIC-CRT-1057",
+    "REQ-QUIC-CRT-1058"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-TLS-OBSERVER",
+    "SPEC-QUIC-CRT",
+    "VER-QUIC-CONNECTION-OWNER-0001"
+  ],
+  "purpose": "Handoff of existing, explicitly configured internal TLS observations to a single per-connection callback after a manual, dedicated or shared transition. Cover admission, association with a committed sequence, failure, privacy, bounded retention and cleanup. Use synthetic notifications. No new data collection, change to TLS processing, log format, file creation or public API.",
+  "design_summary": "The connection stages optional observations privately by transition sequence. A driver publishes only its finished sequence. The worker consumes bounded notifications in order without running on the protocol reader. Shutdown detaches queued work without joining a callback already in progress.",
+  "key_components": [
+    "QuicConnectionRuntime",
+    "QuicConnectionRuntimeShard",
+    "QuicDeferredObserver"
+  ],
+  "edge_cases_and_constraints": [
+    "An unconfigured connection has no observation queue.",
+    "No TLS material enters a transition effect, structured diagnostic or test report.",
+    "Eight positions bound all waiting work on a connection. One callback may be active separately.",
+    "A retained callback already executing can finish after disposal. It cannot restart the connection."
+  ]
+}

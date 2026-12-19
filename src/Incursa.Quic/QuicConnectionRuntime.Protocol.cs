@@ -342,7 +342,7 @@ internal sealed partial class QuicConnectionRuntime
             case QuicTlsUpdateKind.KeyLogSecretAvailable:
                 if (tlsStateUpdatedEvent.Update.KeyLogSecret is { } keyLogSecret)
                 {
-                    tlsKeyLogSecretObserver?.Invoke(keyLogSecret);
+                    tlsObservations?.Capture(transitionSequence, in keyLogSecret);
                 }
                 break;
 
