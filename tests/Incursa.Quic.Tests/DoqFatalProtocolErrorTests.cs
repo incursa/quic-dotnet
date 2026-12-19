@@ -166,6 +166,7 @@ public sealed class DoqFatalProtocolErrorTests
     [Requirement("REQ-QUIC-RFC9250-0058")]
     [CoverageType(RequirementCoverageType.Negative)]
     [Trait("Category", "Negative")]
+    [Requirement("REQ-QUIC-CRT-0988")]
     public async Task ClientTreatsMissingStreamFinAfterResponseAsFatalProtocolErrorWithConfiguredTimeout()
     {
         if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
@@ -578,6 +579,7 @@ public sealed class DoqFatalProtocolErrorTests
     [Requirement("REQ-QUIC-RFC9250-0075")]
     [CoverageType(RequirementCoverageType.Positive)]
     [Trait("Category", "Positive")]
+    [Requirement("REQ-QUIC-CRT-0989")]
     public async Task ConnectionFailureAbandonsInProgressQuery()
     {
         if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
@@ -648,6 +650,107 @@ public sealed class DoqFatalProtocolErrorTests
         {
             Assert.Contains(expected, source, StringComparison.Ordinal);
         }
+    }
+
+    [Theory]
+    [InlineData((long)DoqErrorCode.ProtocolError, (long)DoqErrorCode.ProtocolError)]
+    [InlineData((long)DoqErrorCode.InternalError, (long)DoqErrorCode.InternalError)]
+    [InlineData((long)DoqErrorCode.ExcessiveLoad, (long)DoqErrorCode.InternalError)]
+    [Requirement("REQ-QUIC-CRT-0984")]
+    [Requirement("REQ-QUIC-CRT-0985")]
+    [Requirement("REQ-QUIC-CRT-0989")]
+    [CoverageType(RequirementCoverageType.Negative)]
+    [Trait("Category", "Negative")]
+    public async Task PeerApplicationCloseIsReportedConsistently(long remoteCode, long expected)
+    {
+        if (!QuicConnection.IsSupported || !QuicListener.IsSupported)
+        {
+            return;
+        }
+
+        await using RawServerContext context = await RawServerContext.StartAsync(async (connection, cancellationToken) =>
+        {
+            await using QuicStream first = await connection.AcceptInboundStreamAsync(cancellationToken);
+            await using QuicStream second = await connection.AcceptInboundStreamAsync(cancellationToken);
+            await ReadSingleDoqMessageUntilFinAsync(first, cancellationToken);
+            await ReadSingleDoqMessageUntilFinAsync(second, cancellationToken);
+            await connection.CloseAsync(remoteCode, cancellationToken);
+        });
+        await using DoqClient client = await DoqClient.ConnectAsync(context.CreateClientOptions())
+            .AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        Task<DoqQueryResult> firstQuery = client.QueryAsync(CreateDnsQuery(0x31)).AsTask();
+        Task<DoqQueryResult> secondQuery = client.QueryAsync(CreateDnsQuery(0x32)).AsTask();
+
+        foreach (Task<DoqQueryResult> query in new[] { firstQuery, secondQuery })
+        {
+            DoqException failure = await Assert.ThrowsAsync<DoqException>(
+                () => query.WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Equal((DoqErrorCode)expected, failure.ErrorCode);
+        }
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => client.QueryAsync(CreateDnsQuery(0x33)).AsTask());
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-CRT-0984")]
+    [Requirement("REQ-QUIC-CRT-0985")]
+    [CoverageType(RequirementCoverageType.Fuzz)]
+    [Trait("Category", "Fuzz")]
+    public void ClassifyTerminalOutcomes()
+    {
+        var random = new Random(984);
+        Assert.Equal(DoqErrorCode.InternalError, DoqConnectionLifetime.ClassifyFailure(null));
+        foreach (var origin in Enum.GetValues<QuicConnectionCloseOrigin>())
+        {
+            for (int i = 0; i < 256; i++)
+            {
+                ulong? code = (i % 4) switch
+                {
+                    0 => null,
+                    1 => (ulong)DoqErrorCode.ProtocolError,
+                    2 => (ulong)DoqErrorCode.ExcessiveLoad,
+                    _ => (ulong)random.NextInt64(1L << 62),
+                };
+                QuicTransportErrorCode? transport = i % 3 == 0 ? (QuicTransportErrorCode)2 : null;
+                var close = new QuicConnectionCloseMetadata(transport, code, null, null);
+                var terminal = new QuicConnectionTerminalState(QuicConnectionPhase.Draining, origin, close, i);
+                bool protocol = origin == QuicConnectionCloseOrigin.Remote && transport is null && code == 2;
+                Assert.Equal(protocol ? DoqErrorCode.ProtocolError : DoqErrorCode.InternalError,
+                    DoqConnectionLifetime.ClassifyFailure(terminal));
+            }
+        }
+    }
+
+    [Fact]
+    [Requirement("REQ-QUIC-CRT-0987")]
+    [Requirement("REQ-QUIC-CRT-0988")]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public async Task ConnectionLifetimesAreIndependent()
+    {
+        await using QuicConnection first = new(
+            new QuicConnectionRuntime(QuicConnectionStreamStateTestHelpers.CreateState()),
+            new QuicClientConnectionOptions());
+        await using QuicConnection replacement = new(
+            new QuicConnectionRuntime(QuicConnectionStreamStateTestHelpers.CreateState()),
+            new QuicClientConnectionOptions());
+        using DoqConnectionLifetime old = new(first);
+        using DoqConnectionLifetime current = new(replacement);
+        using var caller = new CancellationTokenSource();
+        Task canceled = old.Terminal.WaitAsync(caller.Token);
+        caller.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => canceled);
+        Assert.False(old.Terminal.IsCompleted);
+        Assert.False(old.Failure.IsCancellationRequested);
+
+        old.SignalConnectionFailure();
+        Assert.True(old.Failure.IsCancellationRequested);
+        Assert.False(current.Failure.IsCancellationRequested);
+        Assert.False(current.Terminal.IsCompleted);
+        Assert.Same(replacement.Runtime.TerminalCompletion, current.Terminal);
+        Assert.Equal(1, old.RecordUnsolicitedReset());
+        Assert.Equal(2, old.RecordUnsolicitedReset());
+        Assert.Equal(1, current.RecordUnsolicitedReset());
     }
 
     private static async Task<DoqMessage> ReadSingleDoqMessageUntilFinAsync(

@@ -10,19 +10,15 @@ namespace Incursa.Quic.Dns;
 /// </summary>
 public sealed class DoqClient : IAsyncDisposable
 {
-    private const string QueryConnectionFailedMessage = "The DoQ connection failed while a query was in progress.";
-
     private readonly SemaphoreSlim connectionGate = new(1, 1);
     private readonly bool ownsConnection;
     private readonly QuicClientConnectionOptions? reconnectOptions;
     private readonly string? endpoint;
-    private QuicConnection connection;
+    private DoqConnectionLifetime lifetime;
     private TimeSpan? advertisedIdleTimeout;
     private CancellationTokenSource? inboundMonitorCts;
     private Task? inboundMonitorTask;
-    private CancellationTokenSource connectionFailureCts = new();
     private int disposed;
-    private int unsolicitedResetCount;
     private long lastActivityTicks;
     private int activeQueryCount;
 
@@ -92,7 +88,7 @@ public sealed class DoqClient : IAsyncDisposable
     /// </summary>
     public TimeSpan IdleTimeoutMargin { get; set; } = DoqDefaults.DefaultIdleTimeoutMargin;
 
-    internal QuicConnection CurrentConnection => connection;
+    internal QuicConnection CurrentConnection => Volatile.Read(ref lifetime).Connection;
 
     private DoqClient(
         QuicConnection connection,
@@ -101,7 +97,8 @@ public sealed class DoqClient : IAsyncDisposable
         string? endpoint = null,
         QuicClientConnectionOptions? reconnectOptions = null)
     {
-        this.connection = connection ?? throw new ArgumentNullException(nameof(connection));
+        ArgumentNullException.ThrowIfNull(connection);
+        lifetime = new DoqConnectionLifetime(connection);
         this.ownsConnection = ownsConnection;
         this.advertisedIdleTimeout = advertisedIdleTimeout;
         this.endpoint = endpoint;
@@ -162,7 +159,7 @@ public sealed class DoqClient : IAsyncDisposable
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
 
-        QuicConnection activeConnection = await EnsureConnectionSafeOrReconnectAsync(cancellationToken).ConfigureAwait(false);
+        DoqConnectionLifetime activeConnection = await EnsureConnectionSafeOrReconnectAsync(cancellationToken).ConfigureAwait(false);
 
         if (AllowZeroRtt && !DoqDefaults.IsReplayableQuery(query.Span))
         {
@@ -191,20 +188,19 @@ public sealed class DoqClient : IAsyncDisposable
             EnsureNotBackedOff();
         }
 
-        CancellationTokenSource activeConnectionFailureCts = connectionFailureCts;
-        ThrowIfConnectionFailed(activeConnectionFailureCts, this);
+        ObjectDisposedException.ThrowIf(activeConnection.Failure.IsCancellationRequested, this);
         using CancellationTokenSource queryCts = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken,
-            activeConnectionFailureCts.Token);
+            activeConnection.Failure);
         CancellationToken queryCancellationToken = queryCts.Token;
-
-        await using QuicStream stream = await activeConnection
-            .OpenOutboundStreamAsync(QuicStreamType.Bidirectional, queryCancellationToken)
-            .ConfigureAwait(false);
+        QuicStream? stream = null;
 
         Interlocked.Increment(ref activeQueryCount);
         try
         {
+            stream = await activeConnection.Connection
+                .OpenOutboundStreamAsync(QuicStreamType.Bidirectional, queryCancellationToken)
+                .ConfigureAwait(false);
             byte[] outboundQuery = NormalizeQueryMessageId(query);
             outboundQuery = DoqPadding.PadMessage(outboundQuery, DoqDefaults.PaddingBlockSize);
             await DoqStream.WriteMessageAndCompleteAsync(stream, outboundQuery, queryCancellationToken).ConfigureAwait(false);
@@ -217,7 +213,11 @@ public sealed class DoqClient : IAsyncDisposable
                 queryCancellationToken).ConfigureAwait(false);
 
             ValidateZeroMessageId(response.Payload.Span, "response");
-            lastActivityTicks = Stopwatch.GetTimestamp();
+            if (ReferenceEquals(activeConnection, Volatile.Read(ref lifetime)))
+            {
+                Volatile.Write(ref lastActivityTicks, Stopwatch.GetTimestamp());
+            }
+
             return new DoqQueryResult(response.Payload);
         }
         catch (TimeoutException) when (StreamFinTimeout.HasValue)
@@ -229,18 +229,29 @@ public sealed class DoqClient : IAsyncDisposable
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            AbortStreamRead(stream, DoqErrorCode.RequestCancelled);
+            if (stream is not null)
+            {
+                AbortStreamRead(stream, DoqErrorCode.RequestCancelled);
+            }
+
             throw;
         }
-        catch (OperationCanceledException) when (activeConnectionFailureCts.IsCancellationRequested)
+        catch (OperationCanceledException exception) when (activeConnection.Failure.IsCancellationRequested)
         {
-            throw new DoqException(
-                DoqErrorCode.InternalError,
-                QueryConnectionFailedMessage);
+            throw activeConnection.CreateFailure(exception);
+        }
+        catch (QuicException exception) when (exception.QuicError == QuicError.ConnectionAborted
+            || (exception.QuicError != QuicError.StreamAborted && activeConnection.Terminal.IsCompleted))
+        {
+            throw activeConnection.CreateFailure(exception);
+        }
+        catch (ObjectDisposedException exception) when (activeConnection.Failure.IsCancellationRequested || activeConnection.Terminal.IsCompleted)
+        {
+            throw activeConnection.CreateFailure(exception);
         }
         catch (QuicException exception) when (exception.QuicError is QuicError.StreamAborted or QuicError.OperationAborted)
         {
-            int count = Interlocked.Increment(ref unsolicitedResetCount);
+            int count = activeConnection.RecordUnsolicitedReset();
             if (MaxUnsolicitedResets == 0 || count > MaxUnsolicitedResets)
             {
                 await CloseConnectionAsync(activeConnection, DoqErrorCode.ProtocolError, CancellationToken.None).ConfigureAwait(false);
@@ -248,7 +259,7 @@ public sealed class DoqClient : IAsyncDisposable
 
             throw new DoqException(DoqErrorCode.ProtocolError, "The DoQ response stream was aborted by the peer.");
         }
-        catch (DoqException exception) when (exception.ErrorCode == DoqErrorCode.ProtocolError)
+        catch (DoqException exception) when (exception.ErrorCode == DoqErrorCode.ProtocolError && !activeConnection.Terminal.IsCompleted)
         {
             await CloseConnectionAsync(activeConnection, DoqErrorCode.ProtocolError, cancellationToken).ConfigureAwait(false);
             throw;
@@ -256,6 +267,10 @@ public sealed class DoqClient : IAsyncDisposable
         finally
         {
             Interlocked.Decrement(ref activeQueryCount);
+            if (stream is not null)
+            {
+                await stream.DisposeAsync().ConfigureAwait(false);
+            }
         }
     }
 
@@ -270,10 +285,11 @@ public sealed class DoqClient : IAsyncDisposable
         await connectionGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            QuicConnection currentConnection = connection;
+            DoqConnectionLifetime current = Volatile.Read(ref lifetime);
+            QuicConnection currentConnection = current.Connection;
             if (ownsConnection && Volatile.Read(ref activeQueryCount) > 0)
             {
-                SignalConnectionFailure();
+                current.SignalConnectionFailure();
                 await AttemptNoErrorCloseAsync(currentConnection).ConfigureAwait(false);
             }
 
@@ -283,6 +299,8 @@ public sealed class DoqClient : IAsyncDisposable
             {
                 await currentConnection.DisposeAsync().ConfigureAwait(false);
             }
+
+            current.Dispose();
         }
         finally
         {
@@ -301,15 +319,16 @@ public sealed class DoqClient : IAsyncDisposable
         }
 
         inboundMonitorCts = new CancellationTokenSource();
-        QuicConnection monitoredConnection = connection;
-        inboundMonitorTask = Task.Run(() => MonitorInboundStreamsAsync(monitoredConnection, inboundMonitorCts.Token));
+        CancellationToken token = inboundMonitorCts.Token;
+        DoqConnectionLifetime monitoredConnection = Volatile.Read(ref lifetime);
+        inboundMonitorTask = Task.Run(() => MonitorInboundStreamsAsync(monitoredConnection, token));
     }
 
-    private async ValueTask<QuicConnection> EnsureConnectionSafeOrReconnectAsync(CancellationToken cancellationToken)
+    private async ValueTask<DoqConnectionLifetime> EnsureConnectionSafeOrReconnectAsync(CancellationToken cancellationToken)
     {
         if (!IsTooCloseToIdleTimeout())
         {
-            return connection;
+            return Volatile.Read(ref lifetime);
         }
 
         if (!ownsConnection || reconnectOptions is not { } options)
@@ -325,23 +344,22 @@ public sealed class DoqClient : IAsyncDisposable
 
             if (!IsTooCloseToIdleTimeout())
             {
-                return connection;
+                return Volatile.Read(ref lifetime);
             }
 
-            QuicConnection oldConnection = connection;
+            DoqConnectionLifetime previous = Volatile.Read(ref lifetime);
             await StopInboundStreamMonitorAsync().ConfigureAwait(false);
-            await oldConnection.DisposeAsync().ConfigureAwait(false);
+            previous.SignalConnectionFailure();
+            await previous.Connection.DisposeAsync().ConfigureAwait(false);
 
             QuicConnection newConnection = await QuicConnection.ConnectAsync(options, cancellationToken).ConfigureAwait(false);
-            connection = newConnection;
+            DoqConnectionLifetime replacement = new(newConnection);
             advertisedIdleTimeout = options.IdleTimeout;
-            CancellationTokenSource previousFailureCts = connectionFailureCts;
-            connectionFailureCts = new CancellationTokenSource();
-            previousFailureCts.Dispose();
+            Volatile.Write(ref lifetime, replacement);
+            previous.Dispose();
             Volatile.Write(ref lastActivityTicks, Stopwatch.GetTimestamp());
-            Interlocked.Exchange(ref unsolicitedResetCount, 0);
             StartInboundStreamMonitor();
-            return newConnection;
+            return replacement;
         }
         finally
         {
@@ -452,12 +470,10 @@ public sealed class DoqClient : IAsyncDisposable
         }
     }
 
-    private async ValueTask CloseConnectionAsync(QuicConnection targetConnection, DoqErrorCode errorCode, CancellationToken cancellationToken)
+    private static async ValueTask CloseConnectionAsync(DoqConnectionLifetime target, DoqErrorCode errorCode, CancellationToken cancellationToken)
     {
-        if (ReferenceEquals(targetConnection, connection))
-        {
-            SignalConnectionFailure();
-        }
+        target.SignalConnectionFailure();
+        QuicConnection targetConnection = target.Connection;
 
         try
         {
@@ -470,76 +486,35 @@ public sealed class DoqClient : IAsyncDisposable
         }
     }
 
-    private async ValueTask<DoqMessage> ReadResponseOrConnectionFailureAsync(
-        QuicConnection activeConnection,
+    private static async ValueTask<DoqMessage> ReadResponseOrConnectionFailureAsync(
+        DoqConnectionLifetime activeConnection,
         ValueTask<DoqMessage> readTask,
         TimeSpan? streamFinTimeout,
         CancellationToken cancellationToken)
     {
-        using CancellationTokenSource terminalWaitCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        Task<DoqMessage> responseTask = readTask.AsTask();
-        Task connectionFailureTask = WaitForConnectionFailureStateAsync(
-            activeConnection,
-            terminalWaitCts.Token);
-        Task delayTask = streamFinTimeout.HasValue
-            ? Task.Delay(streamFinTimeout.Value, terminalWaitCts.Token)
-            : Task.Delay(Timeout.InfiniteTimeSpan, terminalWaitCts.Token);
-
-        Task completedTask = await Task
-            .WhenAny(responseTask, connectionFailureTask, delayTask)
+        Task<DoqMessage> response = readTask.AsTask();
+        Task completed = await Task.WhenAny(response, activeConnection.Terminal)
+            .WaitAsync(streamFinTimeout ?? Timeout.InfiniteTimeSpan, cancellationToken)
             .ConfigureAwait(false);
-
-        if (completedTask == connectionFailureTask)
+        if (completed == response)
         {
-            await connectionFailureTask.ConfigureAwait(false);
-            SignalConnectionFailure();
-            throw new DoqException(
-                DoqErrorCode.InternalError,
-                QueryConnectionFailedMessage);
+            return await response.ConfigureAwait(false);
         }
 
-        if (completedTask == delayTask)
-        {
-            await delayTask.ConfigureAwait(false);
-            throw new TimeoutException();
-        }
-
-        try
-        {
-            return await responseTask.ConfigureAwait(false);
-        }
-        catch (QuicException exception) when (exception.QuicError == QuicError.ConnectionAborted)
-        {
-            SignalConnectionFailure();
-            throw new DoqException(
-                DoqErrorCode.InternalError,
-                QueryConnectionFailedMessage,
-                exception);
-        }
-        finally
-        {
-            await terminalWaitCts.CancelAsync().ConfigureAwait(false);
-        }
+        throw activeConnection.CreateFailure();
     }
 
-    private async Task MonitorInboundStreamsAsync(QuicConnection monitoredConnection, CancellationToken cancellationToken)
+    private static async Task MonitorInboundStreamsAsync(DoqConnectionLifetime monitoredConnection, CancellationToken cancellationToken)
     {
         try
         {
-            Task<QuicStream> acceptInboundStreamTask = monitoredConnection
+            Task<QuicStream> acceptInboundStreamTask = monitoredConnection.Connection
                 .AcceptInboundStreamAsync(cancellationToken)
                 .AsTask();
-            Task connectionFailureTask = WaitForConnectionFailureStateAsync(
-                monitoredConnection,
-                cancellationToken);
-
-            Task completedTask = await Task
-                .WhenAny(acceptInboundStreamTask, connectionFailureTask)
-                .ConfigureAwait(false);
-            if (completedTask == connectionFailureTask)
+            Task completedTask = await Task.WhenAny(acceptInboundStreamTask, monitoredConnection.Terminal).ConfigureAwait(false);
+            if (completedTask == monitoredConnection.Terminal)
             {
-                await connectionFailureTask.ConfigureAwait(false);
-                SignalConnectionFailure();
+                monitoredConnection.SignalConnectionFailure();
                 return;
             }
 
@@ -558,6 +533,11 @@ public sealed class DoqClient : IAsyncDisposable
         }
         catch (QuicException exception)
         {
+            if (monitoredConnection.Terminal.IsCompleted)
+            {
+                monitoredConnection.SignalConnectionFailure();
+            }
+
             SuppressExpectedAbortException(exception);
         }
     }
@@ -584,43 +564,6 @@ public sealed class DoqClient : IAsyncDisposable
         inboundMonitorCts?.Dispose();
         inboundMonitorCts = null;
         inboundMonitorTask = null;
-    }
-
-    private static async Task WaitForConnectionFailureStateAsync(
-        QuicConnection monitoredConnection,
-        CancellationToken cancellationToken)
-    {
-        while (true)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (monitoredConnection.Runtime.IsDisposed
-                || monitoredConnection.Runtime.TerminalState is not null
-                || monitoredConnection.Runtime.Phase is QuicConnectionPhase.Closing
-                    or QuicConnectionPhase.Draining
-                    or QuicConnectionPhase.Discarded)
-            {
-                return;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(10), cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    private void SignalConnectionFailure()
-    {
-        try
-        {
-            connectionFailureCts.Cancel();
-        }
-        catch (ObjectDisposedException exception)
-        {
-            SuppressExpectedAbortException(exception);
-        }
-    }
-
-    private static void ThrowIfConnectionFailed(CancellationTokenSource failureCts, DoqClient client)
-    {
-        ObjectDisposedException.ThrowIf(failureCts.IsCancellationRequested, client);
     }
 
     private static void AbortStreamRead(QuicStream stream, DoqErrorCode errorCode)

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-TERMINAL-RESULT-0001",
+  "artifact_type": "verification",
+  "title": "Preserve the first QUIC close result for outstanding DNS queries",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0980",
+    "REQ-QUIC-CRT-0981",
+    "REQ-QUIC-CRT-0982",
+    "REQ-QUIC-CRT-0983",
+    "REQ-QUIC-CRT-0984",
+    "REQ-QUIC-CRT-0985",
+    "REQ-QUIC-CRT-0986",
+    "REQ-QUIC-CRT-0987",
+    "REQ-QUIC-CRT-0988",
+    "REQ-QUIC-CRT-0989",
+    "REQ-QUIC-RFC9250-0075",
+    "REQ-QUIC-RFC9250-0093"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-TERMINAL-RESULT",
+    "ARC-QUIC-TERMINAL-RESULT-0001",
+    "WI-QUIC-TERMINAL-RESULT-0001",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-RFC9250",
+    "VER-QUIC-RFC9250-0011",
+    "VER-QUIC-RFC9250-0017"
+  ],
+  "scope": "Make the first terminal outcome observable independently of stream and timer ordering. Preserve a peer protocol close across query cancellation caused by connection failure.",
+  "verification_method": "Use synchronous owner transitions and asynchronous connection-level tests. Drive a peer application close across outstanding queries. Generate origin and error combinations. Reproduce the existing 0-RTT response-size test repeatedly.",
+  "procedure": [
+    "Register terminal observers before and after close. Force final discard or disposal and compare the first result.",
+    "Exercise direct discard and disposal without close. Confirm continuations do not re-enter the publishing call.",
+    "Send multiple queries on one connection and have the peer close with protocol, internal and overload codes. Check the result of every query.",
+    "Vary origin, application code and transport code. Confirm a caller cancellation does not cancel sibling requests. Verify replacement failure sources are independent.",
+    "Retain the original three-times amplification assertion on the real DNS client and server."
+  ],
+  "expected_result": "A peer protocol close reports ProtocolError on every pending query independent of callback order. Unrelated abandonment remains InternalError. Waiter cleanup cannot signal another connection.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0980.cs",
+    "tests/Incursa.Quic.Tests/DoqFatalProtocolErrorTests.cs",
+    "tests/Incursa.Quic.Tests/DoqStreamLifecycleTests.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.Lifecycle.cs",
+    "src/Incursa.Quic/QuicConnectionRuntime.Routing.cs",
+    "src/Incursa.Quic.Dns/DoqClient.cs",
+    "src/Incursa.Quic.Dns/DoqConnectionLifetime.cs",
+    "benchmarks/QuicDeadlineSchedulerBenchmarks.cs",
+    "benchmarks/QuicStreamControlRuntimeBenchmarks.cs",
+    "benchmarks/QuicStreamReadLifecycleBenchmarks.cs"
+  ],
+  "status_summary": "A two-query peer close reproduced a lost protocol result before the fix. The corrected Release suite verified both queries, internal errors, overload, independent cancellation sources, explicit abandonment and disposal. The zero-RTT limit case passed 500 uninstrumented repetitions. Lifecycle and deadline benchmarks ran in dry mode without timing claims."
+}

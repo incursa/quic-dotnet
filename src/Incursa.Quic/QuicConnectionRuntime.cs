@@ -238,6 +238,9 @@ internal sealed partial class QuicConnectionRuntime :
     private bool zeroRttPacketSent;
     private bool handshakeDonePacketSent;
     private bool localCloseEffectsPending;
+    // The first close carries the failure reason. Final discard can follow much later.
+    private readonly TaskCompletionSource<QuicConnectionTerminalState?> terminalCompletion =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource discardedCompletion =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool hasSuccessfullyProcessedAnotherPacket;
@@ -3548,6 +3551,8 @@ internal sealed partial class QuicConnectionRuntime :
 
     public QuicConnectionTerminalState? TerminalState => terminalState;
 
+    internal Task<QuicConnectionTerminalState?> TerminalCompletion => terminalCompletion.Task;
+
     internal ValueTask WaitForDiscardedAsync(CancellationToken cancellationToken)
     {
         if (Phase == QuicConnectionPhase.Discarded)
@@ -6623,6 +6628,7 @@ internal sealed partial class QuicConnectionRuntime :
                 }
             }
 
+            terminalCompletion.TrySetResult(terminalState);
             discardedCompletion.TrySetResult();
             Exception completionException = terminalState is QuicConnectionTerminalState terminalStateValue
                 ? CreateTerminalException(terminalStateValue)
