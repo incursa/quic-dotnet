@@ -1,0 +1,48 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "VER-QUIC-SOCKET-CAPACITY-0001",
+  "artifact_type": "verification",
+  "title": "Request additional UDP receive capacity for clients accepting concurrent bidirectional streams",
+  "status": "passed",
+  "verifies": [
+    "REQ-QUIC-CRT-0990",
+    "REQ-QUIC-CRT-0991",
+    "REQ-QUIC-CRT-0992",
+    "REQ-QUIC-CRT-0993",
+    "REQ-QUIC-CRT-0994",
+    "REQ-QUIC-CRT-0995",
+    "REQ-QUIC-CRT-0996",
+    "REQ-QUIC-CRT-0997",
+    "REQ-QUIC-CRT-0998",
+    "REQ-QUIC-CRT-0999"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-SOCKET-CAPACITY",
+    "ARC-QUIC-SOCKET-CAPACITY-0001",
+    "WI-QUIC-SOCKET-CAPACITY-0001",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-API",
+    "SPEC-QUIC-INT"
+  ],
+  "scope": "Keep the operating system receive queue independent of QUIC flow control and the per-datagram memory pool. Allow a client carrying multiple peer-initiated bidirectional streams to absorb bursts on one socket.",
+  "verification_method": "Compare sockets on the same host and verify the peer transport parameters on a live connection. Generate threshold cases and exercise unsupported, rejected and capped option operations. Compare retained and replaced sockets during path promotion.",
+  "procedure": [
+    "Exercise zero, one, two and many inbound bidirectional streams. Change the caller options after capture and compare the new socket with an independent control. Check the advertised connection and stream windows.",
+    "Generate values around the request size and stream threshold. Simulate read and write failures and a cap. Verify one attempt at most and no writes to larger queues.",
+    "Promote an address and then a different port. Verify retained socket identity and configuration of the replacement. Confirm a supplied socket stays unchanged.",
+    "Check listener behavior with a single connection and after registration of a second one."
+  ],
+  "expected_result": "A client accepting multiple inbound bidirectional streams requests the same bounded queue as a shared listener. Ordinary clients keep the system default. The OS may limit the result. Port replacement preserves the selected policy and the protocol limits stay independent.",
+  "evidence": [
+    "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0990.cs",
+    "tests/Incursa.Quic.Tests/QuicListenerRuntimeShardingTests.cs",
+    "src/Incursa.Quic/QuicSocketReceiveBuffer.cs",
+    "src/Incursa.Quic/QuicClientConnectionHost.cs",
+    "src/Incursa.Quic/QuicConnectionEndpointHost.cs",
+    "src/Incursa.Quic/QuicListenerHost.cs",
+    "benchmarks/QuicSocketReceivePathBenchmarks.cs"
+  ],
+  "status_summary": "The original live client handshake preserved small queues at both tested multi-stream limits. The revised Release checks pass the zero, one, two and 1024 stream cases with independent socket controls and peer-advertised limits. Promotion checks cover port replacement and retained bindings. Generated thresholds, simulated option errors, platform caps and listener fan-in pass. The socket receive benchmark suite executed as a smoke test. No rate or drop reduction is inferred."
+}

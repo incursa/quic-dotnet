@@ -1,0 +1,307 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-SOCKET-CAPACITY",
+  "artifact_type": "specification",
+  "title": "Request additional UDP receive capacity for clients accepting concurrent bidirectional streams",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-SOCKET-CAPACITY-0001",
+    "WI-QUIC-SOCKET-CAPACITY-0001",
+    "VER-QUIC-SOCKET-CAPACITY-0001",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-API",
+    "SPEC-QUIC-INT"
+  ],
+  "capability": "socket-capacity",
+  "purpose": "Keep the operating system receive queue independent of QUIC flow control and the per-datagram memory pool. Allow a client carrying multiple peer-initiated bidirectional streams to absorb bursts on one socket.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-0990",
+      "title": "Select the receive queue from captured inbound concurrency",
+      "statement": "A client permitting more than one peer-initiated bidirectional stream MUST request additional UDP receive capacity on its first owned receive socket when the platform default is below the target.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionEndpointHost.cs",
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicClientConnectionHost.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0990.cs::ClientUsesCapturedLimit",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0990.cs::ReceiveCapacityBoundaries"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0990",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0991",
+      "title": "Preserve ordinary client receive queues",
+      "statement": "A client permitting zero or one peer-initiated bidirectional stream MUST leave the platform receive queue size unchanged irrespective of its unidirectional stream limit.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionEndpointHost.cs",
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicClientConnectionHost.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0990.cs::ClientUsesCapturedLimit",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0990.cs::ReceiveCapacityBoundaries"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0991",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0992",
+      "title": "Reapply the policy to a replacement binding",
+      "statement": "When migration requires a new local UDP port, the endpoint host MUST apply its captured capacity policy to the new receive socket before publication.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionEndpointHost.cs",
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicClientConnectionHost.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0990.cs::RebindUsesSamePolicy"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0992",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0993",
+      "title": "Avoid reconfiguring a retained receive socket",
+      "statement": "A path change retaining the same bound socket MUST NOT change its receive queue capacity.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionEndpointHost.cs",
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicClientConnectionHost.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0990.cs::RetainedBindingIsNotRetuned"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0993",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0994",
+      "title": "Leave a supplied receive queue alone",
+      "statement": "The endpoint host MUST NOT change the receive queue capacity on a supplied socket that it retains instead of creating a new one.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionEndpointHost.cs",
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicClientConnectionHost.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0990.cs::SuppliedSocketKeepsItsQueue"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0994",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0995",
+      "title": "Use one bounded receive queue request",
+      "statement": "An eligible socket with reported receive capacity below 4194304 bytes MUST request 4194304 bytes without scaling the target by the number of streams or connections.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionEndpointHost.cs",
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicListenerHost.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0990.cs::ReceiveCapacityBoundaries",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0990.cs::PlatformCapDoesNotCauseRetries",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0990.cs::ClientUsesCapturedLimit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0995",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0996",
+      "title": "Preserve equal or larger receive queues",
+      "statement": "When the socket reports a receive capacity at or above the request target, the host MUST skip the receive queue write.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionEndpointHost.cs",
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicListenerHost.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0990.cs::ReceiveCapacityBoundaries"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0996",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0997",
+      "title": "Honor platform receive queue limits",
+      "statement": "A cap, socket error or unsupported operation while reading or requesting optional receive capacity MUST leave socket setup able to continue without a retry loop.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionEndpointHost.cs",
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicListenerHost.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0990.cs::PlatformCapDoesNotCauseRetries",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0990.cs::CapacityOptionFailureIsNonfatal"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0997",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0998",
+      "title": "Preserve the listener activation threshold",
+      "statement": "The listener MUST wait until more than one connection is registered before requesting increased capacity on its shared receive socket.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionEndpointHost.cs",
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicListenerHost.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/QuicListenerRuntimeShardingTests.cs::Public_listener_preserves_the_platform_receive_buffer_before_shared_fan_in",
+          "tests/Incursa.Quic.Tests/QuicListenerRuntimeShardingTests.cs::Public_listener_increases_receive_buffer_after_shared_fan_in"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0998",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-0999",
+      "title": "Keep socket capacity separate from flow control",
+      "statement": "A request for additional UDP receive capacity MUST preserve the captured connection and stream receive limits advertised to the peer.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-SOCKET-CAPACITY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicConnectionEndpointHost.cs",
+          "https://github.com/incursa/quic-dotnet/blob/e0beeebf523546d9e60767bff613781504eb09fe/src/Incursa.Quic/QuicClientConnectionHost.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-0990.cs::ClientUsesCapturedLimit"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-0999",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

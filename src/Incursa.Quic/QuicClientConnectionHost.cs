@@ -41,6 +41,8 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
 
     internal QuicConnection Connection => connection;
 
+    internal int SocketReceiveBufferSize => endpointHost.Socket.ReceiveBufferSize;
+
     internal byte[] InitialDestinationConnectionId => initialDestinationConnectionId;
 
     internal byte[] RouteConnectionId => routeConnectionId;
@@ -133,7 +135,8 @@ internal sealed class QuicClientConnectionHost : IAsyncDisposable
             ingressDatagramObserver: ObserveIngressDatagram,
             observeRoutedDatagrams: false,
             diagnosticsSink: diagnosticsSink,
-            applicationDatagramBatchPolicy: applicationDatagramBatchPolicy);
+            applicationDatagramBatchPolicy: applicationDatagramBatchPolicy,
+            maxInboundBidirectionalStreams: settings.Options.MaxInboundBidirectionalStreams);
     }
 
     public ValueTask<QuicConnection> ConnectAsync(CancellationToken cancellationToken = default)

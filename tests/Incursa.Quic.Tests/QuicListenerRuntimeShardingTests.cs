@@ -67,7 +67,7 @@ public sealed class QuicListenerRuntimeShardingTests
 
         await using QuicListener listener = await QuicListener.ListenAsync(options);
 
-        Assert.Equal(4 * 1024 * 1024, QuicListenerHost.DesiredSocketReceiveBufferBytes);
+        Assert.Equal(4 * 1024 * 1024, QuicSocketReceiveBuffer.TargetBytes);
         Assert.True(listener.Host.Socket.ReceiveBufferSize >= platformDefault);
     }
 
@@ -81,7 +81,7 @@ public sealed class QuicListenerRuntimeShardingTests
         int expectedAvailableBufferSize = probeSocket.ReceiveBufferSize;
         try
         {
-            probeSocket.ReceiveBufferSize = QuicListenerHost.DesiredSocketReceiveBufferBytes;
+            probeSocket.ReceiveBufferSize = QuicSocketReceiveBuffer.TargetBytes;
             expectedAvailableBufferSize = probeSocket.ReceiveBufferSize;
         }
         catch (SocketException)

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-SOCKET-CAPACITY-0001",
+  "artifact_type": "architecture",
+  "title": "Request additional UDP receive capacity for clients accepting concurrent bidirectional streams",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-0990",
+    "REQ-QUIC-CRT-0991",
+    "REQ-QUIC-CRT-0992",
+    "REQ-QUIC-CRT-0993",
+    "REQ-QUIC-CRT-0994",
+    "REQ-QUIC-CRT-0995",
+    "REQ-QUIC-CRT-0996",
+    "REQ-QUIC-CRT-0997",
+    "REQ-QUIC-CRT-0998",
+    "REQ-QUIC-CRT-0999"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-SOCKET-CAPACITY",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-API",
+    "SPEC-QUIC-INT"
+  ],
+  "purpose": "Keep the operating system receive queue independent of QUIC flow control and the per-datagram memory pool. Allow a client carrying multiple peer-initiated bidirectional streams to absorb bursts on one socket.",
+  "design_summary": "Use the captured client limit to select a per-host policy once. Configure each new receive socket at bind time, including a replacement for a promoted port. The connected endpoint used for route selection does not receive traffic. The shared listener continues to defer its request until a second registration. All eligible sockets use the same bounded comparison and optional write.",
+  "key_components": [
+    "QuicSocketReceiveBuffer",
+    "QuicClientConnectionHost",
+    "QuicConnectionEndpointHost",
+    "QuicListenerHost"
+  ],
+  "edge_cases_and_constraints": [
+    "The target is a socket option request. The operating system can clamp, round or account for additional kernel storage.",
+    "A larger existing queue is preserved. The host never adjusts machine-wide settings or retries a failed option in a loop.",
+    "Binding and connection errors still propagate. A change to the remote address alone cannot retune an existing socket."
+  ]
+}
