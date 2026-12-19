@@ -13,6 +13,10 @@ This ledger tracks open questions, ambiguities, and follow-up decisions for QUIC
 
 ## Open Gaps
 
+- `dns-ra-adn-retirement` — [RFC 9463 §6.1](https://www.rfc-editor.org/rfc/rfc9463.html#section-6.1) requires a host to stop using an authentication domain name (ADN) when its advertised lifetime is zero. [REQ-QUIC-RFC9463-0087](SPEC-QUIC-RFC9463.json) and [the option checks](../../verification/quic/VER-QUIC-RFC9463-0004.json) cover the retirement indicator. [Client selection](../../../src/Incursa.Quic.Dns/EncryptedDnsDiscoveryClientPolicy.cs) can still add those addresses to a [resolver plan](../../../src/Incursa.Quic.Dns/EncryptedDnsDiscoveryClientPlan.cs). Reconcile SpecAttest v1 records `REQ-RFC9463-S6-N1-P5-N8-S5-R-0001` and `REQ-RFC9463-S6-N1-P5-N8-N4-R-0001` before extending [selection proof](../../verification/quic/VER-QUIC-RFC9463-0005.json). Cover retirement alone, mixed valid and retired advertisements, separate DHCP sources and subsequent selection for the same ADN.
+
+- `websocket-peer-opt-in` — [REQ-QUIC-RFC9220-0030](SPEC-QUIC-RFC9220.json) covers a local client setting. [RFC 9220 §3](https://www.rfc-editor.org/rfc/rfc9220.html#section-3) adopts the server opt-in defined in [RFC 8441 §3](https://www.rfc-editor.org/rfc/rfc8441.html#section-3). Define how the client waits for peer settings and handles an omitted, zero or invalid value before sending Extended CONNECT. Verify the server advertisement independently of the client configuration. The existing local loopback proof does not establish peer authorization.
+
 - `admission-evidence-ownership` — Separate the optional adaptive backpressure sink from selection of a write. Keep manual and joined epoch publication ordered. Check a held observer, replay and disposal on hosted readers.
 
 - `closing-reply-rate` — Check the number of responses sent to attributed datagrams after the initial close under RFC 9000 §10.2.1. Bound even a validated path, retain the independent unvalidated-address budget and process a valid peer close before considering another reply.
