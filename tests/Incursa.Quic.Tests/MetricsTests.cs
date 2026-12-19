@@ -251,6 +251,7 @@ public class MetricsTests
         QuicMetrics.RecordStreamClosed(QuicTlsRole.Client, streamId.Value, QuicStreamType.Bidirectional);
 
         await runtime.DisposeAsync();
+        await WaitForMeasurementAsync(recorder, "incursa.quic.connections.closed", "close_reason", "disposed");
 
         Assert.Contains(recorder.Measurements, measurement =>
             measurement.InstrumentName == "incursa.quic.connections.started"

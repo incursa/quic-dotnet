@@ -33,7 +33,8 @@ sender-adjacent stream state, and send-priority ordering:
 - `QuicTransportSchedulingBenchmarks` exercises repair partitioning, mixed-stream cancellation, pacing with the recovery RTT, path-size trial eligibility and sparse credit accounting.
 - `QuicPathSelectionBenchmarks` measures non-probing packet selection across reordered protected traffic.
 - `QuicStreamMemoryBenchmarks` compares submission of array slices and caller-managed stream memory.
-- `QuicObserverBenchmarks` covers diagnostic and capacity effect production before consumer dispatch.
+- `QuicObserverBenchmarks` covers diagnostic and capacity effects, unpublished notifications and empty publication turns.
+- `QuicRuntimeInboxBenchmarks` covers standalone runtime startup, ordered cancellation and disposal with empty and preloaded queues.
 - `QuicLocalSignatureBenchmarks` exercises per-handshake provider handles and client and server CertificateVerify encoding for ECDSA and RSA-PSS.
 - `QuicTlsClientSignatureBenchmarks` exercises managed ClientHello encoding and RSA server proof verification with and without an initial certificate request.
 - `QuicMetricDeliveryBenchmarks` measures the producer with and without an application send histogram subscription.

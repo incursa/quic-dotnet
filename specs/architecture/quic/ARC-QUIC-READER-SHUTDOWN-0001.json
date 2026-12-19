@@ -1,0 +1,50 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-READER-SHUTDOWN-0001",
+  "artifact_type": "architecture",
+  "title": "Serialize dedicated inbox shutdown with connection state reclamation",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-1059",
+    "REQ-QUIC-CRT-1060",
+    "REQ-QUIC-CRT-1061",
+    "REQ-QUIC-CRT-1062",
+    "REQ-QUIC-CRT-1063",
+    "REQ-QUIC-CRT-1064",
+    "REQ-QUIC-CRT-1065",
+    "REQ-QUIC-CRT-1066",
+    "REQ-QUIC-CRT-1067",
+    "REQ-QUIC-CRT-1068",
+    "REQ-QUIC-CRT-1069",
+    "REQ-QUIC-CRT-1070",
+    "REQ-QUIC-CRT-1071",
+    "REQ-QUIC-CRT-1072",
+    "REQ-QUIC-CRT-1073",
+    "REQ-QUIC-CRT-1074",
+    "REQ-QUIC-CRT-1075",
+    "REQ-QUIC-CRT-1076"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-READER-SHUTDOWN",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-API-CLOSE",
+    "VER-QUIC-CONNECTION-OWNER-0001",
+    "VER-QUIC-API-0009",
+    "VER-QUIC-METRIC-OWNER-0001"
+  ],
+  "purpose": "The lifetime of a runtime with a standalone single-reader inbox. Cover admission, startup, normal completion, cancellation, reader faults, disposal, unprocessed packet leases, stream completion, repeated calls and the terminal result. Preserve the existing shard and manual drivers.",
+  "design_summary": "Publish a reader lifetime before dispatch. Close admission before joining the reader. An unstarted inbox transfers sole responsibility for releasing queued resources to disposal. Every reader exit seals the writer before releasing the tail. Reclaim connection state after the reader releases ownership, including on a fault. Record final connection measurements through the bounded delivery scope after the reader exits.",
+  "key_components": [
+    "QuicConnectionRuntime",
+    "QuicConnectionRuntimeEventModels",
+    "QuicReceiveBufferPool"
+  ],
+  "edge_cases_and_constraints": [
+    "A rejected packet belongs to the producer.",
+    "An accepted, queued packet belongs to exactly one inbox reader or to the disposer of an unstarted inbox.",
+    "Cancellation completes an orderly drain. Disposal prevents further ordinary transitions.",
+    "A host observer runs after reduction and must not synchronously wait for its own reader to exit."
+  ]
+}

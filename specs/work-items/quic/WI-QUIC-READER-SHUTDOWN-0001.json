@@ -1,0 +1,51 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-READER-SHUTDOWN-0001",
+  "artifact_type": "work_item",
+  "title": "Serialize dedicated inbox shutdown with connection state reclamation",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-1059",
+    "REQ-QUIC-CRT-1060",
+    "REQ-QUIC-CRT-1061",
+    "REQ-QUIC-CRT-1062",
+    "REQ-QUIC-CRT-1063",
+    "REQ-QUIC-CRT-1064",
+    "REQ-QUIC-CRT-1065",
+    "REQ-QUIC-CRT-1066",
+    "REQ-QUIC-CRT-1067",
+    "REQ-QUIC-CRT-1068",
+    "REQ-QUIC-CRT-1069",
+    "REQ-QUIC-CRT-1070",
+    "REQ-QUIC-CRT-1071",
+    "REQ-QUIC-CRT-1072",
+    "REQ-QUIC-CRT-1073",
+    "REQ-QUIC-CRT-1074",
+    "REQ-QUIC-CRT-1075",
+    "REQ-QUIC-CRT-1076"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-READER-SHUTDOWN",
+    "SPEC-QUIC-CRT",
+    "SPEC-QUIC-API-CLOSE",
+    "VER-QUIC-CONNECTION-OWNER-0001",
+    "VER-QUIC-API-0009",
+    "VER-QUIC-METRIC-OWNER-0001"
+  ],
+  "design_links": [
+    "ARC-QUIC-READER-SHUTDOWN-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-READER-SHUTDOWN-0001"
+  ],
+  "summary": "Serialize dedicated inbox shutdown with connection state reclamation",
+  "planned_changes": "Make startup and disposal publish their completion once. Join any reader before closing stream requests and freeing sent state. Preserve faults while draining leases. Verify manual and hosted behavior separately.",
+  "verification_plan": "Gate dispatch on a preloaded packet and an ordinary packet. Observe pending stream and terminal tasks plus the pool snapshot. Vary startup, cancellation, faults and disposal with bounded generated sequences.",
+  "out_of_scope": [
+    "Wire format changes",
+    "Changing shard scheduling",
+    "Synchronous reentrant waits inside a host callback"
+  ]
+}
