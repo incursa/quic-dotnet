@@ -914,7 +914,7 @@ public sealed class QuicConnectionRuntimeWriteRequestCancellationTests
     }
 
     [Fact]
-    public async Task QuicStreamTryWriteFinalAsync_CompletesWritesBeforeDelayedValueTaskConsumption()
+    public async Task QuicStreamTryWriteFinalAsync_ClosesAdmissionBeforeDelayedValueTaskConsumption()
     {
         await using QuicConnectionRuntime runtime = CreateRuntimeWithActivePath();
 
@@ -943,8 +943,11 @@ public sealed class QuicConnectionRuntimeWriteRequestCancellationTests
 
         _ = runtime.Transition(postedWrites.Dequeue());
 
-        Assert.True(stream.WritesClosed.IsCompletedSuccessfully);
+        Assert.False(stream.CanWrite);
+        Assert.False(stream.WritesClosed.IsCompleted);
         Assert.True(await finalWrite);
+        QuicStreamLifecycleTestSupport.AcknowledgeStreamPackets(runtime, stream);
+        Assert.True(stream.WritesClosed.IsCompletedSuccessfully);
     }
 
     [Fact]

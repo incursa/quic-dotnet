@@ -25,6 +25,20 @@ internal static class QuicStreamLifecycleTestSupport
         return runtime;
     }
 
+    internal static void AcknowledgeStreamPackets(QuicConnectionRuntime runtime, QuicStream stream)
+    {
+        var numbers = runtime.SendRuntime.SentPackets.Values
+            .Where(packet => packet.PacketNumberSpace == App && packet.StreamId == (ulong)stream.Id)
+            .Select(packet => packet.PacketNumber)
+            .Order().ToArray();
+        Assert.NotEmpty(numbers);
+        for (int i = 0; i < numbers.Length; i++)
+        {
+            _ = QuicS13AckPiggybackTestSupport.ReceiveOneRttAckOnly(runtime, 200 + i, (ulong)i + 1, numbers[i]);
+            Assert.Null(runtime.TerminalState);
+        }
+    }
+
     internal static byte[] Stop(ulong id, ulong code = 55) => QuicFrameTestData.BuildStopSendingFrame(new(id, code));
 
     internal static byte[] Credit(ulong id, ulong value = 0) => QuicFrameTestData.BuildMaxStreamDataFrame(new(id, value));

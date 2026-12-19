@@ -1,0 +1,58 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "WI-QUIC-WRITE-DELIVERY-0001",
+  "artifact_type": "work_item",
+  "title": "Observe peer delivery of STREAM data and FIN through WritesClosed",
+  "status": "complete",
+  "addresses": [
+    "REQ-QUIC-CRT-1000",
+    "REQ-QUIC-CRT-1001",
+    "REQ-QUIC-CRT-1002",
+    "REQ-QUIC-CRT-1003",
+    "REQ-QUIC-CRT-1004",
+    "REQ-QUIC-CRT-1005",
+    "REQ-QUIC-CRT-1006",
+    "REQ-QUIC-CRT-1007",
+    "REQ-QUIC-CRT-1008",
+    "REQ-QUIC-CRT-1009",
+    "REQ-QUIC-CRT-1010",
+    "REQ-QUIC-CRT-1011",
+    "REQ-QUIC-CRT-1012",
+    "REQ-QUIC-CRT-1013",
+    "REQ-QUIC-CRT-1014",
+    "REQ-QUIC-CRT-1015",
+    "REQ-QUIC-CRT-1016",
+    "REQ-QUIC-CRT-1017",
+    "REQ-QUIC-CRT-0493",
+    "REQ-QUIC-CRT-0494",
+    "REQ-QUIC-CRT-0495",
+    "REQ-QUIC-CRT-0496",
+    "REQ-QUIC-CRT-0502",
+    "REQ-QUIC-CRT-0542",
+    "REQ-QUIC-CRT-0898",
+    "REQ-QUIC-API-0010"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-WRITE-DELIVERY",
+    "SPEC-QUIC-API",
+    "SPEC-QUIC-CRT-STREAM-DELIVERY",
+    "SPEC-QUIC-CRT-STOP-NOTICE",
+    "SPEC-QUIC-CRT-STREAM-WAITERS"
+  ],
+  "design_links": [
+    "ARC-QUIC-WRITE-DELIVERY-0001"
+  ],
+  "verification_links": [
+    "VER-QUIC-WRITE-DELIVERY-0001"
+  ],
+  "summary": "Observe peer delivery of STREAM data and FIN through WritesClosed",
+  "planned_changes": "Publish FIN admission independently of terminal write observation. Reuse send coverage for original packets, retransmissions and late ACKs. Resolve and release attached receipts on delivery and failures. Keep explicit completion, implicit disposal and final-data writes consistent.",
+  "verification_plan": "Drive public operations on the connection owner while controlling acknowledgment order. Compare application-visible state with acknowledged ranges. Check the lifetime of disposed streams without relying on timer delays. Exercise an end-to-end request half-close followed by a delayed server response.",
+  "out_of_scope": [
+    "New public methods or altered wire format",
+    "Treating acknowledgment as proof of peer application consumption",
+    "Blocking disposal indefinitely on a silent peer"
+  ]
+}

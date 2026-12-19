@@ -136,9 +136,11 @@ public sealed class REQ_QUIC_CRT_0889
         var fin = writes.Stream.CompleteWritesAsync().AsTask();
         await writes.Advance(4);
         await fin.WaitAsync(Limit);
-        Assert.True(writes.Stream.WritesClosed.IsCompletedSuccessfully);
+        Assert.False(writes.Stream.WritesClosed.IsCompleted);
         Assert.Equal(3UL, writes.Window.Snapshot.FinalSize);
         writes.Window.VerifyPrefix(3);
+        QuicStreamLifecycleTestSupport.AcknowledgeStreamPackets(writes.Window.Runtime, writes.Stream);
+        Assert.True(writes.Stream.WritesClosed.IsCompletedSuccessfully);
         await third;
         await second;
         await first;
@@ -200,6 +202,8 @@ public sealed class REQ_QUIC_CRT_0889
         }
 
         writes.Window.VerifyPrefix(1);
+        Assert.False(writes.Stream.WritesClosed.IsCompleted);
+        QuicStreamLifecycleTestSupport.AcknowledgeStreamPackets(writes.Window.Runtime, writes.Stream);
         Assert.True(writes.Stream.WritesClosed.IsCompletedSuccessfully);
     }
 

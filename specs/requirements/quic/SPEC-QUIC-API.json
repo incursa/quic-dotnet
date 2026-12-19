@@ -365,16 +365,28 @@
       "statement": "On the supported active loopback path, send-capable QuicStream facades MUST support immediate 1-RTT writes, best-effort graceful write completion through stream disposal, a real `RESET_STREAM`-backed `Abort(QuicAbortDirection.Write, ...)` path, peer read-side byte delivery, peer read-side stream-abort observation, and matching terminal `ReadsClosed` / `WritesClosed` outcomes without implying broader stream parity.",
       "trace": {
         "satisfied_by": [
-          "ARC-QUIC-API-0001"
+          "ARC-QUIC-API-0001",
+          "ARC-QUIC-WRITE-DELIVERY-0001"
         ],
         "implemented_by": [
-          "WI-QUIC-API-0001"
+          "WI-QUIC-API-0001",
+          "WI-QUIC-WRITE-DELIVERY-0001"
         ],
         "verified_by": [
-          "VER-QUIC-API-0001"
+          "VER-QUIC-API-0001",
+          "VER-QUIC-WRITE-DELIVERY-0001"
         ],
         "upstream_refs": [
           "C:\\src\\dotnet\\runtime\\src\\libraries\\System.Net.Quic\\tests\\FunctionalTests\\QuicStreamTests.cs"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::FinAdmissionPrecedesDelivery",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::EmptyFinRequiresAck",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::FinalDataClosesAdmissionBeforeAck",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::DisposedStreamRetainsReceipt",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::ConnectionCloseFaultsDetachedReceipt",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::PeerStopBeforeFinalAck",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::DelayedReplyAfterHalfClose"
         ]
       },
       "notes": [

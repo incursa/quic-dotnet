@@ -476,7 +476,10 @@ public sealed class QuicStreamReadLifecycleTests
     }
 
     [Fact]
-    public async Task ReadAsync_OnlyOneWaitingReadIsReleasedPerNotification()
+    [Requirement("REQ-QUIC-CRT-0889")]
+    [CoverageType(RequirementCoverageType.Edge)]
+    [Trait("Category", "Edge")]
+    public async Task ReadAsync_OneByteSatisfiesOneOfTwoWaitingReads()
     {
         using QuicStream stream = CreateReadableStream();
 
@@ -489,14 +492,19 @@ public sealed class QuicStreamReadLifecycleTests
 
         InjectStreamData(stream, [0x81], offset: 0, fin: false);
 
-        Assert.Equal(1, await firstRead);
-        Assert.Equal(0x81, first[0]);
-        await AssertPendingAsync(secondRead);
+        // The notification wakes both readers. Only one can claim the first byte.
+        var limit = TimeSpan.FromSeconds(5);
+        Task<int> winner = await Task.WhenAny(firstRead, secondRead).WaitAsync(limit);
+        bool firstWon = ReferenceEquals(winner, firstRead);
+        var remaining = firstWon ? secondRead : firstRead;
+        Assert.Equal(1, await winner);
+        Assert.Equal(0x81, firstWon ? first[0] : second[0]);
+        await AssertPendingAsync(remaining);
 
         InjectStreamData(stream, [0x82], offset: 1, fin: false);
 
-        Assert.Equal(1, await secondRead);
-        Assert.Equal(0x82, second[0]);
+        Assert.Equal(1, await remaining.WaitAsync(limit));
+        Assert.Equal(0x82, firstWon ? second[0] : first[0]);
     }
 
     [Fact]

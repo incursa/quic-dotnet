@@ -5,7 +5,7 @@ using BenchmarkDotNet.Attributes;
 
 namespace Incursa.Quic.Benchmarks;
 
-/// <summary>Measures first contact, cancellation and replay on peer bidirectional streams.</summary>
+/// <summary>Measures opening, delivery, cancellation and replay on bidirectional streams.</summary>
 [MemoryDiagnoser]
 public class QuicStreamControlRuntimeBenchmarks
 {
@@ -17,6 +17,33 @@ public class QuicStreamControlRuntimeBenchmarks
     [IterationSetup]
     public void Setup() => streams = new(new QuicConnectionStreamStateOptions(
         false, 4096, 4096, Count, Count, Count, Count, 64, 64, 64, 64, 64, 64));
+
+    /// <summary>Publish delivery with a pending observer or a later subscriber.</summary>
+    [Benchmark(OperationsPerInvoke = Count)]
+    [Arguments(false)]
+    [Arguments(true)]
+    public int FinalDelivery(bool observeBeforeAck)
+    {
+        int delivered = 0;
+        for (int i = 0; i < Count; i++)
+        {
+            if (!streams.TryOpenLocalStream(true, out var id, out _)
+                || !streams.TryReserveSendCapacity(id.Value, 0, payload.Length, true, out _, out _, out _))
+            {
+                throw new InvalidOperationException();
+            }
+
+            var delivery = streams.AttachWriteDelivery(id.Value);
+            Task? pending = observeBeforeAck ? delivery.Completion : null;
+            if (streams.TryAcknowledgeSendCompletion(id.Value)
+                && (pending ?? delivery.Completion).IsCompletedSuccessfully)
+            {
+                delivered++;
+            }
+        }
+
+        return delivered;
+    }
 
     /// <summary>Open peer streams on credit and publish each only once.</summary>
     [Benchmark(OperationsPerInvoke = Count)]

@@ -1,0 +1,562 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "SPEC-QUIC-CRT-WRITE-DELIVERY",
+  "artifact_type": "specification",
+  "title": "Observe peer delivery of STREAM data and FIN through WritesClosed",
+  "status": "implemented",
+  "related_artifacts": [
+    "ARC-QUIC-WRITE-DELIVERY-0001",
+    "WI-QUIC-WRITE-DELIVERY-0001",
+    "VER-QUIC-WRITE-DELIVERY-0001",
+    "SPEC-QUIC-API",
+    "SPEC-QUIC-CRT-STREAM-DELIVERY",
+    "SPEC-QUIC-CRT-STOP-NOTICE",
+    "SPEC-QUIC-CRT-STREAM-WAITERS"
+  ],
+  "capability": "write-delivery",
+  "purpose": "Give the last sender a reliable signal for ending a connection after a graceful write. Local FIN submission closes admission while the receive half stays usable. Success requires the peer to acknowledge every byte and the final offset.",
+  "requirements": [
+    {
+      "id": "REQ-QUIC-CRT-1000",
+      "title": "Separate FIN submission from delivery",
+      "statement": "CompleteWritesAsync MUST return after the runtime accepts the FIN, without waiting for the peer to acknowledge it.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::FinAdmissionPrecedesDelivery",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::EmptyFinRequiresAck"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1000",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1001",
+      "title": "Close admission at FIN",
+      "statement": "Once the runtime accepts a final write or explicit FIN, the public stream MUST stop accepting additional data even while WritesClosed remains pending.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::FinAdmissionPrecedesDelivery",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::FinalDataClosesAdmissionBeforeAck"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1001",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1002",
+      "title": "Make repeated completion harmless",
+      "statement": "Completing writes again after FIN admission MUST leave the original delivery pending without sending a second FIN.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::FinAdmissionPrecedesDelivery"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1002",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1003",
+      "title": "Wait for the acknowledged prefix",
+      "statement": "WritesClosed MUST remain pending after the peer acknowledges the final offset while any earlier stream bytes are still unacknowledged.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::AckOrderAndDuplicates",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::FinWithHoleWaitsForData"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1003",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1004",
+      "title": "Require acknowledgment of the FIN",
+      "statement": "Acknowledging every data byte alone MUST NOT complete WritesClosed successfully when the FIN remains unacknowledged.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::FinAdmissionPrecedesDelivery",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::EmptyFinRequiresAck",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::AckOrderAndDuplicates"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1004",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1005",
+      "title": "Publish graceful send delivery",
+      "statement": "When the peer acknowledges both the complete stream prefix and the FIN, a previously unterminated WritesClosed MUST complete successfully.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::EmptyFinRequiresAck",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::AckOrderAndDuplicates",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::FinalDataClosesAdmissionBeforeAck",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::FinWithHoleWaitsForData",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::DeliveryBeforeMaterialization"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1005",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1006",
+      "title": "Isolate delivery by stream",
+      "statement": "Acknowledged copies or an unrelated stream's completion MUST NOT complete the write signal for a stream whose delivery is incomplete.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::AckOrderAndDuplicates",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::TwoStreamsKeepSeparateSignals"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1006",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1007",
+      "title": "Keep the final write signal through disposal",
+      "statement": "Disposing a stream after a graceful FIN was accepted MUST leave its write outcome observable until the owner confirms delivery or publishes a failure.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::DisposedStreamRetainsReceipt",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::ConnectionCloseFaultsDetachedReceipt"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1007",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1008",
+      "title": "Keep implicit FIN delivery observable",
+      "statement": "When disposal successfully submits a FIN, WritesClosed MUST use the same acknowledgment conditions as for an explicit FIN.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::DisposedStreamRetainsReceipt",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::RejectedImplicitFinishIsNotDelivery"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1008",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1009",
+      "title": "Propagate a peer stop before delivery",
+      "statement": "A peer STOP_SENDING that resets a pending send before delivery MUST fault WritesClosed with StreamAborted and the peer's application error code.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::PeerStopBeforeFinalAck",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::DeliveryBeforeMaterialization"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1009",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1010",
+      "title": "Report local abort as an unsuccessful delivery",
+      "statement": "An accepted local send abort MUST fault a pending WritesClosed with OperationAborted without publishing graceful delivery on reset acknowledgment.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::LocalAbortCannotDeliver"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1010",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1011",
+      "title": "Propagate an early connection close",
+      "statement": "A connection close before confirmed delivery MUST fault every incomplete WritesClosed with the connection's terminal error, including waits retained after stream disposal.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::ConnectionCloseFaultsDetachedReceipt"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1011",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1012",
+      "title": "Release pending delivery at owner disposal",
+      "statement": "Disposal of the connection runtime without an earlier terminal outcome MUST release pending write delivery observers with a disposal error.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::OwnerDisposalSettlesReceipts",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::ShutdownWhileAttaching"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1012",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1013",
+      "title": "Preserve the first send result",
+      "statement": "Concurrent or late observers of WritesClosed MUST see the same outcome after a subsequent abort, duplicate ACK, retirement or connection termination.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::DeliveryWinsBeforeClose",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::ConcurrentDeliveryObservers",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::LocalAbortCannotDeliver",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::DeliveryBeforeMaterialization",
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::ShutdownWhileAttaching"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1013",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1014",
+      "title": "Keep the return direction usable",
+      "statement": "Graceful completion of all writes in one direction MUST leave the peer able to send a delayed response on a bidirectional stream.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::DelayedReplyAfterHalfClose"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1014",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1015",
+      "title": "Keep caller cancellation local",
+      "statement": "Canceling an individual wait for WritesClosed MUST leave other observers and the underlying delivery state unaffected.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::ConcurrentDeliveryObservers"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1015",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1016",
+      "title": "Avoid running application continuations in the owner",
+      "statement": "Publishing write delivery MUST avoid inline execution of waiting application continuations on the transport owner.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::ConcurrentDeliveryObservers"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1016",
+          "requirement_version": 1
+        }
+      }
+    },
+    {
+      "id": "REQ-QUIC-CRT-1017",
+      "title": "Preserve delivery across a repaired copy",
+      "statement": "An acknowledgment for a fully retransmitted final data range MUST complete the same pending WritesClosed as an acknowledgment of the original range.",
+      "trace": {
+        "satisfied_by": [
+          "ARC-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "implemented_by": [
+          "WI-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "verified_by": [
+          "VER-QUIC-WRITE-DELIVERY-0001"
+        ],
+        "upstream_refs": [
+          "https://github.com/incursa/quic-dotnet/blob/8bf1a7ea3e09e62e8f1b97ed804d8048d33cc637/src/Incursa.Quic/QuicStream.cs",
+          "https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quicstream.writesclosed?view=net-10.0",
+          "https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1"
+        ],
+        "x_test_refs": [
+          "tests/Incursa.Quic.Tests/RequirementHomes/CRT/REQ-QUIC-CRT-1000.cs::RepairAcknowledgesFinalRange"
+        ],
+        "x_specattest": {
+          "project_id": "quic",
+          "requirement_id": "REQ-QUIC-CRT-1017",
+          "requirement_version": 1
+        }
+      }
+    }
+  ]
+}

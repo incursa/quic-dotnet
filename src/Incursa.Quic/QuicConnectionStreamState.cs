@@ -33,6 +33,7 @@ internal sealed class QuicConnectionStreamState
     // cannot retire until its final data or reset has been acknowledged.
     private readonly object syncRoot = new();
     private ImmutableDictionary<ulong, StreamState> streams = ImmutableDictionary<ulong, StreamState>.Empty;
+    private Exception? writeDeliveryFailure;
 
     // Only protocol operations enter this section. Resolve membership first,
     // and never call an application observer or wait for a reader inside it.
@@ -165,6 +166,58 @@ internal sealed class QuicConnectionStreamState
         lock (syncRoot)
         {
             return (streams.Count, retired?.RunCount ?? 0, retired?.FinalSizeCount ?? 0);
+        }
+    }
+
+    internal QuicStreamWriteDelivery AttachWriteDelivery(ulong streamId)
+    {
+        lock (syncRoot)
+        {
+            if (!streams.TryGetValue(streamId, out StreamState? state) || !state.HasSendPart)
+            {
+                throw new ArgumentOutOfRangeException(nameof(streamId));
+            }
+
+            if (state.WriteDelivery is { } existing)
+            {
+                return existing;
+            }
+
+            var delivery = new QuicStreamWriteDelivery();
+            if (state.SendState == QuicStreamSendState.DataRecvd)
+            {
+                delivery.Complete();
+            }
+
+            // Pair publication with the terminal sweep. Shutdown never waits for the receive lock.
+            Interlocked.Exchange(ref state.WriteDelivery, delivery);
+            if (Volatile.Read(ref writeDeliveryFailure) is { } error)
+            {
+                delivery.Complete(error);
+            }
+
+            return delivery;
+        }
+    }
+
+    internal void FailWriteDelivery(ulong streamId, Exception error)
+    {
+        if (Volatile.Read(ref streams).TryGetValue(streamId, out StreamState? state))
+        {
+            Volatile.Read(ref state.WriteDelivery)?.Complete(error);
+        }
+    }
+
+    internal void FailOutstandingWriteDeliveries(Exception error)
+    {
+        if (Interlocked.CompareExchange(ref writeDeliveryFailure, error, null) is not null)
+        {
+            return;
+        }
+
+        foreach (var entry in Volatile.Read(ref streams))
+        {
+            Volatile.Read(ref entry.Value.WriteDelivery)?.Complete(error);
         }
     }
 
@@ -1417,6 +1470,7 @@ internal sealed class QuicConnectionStreamState
                 && state.AcknowledgedRanges.CoversPrefix(size))
             {
                 state.PublishSend(QuicStreamSendState.DataRecvd, state.SendFinalSize);
+                state.WriteDelivery?.Complete();
                 state.AcknowledgedRanges = default;
                 TryRetire(frame.StreamId.Value, state);
             }
@@ -1437,6 +1491,7 @@ internal sealed class QuicConnectionStreamState
             {
                 case QuicStreamSendState.DataSent when !resetOnly:
                     state.PublishSend(QuicStreamSendState.DataRecvd, state.SendFinalSize);
+                    state.WriteDelivery?.Complete();
                     TryRetire(streamIdValue, state);
                     return true;
                 case QuicStreamSendState.ResetSent:
@@ -2727,6 +2782,7 @@ internal sealed class QuicConnectionStreamState
         public bool HasSendPart { get; } = hasSendPart;
         public bool HasReceivePart { get; } = hasReceivePart;
         private SendProgress progress = new(sendState, null, 0);
+        public QuicStreamWriteDelivery? WriteDelivery;
 
         public SendProgress Progress => Volatile.Read(ref progress);
 

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://github.com/incursa/spec-trace/raw/refs/heads/main/model/model.schema.json",
+  "domain": "quic",
+  "owner": "quic-maintainers",
+  "artifact_id": "ARC-QUIC-WRITE-DELIVERY-0001",
+  "artifact_type": "architecture",
+  "title": "Observe peer delivery of STREAM data and FIN through WritesClosed",
+  "status": "implemented",
+  "satisfies": [
+    "REQ-QUIC-CRT-1000",
+    "REQ-QUIC-CRT-1001",
+    "REQ-QUIC-CRT-1002",
+    "REQ-QUIC-CRT-1003",
+    "REQ-QUIC-CRT-1004",
+    "REQ-QUIC-CRT-1005",
+    "REQ-QUIC-CRT-1006",
+    "REQ-QUIC-CRT-1007",
+    "REQ-QUIC-CRT-1008",
+    "REQ-QUIC-CRT-1009",
+    "REQ-QUIC-CRT-1010",
+    "REQ-QUIC-CRT-1011",
+    "REQ-QUIC-CRT-1012",
+    "REQ-QUIC-CRT-1013",
+    "REQ-QUIC-CRT-1014",
+    "REQ-QUIC-CRT-1015",
+    "REQ-QUIC-CRT-1016",
+    "REQ-QUIC-CRT-1017",
+    "REQ-QUIC-CRT-0493",
+    "REQ-QUIC-CRT-0494",
+    "REQ-QUIC-CRT-0495",
+    "REQ-QUIC-CRT-0496",
+    "REQ-QUIC-CRT-0502",
+    "REQ-QUIC-CRT-0542",
+    "REQ-QUIC-CRT-0898",
+    "REQ-QUIC-API-0010"
+  ],
+  "related_artifacts": [
+    "SPEC-QUIC-CRT-WRITE-DELIVERY",
+    "SPEC-QUIC-API",
+    "SPEC-QUIC-CRT-STREAM-DELIVERY",
+    "SPEC-QUIC-CRT-STOP-NOTICE",
+    "SPEC-QUIC-CRT-STREAM-WAITERS"
+  ],
+  "purpose": "Give the last sender a reliable signal for ending a connection after a graceful write. Local FIN submission closes admission while the receive half stays usable. Success requires the peer to acknowledge every byte and the final offset.",
+  "design_summary": "Keep a compact delivery result shared by the public stream and its materialized send state. Publish it at the existing transition to Data Recvd. Keep the local write gate independent from the optional task. Resets and terminal cleanup notify observers that outlive disposal of the facade. Publish continuations asynchronously and retain the first result across retirement.",
+  "key_components": [
+    "QuicStream",
+    "QuicStreamWriteDelivery",
+    "QuicConnectionStreamState",
+    "QuicConnectionRuntime"
+  ],
+  "edge_cases_and_constraints": [
+    "An ACK proves transport receipt. An application requiring proof of processing needs its own acknowledgment.",
+    "Do not wait for delivery while holding the writer gate or delaying a reverse read. Disposing the stream with an accepted FIN does not close the connection.",
+    "A completed reset is never a graceful delivery. Preserve local and peer errors. A late stop after successful delivery cannot rewrite the result."
+  ]
+}

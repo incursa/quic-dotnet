@@ -1090,7 +1090,7 @@ public sealed class REQ_QUIC_API_0010
         outboundEffects.AddRange(flushResult.Effects);
 
         await requestStream.CompleteWritesAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
-        await requestStream.WritesClosed.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.False(requestStream.WritesClosed.IsCompleted);
 
         ulong openMarkerPacketNumber = FindSentStreamFramePacketNumber(
             runtime,
@@ -1177,6 +1177,7 @@ public sealed class REQ_QUIC_API_0010
             nowTicks: 21);
         outboundEffects.AddRange(peerAckResult.Effects);
         Assert.True(peerAckResult.StateChanged);
+        await requestStream.WritesClosed.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.DoesNotContain(
             runtime.SendRuntime.SentPackets.Keys,
             key => key.PacketNumberSpace == QuicPacketNumberSpace.ApplicationData && key.PacketNumber == openMarkerPacketNumber);
